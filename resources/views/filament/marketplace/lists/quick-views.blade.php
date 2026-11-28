@@ -1,6 +1,7 @@
 {{-- Vederi rapide (tab-urile paginii) ca pastile cu contor; "De completat" aduna tab-urile marcate ca atare --}}
 @php
-    $fmt = fn ($v) => is_numeric($v) ? number_format((int) $v, 0, ',', '.') : $v;
+    // Only raw integers get formatted; strings that are already formatted ("5.028") pass through.
+    $fmt = fn ($v) => (is_int($v) || (is_string($v) && ctype_digit($v))) ? number_format((int) $v, 0, ',', '.') : $v;
     $main = [];
     $todo = [];
     foreach ($tabs as $key => $tab) {

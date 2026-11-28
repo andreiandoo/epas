@@ -178,6 +178,12 @@ class ListEvents extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('is_published', false))
                 ->badge(fn () => $this->getResource()::getEloquentQuery()->where('is_published', false)->count())
                 ->badgeColor('warning'),
+            // Drafts: not published, not sent for approval, not rejected, not over yet
+            // (the same cases the "Stare" column shows as "Ciornă" / "Ciornă la organizator").
+            'drafts' => Tab::make(__('Ciorne'))
+                ->modifyQueryUsing(fn (Builder $query) => static::draftsConstraint($query, $now))
+                ->badge(fn () => static::draftsConstraint($this->getResource()::getEloquentQuery(), $now)->count())
+                ->badgeColor('gray'),
             'ended' => Tab::make(__('Încheiate'))
                 ->modifyQueryUsing(function (Builder $query) use ($now) {
                     return $query->where(function ($q) use ($now) {
@@ -247,5 +253,27 @@ class ListEvents extends ListRecords
                 ->badge(fn () => $this->getResource()::getEloquentQuery()->whereDoesntHave('eventGenres')->count())
                 ->badgeColor('danger'),
         ];
+    }
+
+    /**
+     * Unpublished, never submitted, never rejected, and whose last day is today
+     * or later (multi-day: last slot date). Mirrors EventResource::eventStatusCode().
+     */
+    protected static function draftsConstraint(Builder $query, $now): Builder
+    {
+        $today = $now->toDateString();
+
+        return $query
+            ->where(fn ($q) => $q->where('is_published', false)->orWhereNull('is_published'))
+            ->whereNull('submitted_at')
+            ->whereNull('rejected_at')
+            ->where(function ($q) use ($today) {
+                $q->where(fn ($qq) => $qq->where('duration_mode', 'range')
+                        ->whereRaw('COALESCE(range_end_date, range_start_date) >= ?', [$today]))
+                    // multi_day: slot dates live in JSON; counted as drafts regardless of date
+                    ->orWhere(fn ($qq) => $qq->where('duration_mode', 'multi_day'))
+                    ->orWhere(fn ($qq) => $qq->where(fn ($m) => $m->whereNull('duration_mode')->orWhereNotIn('duration_mode', ['range', 'multi_day']))
+                        ->where(fn ($d) => $d->whereNull('event_date')->orWhereDate('event_date', '>=', $today)));
+            });
     }
 }

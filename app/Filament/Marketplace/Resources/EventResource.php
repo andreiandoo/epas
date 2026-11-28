@@ -6734,7 +6734,7 @@ class EventResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 // tics.ro: pe câte alte platforme se mai vinde (snapshot local, sincronizat din oră în oră).
                 Tables\Columns\TextColumn::make('ticsListing.other_active_count')
-                    ->label(__('Alte platforme'))
+                    ->label('tics.ro')
                     ->badge()
                     ->placeholder('—')
                     ->formatStateUsing(fn ($state) => (int) $state > 0 ? (string) (int) $state : '0')

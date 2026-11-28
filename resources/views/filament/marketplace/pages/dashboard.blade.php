@@ -24,7 +24,7 @@
                 --ep-amber: #b45309; --ep-rose: #be123c; --ep-green: #047857; --ep-yellow: #ca8a04;
                 --ep-g1: #4f46e5; --ep-g2: #7e22ce; --ep-g3: #047857; --ep-g3bg: rgba(16, 185, 129, .08);
                 --ep-okbg: #ecfdf5; --ep-warnbg: #fffbeb; --ep-pos: #047857; --ep-neg: #b91c1c;
-                color: var(--ep-tx); max-width: 1360px; margin: 0 auto; width: 100%;
+                color: var(--ep-tx); max-width: 100%; margin: 0 auto; width: 100%;
                 display: flex; flex-direction: column; gap: 22px;
             }
             .dark .ep-dash {
@@ -93,6 +93,9 @@
 
             /* Coloane */
             .ep-cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+            .ep-full { display: flex; flex-direction: column; gap: 20px; }
+            .ep-card-h h2 a { color: inherit; text-decoration: none; }
+            .ep-card-h h2 a:hover { text-decoration: underline; }
             .ep-main { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
             .ep-rail { flex: 1 1 300px; max-width: 400px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
             @media (max-width: 1100px) { .ep-rail { max-width: none; flex-basis: 100%; } }
@@ -676,6 +679,75 @@
                     @endif
                 </section>
 
+            </div>{{-- /ep-main --}}
+
+            {{-- Coloana din dreapta --}}
+            <div class="ep-rail">
+                {{-- De plătit către Tixello --}}
+                @if(isset($billing))
+                <section class="ep-card" aria-labelledby="ep-h-tx">
+                    <div class="ep-card-h">
+                        @php
+                            // "noiembrie 2026" -> "noi. 2026"
+                            $shortMonths = ['ianuarie' => 'ian.', 'februarie' => 'feb.', 'martie' => 'mar.', 'aprilie' => 'apr.', 'mai' => 'mai', 'iunie' => 'iun.', 'iulie' => 'iul.', 'august' => 'aug.', 'septembrie' => 'sept.', 'octombrie' => 'oct.', 'noiembrie' => 'noi.', 'decembrie' => 'dec.'];
+                            $billingMonthShort = strtr(mb_strtolower((string) $billing['month_label']), $shortMonths);
+                        @endphp
+                        <h2 id="ep-h-tx"><a href="{{ route('filament.marketplace.pages.billing-breakdown') }}">{{ __('De plată către Tixello') }}</a></h2>
+                        <span class="ep-hint" style="margin-left: auto;">{{ $billingMonthShort }}</span>
+                    </div>
+                    <div style="padding: 6px 20px 14px;">
+                        <div class="ep-row">
+                            <span>Comision ticketing <span class="ep-hint">{{ $billing['commission_rate'] }}% din {{ number_format($billing['ticket_commission_base'] ?? $billing['order_revenue'], 2) }}</span></span>
+                            <span class="num">{{ number_format($billing['ticketing_commission'], 2) }}</span>
+                        </div>
+                        @foreach($billing['services'] as $service)
+                        <div class="ep-row">
+                            <span>{{ $service['label'] }}</span>
+                            <span class="num" @if(!($service['amount'] > 0)) style="color: var(--ep-mu);" @endif>{{ number_format($service['amount'], 2) }}</span>
+                        </div>
+                        @endforeach
+                        <div class="ep-row" style="font-size: 12px;">
+                            <span>{{ __('Subtotal servicii') }}</span>
+                            <span class="num">{{ number_format($billing['services_total'], 2) }}</span>
+                        </div>
+                        <div class="ep-row" style="font-size: 15px;">
+                            <span style="color: var(--ep-tx); font-weight: 600;">{{ __('Total') }}</span>
+                            <span class="num ep-rose" style="font-weight: 700;">{{ number_format($billing['grand_total'], 2) }} {{ $billing['currency'] }}</span>
+                        </div>
+                    </div>
+                </section>
+                @endif
+
+                {{-- Rapoarte --}}
+                <section class="ep-card" aria-labelledby="ep-h-lk">
+                    <div class="ep-card-h"><h2 id="ep-h-lk">{{ __('Rapoarte') }}</h2></div>
+                    <div style="padding: 6px 20px 14px;">
+                        <div class="ep-row">
+                            <a href="{{ $salesBreakdownUrl }}" title="{{ __('Încasări online, refund-uri prin procesator, split POS cash / card, per eveniment') }}">{{ __('Breakdown vânzări & bilete') }}</a>
+                            <span class="ep-hint">{{ __('online, retururi, POS') }}</span>
+                        </div>
+                        <div class="ep-row">
+                            <a href="{{ route('filament.marketplace.pages.all-time-stats') }}" title="{{ __('Totaluri cumulate + breakdown importat (legacy) vs procesat prin Tixello') }}">{{ __('Statistici All Time') }}</a>
+                            <span class="ep-hint">{{ __('totaluri cumulate') }}</span>
+                        </div>
+                        @if($showLost)
+                        <div class="ep-row">
+                            <a href="{{ route('filament.marketplace.pages.invitation-abuse-report') }}">{{ __('Comisioane pierdute') }}</a>
+                            <span class="ep-hint">{{ number_format($invitationAbuse['all_time']['summary']['events_count']) }} evenimente</span>
+                        </div>
+                        @endif
+                        @if($hasRecent)
+                        <div class="ep-row">
+                            <a href="#ep-recent" @click.prevent="panel = 'recent'; jump('ep-attention')">{{ __('Evenimente publicate recent') }}</a>
+                            <span class="ep-hint">{{ $recentlyPublishedEvents->count() }}</span>
+                        </div>
+                        @endif
+                    </div>
+                </section>
+            </div>{{-- /ep-rail --}}
+            </div>{{-- /ep-cols --}}
+            {{-- Full width under the two columns: daily report and the followed event. --}}
+            <div class="ep-full">
                 {{-- Raport vânzări pe zi, pe evenimente — componentă Livewire lazy proprie:
                      schimbarea zilei re-randează doar tabelul, nu tot dashboardul. --}}
                 @livewire(\App\Livewire\Marketplace\DailySalesReport::class)
@@ -824,204 +896,7 @@
                 </section>
                 @endif
 
-                {{-- Comisioane pierdute (invitații peste comisionul câștigat) — doar super-admin, închis implicit --}}
-                @if($showLost)
-                @php
-                    $iaAllSum = $invitationAbuse['all_time']['summary'];
-                    $iaMonthSum = $invitationAbuse['current_month']['summary'];
-                    $iaMonthEvents = $invitationAbuse['current_month']['events'];
-                    $iaMonthLabel = $invitationAbuse['current_month']['label'] ?? '';
-                    $currency = $marketplace->currency ?? 'RON';
-                @endphp
-                <section class="ep-card" id="ep-lost" style="overflow: hidden;">
-                    <div class="ep-card-h">
-                        <button type="button" class="ep-btn ep-btn-ghost" style="padding: 0; height: auto;" @click="lostOpen = !lostOpen" :aria-expanded="lostOpen">
-                            <svg style="width: 16px; height: 16px; transition: transform .15s;" :style="lostOpen ? 'transform: rotate(90deg)' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd"/></svg>
-                            <span style="font-size: 15px; font-weight: 600; color: var(--ep-tx);">{{ __('Comisioane pierdute') }}</span>
-                        </button>
-                        <span class="ep-badge t-amber">{{ number_format($iaAllSum['events_count']) }} evenimente</span>
-                        <div style="margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 12px;">
-                            <a href="{{ route('filament.marketplace.pages.invitation-abuse-report') }}">{{ __('Vezi raport complet') }} ↗</a>
-                            <a href="{{ request()->fullUrlWithQuery(['refresh_invite_abuse' => 1]) }}">Actualizează</a>
-                        </div>
-                    </div>
-
-                    <div x-show="lostOpen" x-collapse x-cloak>
-                        <div style="max-height: 32rem; overflow-y: auto;">
-                            {{-- Totaluri istorice --}}
-                            <div style="padding: 16px 20px; border-bottom: 1px solid var(--ep-bd);">
-                                <div class="ep-grp" style="color: var(--ep-mu);">{{ __('Total istoric') }}</div>
-                                <div class="ep-kpis ep-k4">
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Comision pierdut (estimat)') }}</span>
-                                        <span class="v ep-rose">{{ number_format($iaAllSum['total_lost'], 2) }} <small>{{ $currency }}</small></span>
-                                    </div>
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Comision efectiv câștigat') }}</span>
-                                        <span class="v ep-green">{{ number_format($iaAllSum['total_earned'], 2) }} <small>{{ $currency }}</small></span>
-                                    </div>
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Invitații / total bilete') }}</span>
-                                        <span class="v">{{ number_format($iaAllSum['total_invitations']) }} <small>/ {{ number_format($iaAllSum['total_invitations'] + $iaAllSum['total_paid_tickets']) }}</small></span>
-                                        <span class="s ep-rose">{{ number_format($iaAllSum['invitation_ratio_pct'], 1) }}%</span>
-                                    </div>
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Organizatori afectați') }}</span>
-                                        <span class="v">{{ number_format($iaAllSum['unique_organizers']) }}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <p class="ep-hint" style="margin: 0; padding: 10px 20px; font-style: italic; border-bottom: 1px solid var(--ep-bd);">
-                                {{ __('Pentru fiecare eveniment se calculează media comisionului pe bilet vândut, apoi se proiectează pe numărul de invitații emise. Sunt afișate DOAR evenimentele unde proiecția de comision pierdut depășește comisionul efectiv câștigat. Include: invitații standalone (fără comandă) + bilete cu valoare 0 emise prin comandă (promo 100%, bulk admin, etc).') }}
-                            </p>
-
-                            {{-- Luna curentă --}}
-                            <div style="padding: 16px 20px; border-bottom: 1px solid var(--ep-bd);">
-                                <div class="ep-grp" style="color: var(--ep-g1);">Luna curentă — {{ ucfirst($iaMonthLabel) }}</div>
-                                @if($iaMonthSum['events_count'] > 0)
-                                <div class="ep-kpis ep-k4">
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Comision pierdut (estimat)') }}</span>
-                                        <span class="v ep-rose">{{ number_format($iaMonthSum['total_lost'], 2) }} <small>{{ $currency }}</small></span>
-                                    </div>
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Comision efectiv câștigat') }}</span>
-                                        <span class="v ep-green">{{ number_format($iaMonthSum['total_earned'], 2) }} <small>{{ $currency }}</small></span>
-                                    </div>
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Invitații / total bilete') }}</span>
-                                        <span class="v">{{ number_format($iaMonthSum['total_invitations']) }} <small>/ {{ number_format($iaMonthSum['total_invitations'] + $iaMonthSum['total_paid_tickets']) }}</small></span>
-                                        <span class="s ep-rose">{{ number_format($iaMonthSum['invitation_ratio_pct'], 1) }}%</span>
-                                    </div>
-                                    <div class="ep-mini">
-                                        <span class="l">{{ __('Evenimente / organizatori') }}</span>
-                                        <span class="v">{{ number_format($iaMonthSum['events_count']) }} <small>/ {{ number_format($iaMonthSum['unique_organizers']) }}</small></span>
-                                    </div>
-                                </div>
-                                @else
-                                <p class="ep-hint" style="margin: 0;">{{ __('Nicio alertă pe luna în curs.') }}</p>
-                                @endif
-                            </div>
-
-                            {{-- Evenimentele lunii curente --}}
-                            @if(count($iaMonthEvents) > 0)
-                            <div class="ep-tblwrap">
-                                <table class="ep-tbl">
-                                    <thead>
-                                        <tr>
-                                            <th class="l">{{ __('Eveniment') }}</th>
-                                            <th class="l">{{ __('Organizator') }}</th>
-                                            <th>{{ __('Vândute') }}</th>
-                                            <th>{{ __('Invitații') }}</th>
-                                            <th>{{ __('% inv') }}</th>
-                                            <th>{{ __('Câștigat') }}</th>
-                                            <th>{{ __('Pierdut (estimat)') }}</th>
-                                            <th style="text-align: center;">{{ __('Impact') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($iaMonthEvents as $ev)
-                                        @php
-                                            $impactTones = ['high' => 't-red', 'medium' => 't-amber', 'low' => 't-gray'];
-                                            $impactLabels = ['high' => 'HIGH', 'medium' => 'MED', 'low' => 'LOW'];
-                                        @endphp
-                                        <tr style="{{ ($ev['is_past'] ?? false) ? 'opacity: .7;' : '' }}">
-                                            <td>
-                                                <a href="{{ route('filament.marketplace.resources.events.edit', ['record' => $ev['event_id'], 'tab' => 'vanzari']) }}" class="evn" style="color: var(--ep-tx);">
-                                                    {{ $ev['event_title'] ?? ('Event #' . $ev['event_id']) }}
-                                                </a>
-                                                <div class="ep-hint">
-                                                    @if($ev['event_date'] ?? null){{ $ev['event_date'] }}@endif
-                                                    @if($ev['venue_name'] ?? null) | {{ $ev['venue_name'] }}@if($ev['venue_city'] ?? null), {{ $ev['venue_city'] }}@endif @endif
-                                                </div>
-                                            </td>
-                                            <td>
-                                                @if($ev['organizer_id'] ?? null)
-                                                    <a href="{{ route('filament.marketplace.resources.organizers.edit', ['record' => $ev['organizer_id']]) }}">{{ $ev['organizer_name'] ?? 'Organizer #' . $ev['organizer_id'] }}</a>
-                                                @else
-                                                    —
-                                                @endif
-                                            </td>
-                                            <td class="num">{{ number_format($ev['paid_tickets']) }}</td>
-                                            <td class="num ep-rose">{{ number_format($ev['invitations']) }}</td>
-                                            <td class="num ep-rose strong">{{ number_format($ev['invitation_ratio_pct'], 1) }}%</td>
-                                            <td class="num ep-green">{{ number_format($ev['commission_earned'], 2) }}</td>
-                                            <td class="num ep-rose strong">{{ number_format($ev['lost_commission_estimate'], 2) }}</td>
-                                            <td style="text-align: center;"><span class="ep-badge {{ $impactTones[$ev['impact']] ?? 't-gray' }}" style="margin: 0;">{{ $impactLabels[$ev['impact']] ?? '—' }}</span></td>
-                                        </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-                </section>
-                @endif
-            </div>{{-- /ep-main --}}
-
-            {{-- Coloana din dreapta --}}
-            <div class="ep-rail">
-                {{-- De plătit către Tixello --}}
-                @if(isset($billing))
-                <section class="ep-card" aria-labelledby="ep-h-tx">
-                    <div class="ep-card-h">
-                        <h2 id="ep-h-tx">{{ __('De plată către Tixello') }}</h2>
-                        <span class="ep-hint">{{ $billing['month_label'] }}</span>
-                        <a href="{{ route('filament.marketplace.pages.billing-breakdown') }}" style="margin-left: auto; font-size: 12px;">{{ __('Detalii') }} →</a>
-                    </div>
-                    <div style="padding: 6px 20px 14px;">
-                        <div class="ep-row">
-                            <span>Comision ticketing <span class="ep-hint">{{ $billing['commission_rate'] }}% din {{ number_format($billing['ticket_commission_base'] ?? $billing['order_revenue'], 2) }}</span></span>
-                            <span class="num">{{ number_format($billing['ticketing_commission'], 2) }}</span>
-                        </div>
-                        @foreach($billing['services'] as $service)
-                        <div class="ep-row">
-                            <span>{{ $service['label'] }}</span>
-                            <span class="num" @if(!($service['amount'] > 0)) style="color: var(--ep-mu);" @endif>{{ number_format($service['amount'], 2) }}</span>
-                        </div>
-                        @endforeach
-                        <div class="ep-row" style="font-size: 12px;">
-                            <span>{{ __('Subtotal servicii') }}</span>
-                            <span class="num">{{ number_format($billing['services_total'], 2) }}</span>
-                        </div>
-                        <div class="ep-row" style="font-size: 15px;">
-                            <span style="color: var(--ep-tx); font-weight: 600;">{{ __('Total') }}</span>
-                            <span class="num ep-rose" style="font-weight: 700;">{{ number_format($billing['grand_total'], 2) }} {{ $billing['currency'] }}</span>
-                        </div>
-                    </div>
-                </section>
-                @endif
-
-                {{-- Rapoarte --}}
-                <section class="ep-card" aria-labelledby="ep-h-lk">
-                    <div class="ep-card-h"><h2 id="ep-h-lk">{{ __('Rapoarte') }}</h2></div>
-                    <div style="padding: 6px 20px 14px;">
-                        <div class="ep-row">
-                            <a href="{{ $salesBreakdownUrl }}" title="{{ __('Încasări online, refund-uri prin procesator, split POS cash / card, per eveniment') }}">{{ __('Breakdown vânzări & bilete') }}</a>
-                            <span class="ep-hint">{{ __('online, retururi, POS') }}</span>
-                        </div>
-                        <div class="ep-row">
-                            <a href="{{ route('filament.marketplace.pages.all-time-stats') }}" title="{{ __('Totaluri cumulate + breakdown importat (legacy) vs procesat prin Tixello') }}">{{ __('Statistici All Time') }}</a>
-                            <span class="ep-hint">{{ __('totaluri cumulate') }}</span>
-                        </div>
-                        @if($showLost)
-                        <div class="ep-row">
-                            <a href="#ep-lost" @click.prevent="lostOpen = true; jump('ep-lost')">{{ __('Comisioane pierdute') }}</a>
-                            <span class="ep-hint">{{ number_format($invitationAbuse['all_time']['summary']['events_count']) }} evenimente</span>
-                        </div>
-                        @endif
-                        @if($hasRecent)
-                        <div class="ep-row">
-                            <a href="#ep-recent" @click.prevent="panel = 'recent'; jump('ep-attention')">{{ __('Evenimente publicate recent') }}</a>
-                            <span class="ep-hint">{{ $recentlyPublishedEvents->count() }}</span>
-                        </div>
-                        @endif
-                    </div>
-                </section>
-            </div>{{-- /ep-rail --}}
-            </div>{{-- /ep-cols --}}
+            </div>{{-- /ep-full --}}
             @endif {{-- end isSA --}}
         </div>{{-- /ep-dash --}}
     @endif
