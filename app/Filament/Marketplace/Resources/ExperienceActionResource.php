@@ -147,7 +147,11 @@ class ExperienceActionResource extends Resource
                 Tables\Columns\TextColumn::make('action_type_label')
                     ->label(__('Action'))
                     ->weight('medium')
-                    ->description(fn ($record) => $record->name)
+                    ->description(function ($record) {
+                        $name = $record->getTranslation('name', app()->getLocale()) ?: $record->getTranslation('name', 'ro') ?: $record->getTranslation('name', 'en');
+
+                        return is_string($name) ? $name : null;
+                    })
                     ->searchable(query: fn ($query, $search) => $query->where('action_type', 'like', "%{$search}%")),
 
                 Tables\Columns\TextColumn::make('name')
