@@ -67,9 +67,9 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | Coduri promo organizatori | `/organizer-promo-codes`, `/organizer-promo-codes/{id}` | ⬜ | |
 | Task-uri | `/marketplace-todos`, `/marketplace-todos/{id}` | ⬜ | |
 | Leads organizatori | `/organizer-leads`, `/organizer-leads/{id}` | ⬜ | ascuns la AmBilet |
-| Newsletter | `/newsletters`, `/newsletters/{id}/edit` | ✅ lista (de verificat pe live) | formularul de editare (mare) neînceput |
-| Liste contacte | `/contact-lists`, `/contact-lists/{id}/edit`, `/contact-lists/{id}/subscribers` | ✅ lista + editare (de verificat pe live) | abonați: neînceput |
-| Jurnal email, un email | `/email-logs/{id}` | ✅ (de verificat pe live) | refacut ca antet + traseu + continut |
+| Newsletter | `/newsletters`, `/newsletters/{id}/edit` | ✅ lista, verificată pe live | formularul de editare (mare) neînceput |
+| Liste contacte | `/contact-lists`, `/contact-lists/{id}/edit`, `/contact-lists/{id}/subscribers` | ✅ lista + editare, verificate pe live | abonați: neînceput (în engleză, aspect vechi) |
+| Jurnal email, un email | `/email-logs/{id}` | ✅ verificat pe live | refacut ca antet + traseu + continut |
 | Carduri cadou | `/gift-cards`, `/gift-cards/{id}` | ⬜ | |
 | Comenzi card cultural | `/orders-cultural-card` | ⬜ | ca asigurările (A) |
 | Rezervări de grup | `/group-bookings`, `/group-bookings/{id}`, `/group-booking` | ⬜ | |
@@ -253,3 +253,4 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Sincronizarea de noapte și actualizarea unui client readăugau membrii dezabonați / scoși manual (reparat; buton „Reabonează” pe pagina de abonați).
 - [x] Comanda de servicii și contul organizatorului numărau toate accesările; acum destinatari unici (varianta A, aprobată 2026-11-28).
 - [x] Un click după dezabonare ștergea marcajul (10 cazuri pe prod); click-ul nu mai suprascrie, filtrele se uită la data dezabonării.
+- [x] Date pe prod (2026-11-28): 4912 abonări readăugate ale dezabonaților din link marcate iar „unsubscribed” (updated_at = 2026-11-28 23:59:59, pentru anulare); „Dezabonați activ” neatinsă. Numerele din liste verificate.
