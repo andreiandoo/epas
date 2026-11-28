@@ -29,6 +29,9 @@ return [
     |
     */
 
+    // Searches ignore diacritics on PostgreSQL (needs the unaccent extension).
+    'search_unaccent' => env('DB_SEARCH_UNACCENT', true),
+
     'connections' => [
 
         'sqlite' => [

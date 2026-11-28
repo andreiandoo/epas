@@ -6572,8 +6572,8 @@ class EventResource extends Resource
                             );
                         } else {
                             $query->whereHas('marketplaceOrganizer', fn ($q) =>
-                                $q->whereRaw('LOWER(name) LIKE ?', [$term])
-                                  ->orWhereRaw('LOWER(company_name) LIKE ?', [$term])
+                                $q->whereRaw('unaccent(LOWER(name)) LIKE unaccent(?)', [$term])
+                                  ->orWhereRaw('unaccent(LOWER(company_name)) LIKE unaccent(?)', [$term])
                             );
                         }
                     })
@@ -6794,7 +6794,7 @@ class EventResource extends Resource
                     ->label(__('Artist'))
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search) => Artist::query()
-                        ->where('name', 'like', '%' . $search . '%')
+                        ->where('name', 'ilike', '%' . $search . '%')
                         ->orderBy('name')->limit(50)->pluck('name', 'id')->all())
                     ->getOptionLabelUsing(fn ($value) => Artist::whereKey($value)->value('name'))
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
@@ -7246,8 +7246,8 @@ class EventResource extends Resource
                                     $isPgsql = \DB::getDriverName() === 'pgsql';
                                     $nameTerm = '%' . mb_strtolower($agName) . '%';
                                     $match = EventGenre::where('slug', $agSlug)
-                                        ->orWhereRaw($isPgsql ? "LOWER((name::jsonb)->>'ro') LIKE ?" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ro'))) LIKE ?", [$nameTerm])
-                                        ->orWhereRaw($isPgsql ? "LOWER((name::jsonb)->>'en') LIKE ?" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) LIKE ?", [$nameTerm])
+                                        ->orWhereRaw($isPgsql ? "unaccent(LOWER((name::jsonb)->>'ro')) LIKE unaccent(?)" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ro'))) LIKE ?", [$nameTerm])
+                                        ->orWhereRaw($isPgsql ? "unaccent(LOWER((name::jsonb)->>'en')) LIKE unaccent(?)" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) LIKE ?", [$nameTerm])
                                         ->first();
                                     if ($match) {
                                         $eventGenreIds[] = $match->id;

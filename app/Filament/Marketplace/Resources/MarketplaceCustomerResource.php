@@ -278,10 +278,10 @@ class MarketplaceCustomerResource extends Resource
                 Tables\Columns\TextColumn::make('full_name')
                     ->label(__('Name'))
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $q) => $q
-                        ->where('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('phone', 'like', "%{$search}%")))
+                        ->where('first_name', 'ilike', "%{$search}%")
+                        ->orWhere('last_name', 'ilike', "%{$search}%")
+                        ->orWhere('email', 'ilike', "%{$search}%")
+                        ->orWhere('phone', 'ilike', "%{$search}%")))
                     ->sortable()
                     ->html()
                     ->formatStateUsing(function ($state, MarketplaceCustomer $record) {

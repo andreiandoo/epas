@@ -274,9 +274,9 @@ class ContactListResource extends Resource
         $needle = '%' . mb_strtolower(trim($search)) . '%';
 
         return $query->where(function (Builder $q) use ($needle) {
-            $q->whereRaw('LOWER(email) LIKE ?', [$needle])
-                ->orWhereRaw('LOWER(first_name) LIKE ?', [$needle])
-                ->orWhereRaw('LOWER(last_name) LIKE ?', [$needle]);
+            $q->whereRaw('unaccent(LOWER(email)) LIKE unaccent(?)', [$needle])
+                ->orWhereRaw('unaccent(LOWER(first_name)) LIKE unaccent(?)', [$needle])
+                ->orWhereRaw('unaccent(LOWER(last_name)) LIKE unaccent(?)', [$needle]);
         });
     }
 

@@ -175,7 +175,7 @@ class VanityUrlResource extends Resource
                                         ->limit(50)
                                         ->pluck('name', 'id'),
                                     MarketplaceVanityUrl::TYPE_EVENT => Event::where('marketplace_client_id', $marketplace?->id)
-                                        ->whereRaw("LOWER(title::text) LIKE ?", ['%' . strtolower($search) . '%'])
+                                        ->whereRaw("unaccent(LOWER(title::text)) LIKE unaccent(?)", ['%' . strtolower($search) . '%'])
                                         ->limit(50)
                                         ->get()
                                         ->mapWithKeys(fn ($e) => [
@@ -183,7 +183,7 @@ class VanityUrlResource extends Resource
                                                 ? ($e->title['ro'] ?? $e->title['en'] ?? reset($e->title) ?: '#' . $e->id)
                                                 : ($e->title ?? '#' . $e->id),
                                         ]),
-                                    MarketplaceVanityUrl::TYPE_VENUE => Venue::whereRaw("LOWER(name::text) LIKE ?", ['%' . strtolower($search) . '%'])
+                                    MarketplaceVanityUrl::TYPE_VENUE => Venue::whereRaw("unaccent(LOWER(name::text)) LIKE unaccent(?)", ['%' . strtolower($search) . '%'])
                                         ->limit(50)
                                         ->get()
                                         ->mapWithKeys(function ($v) {

@@ -143,7 +143,7 @@ class PendingPaymentResource extends Resource
                         $term = '%' . mb_strtolower($search) . '%';
                         return $query->whereHas('event', function ($q) use ($term) {
                             // Title is a translatable JSON column — search via raw cast
-                            $q->whereRaw('LOWER(CAST(title AS TEXT)) LIKE ?', [$term]);
+                            $q->whereRaw('unaccent(LOWER(CAST(title AS TEXT))) LIKE unaccent(?)', [$term]);
                         });
                     })
                     ->wrap(),

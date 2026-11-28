@@ -408,7 +408,7 @@ class OrganizerInvoiceResource extends Resource
                                 if ($driver === 'pgsql') {
                                     $q->whereRaw("title::text ilike ?", [$like]);
                                 } else {
-                                    $q->where('title', 'like', $like);
+                                    $q->where('title', 'ilike', $like);
                                 }
                             });
                     })

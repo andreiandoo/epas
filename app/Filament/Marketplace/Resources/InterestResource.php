@@ -105,7 +105,7 @@ class InterestResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Nume'))
                     ->getStateUsing(fn (Interest $r) => is_array($r->name) ? ($r->name[$lang] ?? $r->name['ro'] ?? $r->name['en'] ?? $r->slug) : $r->name)
-                    ->searchable(query: fn (Builder $q, string $search) => $q->whereRaw("LOWER(name->>'ro') LIKE ?", ['%' . mb_strtolower($search) . '%'])),
+                    ->searchable(query: fn (Builder $q, string $search) => $q->whereRaw("unaccent(LOWER(name->>'ro')) LIKE unaccent(?)", ['%' . mb_strtolower($search) . '%'])),
                 Tables\Columns\TextColumn::make('slug')->label(__('Slug'))->color('gray'),
                 Tables\Columns\TextColumn::make('activities_count')->label(__('Activități'))->counts('activities')->badge(),
                 Tables\Columns\TextColumn::make('sort_order')->label(__('Ordine'))->sortable(),

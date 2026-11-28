@@ -101,9 +101,9 @@ class TaxReports extends Page
         if ($this->search) {
             $searchTerm = $this->search;
             $query->where(function ($q) use ($searchTerm) {
-                $q->where('title', 'like', "%{$searchTerm}%")
+                $q->where('title', 'ilike', "%{$searchTerm}%")
                   ->orWhereHas('marketplaceOrganizer', function ($oq) use ($searchTerm) {
-                      $oq->where('name', 'like', "%{$searchTerm}%");
+                      $oq->where('name', 'ilike', "%{$searchTerm}%");
                   });
             });
         }

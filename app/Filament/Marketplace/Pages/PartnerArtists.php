@@ -237,12 +237,12 @@ class PartnerArtists extends Page implements HasForms, HasTable
 
         return $query->where(function (Builder $q) use ($normalizedSearch, $search) {
             // Search in name
-            $q->whereRaw("LOWER(name) LIKE ?", ["%{$normalizedSearch}%"])
+            $q->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", ["%{$normalizedSearch}%"])
               // Also search in city
-              ->orWhereRaw("LOWER(city) LIKE ?", ["%{$normalizedSearch}%"])
+              ->orWhereRaw("unaccent(LOWER(city)) LIKE unaccent(?)", ["%{$normalizedSearch}%"])
               // Fallback: also search with original (non-normalized) for exact matches
-              ->orWhereRaw("LOWER(name) LIKE ?", ["%" . mb_strtolower($search) . "%"])
-              ->orWhereRaw("LOWER(city) LIKE ?", ["%" . mb_strtolower($search) . "%"]);
+              ->orWhereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", ["%" . mb_strtolower($search) . "%"])
+              ->orWhereRaw("unaccent(LOWER(city)) LIKE unaccent(?)", ["%" . mb_strtolower($search) . "%"]);
         });
     }
 

@@ -323,8 +323,8 @@ trait HasEventImport
                                         $q->whereRaw("unaccent(LOWER(name::text)) LIKE unaccent(?)", [$term])
                                           ->orWhereRaw("unaccent(LOWER(COALESCE(city, ''))) LIKE unaccent(?)", [$term]);
                                     } else {
-                                        $q->whereRaw("LOWER(name) LIKE ?", [$term])
-                                          ->orWhereRaw("LOWER(COALESCE(city, '')) LIKE ?", [$term]);
+                                        $q->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$term])
+                                          ->orWhereRaw("unaccent(LOWER(COALESCE(city, ''))) LIKE unaccent(?)", [$term]);
                                     }
                                 })
                                 ->limit(20)
@@ -395,7 +395,7 @@ trait HasEventImport
                                     if ($isPgsql) {
                                         $q->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$term]);
                                     } else {
-                                        $q->whereRaw("LOWER(name) LIKE ?", [$term]);
+                                        $q->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$term]);
                                     }
                                 })
                                 ->limit(20)

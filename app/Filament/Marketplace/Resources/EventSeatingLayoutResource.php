@@ -119,15 +119,15 @@ class EventSeatingLayoutResource extends Resource
                                         ->where(function (Builder $q) use ($search) {
                                             // Search by event name (Core events)
                                             $q->whereHas('event', function (Builder $q2) use ($search) {
-                                                $q2->where('title', 'like', "%{$search}%");
+                                                $q2->where('title', 'ilike', "%{$search}%");
                                             })
                                             // Or by marketplace event name
                                             ->orWhereHas('marketplaceEvent', function (Builder $q2) use ($search) {
-                                                $q2->where('name', 'like', "%{$search}%");
+                                                $q2->where('name', 'ilike', "%{$search}%");
                                             })
                                             // Or by layout name
                                             ->orWhereHas('baseLayout', function (Builder $q2) use ($search) {
-                                                $q2->where('name', 'like', "%{$search}%");
+                                                $q2->where('name', 'ilike', "%{$search}%");
                                             });
                                         })
                                         ->limit(20)
@@ -489,9 +489,9 @@ class EventSeatingLayoutResource extends Resource
                         $term = '%' . mb_strtolower($search) . '%';
                         $query->where(function (Builder $q) use ($term) {
                             $q->whereHas('event', fn (Builder $e) => \DB::getDriverName() === 'pgsql'
-                                    ? $e->whereRaw('LOWER(CAST(title AS TEXT)) LIKE ?', [$term])
+                                    ? $e->whereRaw('unaccent(LOWER(CAST(title AS TEXT))) LIKE unaccent(?)', [$term])
                                     : $e->whereRaw('LOWER(CAST(title AS CHAR)) LIKE ?', [$term]))
-                                ->orWhereHas('marketplaceEvent', fn (Builder $e) => $e->whereRaw('LOWER(name) LIKE ?', [$term]));
+                                ->orWhereHas('marketplaceEvent', fn (Builder $e) => $e->whereRaw('unaccent(LOWER(name)) LIKE unaccent(?)', [$term]));
                         });
                     })
                     ->weight(FontWeight::Bold)

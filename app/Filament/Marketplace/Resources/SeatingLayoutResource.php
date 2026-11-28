@@ -132,8 +132,8 @@ class SeatingLayoutResource extends Resource
                                         ->with('venue')
                                         ->where(function (Builder $q) use ($normalizedSearch, $search) {
                                             // Search by layout name
-                                            $q->where('name', 'like', "%{$normalizedSearch}%")
-                                                ->orWhere('name', 'like', "%" . mb_strtolower($search) . "%");
+                                            $q->where('name', 'ilike', "%{$normalizedSearch}%")
+                                                ->orWhere('name', 'ilike', "%" . mb_strtolower($search) . "%");
                                         })
                                         ->limit(20)
                                         ->get()
@@ -493,7 +493,7 @@ class SeatingLayoutResource extends Resource
                     ->state(fn (SeatingLayout $record) => $record->venue
                         ? ($record->venue->getTranslation('name', 'ro') ?: $record->venue->getTranslation('name', 'en'))
                         : '-')
-                    ->searchable(query: fn ($query, $search) => $query->whereHas('venue', fn ($q) => $q->where('name', 'like', "%{$search}%")))
+                    ->searchable(query: fn ($query, $search) => $query->whereHas('venue', fn ($q) => $q->where('name', 'ilike', "%{$search}%")))
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('total_seats')

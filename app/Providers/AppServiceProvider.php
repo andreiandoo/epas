@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Diacritic-insensitive search; must be set before the first connection.
+        \Illuminate\Database\Connection::resolverFor('pgsql', fn ($pdo, $database, $prefix, $config) => new \App\Database\PostgresConnection($pdo, $database, $prefix, $config));
+
         // Register Consent Service for tracking
         $this->app->singleton(
             \App\Services\Tracking\ConsentServiceInterface::class,

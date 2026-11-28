@@ -192,7 +192,7 @@ class ArtistResource extends Resource
                                                 return '';
                                             }
 
-                                            $artists = Artist::whereRaw('LOWER(name) LIKE ?', ['%' . mb_strtolower($name) . '%'])
+                                            $artists = Artist::whereRaw('unaccent(LOWER(name)) LIKE unaccent(?)', ['%' . mb_strtolower($name) . '%'])
                                                 ->with('marketplaceClients')
                                                 ->limit(5)
                                                 ->get();

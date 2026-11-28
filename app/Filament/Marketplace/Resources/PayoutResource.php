@@ -613,8 +613,8 @@ class PayoutResource extends Resource
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         $term = '%' . mb_strtolower($search) . '%';
                         return $query->whereHas('organizer', function ($q) use ($term) {
-                            $q->whereRaw('LOWER(name) LIKE ?', [$term])
-                              ->orWhereRaw('LOWER(COALESCE(company_name, \'\')) LIKE ?', [$term]);
+                            $q->whereRaw('unaccent(LOWER(name)) LIKE unaccent(?)', [$term])
+                              ->orWhereRaw('unaccent(LOWER(COALESCE(company_name, \'\'))) LIKE unaccent(?)', [$term]);
                         });
                     })
                     ->sortable()
@@ -633,7 +633,7 @@ class PayoutResource extends Resource
                             $isPgsql = \DB::getDriverName() === 'pgsql';
                             $q->whereRaw(
                                 $isPgsql
-                                    ? "LOWER(title::jsonb->>'ro') LIKE ? OR LOWER(title::jsonb->>'en') LIKE ?"
+                                    ? "unaccent(LOWER(title::jsonb->>'ro')) LIKE unaccent(?) OR unaccent(LOWER(title::jsonb->>'en')) LIKE unaccent(?)"
                                     : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(title, '$.ro'))) LIKE ? OR LOWER(JSON_UNQUOTE(JSON_EXTRACT(title, '$.en'))) LIKE ?",
                                 [$term, $term]
                             );

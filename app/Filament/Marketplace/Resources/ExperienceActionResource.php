@@ -152,7 +152,7 @@ class ExperienceActionResource extends Resource
 
                         return is_string($name) ? $name : null;
                     })
-                    ->searchable(query: fn ($query, $search) => $query->where('action_type', 'like', "%{$search}%")),
+                    ->searchable(query: fn ($query, $search) => $query->where('action_type', 'ilike', "%{$search}%")),
 
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Name'))

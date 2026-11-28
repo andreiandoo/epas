@@ -1584,7 +1584,7 @@ class ActivityResource extends Resource
                         $query->where(function ($q) use ($cols, $needle, $inChars, $outChars) {
                             foreach ($cols as $col) {
                                 $q->orWhereRaw(
-                                    "LOWER(translate(COALESCE({$col}, ''), ?, ?)) LIKE ?",
+                                    "unaccent(LOWER(translate(COALESCE({$col}, ''), ?, ?))) LIKE unaccent(?)",
                                     [$inChars, $outChars, $needle]
                                 );
                             }

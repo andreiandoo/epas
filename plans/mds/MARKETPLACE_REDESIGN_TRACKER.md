@@ -255,3 +255,9 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Un click după dezabonare ștergea marcajul (10 cazuri pe prod); click-ul nu mai suprascrie, filtrele se uită la data dezabonării.
 - [x] Date pe prod (2026-11-28): 4912 abonări readăugate ale dezabonaților din link marcate iar „unsubscribed” (updated_at = 2026-11-28 23:59:59, pentru anulare); „Dezabonați activ” neatinsă. Numerele din liste verificate.
 - [x] Căutarea de clienți din „Adaugă abonat” / „Adaugă clienți în listă” nu mai ține cont de majuscule.
+
+### Căutare fără diacritice (2026-11-28)
+- [x] Panoul de administrare: tabele, liste derulante cu căutare pe server, bara de sus, căutările scrise manual (`app/Database/PostgresGrammar.php`, oprire din `DB_SEARCH_UNACCENT=false`).
+- [ ] API: căutarea de pe site-urile publice, conturile de organizator, aplicații.
+- [ ] Liste derulante cu opțiuni fixe (filtrate în browser de Filament): țin cont de diacritice.
+- Regulă: un `LIKE` simplu rămâne exact (coduri, prefixe); pentru căutare de text se folosește `ilike`.

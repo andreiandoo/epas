@@ -250,19 +250,19 @@ class PartnerVenues extends Page implements HasForms, HasTable
         return $query->where(function (Builder $q) use ($normalizedSearch, $search) {
             $isPgsql = DB::getDriverName() === 'pgsql';
             $q->whereRaw(
-                $isPgsql ? "LOWER((name::jsonb)->>'ro') LIKE ?" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ro'))) LIKE ?",
+                $isPgsql ? "unaccent(LOWER((name::jsonb)->>'ro')) LIKE unaccent(?)" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ro'))) LIKE ?",
                 ["%{$normalizedSearch}%"]
             )
               ->orWhereRaw(
-                  $isPgsql ? "LOWER((name::jsonb)->>'en') LIKE ?" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) LIKE ?",
+                  $isPgsql ? "unaccent(LOWER((name::jsonb)->>'en')) LIKE unaccent(?)" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.en'))) LIKE ?",
                   ["%{$normalizedSearch}%"]
               )
-              ->orWhereRaw("LOWER(city) LIKE ?", ["%{$normalizedSearch}%"])
+              ->orWhereRaw("unaccent(LOWER(city)) LIKE unaccent(?)", ["%{$normalizedSearch}%"])
               ->orWhereRaw(
-                  $isPgsql ? "LOWER((name::jsonb)->>'ro') LIKE ?" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ro'))) LIKE ?",
+                  $isPgsql ? "unaccent(LOWER((name::jsonb)->>'ro')) LIKE unaccent(?)" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(name, '$.ro'))) LIKE ?",
                   ["%" . mb_strtolower($search) . "%"]
               )
-              ->orWhereRaw("LOWER(city) LIKE ?", ["%" . mb_strtolower($search) . "%"]);
+              ->orWhereRaw("unaccent(LOWER(city)) LIKE unaccent(?)", ["%" . mb_strtolower($search) . "%"]);
         });
     }
 

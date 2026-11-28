@@ -167,8 +167,8 @@ class TicketResource extends Resource
                     )
                     ->searchable(query: function ($query, $search) {
                         $query->whereHas('order', function ($q) use ($search) {
-                            $q->where('id', 'like', "%{$search}%")
-                              ->orWhere('order_number', 'like', "%{$search}%");
+                            $q->where('id', 'ilike', "%{$search}%")
+                              ->orWhere('order_number', 'ilike', "%{$search}%");
                         });
                     })
                     ->sortable()
@@ -212,17 +212,17 @@ class TicketResource extends Resource
                     })
                     ->searchable(query: function ($query, $search) {
                         $query->where(function ($q) use ($search) {
-                            $q->where('attendee_name', 'like', "%{$search}%")
-                              ->orWhere('meta->beneficiary->name', 'like', "%{$search}%")
-                              ->orWhere('meta->beneficiary->email', 'like', "%{$search}%")
+                            $q->where('attendee_name', 'ilike', "%{$search}%")
+                              ->orWhere('meta->beneficiary->name', 'ilike', "%{$search}%")
+                              ->orWhere('meta->beneficiary->email', 'ilike', "%{$search}%")
                               ->orWhereHas('order', function ($q2) use ($search) {
-                                  $q2->where('customer_name', 'like', "%{$search}%")
-                                    ->orWhere('customer_email', 'like', "%{$search}%");
+                                  $q2->where('customer_name', 'ilike', "%{$search}%")
+                                    ->orWhere('customer_email', 'ilike', "%{$search}%");
                               })
                               ->orWhereHas('order.marketplaceCustomer', function ($q2) use ($search) {
-                                  $q2->where('email', 'like', "%{$search}%")
-                                    ->orWhere('first_name', 'like', "%{$search}%")
-                                    ->orWhere('last_name', 'like', "%{$search}%");
+                                  $q2->where('email', 'ilike', "%{$search}%")
+                                    ->orWhere('first_name', 'ilike', "%{$search}%")
+                                    ->orWhere('last_name', 'ilike', "%{$search}%");
                               });
                         });
                     })
@@ -240,15 +240,15 @@ class TicketResource extends Resource
                     })
                     ->searchable(query: function ($query, $search) {
                         $query->where(function ($q) use ($search) {
-                            $q->where('meta->beneficiary->email', 'like', "%{$search}%")
+                            $q->where('meta->beneficiary->email', 'ilike', "%{$search}%")
                               ->orWhereHas('order', function ($q2) use ($search) {
-                                  $q2->where('customer_email', 'like', "%{$search}%");
+                                  $q2->where('customer_email', 'ilike', "%{$search}%");
                               })
                               ->orWhereHas('order.marketplaceCustomer', function ($q2) use ($search) {
-                                  $q2->where('email', 'like', "%{$search}%");
+                                  $q2->where('email', 'ilike', "%{$search}%");
                               })
                               ->orWhereHas('order.customer', function ($q2) use ($search) {
-                                  $q2->where('email', 'like', "%{$search}%");
+                                  $q2->where('email', 'ilike', "%{$search}%");
                               });
                         });
                     })
@@ -305,8 +305,8 @@ class TicketResource extends Resource
                                 $isPgsql = \DB::getDriverName() === 'pgsql';
                                 return \App\Models\Event::where('marketplace_client_id', $marketplace?->id)
                                     ->where(function ($q) use ($term, $isPgsql) {
-                                        $q->whereRaw($isPgsql ? "LOWER(title::jsonb->>'ro') LIKE ?" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(title, '$.ro'))) LIKE ?", [$term])
-                                          ->orWhereRaw($isPgsql ? "LOWER(title::jsonb->>'en') LIKE ?" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(title, '$.en'))) LIKE ?", [$term]);
+                                        $q->whereRaw($isPgsql ? "unaccent(LOWER(title::jsonb->>'ro')) LIKE unaccent(?)" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(title, '$.ro'))) LIKE ?", [$term])
+                                          ->orWhereRaw($isPgsql ? "unaccent(LOWER(title::jsonb->>'en')) LIKE unaccent(?)" : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(title, '$.en'))) LIKE ?", [$term]);
                                     })
                                     ->limit(20)
                                     ->get()

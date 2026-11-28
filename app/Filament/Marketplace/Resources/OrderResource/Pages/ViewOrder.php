@@ -267,10 +267,10 @@ class ViewOrder extends ViewRecord
                             return MarketplaceCustomer::query()
                                 ->where('marketplace_client_id', $clientId)
                                 ->where(function ($q) use ($term) {
-                                    $q->whereRaw('LOWER(email) LIKE ?', [$term])
-                                      ->orWhereRaw('LOWER(first_name) LIKE ?', [$term])
-                                      ->orWhereRaw('LOWER(last_name) LIKE ?', [$term])
-                                      ->orWhereRaw('LOWER(phone) LIKE ?', [$term]);
+                                    $q->whereRaw('unaccent(LOWER(email)) LIKE unaccent(?)', [$term])
+                                      ->orWhereRaw('unaccent(LOWER(first_name)) LIKE unaccent(?)', [$term])
+                                      ->orWhereRaw('unaccent(LOWER(last_name)) LIKE unaccent(?)', [$term])
+                                      ->orWhereRaw('unaccent(LOWER(phone)) LIKE unaccent(?)', [$term]);
                                 })
                                 ->where('id', '!=', $this->record->marketplace_customer_id)
                                 ->limit(20)

@@ -1401,8 +1401,8 @@ class OrganizerResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Nume'))
                     ->searchable(query: fn (Builder $query, string $search) => $query->where(fn (Builder $q) => $q
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")))
+                        ->where('name', 'ilike', "%{$search}%")
+                        ->orWhere('email', 'ilike', "%{$search}%")))
                     ->sortable()
                     ->html()
                     ->formatStateUsing(function ($state, MarketplaceOrganizer $record) {

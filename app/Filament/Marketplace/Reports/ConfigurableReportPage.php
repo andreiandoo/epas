@@ -444,7 +444,7 @@ abstract class ConfigurableReportPage extends Page implements HasForms, HasTable
                         TextInput::make('value')->label($label.' conține'),
                     ])
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
-                        ? $query->where($target, 'like', '%'.$data['value'].'%')
+                        ? $query->where($target, 'ilike', '%'.$data['value'].'%')
                         : $query)
                     ->indicateUsing(fn (array $data) => filled($data['value'] ?? null) ? $label.': '.$data['value'] : null);
         }

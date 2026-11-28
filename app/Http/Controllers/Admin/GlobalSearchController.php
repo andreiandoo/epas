@@ -29,8 +29,14 @@ class GlobalSearchController extends Controller
     private function jsonbLowerLike(string $column): string
     {
         return DB::getDriverName() === 'pgsql'
-            ? "LOWER({$column}::text)"
+            ? "unaccent(LOWER({$column}::text))"
             : "LOWER({$column})";
+    }
+
+    /** Placeholder for the search term, diacritics removed like the column. */
+    private function searchTerm(): string
+    {
+        return DB::getDriverName() === 'pgsql' ? 'unaccent(?)' : '?';
     }
 
     /**
@@ -57,7 +63,7 @@ class GlobalSearchController extends Controller
 
         // Search Venues (by name - translatable JSON field)
         $venues = Venue::query()
-            ->whereRaw($this->jsonbLowerLike('name') . " LIKE ?", [$lowerQuery])
+            ->whereRaw($this->jsonbLowerLike('name') . " LIKE " . $this->searchTerm(), [$lowerQuery])
             ->limit(5)
             ->get();
 
@@ -74,7 +80,7 @@ class GlobalSearchController extends Controller
 
         // Search Artists (by name - NOT translatable, regular string field)
         $artists = Artist::query()
-            ->whereRaw("LOWER(name) LIKE ?", [$lowerQuery])
+            ->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$lowerQuery])
             ->limit(5)
             ->get();
 
@@ -91,7 +97,7 @@ class GlobalSearchController extends Controller
 
         // Search Events (by title - translatable JSON field)
         $events = Event::query()
-            ->whereRaw($this->jsonbLowerLike('title') . " LIKE ?", [$lowerQuery])
+            ->whereRaw($this->jsonbLowerLike('title') . " LIKE " . $this->searchTerm(), [$lowerQuery])
             ->limit(5)
             ->get();
 
@@ -109,8 +115,8 @@ class GlobalSearchController extends Controller
         // Search Tenants (by name or public_name)
         $tenants = Tenant::query()
             ->where(function ($q) use ($lowerQuery) {
-                $q->whereRaw("LOWER(name) LIKE ?", [$lowerQuery])
-                    ->orWhereRaw("LOWER(public_name) LIKE ?", [$lowerQuery]);
+                $q->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhereRaw("unaccent(LOWER(public_name)) LIKE unaccent(?)", [$lowerQuery]);
             })
             ->limit(5)
             ->get();
@@ -129,9 +135,9 @@ class GlobalSearchController extends Controller
         // Search Customers (by first_name, last_name, or email)
         $customers = Customer::query()
             ->where(function ($q) use ($lowerQuery) {
-                $q->whereRaw("LOWER(first_name) LIKE ?", [$lowerQuery])
-                    ->orWhereRaw("LOWER(last_name) LIKE ?", [$lowerQuery])
-                    ->orWhereRaw("LOWER(email) LIKE ?", [$lowerQuery]);
+                $q->whereRaw("unaccent(LOWER(first_name)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhereRaw("unaccent(LOWER(last_name)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhereRaw("unaccent(LOWER(email)) LIKE unaccent(?)", [$lowerQuery]);
             })
             ->limit(5)
             ->get();
@@ -151,8 +157,8 @@ class GlobalSearchController extends Controller
         // Search Users (by name or email)
         $users = User::query()
             ->where(function ($q) use ($lowerQuery) {
-                $q->whereRaw("LOWER(name) LIKE ?", [$lowerQuery])
-                    ->orWhereRaw("LOWER(email) LIKE ?", [$lowerQuery]);
+                $q->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhereRaw("unaccent(LOWER(email)) LIKE unaccent(?)", [$lowerQuery]);
             })
             ->limit(5)
             ->get();
@@ -219,7 +225,7 @@ class GlobalSearchController extends Controller
         // Search Events (by title - translatable JSON field)
         $events = Event::query()
             ->where('tenant_id', $tenantId)
-            ->whereRaw($this->jsonbLowerLike('title') . " LIKE ?", [$lowerQuery])
+            ->whereRaw($this->jsonbLowerLike('title') . " LIKE " . $this->searchTerm(), [$lowerQuery])
             ->limit(5)
             ->get();
 
@@ -237,7 +243,7 @@ class GlobalSearchController extends Controller
         // Search Venues (by name - translatable JSON field)
         $venues = Venue::query()
             ->where('tenant_id', $tenantId)
-            ->whereRaw($this->jsonbLowerLike('name') . " LIKE ?", [$lowerQuery])
+            ->whereRaw($this->jsonbLowerLike('name') . " LIKE " . $this->searchTerm(), [$lowerQuery])
             ->limit(5)
             ->get();
 
@@ -256,8 +262,8 @@ class GlobalSearchController extends Controller
         $orders = Order::query()
             ->where('tenant_id', $tenantId)
             ->where(function ($q) use ($lowerQuery, $query) {
-                $q->whereRaw("LOWER(customer_email) LIKE ?", [$lowerQuery])
-                    ->orWhere('id', 'LIKE', "%{$query}%");
+                $q->whereRaw("unaccent(LOWER(customer_email)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhere('id', 'ilike', "%{$query}%");
             })
             ->limit(5)
             ->get();
@@ -279,9 +285,9 @@ class GlobalSearchController extends Controller
                 $q->where('tenant_id', $tenantId);
             })
             ->where(function ($q) use ($lowerQuery) {
-                $q->whereRaw("LOWER(code) LIKE ?", [$lowerQuery])
+                $q->whereRaw("unaccent(LOWER(code)) LIKE unaccent(?)", [$lowerQuery])
                     ->orWhereHas('order', function ($orderQ) use ($lowerQuery) {
-                        $orderQ->whereRaw("LOWER(customer_email) LIKE ?", [$lowerQuery]);
+                        $orderQ->whereRaw("unaccent(LOWER(customer_email)) LIKE unaccent(?)", [$lowerQuery]);
                     });
             })
             ->limit(5)
@@ -302,10 +308,10 @@ class GlobalSearchController extends Controller
         $customers = Customer::query()
             ->where('tenant_id', $tenantId)
             ->where(function ($q) use ($lowerQuery) {
-                $q->whereRaw("LOWER(first_name) LIKE ?", [$lowerQuery])
-                    ->orWhereRaw("LOWER(last_name) LIKE ?", [$lowerQuery])
-                    ->orWhereRaw("LOWER(email) LIKE ?", [$lowerQuery])
-                    ->orWhereRaw("LOWER(phone) LIKE ?", [$lowerQuery]);
+                $q->whereRaw("unaccent(LOWER(first_name)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhereRaw("unaccent(LOWER(last_name)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhereRaw("unaccent(LOWER(email)) LIKE unaccent(?)", [$lowerQuery])
+                    ->orWhereRaw("unaccent(LOWER(phone)) LIKE unaccent(?)", [$lowerQuery]);
             })
             ->limit(5)
             ->get();
@@ -327,17 +333,17 @@ class GlobalSearchController extends Controller
             ->where('tenant_id', $tenantId)
             ->where(function ($q) use ($lowerQuery) {
                 // Search by invite_code (case insensitive)
-                $q->whereRaw("LOWER(invite_code) LIKE ?", [$lowerQuery])
+                $q->whereRaw("unaccent(LOWER(invite_code)) LIKE unaccent(?)", [$lowerQuery])
                     // Search in recipient JSON field for name or email
                     ->orWhereRaw(
                         DB::getDriverName() === 'pgsql'
-                            ? "LOWER(recipient->>'name') LIKE ?"
+                            ? "unaccent(LOWER(recipient->>'name')) LIKE unaccent(?)"
                             : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(recipient, '$.name'))) LIKE ?",
                         [$lowerQuery]
                     )
                     ->orWhereRaw(
                         DB::getDriverName() === 'pgsql'
-                            ? "LOWER(recipient->>'email') LIKE ?"
+                            ? "unaccent(LOWER(recipient->>'email')) LIKE unaccent(?)"
                             : "LOWER(JSON_UNQUOTE(JSON_EXTRACT(recipient, '$.email'))) LIKE ?",
                         [$lowerQuery]
                     );
@@ -362,7 +368,7 @@ class GlobalSearchController extends Controller
         // Search in Order meta->beneficiaries[].name/email
         $ordersWithBeneficiaries = Order::query()
             ->where('tenant_id', $tenantId)
-            ->whereRaw($this->jsonbLowerLike('meta') . " LIKE ?", [$lowerQuery])
+            ->whereRaw($this->jsonbLowerLike('meta') . " LIKE " . $this->searchTerm(), [$lowerQuery])
             ->limit(10)
             ->get()
             ->filter(function ($order) use ($query) {
@@ -404,7 +410,7 @@ class GlobalSearchController extends Controller
 
         // Search Artists (public site URL - external domain)
         $artists = Artist::query()
-            ->whereRaw("LOWER(name) LIKE ?", [$lowerQuery])
+            ->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$lowerQuery])
             ->limit(5)
             ->get();
 
@@ -589,7 +595,7 @@ class GlobalSearchController extends Controller
             // Search Events (by title - translatable JSON field)
             $events = Event::query()
                 ->where('marketplace_client_id', $marketplaceId)
-                ->whereRaw($this->jsonbLowerLike('title') . " LIKE ?", [$lowerQuery])
+                ->whereRaw($this->jsonbLowerLike('title') . " LIKE " . $this->searchTerm(), [$lowerQuery])
                 ->limit(5)
                 ->get();
 
@@ -608,9 +614,9 @@ class GlobalSearchController extends Controller
             $organizers = MarketplaceOrganizer::query()
                 ->where('marketplace_client_id', $marketplaceId)
                 ->where(function ($q) use ($lowerQuery) {
-                    $q->whereRaw("LOWER(name) LIKE ?", [$lowerQuery])
-                        ->orWhereRaw("LOWER(email) LIKE ?", [$lowerQuery])
-                        ->orWhereRaw("LOWER(company_name) LIKE ?", [$lowerQuery]);
+                    $q->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$lowerQuery])
+                        ->orWhereRaw("unaccent(LOWER(email)) LIKE unaccent(?)", [$lowerQuery])
+                        ->orWhereRaw("unaccent(LOWER(company_name)) LIKE unaccent(?)", [$lowerQuery]);
                 })
                 ->limit(5)
                 ->get();
@@ -628,7 +634,7 @@ class GlobalSearchController extends Controller
 
             // Search Venues (global - all venues, links to public site)
             $venues = Venue::query()
-                ->whereRaw($this->jsonbLowerLike('name') . " LIKE ?", [$lowerQuery])
+                ->whereRaw($this->jsonbLowerLike('name') . " LIKE " . $this->searchTerm(), [$lowerQuery])
                 ->limit(5)
                 ->get();
 
@@ -645,7 +651,7 @@ class GlobalSearchController extends Controller
 
             // Search Artists (global - all artists, links to public site)
             $artists = Artist::query()
-                ->whereRaw("LOWER(name) LIKE ?", [$lowerQuery])
+                ->whereRaw("unaccent(LOWER(name)) LIKE unaccent(?)", [$lowerQuery])
                 ->limit(5)
                 ->get();
 
@@ -665,10 +671,10 @@ class GlobalSearchController extends Controller
                 $customers = MarketplaceCustomer::query()
                     ->where('marketplace_client_id', $marketplaceId)
                     ->where(function ($q) use ($lowerQuery) {
-                        $q->whereRaw("LOWER(first_name) LIKE ?", [$lowerQuery])
-                            ->orWhereRaw("LOWER(last_name) LIKE ?", [$lowerQuery])
-                            ->orWhereRaw("LOWER(email) LIKE ?", [$lowerQuery])
-                            ->orWhereRaw("LOWER(phone) LIKE ?", [$lowerQuery]);
+                        $q->whereRaw("unaccent(LOWER(first_name)) LIKE unaccent(?)", [$lowerQuery])
+                            ->orWhereRaw("unaccent(LOWER(last_name)) LIKE unaccent(?)", [$lowerQuery])
+                            ->orWhereRaw("unaccent(LOWER(email)) LIKE unaccent(?)", [$lowerQuery])
+                            ->orWhereRaw("unaccent(LOWER(phone)) LIKE unaccent(?)", [$lowerQuery]);
                     })
                     ->limit(5)
                     ->get();
@@ -691,8 +697,8 @@ class GlobalSearchController extends Controller
                 $orders = MarketplaceOrder::query()
                     ->where('marketplace_client_id', $marketplaceId)
                     ->where(function ($q) use ($lowerQuery, $query) {
-                        $q->whereRaw("LOWER(customer_email) LIKE ?", [$lowerQuery])
-                            ->orWhere('id', 'LIKE', "%{$query}%");
+                        $q->whereRaw("unaccent(LOWER(customer_email)) LIKE unaccent(?)", [$lowerQuery])
+                            ->orWhere('id', 'ilike', "%{$query}%");
                     })
                     ->limit(5)
                     ->get();
