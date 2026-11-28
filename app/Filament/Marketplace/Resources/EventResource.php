@@ -5742,7 +5742,9 @@ class EventResource extends Resource
                                     ->options(function () use ($marketplace) {
                                         return MarketplaceOrganizer::query()
                                             ->where('marketplace_client_id', $marketplace?->id)
-                                            ->where('status', 'active')
+                                            // organizatorul demo de abonamente rămâne neactivat (nu apare pe site)
+                                            ->where(fn ($q) => $q->where('status', 'active')
+                                                ->orWhere('slug', \App\Console\Commands\PassesDemoCommand::ORGANIZER_SLUG))
                                             ->orderBy('name')
                                             ->pluck('name', 'id');
                                     })
