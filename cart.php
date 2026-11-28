@@ -66,7 +66,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Cart Items Container -->
-                <div class="mb-4 space-y-3" data-pass-mine data-pass-cart></div>
+                <div class="mb-4 space-y-3 empty:hidden" data-pass-mine data-pass-cart></div>
                 <div id="cartPageItems" class="hidden space-y-4"></div>
 
                 <!-- Empty Cart State -->
