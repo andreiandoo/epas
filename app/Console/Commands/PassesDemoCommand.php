@@ -81,7 +81,8 @@ class PassesDemoCommand extends Command
 
             $venue = Venue::where('slug', 'sala-demo-abonamente')->first() ?? new Venue();
             $venue->forceFill([
-                'slug' => 'sala-demo-abonamente', 'tenant_id' => null, 'marketplace_client_id' => $client->id,
+                // fără marketplace, ca sala să nu apară în căutarea de locații
+                'slug' => 'sala-demo-abonamente', 'tenant_id' => null, 'marketplace_client_id' => null,
                 'name' => ['ro' => 'Sala DEMO Abonamente'], 'address' => 'Test 1', 'city' => 'București',
                 'state' => 'București', 'country' => 'RO', 'capacity' => 300, 'capacity_total' => 300,
             ])->saveQuietly();
