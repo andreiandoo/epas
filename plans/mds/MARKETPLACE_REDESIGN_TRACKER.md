@@ -3,7 +3,7 @@
 Baza: `https://core.tixello.com/marketplace` (în tabel apare doar calea de după ea).
 Reper de stil: pagina de decont `/payouts/{id}`. Designurile aprobate sunt în artefactul de redesign.
 
-**Unde suntem:** grupul A (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați) implementat, nedeployat. În lucru: designurile B în artefact (organizator, client, servicii, suport, artist, conturi artiști).
+**Unde suntem:** grupul A implementat (a3f02c757), nedeployat. Designurile B (organizator, client, comandă servicii, tichete suport, artist, conturi artiști) sunt în artefact, pagini noi — aștept aprobarea.
 
 Legendă stare: ✅ gata · 🟡 parțial (vezi nota) · ⬜ de făcut · ⏸ lăsat deoparte
 Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau după model) · **C** greu (artefact întâi) · **D** nu atingem
@@ -150,7 +150,8 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 |---|---|---|
 | 2026-11-28 | Bara de sus: dată + oră în fusul contului | 7e5e9ee3c |
 | 2026-11-28 | Tracker creat | 6a3b1bdb4 |
-| 2026-11-28 | Grup A: listele + editările (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați), trait HasRecordChrome | vezi git log |
+| 2026-11-28 | Grup A: listele + editările (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați), trait HasRecordChrome | a3f02c757 |
+| 2026-11-28 | Designuri B în artefact (versiunea 21) | — |
 
 ## Probleme găsite pe drum (nereparate, doar semnalate)
 
