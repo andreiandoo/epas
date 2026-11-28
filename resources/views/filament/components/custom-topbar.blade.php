@@ -184,6 +184,39 @@
 
         {{-- Right: Marketplace Switcher (for super-admins), Language Selector, Public Site Link & User Menu --}}
         <div class="flex items-center gap-3">
+            {{-- Date + clock in the marketplace timezone (marketplace panel, hidden on narrow screens) --}}
+            @if($panelType === 'marketplace')
+                @php
+                    $epTz = \App\Support\MarketplaceTz::tz();
+                    $epNow = now($epTz)->locale(app()->getLocale());
+                @endphp
+                <style>
+                    .ep-tb-clock { display: none; align-items: center; gap: 8px; padding: 0 10px; height: 34px; border-radius: 8px; font-size: 13px; color: #4b5563; white-space: nowrap; }
+                    .dark .ep-tb-clock { color: #aab3c0; }
+                    .ep-tb-clock b { font-weight: 600; color: #111827; font-variant-numeric: tabular-nums; }
+                    .dark .ep-tb-clock b { color: #e6e9ee; }
+                    .ep-tb-clock i { font-style: normal; color: #d1d5db; }
+                    .dark .ep-tb-clock i { color: #4b5563; }
+                    @media (min-width: 1100px) { .ep-tb-clock { display: inline-flex; } }
+                </style>
+                <div class="ep-tb-clock" role="timer" aria-label="{{ __('Data și ora') }}"
+                     x-data="{
+                        now: new Date(), tz: @js($epTz), loc: @js(app()->getLocale()),
+                        // Romanian short months as the panel writes them (noi., not nov.)
+                        roMonths: ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'noi.', 'dec.'],
+                        roDays: ['dum.', 'lun.', 'mar.', 'mie.', 'joi', 'vin.', 'sâm.'],
+                        part(o) { try { return new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: this.tz }, o)).format(this.now); } catch (e) { return ''; } },
+                        date() {
+                            if (this.loc !== 'ro') { try { return new Intl.DateTimeFormat(this.loc, { timeZone: this.tz, weekday: 'short', day: 'numeric', month: 'short' }).format(this.now); } catch (e) { return ''; } }
+                            const d = new Date(this.now.toLocaleString('en-US', { timeZone: this.tz }));
+                            return this.roDays[d.getDay()] + ' ' + d.getDate() + ' ' + this.roMonths[d.getMonth()];
+                        },
+                        time() { return this.part({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); }
+                     }"
+                     x-init="const t = setInterval(() => { if (!$el.isConnected) { clearInterval(t); return; } now = new Date(); }, 1000)">
+                    <span x-text="date()">{{ $epNow->isoFormat('ddd D MMM') }}</span><i>|</i><b x-text="time()">{{ $epNow->format('H:i') }}</b>
+                </div>
+            @endif
             {{-- Search toggle, phones only (marketplace panel) --}}
             @if($panelType === 'marketplace')
                 <button

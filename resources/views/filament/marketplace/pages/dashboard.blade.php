@@ -176,22 +176,8 @@
         <div class="ep-dash"
              x-data="{ panel: @js($initialPanel), lostOpen: false, jump(id) { this.$nextTick(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); } }">
 
-            {{-- Titlu + data + ceas (fusul orar al contului) --}}
-            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;">
-                <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; flex: 1 1 240px;">{{ __('Panou de control') }}</h1>
-                <div style="display: flex; align-items: center; gap: 16px;"
-                     x-data="{
-                        now: new Date(), tz: @js($tzName), loc: @js(app()->getLocale()),
-                        fmt(o) { try { return new Intl.DateTimeFormat(this.loc, Object.assign({ timeZone: this.tz }, o)).format(this.now); } catch (e) { return ''; } }
-                     }"
-                     x-init="const t = setInterval(() => { if (!$el.isConnected) { clearInterval(t); return; } now = new Date(); }, 1000)">
-                    <div style="text-align: right; line-height: 1.25;">
-                        <div style="font-size: 13px; color: var(--ep-mu2); text-transform: capitalize;" x-text="fmt({ weekday: 'long' })">{{ $nowTz->translatedFormat('l') }}</div>
-                        <div style="font-size: 14px; font-weight: 600;" x-text="fmt({ day: 'numeric', month: 'long', year: 'numeric' })">{{ $nowTz->translatedFormat('j F Y') }}</div>
-                    </div>
-                    <div class="ep-clock" role="timer" aria-label="{{ __('Ora curentă') }}" x-text="fmt({ hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })">{{ $nowTz->format('H:i:s') }}</div>
-                </div>
-            </div>
+            {{-- Titlu (data și ora stau acum în bara de sus) --}}
+            <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em;">{{ __('Panou de control') }}</h1>
 
             {{-- Cer atenție: carduri clicabile. Alertele condiționale (tokenuri Facebook,
                  tichete suport, evenimente de revizuit) apar doar când există; cardul
