@@ -47,18 +47,9 @@ class MarketplaceCustomerResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            // Import source badge
-            Forms\Components\Placeholder::make('import_badge')
-                ->hiddenLabel()
-                ->visible(fn ($record) => !empty($record?->settings['imported_from'] ?? null))
-                ->content(fn ($record) => new \Illuminate\Support\HtmlString(
-                    '<div style="padding:8px 12px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);border-radius:8px;font-size:13px;color:#818CF8;display:flex;align-items:center;gap:6px;">🌐 Client importat din: <strong>' . e($record->settings['imported_from'] ?? 'Extern') . '</strong></div>'
-                )),
-
-            SC\Grid::make(4)->schema([
-                SC\Group::make()->columnSpan(3)->schema([
-                    SC\Section::make(__('Account Information'))
-                        ->icon('heroicon-o-user-circle')
+            SC\Grid::make(['default' => 1, 'xl' => 4])->schema([
+                SC\Group::make()->columnSpan(['xl' => 3])->schema([
+                    SC\Section::make(__('Cont'))
                         ->schema([
                             Forms\Components\TextInput::make('email')
                                 ->email()
@@ -72,318 +63,167 @@ class MarketplaceCustomerResource extends Resource
                                 ),
 
                             Forms\Components\Select::make('status')
+                                ->label(__('Stare'))
                                 ->options([
-                                    'active' => __('Active'),
-                                    'suspended' => __('Suspended'),
+                                    'active' => __('Activ'),
+                                    'suspended' => __('Suspendat'),
                                 ])
                                 ->required()
                                 ->default('active'),
 
                             Forms\Components\Toggle::make('email_verified_at')
-                                ->label(__('Email Verified'))
+                                ->label(__('Email verificat'))
                                 ->formatStateUsing(fn ($state) => $state !== null)
                                 ->dehydrateStateUsing(fn ($state) => $state ? now() : null)
-                                ->helperText(__('Mark if email is manually verified')),
+                                ->helperText(__('Bifează dacă emailul a fost verificat manual')),
 
                             Forms\Components\Toggle::make('accepts_marketing')
-                                ->label(__('Accepts Marketing'))
-                                ->helperText(__('Customer has consented to marketing communications')),
+                                ->label(__('Acceptă marketing'))
+                                ->helperText(__('Clientul și-a dat acordul pentru comunicări de marketing')),
                         ])->columns(2),
 
-                    SC\Section::make(__('Personal Details'))
-                        ->icon('heroicon-o-user')
+                    SC\Section::make(__('Date personale'))
                         ->schema([
                             Forms\Components\TextInput::make('first_name')
-                                ->label(__('First Name'))
+                                ->label(__('Prenume'))
                                 ->required()
                                 ->maxLength(100),
 
                             Forms\Components\TextInput::make('last_name')
-                                ->label(__('Last Name'))
+                                ->label(__('Nume'))
                                 ->required()
                                 ->maxLength(100),
 
                             Forms\Components\TextInput::make('phone')
-                                ->label(__('Phone'))
+                                ->label(__('Telefon'))
                                 ->tel()
                                 ->maxLength(50),
 
                             Forms\Components\DatePicker::make('birth_date')
-                                ->label(__('Birth Date')),
+                                ->label(__('Data nașterii')),
 
                             Forms\Components\Select::make('gender')
+                                ->label(__('Gen'))
                                 ->options([
-                                    'male' => __('Male'),
-                                    'female' => __('Female'),
-                                    'other' => __('Other'),
+                                    'male' => __('Masculin'),
+                                    'female' => __('Feminin'),
+                                    'other' => __('Altul'),
                                 ]),
 
                             Forms\Components\Select::make('locale')
-                                ->label(__('Language'))
+                                ->label(__('Limbă'))
                                 ->options([
-                                    'en' => __('English'),
-                                    'ro' => __('Romanian'),
-                                    'de' => __('German'),
-                                    'fr' => __('French'),
-                                    'es' => __('Spanish'),
+                                    'en' => __('Engleză'),
+                                    'ro' => __('Română'),
+                                    'de' => __('Germană'),
+                                    'fr' => __('Franceză'),
+                                    'es' => __('Spaniolă'),
                                 ]),
+                        ])->columns(['default' => 1, 'md' => 3]),
 
+                    // Separate from the personal details and closed by default.
+                    SC\Section::make(__('Parolă nouă'))
+                        ->description(__('Lasă gol ca să păstrezi parola actuală. La salvare, clientul primește un email de notificare.'))
+                        ->collapsible()
+                        ->collapsed()
+                        ->schema([
                             Forms\Components\TextInput::make('new_password')
-                                ->label(__('New Password'))
+                                ->label(__('Parolă nouă'))
                                 ->password()
                                 ->revealable()
                                 ->minLength(8)
                                 ->dehydrated(false)
-                                ->helperText(__('Leave empty to keep current password. A new password also applies to the organizer / venue account with the same email.')),
+                                ->helperText(__('Lasă gol ca să păstrezi parola actuală. Parola nouă se aplică și contului de organizator / locație cu același email.')),
 
                             Forms\Components\TextInput::make('new_password_confirmation')
-                                ->label(__('Confirm Password'))
+                                ->label(__('Confirmă parola'))
                                 ->password()
                                 ->revealable()
                                 ->dehydrated(false)
                                 ->same('new_password'),
                         ])->columns(2),
 
-                    SC\Section::make(__('Address'))
-                        ->icon('heroicon-o-map-pin')
+                    SC\Section::make(__('Adresă'))
                         ->collapsible()
+                        ->collapsed()
                         ->schema([
                             Forms\Components\TextInput::make('address')
-                                ->label(__('Street Address'))
+                                ->label(__('Stradă'))
                                 ->maxLength(255)
                                 ->columnSpanFull(),
 
                             Forms\Components\TextInput::make('city')
-                                ->label(__('City'))
+                                ->label(__('Oraș'))
                                 ->maxLength(100),
 
                             Forms\Components\TextInput::make('state')
-                                ->label(__('State/Province'))
+                                ->label(__('Stat / provincie'))
                                 ->maxLength(100),
 
                             Forms\Components\TextInput::make('postal_code')
-                                ->label(__('Postal Code'))
+                                ->label(__('Cod poștal'))
                                 ->maxLength(20),
 
                             Forms\Components\TextInput::make('country')
-                                ->label(__('Country Code'))
+                                ->label(__('Cod țară'))
                                 ->maxLength(2)
-                                ->helperText(__('ISO 2-letter code (e.g., RO, US, DE)')),
-                        ])->columns(2)
-                        ->collapsed(),
+                                ->helperText(__('Cod ISO din 2 litere (ex. RO, US, DE)')),
+                        ])->columns(2),
 
-                    // Auto-detected city from order history. Separate from
-                    // the user-editable Address section above — this one is
-                    // read-only and driven by customers:detect-cities.
-                    SC\Section::make(__('Oraș detectat (din comenzi)'))
-                        ->icon('heroicon-o-map')
-                        ->description(__('Determinat automat din istoricul de comenzi — ce orașe a frecventat pentru evenimente.'))
-                        ->collapsible()
-                        ->visibleOn('edit')
-                        ->schema([
-                            Forms\Components\Placeholder::make('detected_city_summary')
-                                ->label('')
-                                ->content(function ($record) {
-                                    $loc = data_get($record?->settings, 'detected_location');
-                                    if (!is_array($loc) || empty($loc['distribution'])) {
-                                        return new \Illuminate\Support\HtmlString(
-                                            '<div class="text-sm text-gray-500 dark:text-gray-400">Niciun oraș detectat încă. Rulează <code class="bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">php artisan customers:detect-cities --marketplace=' . ($record?->marketplace_client_id ?? '1') . '</code> sau apasă butonul "Re-detectează" de mai jos.</div>'
-                                        );
-                                    }
-
-                                    $determined = $loc['determined_city'] ?? null;
-                                    $determinedAt = $loc['determined_at'] ?? null;
-                                    $distribution = $loc['distribution'];
-
-                                    $header = $determined
-                                        ? '<div class="mb-3"><span class="text-xs uppercase tracking-wide text-gray-500">Oraș determinat</span><div class="text-2xl font-bold text-green-700 dark:text-green-400 mt-0.5">' . e($determined) . '</div></div>'
-                                        : '<div class="mb-3"><span class="text-xs uppercase tracking-wide text-gray-500">Oraș determinat</span><div class="text-sm text-amber-700 dark:text-amber-400 mt-0.5 italic">Niciunul peste pragul de 85% — vezi distribuția.</div></div>';
-
-                                    // Defensive translate in case an older
-                                    // payload still has the raw Translatable
-                                    // JSON {"ro":"...","en":"..."}.
-                                    $translate = function ($raw): string {
-                                        $raw = (string) $raw;
-                                        if ($raw !== '' && $raw[0] === '{') {
-                                            $d = json_decode($raw, true);
-                                            if (is_array($d) && !empty($d)) {
-                                                return (string) ($d['ro'] ?? $d['en'] ?? reset($d));
-                                            }
-                                        }
-                                        return $raw ?: '?';
-                                    };
-                                    $determined = $determined ? $translate($determined) : null;
-
-                                    $rows = '<div class="space-y-2">';
-                                    foreach ($distribution as $entry) {
-                                        $name = $translate($entry['city_name'] ?? '?');
-                                        $orders = (int) ($entry['orders'] ?? 0);
-                                        $pct = (float) ($entry['pct'] ?? 0);
-                                        $barWidth = max(2, min(100, $pct));
-                                        $highlight = ($determined && $name === $determined) ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700' : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700';
-                                        $rows .= '<div class="border rounded-lg p-3 ' . $highlight . '">'
-                                            . '<div class="flex items-center justify-between mb-1.5">'
-                                            . '<span class="font-semibold">' . e($name) . '</span>'
-                                            . '<span class="text-sm tabular-nums"><strong>' . number_format($pct, 1) . '%</strong> <span class="text-gray-500">· ' . $orders . ' comenzi</span></span>'
-                                            . '</div>'
-                                            . '<div class="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">'
-                                            . '<div class="h-full bg-primary-500" style="width: ' . $barWidth . '%;"></div>'
-                                            . '</div>'
-                                            . '</div>';
-                                    }
-                                    $rows .= '</div>';
-
-                                    $footer = $determinedAt
-                                        ? '<div class="text-xs text-gray-500 mt-3">Ultima detectare: ' . e(\Carbon\Carbon::parse($determinedAt)->format('d.m.Y H:i')) . '</div>'
-                                        : '';
-
-                                    return new \Illuminate\Support\HtmlString($header . $rows . $footer);
-                                })
-                                ->columnSpanFull(),
-                        ])
-                        ->collapsed(false),
-
-                    SC\Section::make(__('Notification Preferences'))
-                        ->icon('heroicon-o-bell')
-                        ->description(__('User notification settings'))
+                    SC\Section::make(__('Preferințe notificări'))
+                        ->description(__('Setările de notificare ale clientului'))
                         ->collapsible()
                         ->visibleOn('edit')
                         ->schema([
                             Forms\Components\Toggle::make('settings.notification_preferences.reminders')
-                                ->label(__('Event Reminders'))
-                                ->helperText(__('Receive reminder 24h before events'))
+                                ->label(__('Mementouri eveniment'))
+                                ->helperText(__('Primește un memento cu 24h înainte de eveniment'))
                                 ->default(true),
 
                             Forms\Components\Toggle::make('settings.notification_preferences.newsletter')
-                                ->label(__('Newsletter & Offers'))
-                                ->helperText(__('Receive information about new events and special offers'))
+                                ->label(__('Newsletter și oferte'))
+                                ->helperText(__('Primește informații despre evenimente noi și oferte speciale'))
                                 ->default(true),
 
                             Forms\Components\Toggle::make('settings.notification_preferences.favorites')
-                                ->label(__('Favorite Updates'))
-                                ->helperText(__('Receive notifications when favorite events are approaching'))
+                                ->label(__('Actualizări favorite'))
+                                ->helperText(__('Primește notificări când se apropie evenimentele favorite'))
                                 ->default(true),
 
                             Forms\Components\Toggle::make('settings.notification_preferences.history')
-                                ->label(__('Browsing History'))
-                                ->helperText(__('Save viewed events for personalized recommendations'))
+                                ->label(__('Istoric navigare'))
+                                ->helperText(__('Salvează evenimentele văzute pentru recomandări personalizate'))
                                 ->default(true),
 
                             Forms\Components\Toggle::make('settings.notification_preferences.marketing')
-                                ->label(__('Marketing Cookies'))
-                                ->helperText(__('Allow display of personalized ads'))
+                                ->label(__('Cookie-uri marketing'))
+                                ->helperText(__('Permite afișarea de reclame personalizate'))
                                 ->default(false),
-                        ])->columns(2),
+                        ])->columns(['default' => 1, 'md' => 3]),
 
-                    SC\Section::make(__('Favorites'))
-                        ->icon('heroicon-o-heart')
-                        ->description(__('Favorite events, artists, and venues'))
+                    SC\Section::make(fn (?MarketplaceCustomer $record) => static::favoritesHeading($record))
+                        ->description(__('Evenimente, artiști și locații favorite'))
                         ->collapsible()
                         ->collapsed()
                         ->visibleOn('edit')
                         ->schema([
                             Forms\Components\Placeholder::make('watchlist_events_list')
-                                ->label(__('Watchlist Events'))
-                                ->content(function ($record) {
-                                    if (!$record) {
-                                        return '-';
-                                    }
-
-                                    $events = $record->watchlistEvents;
-
-                                    if ($events->isEmpty()) {
-                                        return new HtmlString('<p class="text-gray-500 dark:text-gray-400">No watchlist events.</p>');
-                                    }
-
-                                    $html = '<div class="space-y-1">';
-                                    foreach ($events->take(10) as $event) {
-                                        $title = is_array($event->title) ? ($event->title['en'] ?? $event->title['ro'] ?? reset($event->title)) : $event->title;
-                                        $date = $event->event_date ? \Carbon\Carbon::parse($event->event_date)->format('d M Y') : '';
-                                        $html .= '<div class="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">';
-                                        $html .= '<span class="font-medium">' . e($title) . '</span>';
-                                        if ($date) {
-                                            $html .= '<span class="text-sm text-gray-500">(' . $date . ')</span>';
-                                        }
-                                        $html .= '</div>';
-                                    }
-                                    if ($events->count() > 10) {
-                                        $html .= '<p class="text-sm text-gray-500">+ ' . ($events->count() - 10) . ' more</p>';
-                                    }
-                                    $html .= '</div>';
-
-                                    return new HtmlString($html);
-                                }),
+                                ->label(__('Evenimente urmărite'))
+                                ->content(fn ($record) => static::renderWatchlistEvents($record)),
 
                             Forms\Components\Placeholder::make('favorite_artists_list')
-                                ->label(__('Favorite Artists'))
-                                ->content(function ($record) {
-                                    if (!$record) {
-                                        return '-';
-                                    }
-
-                                    $artists = $record->favoriteArtists;
-
-                                    if ($artists->isEmpty()) {
-                                        return new HtmlString('<p class="text-gray-500 dark:text-gray-400">No favorite artists.</p>');
-                                    }
-
-                                    $html = '<div class="flex flex-wrap gap-2">';
-                                    foreach ($artists->take(20) as $artist) {
-                                        $name = is_array($artist->name) ? ($artist->name['en'] ?? $artist->name['ro'] ?? reset($artist->name)) : $artist->name;
-                                        $html .= '<span class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-sm">' . e($name) . '</span>';
-                                    }
-                                    if ($artists->count() > 20) {
-                                        $html .= '<span class="px-3 py-1 text-sm text-gray-500">+ ' . ($artists->count() - 20) . ' more</span>';
-                                    }
-                                    $html .= '</div>';
-
-                                    return new HtmlString($html);
-                                }),
+                                ->label(__('Artiști favoriți'))
+                                ->content(fn ($record) => static::renderFavoriteArtists($record)),
 
                             Forms\Components\Placeholder::make('favorite_venues_list')
-                                ->label(__('Favorite Venues'))
-                                ->content(function ($record) {
-                                    if (!$record) {
-                                        return '-';
-                                    }
-
-                                    $venues = $record->favoriteVenues;
-
-                                    if ($venues->isEmpty()) {
-                                        return new HtmlString('<p class="text-gray-500 dark:text-gray-400">No favorite venues.</p>');
-                                    }
-
-                                    $html = '<div class="flex flex-wrap gap-2">';
-                                    foreach ($venues->take(20) as $venue) {
-                                        $name = is_array($venue->name) ? ($venue->name['en'] ?? $venue->name['ro'] ?? reset($venue->name)) : $venue->name;
-                                        $city = $venue->city ?? '';
-                                        $label = $city ? "{$name} ({$city})" : $name;
-                                        $html .= '<span class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-sm">' . e($label) . '</span>';
-                                    }
-                                    if ($venues->count() > 20) {
-                                        $html .= '<span class="px-3 py-1 text-sm text-gray-500">+ ' . ($venues->count() - 20) . ' more</span>';
-                                    }
-                                    $html .= '</div>';
-
-                                    return new HtmlString($html);
-                                }),
+                                ->label(__('Locații favorite'))
+                                ->content(fn ($record) => static::renderFavoriteVenues($record)),
                         ])
                         ->columns(1),
                 ]),
-                SC\Group::make()->columnSpan(1)->schema([
-                    // Customer Preview Card (doar pe Edit)
-                    SC\Section::make('')
-                        ->compact()
-                        ->visibleOn('edit')
-                        ->schema([
-                            Forms\Components\Placeholder::make('customer_preview')
-                                ->hiddenLabel()
-                                ->content(fn (?MarketplaceCustomer $record) => self::renderCustomerPreview($record)),
-                        ]),
-
-                    // Statistics (doar pe Edit)
-                    SC\Section::make(__('Statistics'))
-                        ->icon('heroicon-o-chart-bar')
+                SC\Group::make()->columnSpan(['xl' => 1])->schema([
+                    // Statistics (edit only)
+                    SC\Section::make(__('Statistici'))
                         ->compact()
                         ->visibleOn('edit')
                         ->schema([
@@ -392,9 +232,21 @@ class MarketplaceCustomerResource extends Resource
                                 ->content(fn (?MarketplaceCustomer $record) => self::renderStatistics($record)),
                         ]),
 
-                    // Saved Payment Methods (doar pe Edit)
-                    SC\Section::make(__('Payment Methods'))
-                        ->icon('heroicon-o-credit-card')
+                    // Auto-detected city from order history. Separate from the
+                    // editable Address section: read-only, driven by customers:detect-cities.
+                    SC\Section::make(__('Oraș detectat'))
+                        ->description(__('Determinat automat din istoricul de comenzi — ce orașe a frecventat pentru evenimente.'))
+                        ->compact()
+                        ->visibleOn('edit')
+                        ->schema([
+                            Forms\Components\Placeholder::make('detected_city_summary')
+                                ->hiddenLabel()
+                                ->content(fn ($record) => static::renderDetectedCity($record))
+                                ->columnSpanFull(),
+                        ]),
+
+                    // Saved payment methods (edit only)
+                    SC\Section::make(__('Metode de plată'))
                         ->compact()
                         ->collapsible()
                         ->visibleOn('edit')
@@ -404,55 +256,8 @@ class MarketplaceCustomerResource extends Resource
                                 ->content(fn ($record) => self::renderPaymentMethods($record)),
                         ]),
 
-                    // Quick Actions (doar pe Edit) - stacked vertically with fullWidth
-                    SC\Section::make(__('Quick Actions'))
-                        ->icon('heroicon-o-bolt')
-                        ->compact()
-                        ->visibleOn('edit')
-                        ->schema([
-                            SC\Actions::make([
-                                Action::make('view_orders')
-                                    ->label(__('View Orders'))
-                                    ->icon('heroicon-o-shopping-bag')
-                                    ->color('gray')
-                                    ->url(fn ($record) => OrderResource::getUrl('index', ['customer' => $record->id])),
-                            ])->fullWidth(),
-                            SC\Actions::make([
-                                Action::make('view_tickets')
-                                    ->label(__('View Tickets'))
-                                    ->icon('heroicon-o-ticket')
-                                    ->color('gray')
-                                    ->url(fn ($record) => TicketResource::getUrl('index', ['customer' => $record->id])),
-                            ])->fullWidth(),
-                            SC\Actions::make([
-                                Action::make('send_email')
-                                    ->label(__('Send Email'))
-                                    ->icon('heroicon-o-envelope')
-                                    ->color('success')
-                                    ->url(fn ($record) => "mailto:{$record->email}"),
-                            ])->fullWidth(),
-                            SC\Actions::make([
-                                Action::make('suspend')
-                                    ->label(__('Suspend User'))
-                                    ->icon('heroicon-o-x-circle')
-                                    ->color('danger')
-                                    ->requiresConfirmation()
-                                    ->visible(fn ($record) => $record->status === 'active')
-                                    ->action(fn ($record) => $record->update(['status' => 'suspended'])),
-                            ])->fullWidth(),
-                            SC\Actions::make([
-                                Action::make('reactivate')
-                                    ->label(__('Reactivate User'))
-                                    ->icon('heroicon-o-arrow-path')
-                                    ->color('success')
-                                    ->visible(fn ($record) => $record->status === 'suspended')
-                                    ->action(fn ($record) => $record->update(['status' => 'active'])),
-                            ])->fullWidth(),
-                        ])->columns(1),
-
-                    // Meta Info (doar pe Edit, collapsed)
-                    SC\Section::make(__('Meta Info'))
-                        ->icon('heroicon-o-information-circle')
+                    // Meta info (edit only, collapsed)
+                    SC\Section::make(__('Informații'))
                         ->compact()
                         ->collapsible()
                         ->collapsed()
@@ -463,7 +268,7 @@ class MarketplaceCustomerResource extends Resource
                                 ->content(fn (?MarketplaceCustomer $record) => self::renderMetaInfo($record)),
                         ]),
                 ]),
-            ]), 
+            ]),
         ])->columns(1);
     }
 
@@ -693,109 +498,127 @@ class MarketplaceCustomerResource extends Resource
         ];
     }
 
-    protected static function renderCustomerPreview(?MarketplaceCustomer $record): HtmlString
+    /** "Favorite" section heading with the counts, so the closed section still tells something. */
+    protected static function favoritesHeading(?MarketplaceCustomer $record): string
     {
-        if (!$record) return new HtmlString('');
+        $heading = __('Favorite');
+        if (! $record) {
+            return $heading;
+        }
 
-        $initials = mb_substr($record->first_name ?? '', 0, 1) . mb_substr($record->last_name ?? '', 0, 1);
-        $fullName = trim(($record->first_name ?? '') . ' ' . ($record->last_name ?? '')) ?: 'Unknown';
+        $e = $record->watchlistEvents->count();
+        $a = $record->favoriteArtists->count();
+        $v = $record->favoriteVenues->count();
 
-        $statusBadge = match($record->status) {
-            'active' => '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(16, 185, 129, 0.15); color: #10B981;">✓ Active</span>',
-            'suspended' => '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(239, 68, 68, 0.15); color: #EF4444;">✕ Suspended</span>',
-            default => '',
-        };
+        $parts = [
+            $e === 1 ? __('1 eveniment') : __(':n evenimente', ['n' => $e]),
+            $a === 1 ? __('1 artist') : __(':n artiști', ['n' => $a]),
+            $v === 1 ? __('1 locație') : __(':n locații', ['n' => $v]),
+        ];
 
-        $verifiedBadge = $record->email_verified_at 
-            ? '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(59, 130, 246, 0.15); color: #60A5FA;">✓ Verified</span>'
-            : '';
-
-        $typeBadge = $record->isGuest()
-            ? '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #334155; color: #E2E8F0;">Guest</span>'
-            : '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(139, 92, 246, 0.15); color: #A78BFA;">Registered</span>';
-
-        return new HtmlString("
-            <div style='display: flex; gap: 12px; align-items: center; margin-bottom: 12px;'>
-                <div style='width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #6366F1, #8B5CF6); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: white;'>{$initials}</div>
-                <div style='flex: 1;'>
-                    <div style='font-size: 16px; font-weight: 700; color: white;'>" . e($fullName) . "</div>
-                    <div style='font-size: 12px; color: #64748B;'>" . e($record->email) . "</div>
-                </div>
-            </div>
-            <div style='display: flex; flex-wrap: wrap; gap: 6px;'>
-                {$statusBadge}
-                {$verifiedBadge}
-                {$typeBadge}
-            </div>
-        ");
+        return $heading . ' (' . implode(' · ', $parts) . ')';
     }
 
     protected static function renderStatistics(?MarketplaceCustomer $record): HtmlString
     {
         if (!$record) return new HtmlString('');
 
-        $lastLogin = $record->last_login_at?->diffForHumans() ?? 'Never';
+        $lastLogin = $record->last_login_at?->diffForHumans() ?? __('Niciodată');
         $registered = MarketplaceTz::fmt($record->created_at, 'd M Y', $record->marketplaceClient ?? null, fallback: '-');
 
-        return new HtmlString("
-            <div style='display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;'>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 18px; font-weight: 700; color: white;'>{$record->total_orders}</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Total Orders</div>
-                </div>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 16px; font-weight: 700; color: white;'>" . number_format($record->total_spent, 2) . " RON</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Total Spent</div>
-                </div>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 14px; font-weight: 700; color: #60A5FA;'>{$lastLogin}</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Last Login</div>
-                </div>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 12px; font-weight: 700; color: white;'>{$registered}</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Registered</div>
-                </div>
-            </div>
-        ");
+        return new HtmlString(
+            '<div class="ep-cu-rows">'
+            . '<div class="ep-cu-row"><span>' . e(__('Comenzi')) . '</span><span>' . e((string) $record->total_orders) . '</span></div>'
+            . '<div class="ep-cu-row"><span>' . e(__('Total cheltuit')) . '</span><span>' . e(number_format((float) $record->total_spent, 2)) . ' RON</span></div>'
+            . '<div class="ep-cu-row"><span>' . e(__('Ultimul login')) . '</span><span>' . e($lastLogin) . '</span></div>'
+            . '<div class="ep-cu-row"><span>' . e(__('Înregistrat')) . '</span><span>' . e($registered) . '</span></div>'
+            . '</div>'
+        );
+    }
+
+    protected static function renderDetectedCity(?MarketplaceCustomer $record): HtmlString
+    {
+        $loc = data_get($record?->settings, 'detected_location');
+        if (!is_array($loc) || empty($loc['distribution'])) {
+            return new HtmlString(
+                '<div class="ep-cu-hint">' . e(__('Niciun oraș detectat încă. Rulează')) . ' <code class="ep-cu-code">php artisan customers:detect-cities --marketplace=' . e((string) ($record?->marketplace_client_id ?? '1')) . '</code> ' . e(__('sau folosește „Re-detectează oraș” din meniul „Mai multe”.')) . '</div>'
+            );
+        }
+
+        $determined = $loc['determined_city'] ?? null;
+        $determinedAt = $loc['determined_at'] ?? null;
+
+        // Defensive translate in case an older payload still has the raw
+        // Translatable JSON {"ro":"...","en":"..."}.
+        $translate = function ($raw): string {
+            $raw = (string) $raw;
+            if ($raw !== '' && $raw[0] === '{') {
+                $d = json_decode($raw, true);
+                if (is_array($d) && !empty($d)) {
+                    return (string) ($d['ro'] ?? $d['en'] ?? reset($d));
+                }
+            }
+            return $raw ?: '?';
+        };
+        $determined = $determined ? $translate($determined) : null;
+
+        $head = $determined
+            ? '<div class="ep-cu-city">' . e($determined) . '</div>'
+            : '<div class="ep-cu-hint">' . e(__('Niciun oraș peste pragul de 85% — vezi distribuția.')) . '</div>';
+
+        $bar = '<div class="ep-cu-bar">';
+        $legend = [];
+        $i = 0;
+        foreach ($loc['distribution'] as $entry) {
+            $name = $translate($entry['city_name'] ?? '?');
+            $orders = (int) ($entry['orders'] ?? 0);
+            $pct = (float) ($entry['pct'] ?? 0);
+            $width = max(1, min(100, $pct));
+            $bar .= '<span class="ep-cu-seg ep-cu-seg--' . ($i % 4) . '" style="width:' . $width . '%" title="' . e($name) . '"></span>';
+            $legend[] = e($name) . ' ' . number_format($pct, 0) . '% (' . $orders . ')';
+            $i++;
+        }
+        $bar .= '</div>';
+
+        $footer = $determinedAt
+            ? '<div class="ep-cu-hint">' . e(__('Ultima detectare')) . ': ' . e(\Carbon\Carbon::parse($determinedAt)->format('d.m.Y H:i')) . '</div>'
+            : '';
+
+        return new HtmlString($head . $bar . '<div class="ep-cu-hint">' . implode(' · ', $legend) . '</div>' . $footer);
     }
 
     protected static function renderPaymentMethods(?MarketplaceCustomer $record): HtmlString
     {
-        if (!$record) return new HtmlString('<p style="color: #64748B; text-align: center;">Save the record first.</p>');
+        if (!$record) return new HtmlString('<div class="ep-cu-hint">' . e(__('Salvează mai întâi înregistrarea.')) . '</div>');
 
         $paymentMethods = $record->activePaymentMethods;
 
         if ($paymentMethods->isEmpty()) {
-            return new HtmlString('
-                <div style="text-align: center; padding: 16px; color: #64748B;">
-                    <div style="margin-bottom: 8px;">💳</div>
-                    <div>No saved payment methods.</div>
-                </div>
-            ');
+            return new HtmlString('<div class="ep-cu-hint">' . e(__('Nicio metodă de plată salvată.')) . '</div>');
         }
 
-        $html = '';
+        $html = '<div class="ep-cu-rows">';
         foreach ($paymentMethods as $pm) {
             $brand = ucfirst($pm->card_brand ?? 'Card');
-            $defaultBadge = $pm->is_default 
-                ? '<span style="margin-left: 8px; padding: 2px 8px; background: rgba(16, 185, 129, 0.15); color: #10B981; border-radius: 10px; font-size: 10px;">Default</span>' 
-                : '';
-            $expiredBadge = $pm->isExpired() 
-                ? '<span style="margin-left: 8px; padding: 2px 8px; background: rgba(239, 68, 68, 0.15); color: #EF4444; border-radius: 10px; font-size: 10px;">Expired</span>' 
-                : '';
+            $pills = '';
+            if ($pm->is_default) {
+                $pills .= ' <span class="ep-cu-pill ep-cu-pill--info">' . e(__('Implicit')) . '</span>';
+            }
+            if ($pm->isExpired()) {
+                $pills .= ' <span class="ep-cu-pill ep-cu-pill--bad">' . e(__('Expirat')) . '</span>';
+            }
 
-            $html .= "
-                <div style='display: flex; align-items: center; gap: 12px; padding: 12px; background: #0F172A; border-radius: 8px; margin-bottom: 8px;'>
-                    <div style='width: 40px; height: 28px; background: linear-gradient(135deg, #1E40AF, #3B82F6); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: white;'>💳</div>
-                    <div style='flex: 1;'>
-                        <div style='font-size: 13px; font-weight: 600; color: #E2E8F0;'>{$brand} •••• " . e($pm->card_last_four) . "{$defaultBadge}{$expiredBadge}</div>
-                        <div style='font-size: 11px; color: #64748B;'>Expires " . e($pm->expiry_date ?? 'N/A') . "</div>
-                    </div>
-                </div>
-            ";
+            $html .= '<div class="ep-cu-row"><span class="ep-cu-pm"><strong>' . e($brand) . ' •••• ' . e((string) $pm->card_last_four) . '</strong>'
+                . '<small>' . e(__('Expiră')) . ' ' . e($pm->expiry_date ?? 'N/A') . '</small></span><span>' . $pills . '</span></div>';
         }
 
-        return new HtmlString($html);
+        return new HtmlString($html . '</div>');
+    }
+
+    /** Name of a related record that may be stored as a translatable array. */
+    protected static function favoriteLabel($value): string
+    {
+        return (string) (is_array($value) ? ($value['ro'] ?? $value['en'] ?? reset($value)) : $value);
     }
 
     protected static function renderWatchlistEvents(?MarketplaceCustomer $record): HtmlString
@@ -805,24 +628,19 @@ class MarketplaceCustomerResource extends Resource
         $events = $record->watchlistEvents;
 
         if ($events->isEmpty()) {
-            return new HtmlString('<p style="color: #64748B;">No watchlist events.</p>');
+            return new HtmlString('<div class="ep-cu-hint">' . e(__('Niciun eveniment urmărit.')) . '</div>');
         }
 
-        $html = '';
+        $html = '<div class="ep-cu-rows">';
         foreach ($events->take(10) as $event) {
             $title = is_array($event->title) ? ($event->title['en'] ?? $event->title['ro'] ?? reset($event->title)) : $event->title;
             $date = $event->event_date ? \Carbon\Carbon::parse($event->event_date)->format('d M Y') : '';
-
-            $html .= "
-                <div style='display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #0F172A; border-radius: 8px; margin-bottom: 8px;'>
-                    <span style='font-size: 13px; font-weight: 500; color: #E2E8F0; flex: 1;'>" . e($title) . "</span>
-                    <span style='font-size: 12px; color: #64748B;'>({$date})</span>
-                </div>
-            ";
+            $html .= '<div class="ep-cu-row"><span class="ep-cu-strong">' . e($title) . '</span><span>' . e($date) . '</span></div>';
         }
+        $html .= '</div>';
 
         if ($events->count() > 10) {
-            $html .= "<p style='font-size: 12px; color: #64748B;'>+ " . ($events->count() - 10) . " more</p>";
+            $html .= '<div class="ep-cu-hint">+ ' . ($events->count() - 10) . ' ' . e(__('în plus')) . '</div>';
         }
 
         return new HtmlString($html);
@@ -835,20 +653,18 @@ class MarketplaceCustomerResource extends Resource
         $artists = $record->favoriteArtists;
 
         if ($artists->isEmpty()) {
-            return new HtmlString('<p style="color: #64748B;">No favorite artists.</p>');
+            return new HtmlString('<div class="ep-cu-hint">' . e(__('Niciun artist favorit.')) . '</div>');
         }
 
-        $html = '<div style="display: flex; flex-wrap: wrap; gap: 6px;">';
+        $html = '<div class="ep-cu-chips">';
         foreach ($artists->take(20) as $artist) {
-            $name = is_array($artist->name) ? ($artist->name['en'] ?? $artist->name['ro'] ?? reset($artist->name)) : $artist->name;
-            $html .= '<span style="padding: 6px 12px; background: #334155; border-radius: 20px; font-size: 12px; color: #E2E8F0;">' . e($name) . '</span>';
+            $html .= '<span class="ep-cu-chip">' . e(static::favoriteLabel($artist->name)) . '</span>';
         }
         if ($artists->count() > 20) {
-            $html .= '<span style="padding: 6px 12px; font-size: 12px; color: #64748B;">+ ' . ($artists->count() - 20) . ' more</span>';
+            $html .= '<span class="ep-cu-hint">+ ' . ($artists->count() - 20) . ' ' . e(__('în plus')) . '</span>';
         }
-        $html .= '</div>';
 
-        return new HtmlString($html);
+        return new HtmlString($html . '</div>');
     }
 
     protected static function renderFavoriteVenues(?MarketplaceCustomer $record): HtmlString
@@ -858,22 +674,20 @@ class MarketplaceCustomerResource extends Resource
         $venues = $record->favoriteVenues;
 
         if ($venues->isEmpty()) {
-            return new HtmlString('<p style="color: #64748B;">No favorite venues.</p>');
+            return new HtmlString('<div class="ep-cu-hint">' . e(__('Nicio locație favorită.')) . '</div>');
         }
 
-        $html = '<div style="display: flex; flex-wrap: wrap; gap: 6px;">';
+        $html = '<div class="ep-cu-chips">';
         foreach ($venues->take(20) as $venue) {
-            $name = is_array($venue->name) ? ($venue->name['en'] ?? $venue->name['ro'] ?? reset($venue->name)) : $venue->name;
+            $name = static::favoriteLabel($venue->name);
             $city = $venue->city ?? '';
-            $label = $city ? "{$name} ({$city})" : $name;
-            $html .= '<span style="padding: 6px 12px; background: #334155; border-radius: 20px; font-size: 12px; color: #E2E8F0;">' . e($label) . '</span>';
+            $html .= '<span class="ep-cu-chip">' . e($city ? "{$name} ({$city})" : $name) . '</span>';
         }
         if ($venues->count() > 20) {
-            $html .= '<span style="padding: 6px 12px; font-size: 12px; color: #64748B;">+ ' . ($venues->count() - 20) . ' more</span>';
+            $html .= '<span class="ep-cu-hint">+ ' . ($venues->count() - 20) . ' ' . e(__('în plus')) . '</span>';
         }
-        $html .= '</div>';
 
-        return new HtmlString($html);
+        return new HtmlString($html . '</div>');
     }
 
     protected static function renderMetaInfo(?MarketplaceCustomer $record): HtmlString
@@ -882,27 +696,15 @@ class MarketplaceCustomerResource extends Resource
 
         $createdAt = MarketplaceTz::fmt($record->created_at, 'd M Y H:i', $record->marketplaceClient ?? null, fallback: '-');
         $updatedAt = $record->updated_at?->diffForHumans() ?? '-';
-        $lastLogin = $record->last_login_at?->diffForHumans() ?? 'Never';
+        $lastLogin = $record->last_login_at?->diffForHumans() ?? __('Niciodată');
 
-        return new HtmlString("
-            <div>
-                <div style='display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
-                    <span style='font-size: 13px; color: #64748B;'>Created</span>
-                    <span style='font-size: 13px; font-weight: 600; color: #E2E8F0;'>{$createdAt}</span>
-                </div>
-                <div style='display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
-                    <span style='font-size: 13px; color: #64748B;'>Updated</span>
-                    <span style='font-size: 13px; font-weight: 600; color: #E2E8F0;'>{$updatedAt}</span>
-                </div>
-                <div style='display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
-                    <span style='font-size: 13px; color: #64748B;'>Last Login</span>
-                    <span style='font-size: 13px; font-weight: 600; color: #E2E8F0;'>{$lastLogin}</span>
-                </div>
-                <div style='display: flex; justify-content: space-between; padding: 8px 0;'>
-                    <span style='font-size: 13px; color: #64748B;'>ID</span>
-                    <span style='font-size: 11px; font-weight: 600; color: #64748B; font-family: monospace;'>{$record->id}</span>
-                </div>
-            </div>
-        ");
+        return new HtmlString(
+            '<div class="ep-cu-rows">'
+            . '<div class="ep-cu-row"><span>' . e(__('Creat')) . '</span><span>' . e($createdAt) . '</span></div>'
+            . '<div class="ep-cu-row"><span>' . e(__('Actualizat')) . '</span><span>' . e($updatedAt) . '</span></div>'
+            . '<div class="ep-cu-row"><span>' . e(__('Ultimul login')) . '</span><span>' . e($lastLogin) . '</span></div>'
+            . '<div class="ep-cu-row"><span>ID</span><span class="ep-cu-mono">' . e((string) $record->id) . '</span></div>'
+            . '</div>'
+        );
     }
 }

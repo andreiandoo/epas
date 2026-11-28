@@ -2,16 +2,24 @@
 
 namespace App\Filament\Marketplace\Resources\MarketplaceCustomerResource\Pages;
 
+use App\Filament\Marketplace\Concerns\HasRecordChrome;
 use App\Filament\Marketplace\Resources\MarketplaceCustomerResource;
+use App\Filament\Marketplace\Resources\MarketplaceCustomerResource\Concerns\HasCustomerChrome;
 use App\Models\MarketplaceCustomer;
 use App\Services\CustomerInsightsService;
+use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 
 class ViewMarketplaceCustomer extends ViewRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use HasRecordChrome;
+    use HasCustomerChrome;
 
     protected static string $resource = MarketplaceCustomerResource::class;
+
+    protected string $view = 'filament.marketplace.customers.view-customer';
 
     // ─── Data exposed to blade ────────────────────────────────────
     public array $lifetimeStats = [];
@@ -109,27 +117,65 @@ class ViewMarketplaceCustomer extends ViewRecord
         $this->tenantsList = $service->tenantsList();
     }
 
-    public function getTitle(): string
+    protected function recordChromeTitle(): string
     {
-        $name = $this->record->full_name
-            ?? trim(($this->record->first_name ?? '') . ' ' . ($this->record->last_name ?? ''));
-        $label = $name !== '' ? $name : ($this->record->email ?? 'Customer');
-
-        return "Profil Client: {$label}";
+        return $this->customerDisplayName();
     }
 
-    public function getView(): string
+    protected function recordChromePills(): array
     {
-        return 'filament.marketplace-customers.pages.view-marketplace-customer';
+        $pills = [$this->customerStatusPill(str_starts_with((string) $this->emailVerifiedDisplay, 'Da'))];
+        $pills[] = $this->record->isGuest() ? [__('Guest'), 'mute'] : [__('Înregistrat'), 'mute'];
+
+        $tier = data_get($this->gamification, 'points.current_tier');
+        $level = data_get($this->gamification, 'experience.current_level');
+        $gami = array_filter([$tier, $level !== null ? __('nivel') . ' ' . $level : null]);
+        if ($gami) {
+            $pills[] = [implode(' · ', $gami), 'info'];
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        $since = $this->lifetimeStats['customer_since'] ?? null;
+
+        return [
+            $r->email,
+            $r->phone,
+            $r->city,
+            $since ? __('client din') . ' ' . $since . ' (' . number_format($this->lifetimeStats['lifetime_days'] ?? 0) . ' ' . __('zile') . ')' : null,
+            $r->last_login_at ? __('ultimul login') . ' ' . $r->last_login_at->diffForHumans() : null,
+        ];
+    }
+
+    /** Avatar with initials in front of the name, then the status pills. */
+    public function getHeading(): string|Htmlable
+    {
+        $initials = mb_strtoupper(mb_substr((string) $this->record->first_name, 0, 1) . mb_substr((string) $this->record->last_name, 0, 1));
+        if ($initials === '') {
+            $initials = mb_strtoupper(mb_substr((string) $this->record->email, 0, 1));
+        }
+
+        $html = '<span class="ep-cu-av">' . e($initials) . '</span>' . e($this->recordChromeTitle());
+        foreach ($this->recordChromePills() as [$label, $tone]) {
+            $html .= ' <span class="ep-rec-pill ep-rec-pill--' . e($tone) . '"><i></i>' . e($label) . '</span>';
+        }
+
+        return new HtmlString($html);
     }
 
     protected function getHeaderActions(): array
     {
         return [
-            \Filament\Actions\Action::make('edit')
+            ...$this->customerListActions(),
+            Actions\Action::make('edit')
                 ->label(__('Editează'))
                 ->icon('heroicon-o-pencil-square')
                 ->url(fn () => MarketplaceCustomerResource::getUrl('edit', ['record' => $this->record])),
+            $this->customerMoreGroup('view'),
         ];
     }
 }

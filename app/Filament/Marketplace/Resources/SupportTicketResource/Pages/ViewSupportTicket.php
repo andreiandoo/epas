@@ -9,6 +9,7 @@ use App\Models\SupportDepartment;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
@@ -19,12 +20,14 @@ use Illuminate\Support\Str;
 
 class ViewSupportTicket extends Page
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Not together with TranslatesPageLabels (both define getTitle()). The page is a
+    // custom Page, so the heading, meta line and breadcrumbs are overridden below.
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     use InteractsWithRecord;
 
     protected static string $resource = SupportTicketResource::class;
-    protected string $view = 'filament.marketplace.resources.support-ticket-resource.pages.view-support-ticket';
+    protected string $view = 'filament.marketplace.support-tickets.view-ticket';
 
     public function mount(int|string $record): void
     {
@@ -41,9 +44,60 @@ class ViewSupportTicket extends Page
         return $this->record->ticket_number ?: ('#' . $this->record->id);
     }
 
-    public function getSubheading(): ?string
+    protected function recordChromeTitle(): string
     {
-        return $this->record->subject;
+        return (string) $this->record->subject;
+    }
+
+    /** Status (staff perspective) and priority as pills next to the subject. */
+    protected function recordChromePills(): array
+    {
+        return [$this->statusPill(), $this->priorityPill()];
+    }
+
+    /** @return array{0: string, 1: string} [label, tone] */
+    public function statusPill(): array
+    {
+        // Same labels as the list column and filter.
+        return SupportTicketResource::statusPill((string) $this->record->status);
+    }
+
+    /** @return array{0: string, 1: string} [label, tone] */
+    public function priorityPill(): array
+    {
+        return match ($this->record->priority) {
+            'low' => [__('Scăzută'), 'info'],
+            'high' => [__('Ridicată'), 'warn'],
+            'urgent' => [__('Urgentă'), 'bad'],
+            default => [__('Normală'), 'mute'],
+        };
+    }
+
+    /** number | department · problem type | opened | first response */
+    protected function recordChromeMeta(): array
+    {
+        $t = $this->record;
+        $dept = $t->department?->getTranslation('name', 'ro') ?? '—';
+        if ($t->problemType) {
+            $dept .= ' · ' . $t->problemType->getTranslation('name', 'ro');
+        }
+
+        return [
+            $this->recordChromeCode($t->ticket_number ?: ('#' . $t->id)),
+            $dept,
+            __('deschis') . ' ' . \App\Support\MarketplaceTz::fmt($t->opened_at, 'd.m.Y H:i', fallback: '—'),
+            __('primul răspuns') . ': ' . ($t->first_response_at
+                ? $t->first_response_at->diffForHumans($t->opened_at, ['parts' => 2, 'short' => true])
+                : '—'),
+        ];
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [
+            SupportTicketResource::getUrl('index') => __('Tichete suport'),
+            $this->record->ticket_number ?: ('#' . $this->record->id),
+        ];
     }
 
     /**
@@ -164,14 +218,14 @@ class ViewSupportTicket extends Page
     }
 
     // ============================================================
-    // Header actions: reply, move, assign, priority, close, reopen
+    // Header actions: reply + resolve visible, the rest under "Mai multe"
     // ============================================================
 
     protected function getHeaderActions(): array
     {
         $isClosed = $this->record->isClosed();
 
-        return array_filter([
+        $actions = [
             Action::make('reply')
                 ->label(__('Răspunde'))
                 ->icon('heroicon-o-paper-airplane')
@@ -202,28 +256,18 @@ class ViewSupportTicket extends Page
                 ])
                 ->action(fn (array $data) => $this->postReply($data)),
 
-            Action::make('moveDepartment')
-                ->label(__('Mută la alt departament'))
-                ->icon('heroicon-o-arrow-right-circle')
-                ->color('gray')
-                ->modalHeading(__('Mută tichetul'))
-                ->form([
-                    Forms\Components\Select::make('support_department_id')
-                        ->label(__('Departament'))
-                        ->options(fn () => SupportDepartment::query()
-                            ->where('marketplace_client_id', $this->record->marketplace_client_id)
-                            ->orderBy('sort_order')
-                            ->get()
-                            ->mapWithKeys(fn ($d) => [$d->id => $d->getTranslation('name', 'ro') ?: $d->slug])
-                            ->all())
-                        ->required()
-                        ->default($this->record->support_department_id),
-                    Forms\Components\Textarea::make('reason')
-                        ->label(__('Motiv (opțional, va apărea ca notă internă)'))
-                        ->rows(2),
-                ])
-                ->action(fn (array $data) => $this->moveDepartment($data)),
+            !$isClosed
+                ? Action::make('resolve')
+                    ->label(__('Marchează rezolvat'))
+                    ->icon('heroicon-o-check-circle')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->action(fn () => $this->resolve())
+                : null,
+        ];
 
+        // Everything else sits under "Mai multe" (same modals and handlers).
+        $more = array_filter([
             Action::make('assign')
                 ->label($this->record->assigned_to_marketplace_admin_id ? 'Reasignează' : 'Asignează')
                 ->icon('heroicon-o-user-plus')
@@ -276,14 +320,27 @@ class ViewSupportTicket extends Page
                 ])
                 ->action(fn (array $data) => $this->setPriority($data)),
 
-            !$isClosed
-                ? Action::make('resolve')
-                    ->label(__('Marchează rezolvat'))
-                    ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->action(fn () => $this->resolve())
-                : null,
+            Action::make('moveDepartment')
+                ->label(__('Mută la alt departament'))
+                ->icon('heroicon-o-arrow-right-circle')
+                ->color('gray')
+                ->modalHeading(__('Mută tichetul'))
+                ->form([
+                    Forms\Components\Select::make('support_department_id')
+                        ->label(__('Departament'))
+                        ->options(fn () => SupportDepartment::query()
+                            ->where('marketplace_client_id', $this->record->marketplace_client_id)
+                            ->orderBy('sort_order')
+                            ->get()
+                            ->mapWithKeys(fn ($d) => [$d->id => $d->getTranslation('name', 'ro') ?: $d->slug])
+                            ->all())
+                        ->required()
+                        ->default($this->record->support_department_id),
+                    Forms\Components\Textarea::make('reason')
+                        ->label(__('Motiv (opțional, va apărea ca notă internă)'))
+                        ->rows(2),
+                ])
+                ->action(fn (array $data) => $this->moveDepartment($data)),
 
             $this->record->status === SupportTicket::STATUS_RESOLVED
                 ? Action::make('close')
@@ -301,7 +358,17 @@ class ViewSupportTicket extends Page
                     ->color('warning')
                     ->action(fn () => $this->reopen())
                 : null,
-        ]);
+                ]);
+
+        return array_values(array_filter([
+            ...$actions,
+            $more ? ActionGroup::make($more)
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-chevron-down')
+                ->iconPosition(\Filament\Support\Enums\IconPosition::After)
+                ->color('gray')
+                ->button() : null,
+        ]));
     }
 
     // ============================================================

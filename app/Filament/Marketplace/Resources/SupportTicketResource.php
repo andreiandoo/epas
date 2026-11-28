@@ -15,6 +15,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\HtmlString;
 
 class SupportTicketResource extends Resource
 {
@@ -128,34 +129,40 @@ class SupportTicketResource extends Resource
     {
         return $table
             ->columns([
+                // Subject with number, department and priority as the muted line
+                // (those three stay available as columns in "Coloane").
+                Tables\Columns\TextColumn::make('subject')
+                    ->label(__('Tichet'))
+                    ->searchable(['subject', 'ticket_number'])
+                    ->weight('semibold')
+                    ->limit(60)
+                    ->description(fn (SupportTicket $r): HtmlString => static::subjectLine($r)),
+
                 Tables\Columns\TextColumn::make('ticket_number')
                     ->label(__('Nr.'))
                     ->fontFamily('mono')
                     ->size('xs')
                     ->copyable()
-                    ->searchable(),
-
-                Tables\Columns\TextColumn::make('subject')
-                    ->label(__('Subiect'))
                     ->searchable()
-                    ->limit(60),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
+                // Opener with the opener type as the muted line.
                 Tables\Columns\TextColumn::make('opener_summary')
                     ->label(__('De la'))
                     ->state(fn (SupportTicket $r) => static::openerLabel($r))
+                    ->description(fn (SupportTicket $r): string => match ($r->opener_type) {
+                        'organizer' => __('organizator'),
+                        'customer' => __('client'),
+                        default => (string) $r->opener_type,
+                    })
                     ->wrap(),
 
                 Tables\Columns\TextColumn::make('department_name')
                     ->label(__('Departament'))
                     ->state(fn (SupportTicket $r) => $r->department?->getTranslation('name', 'ro') ?? '—')
                     ->badge()
-                    ->color('gray'),
-
-                Tables\Columns\TextColumn::make('assignee_name')
-                    ->label(__('Asignat'))
-                    ->state(fn (SupportTicket $r) => $r->assignee?->name)
-                    ->placeholder(__('— nealocat —'))
-                    ->toggleable(),
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('priority')
                     ->label(__('Prioritate'))
@@ -167,46 +174,40 @@ class SupportTicketResource extends Resource
                         'low' => 'info',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (string $state) => match ($state) {
-                        'low' => 'Scăzută',
-                        'normal' => 'Normală',
-                        'high' => 'Ridicată',
-                        'urgent' => 'Urgentă',
-                        default => $state,
-                    }),
+                    ->formatStateUsing(fn (string $state) => static::priorityLabel($state))
+                    ->toggleable(isToggledHiddenByDefault: true),
 
+                // Status as a pill; same labels as the filter.
                 Tables\Columns\TextColumn::make('status')
-                    ->label(__('Status'))
-                    ->badge()
-                    ->color(fn (string $state) => match ($state) {
-                        'open' => 'info',
-                        // Organizer's turn to act → action needed by us
-                        'in_progress' => 'warning',
-                        // We just sent a reply → ball in organizer's court
-                        'awaiting_organizer' => 'success',
-                        'resolved' => 'success',
-                        'closed' => 'gray',
-                        default => 'gray',
+                    ->label(__('Stare'))
+                    ->html()
+                    ->state(function (SupportTicket $r): HtmlString {
+                        [$label, $tone] = static::statusPill((string) $r->status);
+
+                        return new HtmlString('<div class="ep-stare"><span class="ep-pill ep-pill--' . $tone . '"><span class="ep-dot"></span>' . e($label) . '</span></div>');
                     })
-                    ->formatStateUsing(fn (string $state) => match ($state) {
-                        'open' => 'Deschis',
-                        'in_progress' => 'Așteaptă răspuns',
-                        'awaiting_organizer' => 'Răspuns trimis',
-                        'resolved' => 'Rezolvat',
-                        'closed' => 'Închis',
-                        default => $state,
-                    }),
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('assignee_name')
+                    ->label(__('Asignat'))
+                    ->state(fn (SupportTicket $r) => $r->assignee?->name)
+                    ->placeholder(__('— nealocat —'))
+                    ->toggleable(),
+
+                // Last activity with the opening date as the muted line.
+                Tables\Columns\TextColumn::make('last_activity_at')
+                    ->label(__('Activitate'))
+                    ->since()
+                    ->description(fn (SupportTicket $r): ?string => $r->opened_at
+                        ? __('deschis') . ' ' . \App\Support\MarketplaceTz::fmt($r->opened_at, 'd.m H:i', fallback: '')
+                        : null)
+                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('opened_at')
                     ->label(__('Deschis'))
                     ->dateTime('d M Y, H:i')
                     ->sortable()
-                    ->toggleable(),
-
-                Tables\Columns\TextColumn::make('last_activity_at')
-                    ->label(__('Activitate'))
-                    ->since()
-                    ->sortable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('closed_at')
                     ->label(__('Închis'))
@@ -226,10 +227,12 @@ class SupportTicketResource extends Resource
                         ->all()),
 
                 Tables\Filters\SelectFilter::make('status')
+                    ->label(__('Stare'))
+                    // Same labels as the status pill in the table.
                     ->options([
                         'open' => __('Deschis'),
-                        'in_progress' => __('În lucru'),
-                        'awaiting_organizer' => __('Așteaptă răspuns'),
+                        'in_progress' => __('Așteaptă răspuns'),
+                        'awaiting_organizer' => __('Răspuns trimis'),
                         'resolved' => __('Rezolvat'),
                         'closed' => __('Închis'),
                     ]),
@@ -279,6 +282,54 @@ class SupportTicketResource extends Resource
             'view' => Pages\ViewSupportTicket::route('/{record}'),
             'edit' => Pages\EditSupportTicket::route('/{record}/edit'),
         ];
+    }
+
+    public static function priorityLabel(?string $p): string
+    {
+        return match ($p) {
+            'low' => __('Scăzută'),
+            'high' => __('Ridicată'),
+            'urgent' => __('Urgentă'),
+            'normal' => __('Normală'),
+            default => (string) $p,
+        };
+    }
+
+    /**
+     * Status label (staff perspective) and pill tone, shared by the list and the ticket page.
+     * in_progress = the organizer replied, we owe an answer; awaiting_organizer = we replied.
+     *
+     * @return array{0: string, 1: string} [label, tone ok|warn|bad|mute|info]
+     */
+    public static function statusPill(string $status): array
+    {
+        return match ($status) {
+            'open' => [__('Deschis'), 'warn'],
+            'in_progress' => [__('Așteaptă răspuns'), 'warn'],
+            'awaiting_organizer' => [__('Răspuns trimis'), 'info'],
+            'resolved' => [__('Rezolvat'), 'ok'],
+            'closed' => [__('Închis'), 'mute'],
+            default => [$status, 'mute'],
+        };
+    }
+
+    /** Muted line under the subject: number, department, priority. */
+    public static function subjectLine(SupportTicket $r): HtmlString
+    {
+        $parts = [];
+        if (filled($r->ticket_number)) {
+            $parts[] = '<span class="ep-code">' . e($r->ticket_number) . '</span>';
+        }
+        $parts[] = e($r->department?->getTranslation('name', 'ro') ?? '—');
+        $tone = match ($r->priority) {
+            'urgent' => 'bad',
+            'high' => 'warn',
+            default => null,
+        };
+        $label = e(static::priorityLabel($r->priority));
+        $parts[] = $tone ? '<span class="ep-pri--' . $tone . '">' . $label . '</span>' : $label;
+
+        return new HtmlString(implode(' · ', $parts));
     }
 
     /**

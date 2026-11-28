@@ -87,19 +87,28 @@ class OrganizerResource extends Resource
     public static function form(Schema $form): Schema
     {
         return $form->schema([
+            // Financial + events figures, always visible above the tabs (edit + view)
+            Forms\Components\Placeholder::make('organizer_kpi')
+                ->hiddenLabel()
+                ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
+                ->extraAttributes(['class' => 'ep-org-kpi-ph'])
+                ->content(fn (?MarketplaceOrganizer $record) => self::renderKpiStrip($record)),
+
             SC\Grid::make(4)->schema([
                 SC\Group::make()->columnSpan(3)->schema([
                     SC\Tabs::make('OrganizerTabs')
                         ->persistTabInQueryString()
+                        // The view page opens on "Statistici" (5th tab) unless ?tab is in the URL
+                        ->activeTab(fn ($livewire): int => $livewire instanceof Pages\ViewOrganizer ? 5 : 1)
                         ->tabs([
 
                             // ── TAB 1: Cont ──
-                            SC\Tabs\Tab::make('Cont')
+                            SC\Tabs\Tab::make(__('Cont'))
                                 ->key('cont')
                                 ->icon('heroicon-o-user')
                                 ->schema([
 
-                    Section::make(__('Organizer Information'))
+                    Section::make(__('Informații organizator'))
                         ->icon('heroicon-o-user')
                         ->schema([
                             Forms\Components\TextInput::make('name')
@@ -140,6 +149,17 @@ class OrganizerResource extends Resource
                                     }
                                 }),
 
+                            Forms\Components\TextInput::make('contact_name')
+                                ->maxLength(255),
+
+                            Forms\Components\TextInput::make('phone')
+                                ->tel()
+                                ->maxLength(50),
+
+                            Forms\Components\TextInput::make('website')
+                                ->url()
+                                ->maxLength(255),
+
                             Forms\Components\TextInput::make('password')
                                 ->label(__('Parolă'))
                                 ->password()
@@ -149,23 +169,11 @@ class OrganizerResource extends Resource
                                     $context === 'create'
                                         ? 'Parola pentru contul organizatorului. Se aplică și contului de client / locație cu același email.'
                                         : 'Lasă gol pentru a păstra parola existentă. O parolă nouă se aplică și contului de client / locație cu același email.')
-                                ->revealable()
-                                ->columnSpanFull(),
-
-                            Forms\Components\TextInput::make('contact_name')
-                                ->maxLength(255),
-
-                            Forms\Components\TextInput::make('phone')
-                                ->tel()
-                                ->maxLength(50),
+                                ->revealable(),
 
                             Forms\Components\Textarea::make('description')
                                 ->rows(3)
                                 ->columnSpanFull(),
-
-                            Forms\Components\TextInput::make('website')
-                                ->url()
-                                ->maxLength(255),
 
                             SC\Grid::make(2)->schema([
                                 Forms\Components\Toggle::make('is_public')
@@ -184,7 +192,7 @@ class OrganizerResource extends Resource
                                             '<a href="' . e($url) . '" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;font-weight:600;">' . e($url) . '</a>'
                                         );
                                     }),
-                            ]),
+                            ])->columnSpanFull(),
                         ])
                         ->columns(2),
 
@@ -214,9 +222,8 @@ class OrganizerResource extends Resource
                         ])
                         ->columns(2),
 
-                    Section::make(__('Organizer Type'))
+                    Section::make(__('Tip organizator'))
                         ->icon('heroicon-o-tag')
-                        ->description(__('Classification and work mode settings'))
                         ->schema([
                             Forms\Components\Select::make('person_type')
                                 ->label(__('Person Type'))
@@ -266,7 +273,8 @@ class OrganizerResource extends Resource
                         ])
                         ->columns(3),
 
-                    Section::make(__('Widget & Embed'))
+                    Section::make(fn (\Filament\Schemas\Components\Utilities\Get $get): string => __('Widget și încorporare') . ' · ' . ($get('settings.widget_enabled') ? __('pornit') : __('oprit')))
+                        ->id('org-widget')
                         ->icon('heroicon-o-code-bracket')
                         ->description(__('Configurare domenii permise pentru widget-uri embed. Organizatorul va putea genera coduri de embed din dashboardul propriu doar dacă are cel puțin un domeniu configurat.'))
                         ->collapsed()
@@ -313,7 +321,7 @@ class OrganizerResource extends Resource
                                 ]), // end Tab 1 (Cont)
 
                             // ── TAB 2: Date legale ──
-                            SC\Tabs\Tab::make('Date legale')
+                            SC\Tabs\Tab::make(__('Date legale'))
                                 ->key('date-legale')
                                 ->icon('heroicon-o-building-office')
                                 ->schema([
@@ -321,7 +329,7 @@ class OrganizerResource extends Resource
                     // Shown only for Persoana Fizica. Feeds document-generation
                     // variables (Impozit spectacole, Decont, PV, etc.) instead of
                     // the Company Information fields when person_type === 'pf'.
-                    Section::make(__('Individual Information'))
+                    Section::make(__('Persoană fizică'))
                         ->icon('heroicon-o-user')
                         ->description(__('Date persoană fizică — folosite la generarea documentelor când tipul este Persoană Fizică.'))
                         ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => $get('person_type') === 'pf')
@@ -366,7 +374,8 @@ class OrganizerResource extends Resource
                         ])
                         ->columns(2),
 
-                    Section::make(__('Company Information'))
+                    Section::make(fn (\Filament\Schemas\Components\Utilities\Get $get): string => __('Firmă') . ($get('vat_payer') ? ' · ' . __('Plătitor TVA') : ''))
+                        ->id('org-company')
                         ->icon('heroicon-o-building-office')
                         ->description(__('Legal entity details (for Persoana Juridica)'))
                         ->schema([
@@ -383,6 +392,7 @@ class OrganizerResource extends Resource
 
                             Forms\Components\Toggle::make('vat_payer')
                                 ->label(__('VAT Payer'))
+                                ->live()
                                 ->helperText(__('Is the company a VAT payer?')),
 
                             Forms\Components\Textarea::make('company_address')
@@ -413,9 +423,26 @@ class OrganizerResource extends Resource
                         ])
                         ->columns(2),
 
-                    Section::make(__('Guarantor / Personal Details'))
+                    // Closed once every guarantor field is filled; open when something is missing
+                    Section::make(__('Garant'))
                         ->icon('heroicon-o-identification')
-                        ->description(__('Personal identification for contract purposes'))
+                        ->description(__('Nume, CNP, domiciliu, act de identitate (tip, serie, număr, emis de, data).'))
+                        ->collapsed(function (?MarketplaceOrganizer $record): bool {
+                            if (! $record) {
+                                return false;
+                            }
+                            foreach ([
+                                'guarantor_first_name', 'guarantor_last_name', 'guarantor_cnp', 'guarantor_address',
+                                'guarantor_city', 'guarantor_id_type', 'guarantor_id_series', 'guarantor_id_number',
+                                'guarantor_id_issued_by', 'guarantor_id_issued_date',
+                            ] as $field) {
+                                if (blank($record->{$field})) {
+                                    return false;
+                                }
+                            }
+
+                            return true;
+                        })
                         ->schema([
                             Forms\Components\TextInput::make('guarantor_first_name')
                                 ->label(__('First Name'))
@@ -466,7 +493,7 @@ class OrganizerResource extends Resource
                         ])
                         ->columns(2),
 
-                    Section::make(__('Uploaded Documents'))
+                    Section::make(__('Documente'))
                         ->icon('heroicon-o-document-arrow-up')
                         ->description(__('Identity and company documents for verification'))
                         ->schema([
@@ -591,20 +618,16 @@ class OrganizerResource extends Resource
                                 ]), // end Tab 2 (Date legale)
 
                             // ── TAB 3: Financiar ──
-                            SC\Tabs\Tab::make('Financiar')
+                            SC\Tabs\Tab::make(__('Financiar'))
                                 ->key('financiar')
                                 ->icon('heroicon-o-banknotes')
                                 ->schema([
 
-                    Section::make(__('Bank Accounts'))
+                    // One list: collapsed items show bank + masked IBAN + "Principal"; opening an item edits it
+                    Section::make(__('Conturi bancare'))
                         ->icon('heroicon-o-credit-card')
                         ->description(__('Manage organizer bank accounts for payouts. The primary account will be used for payments.'))
                         ->schema([
-                            Forms\Components\Placeholder::make('bank_accounts_list')
-                                ->hiddenLabel()
-                                ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
-                                ->content(fn (?MarketplaceOrganizer $record) => self::renderBankAccounts($record)),
-
                             Forms\Components\Repeater::make('bankAccounts')
                                 ->relationship('bankAccounts')
                                 ->schema([
@@ -635,18 +658,23 @@ class OrganizerResource extends Resource
                                         ->helperText(__('This account will be used for payouts')),
                                 ])
                                 ->columns(4)
-                                ->addActionLabel(__('Add Bank Account'))
+                                ->addActionLabel(__('Adaugă cont'))
                                 ->reorderable(false)
                                 ->defaultItems(0)
                                 ->minItems(0)
                                 ->maxItems(5)
                                 ->collapsible()
                                 ->collapsed()
-                                ->itemLabel(fn (array $state): ?string => $state['bank_name'] ?? 'New Account')
+                                ->itemLabel(fn (array $state): HtmlString => self::bankAccountItemLabel($state))
                                 ->extraAttributes(['class' => 'bank-accounts-repeater']),
                         ]),
 
-                    Section::make(__('Contract Details'))
+                    Section::make(function (?MarketplaceOrganizer $record): string {
+                            $pill = $record ? self::contractPill($record) : null;
+
+                            return __('Contract') . ($pill ? ' · ' . $pill[2] : '');
+                        })
+                        ->id('org-contract')
                         ->icon('heroicon-o-document-check')
                         ->description(__('Contract number/series and date. Auto-filled when a contract is generated, but can be overridden by admin.'))
                         ->schema([
@@ -690,12 +718,11 @@ class OrganizerResource extends Resource
                                     $signed = ! empty($doc->document_data['signed'] ?? null);
                                     $signedLabel = ! empty($doc->document_data['signed_offline'] ?? null) ? 'semnat offline' : 'semnat electronic';
                                     $badge = $signed
-                                        ? '<span style="margin-left:8px;font-size:11px;color:#059669;font-weight:600;">' . $signedLabel . '</span>'
-                                        : '<span style="margin-left:8px;font-size:11px;color:#d97706;font-weight:600;">nesemnat</span>';
+                                        ? '<span class="ep-org-note ep-org-note--ok">' . $signedLabel . '</span>'
+                                        : '<span class="ep-org-note ep-org-note--warn">nesemnat</span>';
 
                                     return new \Illuminate\Support\HtmlString(
-                                        '<a href="' . e($url) . '" target="_blank" '
-                                        . 'style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;background:#4f46e5;color:#fff;font-size:13px;font-weight:600;text-decoration:none;">'
+                                        '<a href="' . e($url) . '" target="_blank" class="ep-org-btn">'
                                         . '<svg style="width:16px;height:16px" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>'
                                         . 'Descarcă contract</a>' . $badge
                                     );
@@ -723,10 +750,11 @@ class OrganizerResource extends Resource
                                     ->where('document_type', 'organizer_contract')
                                     ->exists()),
                         ])
-                        ->columns(2),
+                        ->columns(3),
 
                     // ── A doua societate emitentă (cazul Lacul Sf. Ana) ──
-                    Section::make(__('A doua societate emitentă'))
+                    Section::make(fn (\Filament\Schemas\Components\Utilities\Get $get): string => __('A doua societate emitentă') . ' · ' . ($get('has_secondary_issuer') ? __('pornit') : __('oprit')))
+                        ->id('org-secondary-issuer')
                         ->icon('heroicon-o-building-office-2')
                         ->description(__('Activează dacă organizatorul are 2 societăți distincte care emit facturi (ex: bilete acces pe SC1, servicii conexe pe SC2). În formularul tipurilor de bilete poți alege pentru fiecare bilet ce societate emite factura.'))
                         ->schema([
@@ -830,12 +858,13 @@ class OrganizerResource extends Resource
                                 ]), // end Tab 3 (Financiar)
 
                             // ── TAB 4: Bilete & Termeni ──
-                            SC\Tabs\Tab::make('Bilete & Termeni')
+                            SC\Tabs\Tab::make(__('Bilete și termeni'))
                                 ->key('bilete-termeni')
                                 ->icon('heroicon-o-ticket')
                                 ->schema([
 
-                    Section::make(__('Termeni și Condiții Bilete'))
+                    // The editor is the first card of the tab; the other cards are siblings, not nested in it
+                    Section::make(__('Termeni și condiții bilete'))
                         ->icon('heroicon-o-document-text')
                         ->description(__('Acești termeni vor fi preluați automat în câmpul "Termeni bilete" când creați un eveniment nou pentru acest organizator'))
                         ->schema([
@@ -857,8 +886,9 @@ class OrganizerResource extends Resource
                                     'undo',
                                 ])
                                 ->columnSpanFull(),
+                        ]),
 
-                            Section::make(__('Feature Access'))
+                            Section::make(__('Acces la funcții'))
                                 ->icon('heroicon-o-cog-6-tooth')
                                 ->schema([
                                     Forms\Components\Toggle::make('gamification_enabled')
@@ -875,9 +905,9 @@ class OrganizerResource extends Resource
                                         ->default(false)
                                         ->helperText(__('Când e bifat, organizatorul poate modifica evenimentele deja publicate (live) direct din contul lui, iar modificările se publică imediat — fără să mai treacă prin aprobare.')),
                                 ])
-                                ->columns(2),
+                                ->columns(3),
 
-                            Section::make(__('Extra Servicii'))
+                            Section::make(__('Servicii extra'))
                                 ->icon('heroicon-o-puzzle-piece')
                                 ->description(__('Activare/dezactivare servicii extra și model de pricing per organizator'))
                                 ->schema([
@@ -925,7 +955,7 @@ class OrganizerResource extends Resource
                                         ->afterStateHydrated(fn ($component, $state) => $component->state((bool) $state))
                                         ->helperText(__('Adaugă în aplicația mobilă un buton "Card prin NFC" (plată Stripe Tap). Lasă oprit dacă organizatorul nu are NFC configurat — flow-ul normal Card POS (cu confirmare manuală) rămâne disponibil oricum.')),
                                 ])
-                                ->columns(2),
+                                ->columns(3),
 
                             Section::make(__('Pixeli organizator'))
                                 ->icon('heroicon-o-chart-bar')
@@ -1181,38 +1211,20 @@ class OrganizerResource extends Resource
                                             }),
                                     ]),
                                 ]),
-                        ]),
 
-                                ]), // end Tab 4 (Bilete & Termeni)
+                                ]), // end Tab 4 (Bilete și termeni)
 
                             // ── TAB 5: Stats ──
-                            SC\Tabs\Tab::make('Stats')
+                            SC\Tabs\Tab::make(__('Statistici'))
                                 ->key('stats')
                                 ->icon('heroicon-o-chart-bar')
                                 ->schema([
 
-                                    Section::make(__('Financial Summary'))
-                                        ->icon('heroicon-o-currency-dollar')
-                                        ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
-                                        ->extraAttributes(['class' => 'bg-gradient-to-r from-emerald-500/10 to-emerald-600/5 border-emerald-500/30'])
-                                        ->schema([
-                                            Forms\Components\Placeholder::make('financial_stats')
-                                                ->hiddenLabel()
-                                                ->content(fn (?MarketplaceOrganizer $record) => self::renderFinancialStats($record)),
-                                        ]),
-
-                                    Section::make(__('Events Stats'))
-                                        ->icon('heroicon-o-chart-bar')
-                                        ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
-                                        ->schema([
-                                            Forms\Components\Placeholder::make('events_stats')
-                                                ->hiddenLabel()
-                                                ->content(fn (?MarketplaceOrganizer $record) => self::renderEventsStats($record)),
-                                        ]),
-
-                                    Section::make(__('Listă evenimente'))
+                                    // The financial tiles live in the KPI strip above the tabs; the event
+                                    // counters are the header line of the events card.
+                                    Section::make(__('Evenimente'))
                                         ->icon('heroicon-o-list-bullet')
-                                        ->description(__('Toate evenimentele organizatorului cu vânzări, încasări nete și comisioane'))
+                                        ->description(fn (?MarketplaceOrganizer $record): ?string => $record ? self::eventCountsLine($record) : null)
                                         ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
                                         ->extraAttributes(['class' => 'ep-events-list-section'])
                                         ->schema([
@@ -1249,7 +1261,7 @@ class OrganizerResource extends Resource
                                 ]), // end Tab 5 (Stats)
 
                             // ── TAB 6: Mesaje ──
-                            SC\Tabs\Tab::make('Mesaje')
+                            SC\Tabs\Tab::make(__('Mesaje'))
                                 ->key('mesaje')
                                 ->icon('heroicon-o-envelope')
                                 ->badge(fn (?MarketplaceOrganizer $record) => $record?->contactMessages()->where('status', 'unread')->count() ?: null)
@@ -1258,67 +1270,11 @@ class OrganizerResource extends Resource
                                     Forms\Components\Placeholder::make('contact_messages_list')
                                         ->hiddenLabel()
                                         ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
-                                        ->content(function (?MarketplaceOrganizer $record) {
-                                            if (!$record) return '';
-                                            $messages = $record->contactMessages()->orderByDesc('created_at')->limit(50)->get();
-                                            if ($messages->isEmpty()) {
-                                                return new \Illuminate\Support\HtmlString(
-                                                    '<div class="py-8 text-center text-gray-400">'
-                                                    . '<p class="text-lg">Niciun mesaj</p>'
-                                                    . '<p class="text-sm">Mesajele trimise prin formularul de contact de pe profilul public vor apărea aici.</p>'
-                                                    . '</div>'
-                                                );
-                                            }
-
-                                            // Mark all unread as read when viewing tab
-                                            $record->contactMessages()->where('status', 'unread')->update(['status' => 'read']);
-
-                                            $orgName = e($record->name ?? '');
-                                            $html = '<div class="space-y-3">';
-                                            foreach ($messages as $msg) {
-                                                $statusBadge = match ($msg->status) {
-                                                    'unread' => '<span style="display:inline-block;padding:2px 8px;font-size:11px;font-weight:600;border-radius:9999px;background:#fee2e2;color:#b91c1c;">Necitit</span>',
-                                                    'read' => '<span style="display:inline-block;padding:2px 8px;font-size:11px;font-weight:600;border-radius:9999px;background:#fef9c3;color:#a16207;">Citit</span>',
-                                                    'replied' => '<span style="display:inline-block;padding:2px 8px;font-size:11px;font-weight:600;border-radius:9999px;background:#dcfce7;color:#15803d;">Răspuns</span>',
-                                                    default => '',
-                                                };
-
-                                                $senderName = e($msg->first_name . ' ' . $msg->last_name);
-                                                $senderEmail = e($msg->email);
-                                                $replySubject = rawurlencode('Re: Mesaj de la ' . $msg->first_name . ' ' . $msg->last_name . ' pe ' . ($record->name ?? 'profil'));
-                                                $replyBody = rawurlencode("\n\n---\nMesaj original de la {$msg->first_name} {$msg->last_name} ({$msg->email}):\n{$msg->message}");
-                                                $mailtoUrl = 'mailto:' . e($msg->email) . '?subject=' . $replySubject . '&body=' . $replyBody;
-
-                                                $bgStyle = $msg->status === 'unread'
-                                                    ? 'background:#eff6ff;border-color:#bfdbfe;'
-                                                    : 'background:#fff;border-color:#e5e7eb;';
-
-                                                $html .= '<div style="padding:16px;border:1px solid;border-radius:12px;' . $bgStyle . '">'
-                                                    . '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:8px;">'
-                                                    . '<div>'
-                                                    . '<span style="font-weight:600;color:#374151;">' . $senderName . '</span>'
-                                                    . ' <span style="font-size:13px;color:#6b7280;">' . $senderEmail . '</span>'
-                                                    . ($msg->phone ? ' · <span style="font-size:13px;color:#6b7280;">' . e($msg->phone) . '</span>' : '')
-                                                    . '</div>'
-                                                    . '<div style="display:flex;align-items:center;gap:8px;">'
-                                                    . $statusBadge
-                                                    . '<span style="font-size:12px;color:#9ca3af;">' . $msg->created_at->timezone('Europe/Bucharest')->format('d.m.Y H:i') . '</span>'
-                                                    . '</div>'
-                                                    . '</div>'
-                                                    . '<p style="font-size:14px;color:#374151;white-space:pre-wrap;margin:0 0 12px;">' . e($msg->message) . '</p>'
-                                                    . '<a href="' . $mailtoUrl . '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;font-size:13px;font-weight:600;color:#fff;background:#2563eb;border-radius:8px;text-decoration:none;">'
-                                                    . '<svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'
-                                                    . 'Răspunde'
-                                                    . '</a>'
-                                                    . '</div>';
-                                            }
-                                            $html .= '</div>';
-                                            return new \Illuminate\Support\HtmlString($html);
-                                        }),
+                                        ->content(fn (?MarketplaceOrganizer $record) => self::renderMessagesList($record)),
                                 ]), // end Tab 6 (Mesaje)
 
                             // ── TAB 7: Echipa ──
-                            SC\Tabs\Tab::make('Echipa')
+                            SC\Tabs\Tab::make(__('Echipa'))
                                 ->key('echipa')
                                 ->icon('heroicon-o-users')
                                 ->badge(fn (?MarketplaceOrganizer $record) => $record?->teamMembers()->count() ?: null)
@@ -1327,105 +1283,13 @@ class OrganizerResource extends Resource
                                     Forms\Components\Placeholder::make('team_members_list')
                                         ->hiddenLabel()
                                         ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
-                                        ->content(function (?MarketplaceOrganizer $record) {
-                                            if (!$record) return '';
-                                            $members = $record->teamMembers()
-                                                ->orderByDesc('created_at')
-                                                ->get();
-                                            if ($members->isEmpty()) {
-                                                return new \Illuminate\Support\HtmlString(
-                                                    '<div class="py-8 text-center text-gray-400">'
-                                                    . '<p class="text-lg">Nicio persoană în echipă</p>'
-                                                    . '<p class="text-sm">Organizatorul își adaugă membri din contul lui la /organizator/echipa.</p>'
-                                                    . '</div>'
-                                                );
-                                            }
-                                            $roleLabels = [
-                                                'admin' => 'Administrator',
-                                                'manager' => 'Manager',
-                                                'staff' => 'Staff',
-                                            ];
-                                            $roleColors = [
-                                                'admin' => ['#dbeafe', '#1e40af'],
-                                                'manager' => ['#e0e7ff', '#3730a3'],
-                                                'staff' => ['#dcfce7', '#166534'],
-                                            ];
-                                            $leisureLabels = [
-                                                'check_in' => '✅ Check-in',
-                                                'rental_operator' => '🛶 Op. închirieri',
-                                                'pos_cashier' => '💵 Casier POS',
-                                                'inventory_manager' => '📦 Mng. inventar',
-                                                'pos_manager' => '🧾 Mng. POS',
-                                                'admin' => '⭐ Admin leisure',
-                                            ];
-                                            $statusColors = [
-                                                'active' => ['#dcfce7', '#166534', 'ACTIV'],
-                                                'pending' => ['#fef3c7', '#92400e', 'INVITAT'],
-                                                'inactive' => ['#fee2e2', '#b91c1c', 'INACTIV'],
-                                            ];
-                                            $tz = 'Europe/Bucharest';
-                                            // Inline styles cu contrast puternic (background alb explicit)
-                                            // ca sa functioneze si in dark mode Filament (unde fundal e dark si
-                                            // text implicit e light — genereaza text light pe fond gri deschis).
-                                            // Background alb explicit + text negru asigura contrast garantat.
-                                            $html = '<div style="margin:16px 8px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">';
-                                            $html .= '<div style="overflow-x:auto;">'
-                                                . '<table style="width:100%;font-size:13px;border-collapse:collapse;background:#ffffff;color:#111827;">'
-                                                . '<thead style="background:#f3f4f6;">'
-                                                . '<tr>'
-                                                . '<th style="padding:12px 16px;text-align:left;font-weight:600;color:#111827;border-bottom:2px solid #e5e7eb;">Nume / Email</th>'
-                                                . '<th style="padding:12px 16px;text-align:left;font-weight:600;color:#111827;border-bottom:2px solid #e5e7eb;">Rol</th>'
-                                                . '<th style="padding:12px 16px;text-align:left;font-weight:600;color:#111827;border-bottom:2px solid #e5e7eb;">Rol leisure</th>'
-                                                . '<th style="padding:12px 16px;text-align:left;font-weight:600;color:#111827;border-bottom:2px solid #e5e7eb;">Status</th>'
-                                                . '<th style="padding:12px 16px;text-align:left;font-weight:600;color:#111827;border-bottom:2px solid #e5e7eb;">Acceptată</th>'
-                                                . '<th style="padding:12px 16px;text-align:left;font-weight:600;color:#111827;border-bottom:2px solid #e5e7eb;">Invitată</th>'
-                                                . '<th style="padding:12px 16px;text-align:left;font-weight:600;color:#111827;border-bottom:2px solid #e5e7eb;">Adăugat</th>'
-                                                . '</tr>'
-                                                . '</thead><tbody>';
-                                            foreach ($members as $tm) {
-                                                $roleLabel = $roleLabels[$tm->role] ?? ucfirst((string) $tm->role);
-                                                [$roleBg, $roleFg] = $roleColors[$tm->role] ?? ['#f1f5f9', '#334155'];
-                                                [$stBg, $stFg, $stLabel] = $statusColors[$tm->status] ?? ['#f1f5f9', '#334155', strtoupper($tm->status ?? '?')];
-                                                $leisureRole = $tm->leisure_role ? ($leisureLabels[$tm->leisure_role] ?? $tm->leisure_role) : '<span style="color:#9ca3af;">—</span>';
-                                                $accepted = $tm->accepted_at ? $tm->accepted_at->timezone($tz)->format('d.m.Y H:i') : '<span style="color:#9ca3af;">—</span>';
-                                                $invited = $tm->invite_sent_at ? $tm->invite_sent_at->timezone($tz)->format('d.m.Y H:i') : '<span style="color:#9ca3af;">—</span>';
-                                                $createdAt = $tm->created_at ? $tm->created_at->timezone($tz)->format('d.m.Y H:i') : '—';
-                                                // Link click nume -> pagina de edit membru
-                                                $editUrl = url("/marketplace/marketplace-organizer-team-members/{$tm->id}/edit");
-                                                $nameLink = '<a href="' . e($editUrl) . '" style="color:#2563eb;font-weight:600;text-decoration:none;border-bottom:1px dashed #93c5fd;">' . e($tm->name ?? '—') . '</a>';
-                                                $html .= '<tr style="border-bottom:1px solid #f3f4f6;background:#ffffff;">'
-                                                    . '<td style="padding:14px 16px;">'
-                                                    . '<div>' . $nameLink . '</div>'
-                                                    . '<div style="font-size:12px;color:#6b7280;margin-top:2px;">' . e($tm->email ?? '—') . '</div>'
-                                                    . '</td>'
-                                                    . '<td style="padding:14px 16px;"><span style="display:inline-block;padding:3px 10px;font-size:11px;font-weight:600;border-radius:9999px;background:' . $roleBg . ';color:' . $roleFg . ';">' . e($roleLabel) . '</span></td>'
-                                                    . '<td style="padding:14px 16px;font-size:12px;color:#374151;">' . $leisureRole . '</td>'
-                                                    . '<td style="padding:14px 16px;"><span style="display:inline-block;padding:3px 10px;font-size:10px;font-weight:700;border-radius:9999px;background:' . $stBg . ';color:' . $stFg . ';">' . e($stLabel) . '</span></td>'
-                                                    . '<td style="padding:14px 16px;font-size:12px;color:#4b5563;">' . $accepted . '</td>'
-                                                    . '<td style="padding:14px 16px;font-size:12px;color:#4b5563;">' . $invited . '</td>'
-                                                    . '<td style="padding:14px 16px;font-size:12px;color:#4b5563;">' . $createdAt . '</td>'
-                                                    . '</tr>';
-                                            }
-                                            $html .= '</tbody></table></div>';
-                                            $html .= '</div>';
-                                            return new \Illuminate\Support\HtmlString($html);
-                                        }),
+                                        ->content(fn (?MarketplaceOrganizer $record) => self::renderTeamList($record)),
                                 ]), // end Tab 7 (Echipa)
 
                         ]), // end Tabs
                 ]),
                 SC\Group::make()->columnSpan(1)->schema([
-                    // Organizer Preview Card (doar pe Edit/View)
-                    Section::make('')
-                        ->compact()
-                        ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
-                        ->schema([
-                            Forms\Components\Placeholder::make('organizer_preview')
-                                ->hiddenLabel()
-                                ->content(fn (?MarketplaceOrganizer $record) => self::renderOrganizerPreview($record)),
-                        ]),
-
-                    Section::make(__('Status & Commission'))
+                    Section::make(__('Stare și comision'))
                         ->icon('heroicon-o-check-circle')
                         ->compact()
                         ->schema([
@@ -1517,12 +1381,10 @@ class OrganizerResource extends Resource
                         ])
                         ->columns(1),
 
-                    // Meta Info (doar pe Edit/View, collapsed)
-                    Section::make(__('Meta Info'))
+                    // Created / modified / id (doar pe Edit/View)
+                    Section::make(__('Informații'))
                         ->icon('heroicon-o-information-circle')
                         ->compact()
-                        ->collapsible()
-                        ->collapsed()
                         ->visible(fn (?MarketplaceOrganizer $record): bool => $record !== null)
                         ->schema([
                             Forms\Components\Placeholder::make('meta_info')
@@ -1938,44 +1800,9 @@ class OrganizerResource extends Resource
         ];
     }
 
-    protected static function renderOrganizerPreview(?MarketplaceOrganizer $record): HtmlString
-    {
-        if (!$record) return new HtmlString('');
-
-        $initials = collect(explode(' ', $record->name))
-            ->map(fn ($word) => mb_substr($word, 0, 1))
-            ->take(2)
-            ->join('');
-
-        $statusBadge = match($record->status) {
-            'active' => '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(16, 185, 129, 0.15); color: #10B981;">✓ Active</span>',
-            'pending' => '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(245, 158, 11, 0.15); color: #F59E0B;">⏳ Pending</span>',
-            'suspended' => '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(239, 68, 68, 0.15); color: #EF4444;">✕ Suspended</span>',
-            default => '',
-        };
-
-        $verifiedBadge = $record->verified_at 
-            ? '<span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; background: rgba(59, 130, 246, 0.15); color: #60A5FA;">✓ Verified</span>'
-            : '';
-
-        return new HtmlString("
-            <div style='display: flex; gap: 12px; align-items: center; margin-bottom: 12px;'>
-                <div style='width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #10B981, #059669); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: white;'>{$initials}</div>
-                <div style='flex: 1;'>
-                    <div style='font-size: 16px; font-weight: 700; color: white;'>" . e($record->name) . "</div>
-                    <div style='font-size: 12px; color: #64748B;'>" . e($record->email) . "</div>
-                </div>
-            </div>
-            <div style='display: flex; flex-wrap: wrap; gap: 6px;'>
-                {$statusBadge}
-                {$verifiedBadge}
-            </div>
-        ");
-    }
-
     /**
      * Memoized + cached aggregate of SalesBreakdownService results across
-     * every event of an organizer. Used by both renderFinancialStats and
+     * every event of an organizer. Used by renderKpiStrip and
      * renderEventsList — previously each helper recomputed independently,
      * so a 50-event organizer ran build() 100 times per page render.
      *
@@ -2040,100 +1867,101 @@ class OrganizerResource extends Resource
         return self::$organizerBreakdownsCache[$organizerId] = $cached;
     }
 
-    protected static function renderFinancialStats(?MarketplaceOrganizer $record): HtmlString
+    protected static array $organizerEventCountsCache = [];
+
+    /**
+     * Event counters (total / active / upcoming / completed). Same queries as the
+     * old "Events Stats" tiles; memoized per request and cached 5 minutes like the
+     * sales breakdowns above.
+     *
+     * @return array{total: int, active: int, upcoming: int, completed: int}
+     */
+    protected static function getOrganizerEventCounts(int $organizerId): array
     {
-        if (!$record) return new HtmlString('');
+        if (isset(self::$organizerEventCountsCache[$organizerId])) {
+            return self::$organizerEventCountsCache[$organizerId];
+        }
 
-        $data = self::getOrganizerBreakdowns($record->id);
-        $totalGross = $data['totals']['gross'];
-        $totalNet = $data['totals']['net'];
-        $totalCommission = $data['totals']['commission'];
+        $counts = \Illuminate\Support\Facades\Cache::remember(
+            "organizer:{$organizerId}:event-counts:v1",
+            now()->addMinutes(5),
+            function () use ($organizerId) {
+                // $record->events() returns MarketplaceEvent (a different model that
+                // doesn't carry is_published/is_cancelled/event_date columns). Query
+                // the real Event model directly so the filters land on actual data.
+                $today = now()->toDateString();
+                $eventsBase = Event::where('marketplace_organizer_id', $organizerId);
 
-        return new HtmlString("
-            <div style='display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;'>
-                <div style='text-align: center; padding: 8px;'>
-                    <div style='font-size: 16px; font-weight: 700; color: white;'>" . number_format($totalGross, 2) . " RON</div>
-                    <div style='font-size: 11px; color: #64748B;'>Total Revenue <span style='color:#475569;'>(live)</span></div>
-                </div>
-                <div style='text-align: center; padding: 8px;'>
-                    <div style='font-size: 16px; font-weight: 700; color: #10B981;'>" . number_format($totalNet, 2) . " RON</div>
-                    <div style='font-size: 11px; color: #64748B;'>Net Revenue <span style='color:#475569;'>(live)</span></div>
-                </div>
-                <div style='text-align: center; padding: 8px;'>
-                    <div style='font-size: 16px; font-weight: 700; color: #f87171;'>" . number_format($totalCommission, 2) . " RON</div>
-                    <div style='font-size: 11px; color: #64748B;'>Comisioane <span style='color:#475569;'>(live)</span></div>
-                </div>
-                <div style='text-align: center; padding: 8px;'>
-                    <div style='font-size: 16px; font-weight: 700; color: white;'>" . number_format($record->total_paid_out, 2) . " RON</div>
-                    <div style='font-size: 11px; color: #64748B;'>Total Paid Out</div>
-                </div>
-                <div style='text-align: center; padding: 8px;'>
-                    <div style='font-size: 16px; font-weight: 700; color: #10B981;'>" . number_format($record->available_balance, 2) . " RON</div>
-                    <div style='font-size: 11px; color: #64748B;'>Available Balance</div>
-                </div>
-                <div style='text-align: center; padding: 8px;'>
-                    <div style='font-size: 16px; font-weight: 700; color: #F59E0B;'>" . number_format($record->pending_balance, 2) . " RON</div>
-                    <div style='font-size: 11px; color: #64748B;'>Pending Balance</div>
-                </div>
-            </div>
-        ");
+                return [
+                    'total' => (clone $eventsBase)->count(),
+                    'active' => (clone $eventsBase)
+                        ->where('is_published', true)
+                        ->where(function ($q) {
+                            $q->where('is_cancelled', false)->orWhereNull('is_cancelled');
+                        })
+                        ->count(),
+                    'upcoming' => (clone $eventsBase)
+                        ->where('is_published', true)
+                        ->where(function ($q) {
+                            $q->where('is_cancelled', false)->orWhereNull('is_cancelled');
+                        })
+                        ->where(function ($q) use ($today) {
+                            $q->whereDate('event_date', '>=', $today)
+                              ->orWhereDate('range_end_date', '>=', $today);
+                        })
+                        ->count(),
+                    'completed' => (clone $eventsBase)
+                        ->where(function ($q) use ($today) {
+                            $q->whereDate('event_date', '<', $today)
+                              ->orWhere(function ($q2) use ($today) {
+                                  $q2->whereNotNull('range_end_date')->whereDate('range_end_date', '<', $today);
+                              });
+                        })
+                        ->count(),
+                ];
+            }
+        );
+
+        return self::$organizerEventCountsCache[$organizerId] = $counts;
     }
 
-    protected static function renderEventsStats(?MarketplaceOrganizer $record): HtmlString
+    /** "38 total · 6 active · 4 viitoare · 28 încheiate" */
+    protected static function eventCountsLine(MarketplaceOrganizer $record): string
+    {
+        $c = self::getOrganizerEventCounts($record->id);
+
+        return implode(' · ', [
+            $c['total'] . ' ' . __('total'),
+            $c['active'] . ' ' . __('active'),
+            $c['upcoming'] . ' ' . __('viitoare'),
+            $c['completed'] . ' ' . __('încheiate'),
+        ]);
+    }
+
+    /** KPI strip above the tabs: gross / net / commission, balance, events. */
+    protected static function renderKpiStrip(?MarketplaceOrganizer $record): HtmlString
     {
         if (!$record) return new HtmlString('');
 
-        // $record->events() returns MarketplaceEvent (a different model that
-        // doesn't carry is_published/is_cancelled/event_date columns). Query
-        // the real Event model directly so the filters land on actual data.
-        $today = now()->toDateString();
-        $eventsBase = Event::where('marketplace_organizer_id', $record->id);
-        $totalEvents = (clone $eventsBase)->count();
-        $activeEvents = (clone $eventsBase)
-            ->where('is_published', true)
-            ->where(function ($q) {
-                $q->where('is_cancelled', false)->orWhereNull('is_cancelled');
-            })
-            ->count();
-        $upcomingEvents = (clone $eventsBase)
-            ->where('is_published', true)
-            ->where(function ($q) {
-                $q->where('is_cancelled', false)->orWhereNull('is_cancelled');
-            })
-            ->where(function ($q) use ($today) {
-                $q->whereDate('event_date', '>=', $today)
-                  ->orWhereDate('range_end_date', '>=', $today);
-            })
-            ->count();
-        $completedEvents = (clone $eventsBase)
-            ->where(function ($q) use ($today) {
-                $q->whereDate('event_date', '<', $today)
-                  ->orWhere(function ($q2) use ($today) {
-                      $q2->whereNotNull('range_end_date')->whereDate('range_end_date', '<', $today);
-                  });
-            })
-            ->count();
+        $totals = self::getOrganizerBreakdowns($record->id)['totals'];
+        $counts = self::getOrganizerEventCounts($record->id);
+        $money = fn ($v) => number_format((float) $v, 2, ',', '.') . ' RON';
 
-        return new HtmlString("
-            <div style='display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;'>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 18px; font-weight: 700; color: white;'>{$totalEvents}</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Total Events</div>
-                </div>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 18px; font-weight: 700; color: #10B981;'>{$activeEvents}</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Active</div>
-                </div>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 18px; font-weight: 700; color: #F59E0B;'>{$upcomingEvents}</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Upcoming</div>
-                </div>
-                <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                    <div style='font-size: 18px; font-weight: 700; color: #64748B;'>{$completedEvents}</div>
-                    <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>Completed</div>
-                </div>
-            </div>
-        ");
+        $cell = fn (string $label, string $value, string $hint = '', string $tone = '') => '<div class="ep-org-kpi-c">'
+            . '<div class="ep-org-kpi-k">' . e($label) . '</div>'
+            . '<div class="ep-org-kpi-v' . ($tone !== '' ? ' ep-org-tone--' . $tone : '') . '">' . e($value) . '</div>'
+            . ($hint !== '' ? '<div class="ep-org-kpi-h">' . e($hint) . '</div>' : '')
+            . '</div>';
+
+        return new HtmlString(
+            '<div class="ep-org-kpi">'
+            . $cell(__('Încasări (brut)'), $money($totals['gross']))
+            . $cell(__('Net organizator'), $money($totals['net']), __('plătit deja') . ' ' . $money($record->total_paid_out))
+            . $cell(__('Comisioane'), $money($totals['commission']))
+            . $cell(__('Sold disponibil'), $money($record->available_balance), __('în așteptare') . ' ' . $money($record->pending_balance), 'ok')
+            . $cell(__('Evenimente'), (string) $counts['total'], $counts['active'] . ' ' . __('active') . ', ' . $counts['upcoming'] . ' ' . __('viitoare'))
+            . '</div>'
+        );
     }
 
     protected static function renderEventsList(?MarketplaceOrganizer $record): HtmlString
@@ -2147,15 +1975,13 @@ class OrganizerResource extends Resource
 
         if ($events->isEmpty()) {
             return new HtmlString(
-                '<div style="padding:24px;text-align:center;color:#64748B;">'
-                . '<p style="font-size:14px;margin:0;">Acest organizator nu are evenimente.</p>'
-                . '</div>'
+                '<div class="ep-org-empty"><p>Acest organizator nu are evenimente.</p></div>'
             );
         }
 
         // Pull per-event breakdowns from the shared memoized/cached helper
         // (same numbers as the per-event Sales tab, computed once per
-        // request and reused by renderFinancialStats).
+        // request and reused by the KPI strip).
         $breakdowns = self::getOrganizerBreakdowns($record->id)['per_event'];
 
         $now = now();
@@ -2182,11 +2008,11 @@ class OrganizerResource extends Resource
             $endCarbon = $endDate ? \Carbon\Carbon::parse($endDate)->endOfDay() : null;
             $isCancelled = (bool) ($event->is_cancelled ?? false);
             if ($isCancelled) {
-                $statusBadge = '<span style="display:inline-block;padding:2px 8px;font-size:10px;font-weight:600;border-radius:9999px;background:#fee2e2;color:#b91c1c;">Anulat</span>';
+                $statusBadge = '<span class="ep-rec-pill ep-rec-pill--bad">Anulat</span>';
             } elseif ($endCarbon && $endCarbon->lt($now)) {
-                $statusBadge = '<span style="display:inline-block;padding:2px 8px;font-size:10px;font-weight:600;border-radius:9999px;background:#e5e7eb;color:#4b5563;">Încheiat</span>';
+                $statusBadge = '<span class="ep-rec-pill ep-rec-pill--mute">Încheiat</span>';
             } else {
-                $statusBadge = '<span style="display:inline-block;padding:2px 8px;font-size:10px;font-weight:600;border-radius:9999px;background:#dcfce7;color:#15803d;">Live</span>';
+                $statusBadge = '<span class="ep-rec-pill ep-rec-pill--ok">Live</span>';
             }
 
             $bd = $breakdowns[$event->id] ?? null;
@@ -2198,65 +2024,39 @@ class OrganizerResource extends Resource
             $totalCommission += $commission;
             $totalTickets += $tickets;
 
-            $eventName = e($name);
-            $venueDisplay = e(trim(implode(' · ', array_filter([$venueName, $venueCity]))) ?: '-');
+            $venueDisplay = trim(implode(' · ', array_filter([$venueName, $venueCity])));
+            $sub = e($eventDateStr) . ($venueDisplay !== '' ? ' <span class="ep-rec-sep">|</span> ' . e($venueDisplay) : '');
 
             $editUrl = \App\Filament\Marketplace\Resources\EventResource::getUrl('edit', ['record' => $event->id]);
 
-            $rows .= '<tr style="border-bottom:1px solid rgba(148,163,184,0.18);">'
-                . '<td style="padding:8px 10px;font-size:13px;font-weight:500;">'
-                    . '<a href="' . e($editUrl) . '" style="color:#ffffff;text-decoration:none;" onmouseover="this.style.color=\'#93c5fd\';this.style.textDecoration=\'underline\'" onmouseout="this.style.color=\'#ffffff\';this.style.textDecoration=\'none\'">' . $eventName . '</a>'
-                . '</td>'
-                . '<td style="padding:8px 10px;font-size:12px;color:#cbd5e1;white-space:nowrap;">' . $eventDateStr . '</td>'
-                . '<td style="padding:8px 10px;font-size:12px;color:#cbd5e1;">' . $venueDisplay . '</td>'
-                . '<td style="padding:8px 10px;text-align:center;">' . $statusBadge . '</td>'
-                . '<td style="padding:8px 10px;text-align:right;font-size:13px;color:#ffffff;font-weight:600;white-space:nowrap;">' . number_format($tickets, 0, ',', '.') . '</td>'
-                . '<td style="padding:8px 10px;text-align:right;font-size:13px;color:#34d399;font-weight:600;white-space:nowrap;">' . number_format($netToOrganizer, 2, ',', '.') . ' RON</td>'
-                . '<td style="padding:8px 10px;text-align:right;font-size:13px;color:#f87171;font-weight:600;white-space:nowrap;">' . number_format($commission, 2, ',', '.') . ' RON</td>'
+            $rows .= '<tr>'
+                . '<td><a href="' . e($editUrl) . '" class="ep-org-link">' . e($name) . '</a><div class="ep-org-sub">' . $sub . '</div></td>'
+                . '<td>' . $statusBadge . '</td>'
+                . '<td class="ep-org-r">' . number_format($tickets, 0, ',', '.') . '</td>'
+                . '<td class="ep-org-r ep-org-tone--ok">' . number_format($netToOrganizer, 2, ',', '.') . ' RON</td>'
+                . '<td class="ep-org-r ep-org-tone--bad">' . number_format($commission, 2, ',', '.') . ' RON</td>'
                 . '</tr>';
         }
 
-        $footer = '<tr style="background:rgba(148,163,184,0.08);font-weight:700;">'
-            . '<td colspan="4" style="padding:10px;font-size:12px;color:#cbd5e1;text-transform:uppercase;letter-spacing:0.05em;">Total ' . count($events) . ' evenimente</td>'
-            . '<td style="padding:10px;text-align:right;font-size:13px;color:#ffffff;">' . number_format($totalTickets, 0, ',', '.') . '</td>'
-            . '<td style="padding:10px;text-align:right;font-size:13px;color:#34d399;">' . number_format($totalNet, 2, ',', '.') . ' RON</td>'
-            . '<td style="padding:10px;text-align:right;font-size:13px;color:#f87171;">' . number_format($totalCommission, 2, ',', '.') . ' RON</td>'
+        $footer = '<tr class="ep-org-tb-total">'
+            . '<td colspan="2">Total ' . count($events) . ' evenimente</td>'
+            . '<td class="ep-org-r">' . number_format($totalTickets, 0, ',', '.') . '</td>'
+            . '<td class="ep-org-r ep-org-tone--ok">' . number_format($totalNet, 2, ',', '.') . ' RON</td>'
+            . '<td class="ep-org-r ep-org-tone--bad">' . number_format($totalCommission, 2, ',', '.') . ' RON</td>'
             . '</tr>';
 
-        // Reset section + placeholder padding so the table fills the full section width.
-        $resetCss = '<style>'
-            . '.ep-events-list-section .fi-section-content,'
-            . '.ep-events-list-section .fi-section-content-ctn{padding:0!important;}'
-            . '.ep-events-list-section .fi-fo-placeholder{padding:0!important;}'
-            . '.ep-events-list-placeholder{padding:0!important;margin:0!important;}'
-            . '</style>';
-
-        $html = $resetCss
-            . '<div style="overflow-x:auto;width:100%;">'
-            . '<table style="width:100%;border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,sans-serif;">'
-            . '<thead>'
-            . '<tr style="background:rgba(148,163,184,0.12);border-bottom:1px solid rgba(148,163,184,0.25);">'
-            . '<th style="padding:10px;text-align:left;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Eveniment</th>'
-            . '<th style="padding:10px;text-align:left;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Data</th>'
-            . '<th style="padding:10px;text-align:left;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Venue / Oraș</th>'
-            . '<th style="padding:10px;text-align:center;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Status</th>'
-            . '<th style="padding:10px;text-align:right;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Bilete vândute</th>'
-            . '<th style="padding:10px;text-align:right;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Încasări nete</th>'
-            . '<th style="padding:10px;text-align:right;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">Comisioane</th>'
-            . '</tr>'
-            . '</thead>'
-            . '<tbody>' . $rows . $footer . '</tbody>'
-            . '</table>'
-            . '</div>';
-
-        return new HtmlString($html);
+        return new HtmlString(
+            '<div class="ep-org-tbwrap"><table class="ep-org-tb">'
+            . '<thead><tr><th>' . e(__('Eveniment')) . '</th><th>' . e(__('Stare')) . '</th>'
+            . '<th class="ep-org-r">' . e(__('Bilete vândute')) . '</th><th class="ep-org-r">' . e(__('Încasări nete')) . '</th><th class="ep-org-r">' . e(__('Comisioane')) . '</th></tr></thead>'
+            . '<tbody>' . $rows . $footer . '</tbody></table></div>'
+        );
     }
 
     /**
      * Activities tile grid — total / published / draft / inactive variants.
-     * Parallel to renderEventsStats; only fires when the activities-module
-     * microservice is active for the marketplace (gated at the Section
-     * `visible` level too).
+     * Only fires when the activities-module microservice is active for the
+     * marketplace (gated at the Section `visible` level too).
      */
     protected static function renderActivitiesStats(?MarketplaceOrganizer $record): HtmlString
     {
@@ -2289,25 +2089,21 @@ class OrganizerResource extends Resource
         $commission   = number_format(((int) ($bookingStats->commission ?? 0)) / 100, 2, ',', '.');
         $participants = (int) ($bookingStats->participants ?? 0);
 
-        $tile = fn ($label, $value, $color = 'white') => "
-            <div style='background: #0F172A; border-radius: 8px; padding: 12px; text-align: center;'>
-                <div style='font-size: 18px; font-weight: 700; color: {$color};'>{$value}</div>
-                <div style='font-size: 10px; color: #64748B; text-transform: uppercase;'>{$label}</div>
-            </div>
-        ";
+        $tile = fn ($label, $value, $tone = '') => '<div class="ep-org-tile"><div class="ep-org-tile-k">' . e($label) . '</div>'
+            . '<div class="ep-org-tile-v' . ($tone !== '' ? ' ep-org-tone--' . $tone : '') . '">' . e((string) $value) . '</div></div>';
 
-        return new HtmlString("
-            <div style='display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;'>
-                " . $tile('Total activități', $total) . "
-                " . $tile('Publicate', $published, '#10B981') . "
-                " . $tile('În draft', $drafts, '#F59E0B') . "
-                " . $tile('Variante active', $variantsCount, '#A78BFA') . "
-                " . $tile('Rezervări confirmate', $bookings, '#38BDF8') . "
-                " . $tile('Participanți', $participants, '#38BDF8') . "
-                " . $tile('Venit (lei)', $revenue, '#10B981') . "
-                " . $tile('Comision (lei)', $commission, '#EF4444') . "
-            </div>
-        ");
+        return new HtmlString(
+            '<div class="ep-org-tiles">'
+            . $tile('Total activități', $total)
+            . $tile('Publicate', $published, 'ok')
+            . $tile('În draft', $drafts, 'warn')
+            . $tile('Variante active', $variantsCount)
+            . $tile('Rezervări confirmate', $bookings, 'info')
+            . $tile('Participanți', $participants, 'info')
+            . $tile('Venit (lei)', $revenue, 'ok')
+            . $tile('Comision (lei)', $commission, 'bad')
+            . '</div>'
+        );
     }
 
     /**
@@ -2325,7 +2121,7 @@ class OrganizerResource extends Resource
             ->get();
 
         if ($activities->isEmpty()) {
-            return new HtmlString('<p style="color:#94A3B8;padding:1rem 0;">Niciun rezultat — adaugă activități pentru acest organizator.</p>');
+            return new HtmlString('<p class="ep-org-muted" style="padding:1rem 0;">Niciun rezultat — adaugă activități pentru acest organizator.</p>');
         }
 
         // Single query to pull per-activity totals so we don't N+1.
@@ -2347,8 +2143,8 @@ class OrganizerResource extends Resource
             $cityName = $a->city ? (is_array($a->city->name) ? ($a->city->name['ro'] ?? $a->city->name['en'] ?? $a->city->slug) : $a->city->name) : '—';
             $catName = $a->category ? (is_array($a->category->name) ? ($a->category->name['ro'] ?? $a->category->name['en'] ?? $a->category->slug) : $a->category->name) : '—';
             $published = $a->is_published
-                ? '<span style="background:#10B98133;color:#10B981;padding:2px 8px;border-radius:9999px;font-size:11px;">LIVE</span>'
-                : '<span style="background:#F59E0B33;color:#F59E0B;padding:2px 8px;border-radius:9999px;font-size:11px;">DRAFT</span>';
+                ? '<span class="ep-rec-pill ep-rec-pill--ok">LIVE</span>'
+                : '<span class="ep-rec-pill ep-rec-pill--warn">DRAFT</span>';
             $s = $stats[$a->id] ?? null;
             $bookings = (int) ($s->bookings ?? 0);
             $revenue = number_format(((int) ($s->revenue ?? 0)) / 100, 2, ',', '.');
@@ -2357,56 +2153,37 @@ class OrganizerResource extends Resource
 
             $editUrl = e(ActivityResource::getUrl('edit', ['record' => $a->id]));
 
-            $rows .= "<tr style='border-top:1px solid rgba(100,116,139,0.2);'>"
-                . "<td style='padding:8px 12px;'><a href='{$editUrl}' style='color:#60A5FA;font-weight:600;' target='_blank'>" . e($title) . "</a><div style='font-size:11px;color:#94A3B8;'>" . e($cityName) . ' · ' . e($catName) . "</div></td>"
-                . "<td style='padding:8px 12px;text-align:center;'>{$published}</td>"
-                . "<td style='padding:8px 12px;text-align:right;'>{$bookings}</td>"
-                . "<td style='padding:8px 12px;text-align:right;'>{$participants}</td>"
-                . "<td style='padding:8px 12px;text-align:right;font-weight:600;color:#10B981;'>{$revenue} lei</td>"
-                . "<td style='padding:8px 12px;text-align:right;color:#EF4444;'>{$commission} lei</td>"
-                . "</tr>";
+            $rows .= '<tr>'
+                . "<td><a href='{$editUrl}' class='ep-org-link' target='_blank'>" . e($title) . '</a><div class="ep-org-sub">' . e($cityName) . ' · ' . e($catName) . '</div></td>'
+                . '<td>' . $published . '</td>'
+                . '<td class="ep-org-r">' . $bookings . '</td>'
+                . '<td class="ep-org-r">' . $participants . '</td>'
+                . '<td class="ep-org-r ep-org-tone--ok">' . $revenue . ' lei</td>'
+                . '<td class="ep-org-r ep-org-tone--bad">' . $commission . ' lei</td>'
+                . '</tr>';
         }
 
-        $html = '<div style="overflow-x:auto;">'
-            . '<table style="width:100%;border-collapse:collapse;font-size:13px;color:#CBD5E1;">'
-            . '<thead><tr style="text-align:left;">'
-            . '<th style="padding:8px 12px;font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.05em;">Activitate</th>'
-            . '<th style="padding:8px 12px;font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.05em;text-align:center;">Status</th>'
-            . '<th style="padding:8px 12px;font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.05em;text-align:right;">Rezervări</th>'
-            . '<th style="padding:8px 12px;font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.05em;text-align:right;">Participanți</th>'
-            . '<th style="padding:8px 12px;font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.05em;text-align:right;">Venit</th>'
-            . '<th style="padding:8px 12px;font-size:11px;color:#64748B;text-transform:uppercase;letter-spacing:.05em;text-align:right;">Comision</th>'
-            . '</tr></thead>'
-            . '<tbody>' . $rows . '</tbody>'
-            . '</table>'
-            . '</div>';
-
-        return new HtmlString($html);
+        return new HtmlString(
+            '<div class="ep-org-tbwrap"><table class="ep-org-tb">'
+            . '<thead><tr><th>Activitate</th><th>Status</th><th class="ep-org-r">Rezervări</th><th class="ep-org-r">Participanți</th><th class="ep-org-r">Venit</th><th class="ep-org-r">Comision</th></tr></thead>'
+            . '<tbody>' . $rows . '</tbody></table></div>'
+        );
     }
 
     protected static function renderMetaInfo(?MarketplaceOrganizer $record): HtmlString
     {
         if (!$record) return new HtmlString('');
 
-        $createdAt = \App\Support\MarketplaceTz::fmt($record->created_at, 'M d, Y', fallback: '');
+        $createdAt = \App\Support\MarketplaceTz::fmt($record->created_at, 'd.m.Y', fallback: '');
         $updatedAt = $record->updated_at->diffForHumans();
 
-        return new HtmlString("
-            <div>
-                <div style='display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
-                    <span style='font-size: 13px; color: #64748B;'>Created</span>
-                    <span style='font-size: 13px; font-weight: 600; color: #E2E8F0;'>{$createdAt}</span>
-                </div>
-                <div style='display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
-                    <span style='font-size: 13px; color: #64748B;'>Updated</span>
-                    <span style='font-size: 13px; font-weight: 600; color: #E2E8F0;'>{$updatedAt}</span>
-                </div>
-                <div style='display: flex; justify-content: space-between; padding: 8px 0;'>
-                    <span style='font-size: 13px; color: #64748B;'>ID</span>
-                    <span style='font-size: 11px; font-weight: 600; color: #64748B; font-family: monospace;'>{$record->id}</span>
-                </div>
-            </div>
-        ");
+        return new HtmlString(
+            '<div class="ep-org-rows">'
+            . '<div class="ep-org-row"><span>' . e(__('Creat')) . '</span><span>' . e($createdAt) . '</span></div>'
+            . '<div class="ep-org-row"><span>' . e(__('Modificat')) . '</span><span>' . e($updatedAt) . '</span></div>'
+            . '<div class="ep-org-row"><span>ID</span><span class="ep-rec-code">' . e((string) $record->id) . '</span></div>'
+            . '</div>'
+        );
     }
 
     /** Excepțiile implicite, doar cele care există în registrul marketplace-ului curent. */
@@ -2421,55 +2198,163 @@ class OrganizerResource extends Resource
             ->all();
     }
 
-    protected static function renderBankAccounts(?MarketplaceOrganizer $record): HtmlString
+    /** Collapsed repeater item: bank + masked IBAN + "Principal" pill. */
+    protected static function bankAccountItemLabel(array $state): HtmlString
     {
-        if (!$record) return new HtmlString('');
+        $bank = trim((string) ($state['bank_name'] ?? ''));
+        $iban = strtoupper((string) preg_replace('/\s+/', '', (string) ($state['iban'] ?? '')));
 
-        $accounts = $record->bankAccounts()->orderByDesc('is_primary')->orderBy('created_at')->get();
-
-        if ($accounts->isEmpty()) {
-            return new HtmlString("
-                <div style='text-align: center; padding: 24px; color: #64748B;'>
-                    <svg style='width: 48px; height: 48px; margin: 0 auto 12px; opacity: 0.5;' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                        <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'/>
-                    </svg>
-                    <div style='font-size: 14px;'>No bank accounts added yet</div>
-                    <div style='font-size: 12px; margin-top: 4px;'>Add accounts using the form below</div>
-                </div>
-            ");
+        if ($bank === '' && $iban === '') {
+            return new HtmlString(e(__('Cont nou')));
         }
 
-        $html = "<div style='display: flex; flex-direction: column; gap: 12px;'>";
+        $masked = strlen($iban) > 8 ? substr($iban, 0, 4) . ' •••• ' . substr($iban, -4) : $iban;
 
-        foreach ($accounts as $account) {
-            $primaryBadge = $account->is_primary
-                ? "<span style='display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; background: rgba(16, 185, 129, 0.15); color: #10B981;'>PRIMARY</span>"
-                : "";
-
-            $maskedIban = substr($account->iban, 0, 4) . str_repeat('•', strlen($account->iban) - 8) . substr($account->iban, -4);
-
-            $html .= "
-                <div style='display: flex; align-items: center; gap: 12px; padding: 12px; background: #0F172A; border-radius: 8px; border: 1px solid " . ($account->is_primary ? '#10B981' : '#1E293B') . ";'>
-                    <div style='width: 40px; height: 40px; border-radius: 8px; background: #1E293B; display: flex; align-items: center; justify-content: center;'>
-                        <svg style='width: 20px; height: 20px; color: #64748B;' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                            <path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'/>
-                        </svg>
-                    </div>
-                    <div style='flex: 1;'>
-                        <div style='display: flex; align-items: center; gap: 8px;'>
-                            <span style='font-size: 14px; font-weight: 600; color: white;'>" . e($account->bank_name) . "</span>
-                            {$primaryBadge}
-                        </div>
-                        <div style='font-size: 12px; color: #64748B; font-family: monospace;'>{$maskedIban}</div>
-                        <div style='font-size: 11px; color: #64748B;'>" . e($account->account_holder) . "</div>
-                    </div>
-                </div>
-            ";
+        $html = '<span class="ep-org-acc"><b>' . e($bank !== '' ? $bank : __('Cont nou')) . '</b>';
+        if ($masked !== '') {
+            $html .= '<span class="ep-org-acc-iban">' . e($masked) . '</span>';
+        }
+        if (! empty($state['is_primary'])) {
+            $html .= '<span class="ep-rec-pill ep-rec-pill--info">' . e(__('Principal')) . '</span>';
         }
 
-        $html .= "</div>";
+        return new HtmlString($html . '</span>');
+    }
 
-        return new HtmlString($html);
+    /**
+     * Contract state shown in the page header and the Contract card.
+     *
+     * @return array{0: string, 1: string, 2: string}|null [label, tone, short label]
+     */
+    public static function contractPill(MarketplaceOrganizer $record): ?array
+    {
+        if ($record->hasSignedContract()) {
+            return [__('Contract semnat'), 'ok', __('Semnat')];
+        }
+        if ($record->isContractSignatureRequired()) {
+            return [__('Contract nesemnat'), 'warn', __('Nesemnat')];
+        }
+
+        return null;
+    }
+
+    protected static function renderMessagesList(?MarketplaceOrganizer $record): HtmlString|string
+    {
+        if (! $record) {
+            return '';
+        }
+
+        $messages = $record->contactMessages()->orderByDesc('created_at')->limit(50)->get();
+        if ($messages->isEmpty()) {
+            return new HtmlString(
+                '<div class="ep-org-empty">'
+                . '<p class="ep-org-empty-t">Niciun mesaj</p>'
+                . '<p>Mesajele trimise prin formularul de contact de pe profilul public vor apărea aici.</p>'
+                . '</div>'
+            );
+        }
+
+        // Mark all unread as read when viewing tab
+        $record->contactMessages()->where('status', 'unread')->update(['status' => 'read']);
+
+        $html = '<div class="ep-org-card ep-org-msgs">';
+        foreach ($messages as $msg) {
+            $statusPill = match ($msg->status) {
+                'unread' => '<span class="ep-rec-pill ep-rec-pill--bad">Necitit</span>',
+                'read' => '<span class="ep-rec-pill ep-rec-pill--warn">Citit</span>',
+                'replied' => '<span class="ep-rec-pill ep-rec-pill--ok">Răspuns</span>',
+                default => '',
+            };
+
+            $senderName = e($msg->first_name . ' ' . $msg->last_name);
+            $replySubject = rawurlencode('Re: Mesaj de la ' . $msg->first_name . ' ' . $msg->last_name . ' pe ' . ($record->name ?? 'profil'));
+            $replyBody = rawurlencode("\n\n---\nMesaj original de la {$msg->first_name} {$msg->last_name} ({$msg->email}):\n{$msg->message}");
+            $mailtoUrl = 'mailto:' . e($msg->email) . '?subject=' . $replySubject . '&body=' . $replyBody;
+
+            $html .= '<div class="ep-org-msg' . ($msg->status === 'unread' ? ' is-unread' : '') . '">'
+                . '<div class="ep-org-msg-h">'
+                . '<b>' . $senderName . '</b>'
+                . '<span class="ep-org-muted">' . e($msg->email) . ($msg->phone ? ' · ' . e($msg->phone) : '') . '</span>'
+                . '<span class="ep-org-msg-r">' . $statusPill
+                . '<span class="ep-org-muted">' . $msg->created_at->timezone('Europe/Bucharest')->format('d.m.Y H:i') . '</span></span>'
+                . '</div>'
+                . '<p class="ep-org-msg-b">' . e($msg->message) . '</p>'
+                . '<a href="' . $mailtoUrl . '" target="_blank" rel="noopener" class="ep-org-btn ep-org-btn--sm">Răspunde</a>'
+                . '</div>';
+        }
+
+        return new HtmlString($html . '</div>');
+    }
+
+    protected static function renderTeamList(?MarketplaceOrganizer $record): HtmlString|string
+    {
+        if (! $record) {
+            return '';
+        }
+
+        $members = $record->teamMembers()->orderByDesc('created_at')->get();
+        if ($members->isEmpty()) {
+            return new HtmlString(
+                '<div class="ep-org-empty">'
+                . '<p class="ep-org-empty-t">Nicio persoană în echipă</p>'
+                . '<p>Organizatorul își adaugă membri din contul lui la /organizator/echipa.</p>'
+                . '</div>'
+            );
+        }
+
+        $roleLabels = [
+            'admin' => 'Administrator',
+            'manager' => 'Manager',
+            'staff' => 'Staff',
+        ];
+        $roleTones = ['admin' => 'info', 'manager' => 'info', 'staff' => 'ok'];
+        $leisureLabels = [
+            'check_in' => '✅ Check-in',
+            'rental_operator' => '🛶 Op. închirieri',
+            'pos_cashier' => '💵 Casier POS',
+            'inventory_manager' => '📦 Mng. inventar',
+            'pos_manager' => '🧾 Mng. POS',
+            'admin' => '⭐ Admin leisure',
+        ];
+        $statusMap = [
+            'active' => ['ok', 'Activ'],
+            'pending' => ['warn', 'Invitat'],
+            'inactive' => ['bad', 'Inactiv'],
+        ];
+        $tz = 'Europe/Bucharest';
+        $dash = '<span class="ep-org-muted">—</span>';
+
+        $rows = '';
+        foreach ($members as $tm) {
+            $roleLabel = $roleLabels[$tm->role] ?? ucfirst((string) $tm->role);
+            [$stTone, $stLabel] = $statusMap[$tm->status] ?? ['mute', ucfirst((string) ($tm->status ?? '?'))];
+            $leisureRole = $tm->leisure_role ? e($leisureLabels[$tm->leisure_role] ?? $tm->leisure_role) : null;
+            $accepted = $tm->accepted_at ? $tm->accepted_at->timezone($tz)->format('d.m.Y H:i') : null;
+            $invited = $tm->invite_sent_at ? $tm->invite_sent_at->timezone($tz)->format('d.m.Y H:i') : null;
+            $createdAt = $tm->created_at ? $tm->created_at->timezone($tz)->format('d.m.Y H:i') : '—';
+            $editUrl = url("/marketplace/marketplace-organizer-team-members/{$tm->id}/edit");
+
+            $statusSub = array_filter([
+                $accepted ? __('acceptată') . ' ' . $accepted : null,
+                $invited ? __('invitată') . ' ' . $invited : null,
+            ]);
+
+            $rows .= '<tr>'
+                . '<td><a href="' . e($editUrl) . '" class="ep-org-link">' . e($tm->name ?? '—') . '</a>'
+                . '<div class="ep-org-sub">' . e($tm->email ?? '—') . '</div></td>'
+                . '<td><span class="ep-rec-pill ep-rec-pill--' . ($roleTones[$tm->role] ?? 'mute') . '">' . e($roleLabel) . '</span>'
+                . '<div class="ep-org-sub">' . e(__('Rol leisure')) . ': ' . ($leisureRole ?? '—') . '</div></td>'
+                . '<td><span class="ep-rec-pill ep-rec-pill--' . $stTone . '">' . e($stLabel) . '</span>'
+                . '<div class="ep-org-sub">' . ($statusSub ? e(implode(' · ', $statusSub)) : $dash) . '</div></td>'
+                . '<td class="ep-org-muted">' . e($createdAt) . '</td>'
+                . '</tr>';
+        }
+
+        return new HtmlString(
+            '<div class="ep-org-card ep-org-tbwrap"><table class="ep-org-tb">'
+            . '<thead><tr><th>' . e(__('Membru')) . '</th><th>' . e(__('Rol')) . '</th><th>' . e(__('Status')) . '</th><th>' . e(__('Adăugat')) . '</th></tr></thead>'
+            . '<tbody>' . $rows . '</tbody></table></div>'
+        );
     }
 
     /**

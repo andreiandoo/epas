@@ -3,7 +3,9 @@
 namespace App\Filament\Marketplace\Resources\MarketplaceCustomerResource\Pages;
 
 use App\Filament\Marketplace\Concerns\HasMarketplaceContext;
+use App\Filament\Marketplace\Concerns\HasRecordChrome;
 use App\Filament\Marketplace\Resources\MarketplaceCustomerResource;
+use App\Filament\Marketplace\Resources\MarketplaceCustomerResource\Concerns\HasCustomerChrome;
 use App\Http\Controllers\Api\MarketplaceClient\BaseController;
 use Filament\Actions;
 use Filament\Notifications\Notification;
@@ -12,43 +14,51 @@ use Illuminate\Support\Facades\Hash;
 
 class EditMarketplaceCustomer extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
-
+    use HasRecordChrome;
+    use HasCustomerChrome;
     use HasMarketplaceContext;
 
     protected static string $resource = MarketplaceCustomerResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return $this->customerDisplayName();
+    }
+
+    protected function recordChromePills(): array
+    {
+        $pills = [$this->customerStatusPill($this->record?->email_verified_at !== null)];
+
+        $source = $this->record?->settings['imported_from'] ?? null;
+        if (! empty($source)) {
+            $pills[] = [__('Importat din :source', ['source' => $source]), 'mute'];
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $r?->email,
+            __(':n comenzi', ['n' => (int) $r?->total_orders]) . ' · ' . number_format((float) $r?->total_spent, 2) . ' RON',
+            $r?->last_login_at ? __('ultimul login') . ' ' . $r->last_login_at->diffForHumans() : null,
+            $this->recordChromeCode((string) $r?->id, 'ID '),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {
         return [
             Actions\Action::make('viewProfile')
-                ->label(__('Profil Client'))
+                ->label(__('Profil client'))
                 ->icon('heroicon-o-user-circle')
-                ->color('info')
-                ->url(fn () => static::getResource()::getUrl('view', ['record' => $this->record])),
-            Actions\Action::make('detectCity')
-                ->label(__('Re-detectează oraș'))
-                ->icon('heroicon-o-map')
                 ->color('gray')
-                ->requiresConfirmation()
-                ->modalHeading(__('Re-detectează oraș'))
-                ->modalDescription(__('Recalculează distribuția de orașe pentru acest client din istoricul de comenzi.'))
-                ->modalSubmitActionLabel(__('Recalculează'))
-                ->action(function () {
-                    $exitCode = \Illuminate\Support\Facades\Artisan::call('customers:detect-cities', [
-                        '--marketplace' => $this->record->marketplace_client_id,
-                        '--customer' => $this->record->id,
-                    ]);
-                    if ($exitCode !== 0) {
-                        Notification::make()->title(__('Detectarea a eșuat'))->danger()->send();
-                        return;
-                    }
-                    Notification::make()->title(__('Oraș re-detectat'))
-                        ->body(__('Reîncarcă pagina ca să vezi noua distribuție.'))
-                        ->success()->send();
-                    $this->redirect(static::getResource()::getUrl('edit', ['record' => $this->record]));
-                }),
-            Actions\DeleteAction::make(),
+                ->url(fn () => static::getResource()::getUrl('view', ['record' => $this->record])),
+            ...$this->customerListActions(),
+            $this->customerMoreGroup('edit', withDelete: true),
         ];
     }
 

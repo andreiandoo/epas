@@ -3,7 +3,7 @@
 Baza: `https://core.tixello.com/marketplace` (în tabel apare doar calea de după ea).
 Reper de stil: pagina de decont `/payouts/{id}`. Designurile aprobate sunt în artefactul de redesign.
 
-**Unde suntem:** grupul A implementat (a3f02c757), nedeployat. Designurile B (organizator, client, comandă servicii, tichete suport, artist, conturi artiști) sunt în artefact, pagini noi — aștept aprobarea.
+**Unde suntem:** grupurile A și B (organizator, client, comandă servicii, tichete suport, artist, conturi artiști) implementate, nedeployate. Urmează: verificare pe live după deploy, apoi următoarea tură.
 
 Legendă stare: ✅ gata · 🟡 parțial (vezi nota) · ⬜ de făcut · ⏸ lăsat deoparte
 Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau după model) · **C** greu (artefact întâi) · **D** nu atingem
@@ -27,14 +27,14 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | Eveniment — editare | `/events/{id}/edit` | ✅ | antet + pastile + alerte |
 | Locații — listă | `/venues` | ✅ | |
 | Locație — editare | `/venues/{id}/edit` | ✅ | |
-| Artiști — listă | `/artists` | 🟡 | editarea artistului rămâne la B |
+| Artiști — listă | `/artists` | ✅ | editarea artistului rămâne la B |
 | Hărți locuri — listă | `/seating-layouts` | 🟡 | editarea la D (designer) |
 | Hărți eveniment — listă + editare | `/event-seating-layouts` | ✅ | eveniment afișat |
-| Organizatori — listă | `/organizers` | 🟡 | vizualizare/editare la B |
+| Organizatori — listă | `/organizers` | ✅ | vizualizare/editare la B |
 | Deconturi — listă + pagina decontului | `/payouts`, `/payouts/{id}` | ✅ | pagina reper |
-| Comenzi servicii — listă | `/service-orders` | 🟡 | vizualizare la B |
+| Comenzi servicii — listă | `/service-orders` | ✅ | vizualizare la B |
 | Facturi organizatori — listă | `/organizer-invoices` | 🟡 | editare la B |
-| Clienți — listă | `/marketplace-customers` | 🟡 | vizualizare/editare la B |
+| Clienți — listă | `/marketplace-customers` | ✅ | vizualizare/editare la B |
 | Comenzi — listă + vizualizare | `/orders`, `/orders/{id}` | ✅ | `/orders/{id}/edit` neatins |
 | Bilete — listă + vizualizare | `/tickets`, `/tickets/{id}` | ✅ | |
 | Cereri rambursare — listă | `/refund-requests` | 🟡 | vizualizare la B |
@@ -45,22 +45,22 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 
 | Pagină | URL | Stare | Note |
 |---|---|---|---|
-| Organizator — vizualizare | `/organizers/{id}` | ⬜ | artefact scurt |
-| Organizator — editare | `/organizers/{id}/edit` | ⬜ | |
+| Organizator — vizualizare | `/organizers/{id}` | ✅ (de verificat pe live) | artefact scurt |
+| Organizator — editare | `/organizers/{id}/edit` | ✅ (de verificat pe live) | |
 | Sold organizator | `/organizers/{id}/balance` | ⬜ | poate C |
-| Client — vizualizare | `/marketplace-customers/{id}` | ⬜ | artefact scurt |
-| Client — editare | `/marketplace-customers/{id}/edit` | ⬜ | |
+| Client — vizualizare | `/marketplace-customers/{id}` | ✅ (de verificat pe live) | artefact scurt |
+| Client — editare | `/marketplace-customers/{id}/edit` | ✅ (de verificat pe live) | |
 | Cerere rambursare — vizualizare | `/refund-requests/{id}` | ⬜ | ca rambursarea din comandă |
-| Comandă servicii — vizualizare | `/service-orders/{id}` | ⬜ | |
+| Comandă servicii — vizualizare | `/service-orders/{id}` | ✅ (de verificat pe live) | |
 | Factură organizator — editare | `/organizer-invoices/{id}/edit` | ⬜ | |
-| Tichete suport — listă | `/support-tickets` | ⬜ | |
-| Tichet suport — vizualizare | `/support-tickets/{id}` | ⬜ | fir mesaje |
+| Tichete suport — listă | `/support-tickets` | ✅ (de verificat pe live) | |
+| Tichet suport — vizualizare | `/support-tickets/{id}` | ✅ (de verificat pe live) | fir mesaje |
 | Documente organizatori — listă | `/organizer-documents` | ⬜ | |
 | Document organizator — vizualizare | `/organizer-documents/{id}` | ⬜ | |
 | Plăți în așteptare — listă | `/pending-payments` | ⬜ | doar aspect, nu mutăm nimic |
 | Plată în așteptare — vizualizare | `/pending-payments/{id}` | ⬜ | |
-| Artist — editare | `/artists/{id}/edit` | ⬜ | |
-| Conturi artiști — listă + vizualizare | `/artist-accounts`, `/artist-accounts/{id}` | ⬜ | |
+| Artist — editare | `/artists/{id}/edit` | ✅ (de verificat pe live) | |
+| Conturi artiști — listă + vizualizare | `/artist-accounts`, `/artist-accounts/{id}` | ✅ (de verificat pe live) | |
 | Comandă — editare | `/orders/{id}/edit` | ⬜ | |
 | Coduri cupon | `/coupon-codes-list`, `/coupon-codes-list/{id}`, `/coupon-codes-list/bulk` | ⬜ | |
 | Campanii cupoane | `/coupon-codes` | ⬜ | |
@@ -152,6 +152,8 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | 2026-11-28 | Tracker creat | 6a3b1bdb4 |
 | 2026-11-28 | Grup A: listele + editările (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați), trait HasRecordChrome | a3f02c757 |
 | 2026-11-28 | Designuri B în artefact (versiunea 21) | — |
+| 2026-11-28 | Reparat afiliați (view lipsă, acțiuni în masă) | 8f92620cf |
+| 2026-11-28 | Grup B implementat: organizator, client, comandă servicii, tichete suport, artist, conturi artiști | vezi git log |
 
 ## Probleme găsite pe drum
 
@@ -159,3 +161,45 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 
 - [x] `/affiliates/{id}`: pagina cerea view-ul `filament.marketplace.pages.view-affiliate`, care nu exista, iar URL-ul de tracking folosea `domains()` (inexistent pe marketplace). Reparat: view marketplace + domeniul marketplace-ului.
 - [x] `AffiliateResource` și `AffiliateConversionResource`: `toolbarActions()` apelat de două ori. Reparat: un singur apel, „Aprobă selectate” revine la afiliați.
+
+### Tura B (2026-11-28)
+
+**Organizator**
+- [ ] Pagina de vizualizare nu încarcă pixelii / Facebook CAPI / audiențele (doar editarea le umple), deci apar goale la vizualizare.
+- [ ] Tab-ul Mesaje marchează toate mesajele ca citite la fiecare încărcare a paginii, chiar dacă tab-ul nu e deschis.
+- [ ] Descărcarea contractului folosește cel mai nou după `id`, „Vezi contract” cel mai nou după `issued_at` — pot fi documente diferite.
+- [ ] Starea contractului: pastila folosește `contract_signed_at`, eticheta de la descărcare `document_data['signed']` — pot să nu coincidă.
+- [ ] Cifrele financiare și numărul de evenimente sunt în cache 5 minute, fără invalidare.
+- [ ] Rolurile leisure din echipă au emoji în etichete.
+- [ ] Link-ul către membrii echipei e scris de mână (`/marketplace/marketplace-organizer-team-members/{id}/edit`).
+
+**Client**
+- [ ] La creare, „Parolă nouă” se vede dar e ignorată (nu se salvează).
+- [ ] Preferințele de notificare: editarea arată implicit „pornit”, profilul arată „Nu” pentru același client fără setări.
+- [ ] Profilul ține ~30 de seturi de date în proprietăți Livewire publice (inclusiv modele) — greu la fiecare cerere.
+- [ ] Comenzile din profil deschid editarea comenzii, nu pagina nouă de vizualizare.
+- [ ] Suspendă / Reactivează fără jurnal de activitate.
+- [ ] Fișiere moarte: vechiul `view-marketplace-customer.blade.php`, `...-content.blade.php`, `partials/*`; importuri nefolosite în resursă.
+
+**Comandă servicii**
+- [ ] Etichetele de stare / plată / tip din model sunt scrise direct, netraduse; secțiunile vechi din formular sunt acum cod mort.
+- [ ] Textul acțiunii „Re-rulează activarea” încă trimite la „tabelul Status pixel-uri de mai jos” și „activate()”.
+- [ ] Etichetele plasamentelor („Prima pagina - Hero” etc.) fără diacritice și netraduse.
+- [ ] Badge-ul din meniu numără toate comenzile, nu pe cele în așteptare.
+
+**Tichete suport**
+- [ ] Lista încarcă deschizătorul tichetului separat pentru fiecare rând (N+1).
+- [ ] `isClosed()` include „rezolvat”: după rezolvare dispar Răspunde/Rezolvat și apar împreună Închide + Redeschide.
+- [ ] Etichetele acțiunilor Asignează / Prioritate, notificările din răspuns și etichetele din meta (URL pagină, Seria decont…) nu sunt traduse.
+- [ ] Societatea deschizătorului duce la editarea organizatorului, în rest se folosește vizualizarea.
+- [ ] Tab-urile „Active” și „Așteaptă staff” se suprapun (open + in_progress în ambele).
+
+**Artist / conturi artiști**
+- [ ] Butonul „Evenimente” de pe locație filtrează după `venue_id`, dar lista de evenimente nu are acel filtru (deschide lista nefiltrată). Lista de evenimente nu are nici filtru pe artist.
+- [ ] Un artist din afara țărilor configurate se poate deschide prin URL, dar nu apare în listă.
+- [ ] Conturi artiști: texte netraduse (modalul de aprobare, notificări, „Schimbă profil” / „Asociază profil”); culori scrise direct în formular, slabe în light/dark.
+- [ ] Butonul Aprobă apare și la conturi cu email neconfirmat, deși aprobarea va eșua.
+- [ ] Valoarea 0 la statistici sociale apare ca „-”.
+
+**CSS global**
+- [ ] `theme.css` are o regulă globală care anulează spațierea din repeater-ele din tab-uri; `epas-skin.css` are selectori `.dark .fi-tabs-tab` morți.

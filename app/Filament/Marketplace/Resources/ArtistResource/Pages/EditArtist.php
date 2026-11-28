@@ -6,10 +6,14 @@ use App\Filament\Marketplace\Concerns\HasMarketplaceContext;
 use App\Filament\Marketplace\Resources\ArtistResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 
 class EditArtist extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome {
+        getHeading as protected chromeHeading;
+    }
 
     use HasMarketplaceContext;
 
@@ -62,9 +66,88 @@ class EditArtist extends EditRecord
         }
     }
 
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record?->name ?? '');
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        $r = $this->record;
+        $img = $r?->main_image_url ?: $r?->portrait_url;
+        if (filled($img)) {
+            $src = preg_match('#^https?://#i', (string) $img) ? $img : asset('storage/' . ltrim((string) $img, '/'));
+            $avatar = '<span class="ep-art-av"><img src="' . e($src) . '" alt="" loading="lazy"></span>';
+        } else {
+            $initials = collect(preg_split('/\s+/u', trim((string) $r?->name)))
+                ->filter()
+                ->take(2)
+                ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+                ->implode('');
+            $avatar = '<span class="ep-art-av" aria-hidden="true">' . e($initials !== '' ? $initials : '·') . '</span>';
+        }
+
+        return new HtmlString($avatar . $this->chromeHeading()->toHtml());
+    }
+
+    protected function recordChromePills(): array
+    {
+        $r = $this->record;
+        if (! $r) {
+            return [];
+        }
+
+        $pills = [$r->is_active ? [__('Activ'), 'ok'] : [__('Inactiv'), 'mute']];
+        if ($r->is_featured) {
+            $pills[] = [__('Promovat'), 'info'];
+        }
+        $type = $r->artistTypes
+            ->map(fn ($t) => $t->getTranslation('name', 'ro') ?: $t->getTranslation('name', 'en'))
+            ->filter()
+            ->implode(', ');
+        $genre = $r->artistGenres
+            ->map(fn ($g) => $g->getTranslation('name', 'ro') ?: $g->getTranslation('name', 'en'))
+            ->filter()
+            ->first();
+        $label = collect([$type, $genre])->filter()->implode(' · ');
+        if ($label !== '') {
+            $pills[] = [$label, 'mute'];
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        if (! $r) {
+            return [];
+        }
+
+        $total = $r->events()->count();
+        $upcoming = $r->events()->where('event_date', '>=', now())->count();
+        $events = $total . ' ' . __('evenimente') . ($total > 0 ? ' · ' . __(':n viitoare', ['n' => $upcoming]) : '');
+
+        return [
+            collect([$r->city, $r->country])->filter()->implode(', '),
+            $events,
+            $this->recordChromeCode($r->slug, '/'),
+            $r->spotify_monthly_listeners
+                ? 'Spotify ' . ArtistResource::formatNumber((int) $r->spotify_monthly_listeners) . ' ' . __('ascultători')
+                : null,
+        ];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            // Only when the public address can be derived (marketplace domain + slug)
+            Actions\Action::make('view_public')
+                ->label(__('Pagina publică'))
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->color('gray')
+                ->url(fn () => ArtistResource::publicUrl($this->record), shouldOpenInNewTab: true)
+                ->visible(fn () => ArtistResource::publicUrl($this->record) !== null),
             Actions\Action::make('saveAndClose')
                 ->label(__('Salvează și închide'))
                 ->action(function () {

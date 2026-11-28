@@ -5,36 +5,50 @@ namespace App\Filament\Marketplace\Resources\SupportTicketResource\Pages;
 use App\Filament\Marketplace\Resources\SupportTicketResource;
 use App\Models\SupportTicket;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\View as SchemaView;
+use Filament\Schemas\Schema;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 class ListSupportTickets extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = SupportTicketResource::class;
 
-    /**
-     * Move the tabs out of the page header and into the table's toolbar
-     * (left of the search input), matching the layout used by PayoutResource.
-     * Done in JS via Alpine x-init since Filament v4 doesn't expose a
-     * declarative "tabs in toolbar" mode.
-     */
-    public function getTabsContentComponent(): Component
+    public function getBreadcrumbs(): array
     {
-        return parent::getTabsContentComponent()
-            ->extraAttributes([
-                'x-data' => '{}',
-                'x-init' => "\$nextTick(() => {
-                    const toolbar = document.querySelector('.fi-ta-header-toolbar');
-                    if (!toolbar) return;
-                    const nav = \$el.querySelector('.fi-tabs');
-                    if (!nav) return;
-                    nav.style.order = '-1';
-                    toolbar.prepend(nav);
-                })",
+        return [];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return $this->listHeading(__('Tichete suport'));
+    }
+
+    /** Same default view as before the redesign (first tab = "Toate"). */
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return 'open';
+    }
+
+    /** Like the shared list content, plus the ticket-specific cell styles. */
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                SchemaView::make('filament.marketplace.lists.styles'),
+                SchemaView::make('filament.marketplace.support-tickets.list-styles'),
+                $this->getTabsContentComponent(),
+                RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
+                EmbeddedTable::make(),
+                RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
             ]);
     }
 
@@ -52,16 +66,14 @@ class ListSupportTickets extends ListRecords
         // ->whereNotIn(...) call crashes.
 
         return [
-            'all' => Tab::make('Toate'),
-
-            'open' => Tab::make('Active')
+            'open' => Tab::make(__('Active'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNotIn('status', $closedStatuses))
                 ->badge(fn () => SupportTicketResource::getEloquentQuery()
                     ->whereNotIn('status', $closedStatuses)
                     ->count() ?: null)
                 ->badgeColor('warning'),
 
-            'unassigned' => Tab::make('Nealocate')
+            'unassigned' => Tab::make(__('Nealocate'))
                 ->modifyQueryUsing(fn (Builder $query) => $query
                     ->whereNull('assigned_to_marketplace_admin_id')
                     ->whereNotIn('status', $closedStatuses))
@@ -71,7 +83,7 @@ class ListSupportTickets extends ListRecords
                     ->count() ?: null)
                 ->badgeColor('danger'),
 
-            'mine' => Tab::make('Asignate mie')
+            'mine' => Tab::make(__('Asignate mie'))
                 ->modifyQueryUsing(fn (Builder $query) => $query
                     ->where('assigned_to_marketplace_admin_id', $adminId)
                     ->whereNotIn('status', $closedStatuses))
@@ -81,14 +93,23 @@ class ListSupportTickets extends ListRecords
                     ->count() ?: null)
                 ->badgeColor('primary'),
 
-            'awaiting_staff' => Tab::make('Așteaptă staff')
+            'awaiting_staff' => Tab::make(__('Așteaptă staff'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', [
                     SupportTicket::STATUS_OPEN,
                     SupportTicket::STATUS_IN_PROGRESS,
-                ])),
+                ]))
+                ->badge(fn () => SupportTicketResource::getEloquentQuery()
+                    ->whereIn('status', [SupportTicket::STATUS_OPEN, SupportTicket::STATUS_IN_PROGRESS])
+                    ->count() ?: null),
 
-            'closed' => Tab::make('Închise')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', $closedStatuses)),
+            'closed' => Tab::make(__('Închise'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', $closedStatuses))
+                ->badge(fn () => SupportTicketResource::getEloquentQuery()
+                    ->whereIn('status', $closedStatuses)
+                    ->count() ?: null),
+
+            'all' => Tab::make(__('Toate'))
+                ->badge(fn () => SupportTicketResource::getEloquentQuery()->count() ?: null),
         ];
     }
 }

@@ -87,8 +87,34 @@ class ArtistAccountResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            SC\Grid::make(4)->schema([
-                SC\Group::make()->columnSpan(3)->schema([
+            SC\View::make('filament.marketplace.artists.account-styles')->columnSpanFull(),
+            SC\Grid::make(['default' => 1, 'lg' => 4])->schema([
+                SC\Group::make()->columnSpan(['default' => 'full', 'lg' => 3])->schema([
+                    SC\Section::make(__('Mesaj de revendicare'))
+                        ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                        ->extraAttributes(['class' => 'ep-aa-claim'])
+                        ->visible(fn (?MarketplaceArtistAccount $record) => (!empty($record?->claim_message) || !empty($record?->claim_proof)) && ($record?->status === 'pending') === true)
+                        ->schema([
+                            Forms\Components\Textarea::make('claim_message')
+                                ->label(__('Mesaj de la aplicant'))
+                                ->disabled()
+                                ->rows(4),
+                            Forms\Components\Placeholder::make('claim_proof_links')
+                                ->label(__('Linkuri de dovadă'))
+                                ->visible(fn (?MarketplaceArtistAccount $record) => !empty($record?->claim_proof))
+                                ->content(function (?MarketplaceArtistAccount $record) {
+                                    $proofs = $record?->claim_proof ?? [];
+                                    if (empty($proofs)) {
+                                        return '—';
+                                    }
+                                    $items = array_map(
+                                        fn ($url) => '<li><a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" style="color:#0ea5e9;text-decoration:underline">' . htmlspecialchars($url) . '</a></li>',
+                                        $proofs
+                                    );
+                                    return new \Illuminate\Support\HtmlString('<ul style="margin:0;padding-left:18px">' . implode('', $items) . '</ul>');
+                                }),
+                        ]),
+
                     SC\Section::make(__('Aplicant'))
                         ->icon('heroicon-o-user')
                         ->schema([
@@ -98,14 +124,14 @@ class ArtistAccountResource extends Resource
                             Forms\Components\TextInput::make('last_name')
                                 ->label(__('Nume'))
                                 ->disabled(),
+                            Forms\Components\TextInput::make('locale')
+                                ->label(__('Limbă'))
+                                ->disabled(),
                             Forms\Components\TextInput::make('email')
                                 ->label(__('Email'))
                                 ->disabled(),
                             Forms\Components\TextInput::make('phone')
                                 ->label(__('Telefon'))
-                                ->disabled(),
-                            Forms\Components\TextInput::make('locale')
-                                ->label(__('Limbă'))
                                 ->disabled(),
                             Forms\Components\Placeholder::make('email_verified_state')
                                 ->label(__('Email verificat'))
@@ -114,6 +140,7 @@ class ArtistAccountResource extends Resource
                                     : new \Illuminate\Support\HtmlString('<span style="color:#dc2626;font-weight:600">Nu</span>')),
                             Forms\Components\Placeholder::make('verification_email_status')
                                 ->label(__('Email de verificare trimis'))
+                                ->columnSpanFull()
                                 ->content(function (?MarketplaceArtistAccount $record) {
                                     if (!$record) {
                                         return '—';
@@ -152,7 +179,7 @@ class ArtistAccountResource extends Resource
                                         . $err
                                     );
                                 }),
-                        ])->columns(2),
+                        ])->columns(['default' => 1, 'md' => 3]),
 
                     SC\Section::make(__('Profil revendicat'))
                         ->icon('heroicon-o-musical-note')
@@ -172,6 +199,31 @@ class ArtistAccountResource extends Resource
                                         '<a href="' . htmlspecialchars($url) . '" style="color:#0ea5e9;font-weight:600;text-decoration:underline">' . htmlspecialchars($artist->name) . '</a>'
                                         . ' <span style="color:#94a3b8;font-size:13px">(/' . htmlspecialchars($artist->slug) . ')</span>'
                                     );
+                                }),
+                        ]),
+
+                    SC\Section::make(__('Mesaj de revendicare'))
+                        ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                        ->extraAttributes(['class' => 'ep-aa-claim'])
+                        ->visible(fn (?MarketplaceArtistAccount $record) => (!empty($record?->claim_message) || !empty($record?->claim_proof)) && ($record?->status === 'pending') === false)
+                        ->schema([
+                            Forms\Components\Textarea::make('claim_message')
+                                ->label(__('Mesaj de la aplicant'))
+                                ->disabled()
+                                ->rows(4),
+                            Forms\Components\Placeholder::make('claim_proof_links')
+                                ->label(__('Linkuri de dovadă'))
+                                ->visible(fn (?MarketplaceArtistAccount $record) => !empty($record?->claim_proof))
+                                ->content(function (?MarketplaceArtistAccount $record) {
+                                    $proofs = $record?->claim_proof ?? [];
+                                    if (empty($proofs)) {
+                                        return '—';
+                                    }
+                                    $items = array_map(
+                                        fn ($url) => '<li><a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" style="color:#0ea5e9;text-decoration:underline">' . htmlspecialchars($url) . '</a></li>',
+                                        $proofs
+                                    );
+                                    return new \Illuminate\Support\HtmlString('<ul style="margin:0;padding-left:18px">' . implode('', $items) . '</ul>');
                                 }),
                         ]),
 
@@ -325,31 +377,7 @@ class ArtistAccountResource extends Resource
                             ]),
                         ]),
 
-                    SC\Section::make(__('Mesaj revendicare'))
-                        ->icon('heroicon-o-chat-bubble-left-ellipsis')
-                        ->visible(fn (?MarketplaceArtistAccount $record) => !empty($record?->claim_message) || !empty($record?->claim_proof))
-                        ->schema([
-                            Forms\Components\Textarea::make('claim_message')
-                                ->label(__('Mesaj de la aplicant'))
-                                ->disabled()
-                                ->rows(4),
-                            Forms\Components\Placeholder::make('claim_proof_links')
-                                ->label(__('Linkuri de dovadă'))
-                                ->visible(fn (?MarketplaceArtistAccount $record) => !empty($record?->claim_proof))
-                                ->content(function (?MarketplaceArtistAccount $record) {
-                                    $proofs = $record?->claim_proof ?? [];
-                                    if (empty($proofs)) {
-                                        return '—';
-                                    }
-                                    $items = array_map(
-                                        fn ($url) => '<li><a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" style="color:#0ea5e9;text-decoration:underline">' . htmlspecialchars($url) . '</a></li>',
-                                        $proofs
-                                    );
-                                    return new \Illuminate\Support\HtmlString('<ul style="margin:0;padding-left:18px">' . implode('', $items) . '</ul>');
-                                }),
-                        ]),
-
-                    SC\Section::make(__('Decizie aprobare'))
+                    SC\Section::make(__('Decizie'))
                         ->icon('heroicon-o-clipboard-document-check')
                         ->visible(fn (?MarketplaceArtistAccount $record) => $record && in_array($record->status, ['active', 'rejected', 'suspended']))
                         ->schema([
@@ -371,26 +399,7 @@ class ArtistAccountResource extends Resource
                         ]),
                 ]),
 
-                SC\Group::make()->columnSpan(1)->schema([
-                    SC\Section::make(__('Status'))
-                        ->icon('heroicon-o-flag')
-                        ->schema([
-                            Forms\Components\Placeholder::make('status_badge')
-                                ->hiddenLabel()
-                                ->content(function (?MarketplaceArtistAccount $record) {
-                                    $colors = [
-                                        'pending' => ['#f59e0b', 'În review'],
-                                        'active' => ['#16a34a', 'Activ'],
-                                        'rejected' => ['#dc2626', 'Respins'],
-                                        'suspended' => ['#6b7280', 'Suspendat'],
-                                    ];
-                                    [$color, $label] = $colors[$record?->status ?? 'pending'] ?? ['#6b7280', $record?->status ?? '—'];
-                                    return new \Illuminate\Support\HtmlString(
-                                        '<span style="display:inline-block;padding:6px 14px;background:' . $color . ';color:white;border-radius:9999px;font-size:14px;font-weight:600">' . htmlspecialchars($label) . '</span>'
-                                    );
-                                }),
-                        ]),
-
+                SC\Group::make()->columnSpan(['default' => 'full', 'lg' => 1])->schema([
                     SC\Section::make(__('Cronologie'))
                         ->icon('heroicon-o-clock')
                         ->schema([
@@ -404,6 +413,8 @@ class ArtistAccountResource extends Resource
 
                     SC\Section::make(__('Detalii tehnice (claim)'))
                         ->icon('heroicon-o-computer-desktop')
+                        ->collapsible()
+                        ->collapsed()
                         ->schema([
                             Forms\Components\Placeholder::make('claim_context')
                                 ->hiddenLabel()
@@ -458,31 +469,56 @@ class ArtistAccountResource extends Resource
         return $table
             ->defaultSort('claim_submitted_at', 'desc')
             ->columns([
-                Tables\Columns\ImageColumn::make('artist.logo_url')
-                    ->label('')
-                    ->circular()
-                    ->defaultImageUrl(fn ($record) => null)
-                    ->size(40),
+                // Avatar (artist logo or initials) + name, email and the unconfirmed-email flag underneath.
                 Tables\Columns\TextColumn::make('full_name')
-                    ->label(__('Nume'))
-                    ->searchable(['first_name', 'last_name'])
-                    ->sortable(query: fn (Builder $q, string $direction) => $q->orderBy('last_name', $direction)),
+                    ->label(__('Aplicant'))
+                    ->searchable(['first_name', 'last_name', 'email'])
+                    ->sortable(query: fn (Builder $q, string $direction) => $q->orderBy('last_name', $direction))
+                    ->html()
+                    ->formatStateUsing(function ($state, MarketplaceArtistAccount $record) {
+                        $name = trim((string) $record->full_name);
+                        $initials = collect(preg_split('/\s+/u', $name))
+                            ->filter()
+                            ->take(2)
+                            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+                            ->implode('');
+                        $logo = $record->artist?->logo_url;
+                        if (filled($logo)) {
+                            $src = preg_match('#^https?://#i', (string) $logo) ? $logo : \Illuminate\Support\Facades\Storage::disk('public')->url($logo);
+                            $avatar = '<span class="ep-av ep-av--round"><img src="' . e($src) . '" alt="" loading="lazy"></span>';
+                        } else {
+                            $avatar = '<span class="ep-av ep-av--round" aria-hidden="true">' . e($initials !== '' ? $initials : '·') . '</span>';
+                        }
+
+                        $sub = [];
+                        if (filled($record->email)) {
+                            $sub[] = e($record->email);
+                        }
+                        if (! $record->isEmailVerified()) {
+                            $sub[] = '<span style="color:#d97706">' . e(__('email neconfirmat')) . '</span>';
+                        }
+
+                        return '<div class="ep-venue">' . $avatar . '<div style="min-width:0"><div class="ep-venue-name">' . e($name !== '' ? $name : '—') . '</div>'
+                            . ($sub ? '<div class="ep-sub">' . implode(' · ', $sub) . '</div>' : '')
+                            . '</div></div>';
+                    }),
                 Tables\Columns\TextColumn::make('email')
                     ->label(__('Email'))
                     ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->icon(fn (MarketplaceArtistAccount $record) => $record->isEmailVerified() ? 'heroicon-m-check-badge' : 'heroicon-m-exclamation-circle')
                     ->iconColor(fn (MarketplaceArtistAccount $record) => $record->isEmailVerified() ? 'success' : 'warning')
                     ->copyable(),
                 Tables\Columns\TextColumn::make('artist.name')
                     ->label(__('Profil revendicat'))
-                    ->placeholder('—')
+                    ->placeholder(__('niciun profil'))
                     ->url(fn (MarketplaceArtistAccount $record) => $record->artist_id
                         ? ArtistResource::getUrl('edit', ['record' => $record->artist_id])
                         : null)
                     ->openUrlInNewTab()
                     ->limit(35),
                 Tables\Columns\TextColumn::make('status')
-                    ->label(__('Status'))
+                    ->label(__('Stare'))
                     ->badge()
                     ->colors([
                         'warning' => 'pending',
@@ -520,8 +556,7 @@ class ArtistAccountResource extends Resource
                         'active' => __('Activ'),
                         'rejected' => __('Respins'),
                         'suspended' => __('Suspendat'),
-                    ])
-                    ->default('pending'),
+                    ]),
                 Tables\Filters\TernaryFilter::make('email_verified')
                     ->label(__('Email verificat'))
                     ->nullable()
@@ -538,7 +573,8 @@ class ArtistAccountResource extends Resource
                     ),
             ])
             ->recordUrl(fn (MarketplaceArtistAccount $record) => Pages\ViewArtistAccount::getUrl(['record' => $record]))
-            ->recordActions(static::buildRecordActions())
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('artist'))
+            ->recordActions(static::buildRowActions())
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('approve_selected')
@@ -588,6 +624,33 @@ class ArtistAccountResource extends Resource
     public static function getRecordActionsForPage(): array
     {
         return static::buildRecordActions();
+    }
+
+    /**
+     * Row layout for the list: approve / reject as icon buttons (only visible while
+     * pending), everything else in the "Mai multe" menu. Same action objects as the
+     * View page, just arranged differently.
+     */
+    protected static function buildRowActions(): array
+    {
+        $icons = [];
+        $menu = [];
+        foreach (static::buildRecordActions() as $action) {
+            if (in_array($action->getName(), ['approve', 'reject'], true)) {
+                $icons[] = $action->iconButton()->tooltip($action->getLabel());
+            } else {
+                $menu[] = $action;
+            }
+        }
+
+        return [
+            ...$icons,
+            \Filament\Actions\ActionGroup::make($menu)
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-horizontal')
+                ->color('gray')
+                ->iconButton(),
+        ];
     }
 
     protected static function buildRecordActions(): array
