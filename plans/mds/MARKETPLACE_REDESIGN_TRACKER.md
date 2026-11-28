@@ -153,7 +153,8 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | 2026-11-28 | Grup A: listele + editările (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați), trait HasRecordChrome | a3f02c757 |
 | 2026-11-28 | Designuri B în artefact (versiunea 21) | — |
 | 2026-11-28 | Reparat afiliați (view lipsă, acțiuni în masă) | 8f92620cf |
-| 2026-11-28 | Grup B implementat: organizator, client, comandă servicii, tichete suport, artist, conturi artiști | vezi git log |
+| 2026-11-28 | Grup B implementat: organizator, client, comandă servicii, tichete suport, artist, conturi artiști | 17062bd71 |
+| 2026-11-28 | Verificare pe live A + B; reparații XP și client | c92d6bba2, 73860fcc6 |
 
 ## Probleme găsite pe drum
 
@@ -203,3 +204,10 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 
 **CSS global**
 - [ ] `theme.css` are o regulă globală care anulează spațierea din repeater-ele din tab-uri; `epas-skin.css` are selectori `.dark .fi-tabs-tab` morți.
+
+### Găsite la verificarea pe live (2026-11-28)
+- [x] `/gamification-xp-actions` dădea 500 (numele tradus pus direct ca rând secundar) — reparat c92d6bba2.
+- [x] Client editare: „1 comenzi” și suma cu punct — reparat 73860fcc6.
+- [ ] `/affiliate-settings` dă 500 (exista dinainte): setările se caută / creează după `tenant_id` cu id-ul marketplace-ului.
+- [ ] `/customer-points/{id}` dă 500 (exista dinainte): pagina cere un widget de tranzacții care nu există; detaliile citesc `customer.*` în loc de clientul marketplace.
+- [ ] Organizator, cifra „active”: numără evenimentele publicate și neanulate, inclusiv cele trecute (ex. 37 active din 40, 6 viitoare).
