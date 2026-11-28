@@ -151,7 +151,7 @@ class EditArtist extends EditRecord
             Actions\Action::make('view_events')
                 ->label(__('Evenimente'))
                 ->color('gray')
-                ->url(fn () => \App\Filament\Marketplace\Resources\EventResource::getUrl('index', ['tableFilters[artist][value]' => $this->record->id])),
+                ->url(fn () => \App\Filament\Marketplace\Resources\EventResource::getUrl('index', ['filters[artist][value]' => $this->record->id])),
             Actions\Action::make('saveAndClose')
                 ->label(__('Salvează și închide'))
                 ->action(function () {

@@ -328,7 +328,7 @@
                 <div class="ep-card" x-show="panel === 'review'" x-collapse x-cloak style="overflow: hidden;">
                     <div class="ep-card-h">
                         <h2>{{ __('Evenimente de revizuit') }}</h2>
-                        <a href="{{ route('filament.marketplace.resources.events.index') }}?tableFilters[is_published][value]=0" style="margin-left: auto; font-size: 12px;">{{ __('Vezi toate') }}</a>
+                        <a href="{{ route('filament.marketplace.resources.events.index') }}?filters[is_published][value]=0" style="margin-left: auto; font-size: 12px;">{{ __('Vezi toate') }}</a>
                     </div>
                     <div class="ep-list-scroll">
                         @foreach($pendingReviewEvents->take(10) as $event)

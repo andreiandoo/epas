@@ -80,7 +80,7 @@ class EditVenue extends EditRecord
             Action::make('view_events')
                 ->label(__('Evenimente'))
                 ->color('gray')
-                ->url(fn () => EventResource::getUrl('index', ['tableFilters[venue_id][value]' => $this->record->id])),
+                ->url(fn () => EventResource::getUrl('index', ['filters[venue_id][value]' => $this->record->id])),
             Action::make('create_event')
                 ->label(__('Eveniment nou'))
                 ->icon('heroicon-o-plus')

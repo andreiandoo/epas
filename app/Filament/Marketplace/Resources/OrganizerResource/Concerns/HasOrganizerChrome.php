@@ -217,7 +217,7 @@ trait HasOrganizerChrome
                 ->icon('heroicon-o-rocket-launch')
                 ->color('gray')
                 ->visible(fn () => static::marketplaceHasMicroservice('activities-module'))
-                ->url(fn () => ActivityResource::getUrl('index', ['tableFilters[marketplace_organizer_id][value]' => $record->id])),
+                ->url(fn () => ActivityResource::getUrl('index', ['filters[marketplace_organizer_id][value]' => $record->id])),
 
             Actions\Action::make('create_activity')
                 ->label(__('Create Activity'))
@@ -253,7 +253,7 @@ trait HasOrganizerChrome
                 ->label(__('Vanity URLs'))
                 ->icon('heroicon-o-link')
                 ->color('gray')
-                ->url(fn () => '/marketplace/vanity-urls?tableFilters[target_type][value]=organizer', shouldOpenInNewTab: true),
+                ->url(fn () => '/marketplace/vanity-urls?filters[target_type][value]=organizer', shouldOpenInNewTab: true),
 
             $switch,
 
