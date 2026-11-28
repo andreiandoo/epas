@@ -315,7 +315,7 @@ $ambiletBackendDown = isBackendUnreachable();
                                         <?php elseif ($hasEmoji): ?>
                                         <?= amb_category_icon($cat['icon_emoji'], 'w-5 h-5') ?>
                                         <?php else: ?>
-                                        <?= amb_icon('ticket', 'w-5 h-5') ?>
+                                        <?= amb_icon(amb_category_fallback_icon($cat['slug'] ?? null), 'w-5 h-5') ?>
                                         <?php endif; ?>
                                     </div>
                                     <div class="flex-1">
@@ -724,7 +724,7 @@ $ambiletBackendDown = isBackendUnreachable();
                     <?php elseif ($hasEmoji): ?>
                     <?= amb_category_icon($cat['icon_emoji'], 'w-[18px] h-[18px]') ?>
                     <?php else: ?>
-                    <?= amb_icon('ticket', 'w-[18px] h-[18px]') ?>
+                    <?= amb_icon(amb_category_fallback_icon($cat['slug'] ?? null), 'w-[18px] h-[18px]') ?>
                     <?php endif; ?>
                 </div>
                 <span class="text-base font-semibold"><?= htmlspecialchars($cat['name']) ?></span>

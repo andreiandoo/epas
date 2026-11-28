@@ -435,6 +435,10 @@ require_once __DIR__ . '/includes/head.php';
                         <!-- Ticket Types -->
                         <div class="space-y-3" id="ticket-types"></div>
 
+                        <!-- Abonamente valabile la acest eveniment (passes-event.js) -->
+                        <div class="mt-4 space-y-3" data-pass-mine></div>
+                        <div class="mt-4 space-y-3" data-pass-offers></div>
+
                         <!-- Cart Summary -->
                         <div id="cartSummary" class="hidden border-t border-border">
                             <div class="p-4 bg-surface/50">
@@ -601,6 +605,8 @@ require_once __DIR__ . '/includes/head.php';
         <div class="flex-1 overflow-y-auto">
             <!-- Drawer Content (will be populated by JS) -->
             <div id="drawerTicketTypes" class="p-4 space-y-2"></div>
+            <div class="px-4 pb-4 space-y-3" data-pass-mine></div>
+            <div class="px-4 pb-4 space-y-3" data-pass-offers></div>
             <!-- Drawer Ticket Terms (collapsible) -->
             <div id="drawer-ticket-terms-section" class="px-4 pb-4" style="display: none;">
                 <button type="button" onclick="toggleDrawerTerms()" class="flex items-center justify-between w-full px-4 py-3 text-sm font-medium transition-colors rounded-xl text-primary bg-primary/5 hover:bg-primary/10" aria-label="Vezi termenii și condițiile pentru biletele selectate">
@@ -657,6 +663,8 @@ require_once __DIR__ . '/includes/head.php';
 // Page controller script
 $scriptsExtra = '<script defer src="' . asset('assets/js/pages/event-drawer.js') . '"></script>
 <script defer src="' . asset('assets/js/pages/event-single.js') . '"></script>
+<script defer src="' . asset('assets/js/pages/passes-event.js') . '"></script>
+<script defer src="' . asset('assets/js/pages/passes-reserve.js') . '"></script>
 <script>document.addEventListener(\'DOMContentLoaded\', () => EventPage.init());</script>';
 
 // Tracking context — pass event id so EPASTracking.init includes

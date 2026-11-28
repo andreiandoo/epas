@@ -820,6 +820,16 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^gdpr/?$ gdpr.php [L]
 
+# /cont/abonamente -> user/passes.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^cont/abonamente/?$ user/passes.php [L,QSA]
+
+# /abonamente -> abonamente.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^abonamente/?$ abonamente.php [L,QSA]
+
 # /card-cadou -> gift-cards.php
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

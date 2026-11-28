@@ -30,8 +30,9 @@ if ($apiCategory) {
     // Use API data (from DB)
     $pageTitle = $apiCategory['name'];
     $pageDescription = $apiCategory['description'] ?? 'Descopera evenimentele din aceasta categorie.';
-    $categoryIcon = $apiCategory['icon_emoji'] ?? 'ticket';
-    $categoryHeroImage = $apiCategory['image'] ?? getHeroImage($categorySlug, 'category');
+    // Empty values from the admin fall back to category-config.php (image + icon).
+    $categoryIcon = ($apiCategory['icon_emoji'] ?? '') ?: amb_category_fallback_icon($categorySlug);
+    $categoryHeroImage = ($apiCategory['image'] ?? '') ?: getHeroImage($categorySlug, 'category');
     $categoryColor = $apiCategory['color'] ?? '#A51C30';
 } else {
     // Fallback to static config file
