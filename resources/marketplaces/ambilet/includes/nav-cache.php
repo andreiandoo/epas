@@ -33,6 +33,18 @@ if (!function_exists('amb_category_icon')) {
     }
 }
 
+if (!function_exists('amb_category_fallback_icon')) {
+    /**
+     * Icon for a category that has none set in the admin: the one from
+     * category-config.php (e.g. workshop -> wrench), else the ticket.
+     */
+    function amb_category_fallback_icon(?string $slug): string {
+        require_once __DIR__ . '/category-config.php';
+        $cfg = ($slug && function_exists('getCategory')) ? getCategory($slug) : null;
+        return (is_array($cfg) && !empty($cfg['icon'])) ? $cfg['icon'] : 'ticket';
+    }
+}
+
 /**
  * Check if a slug is valid (no corrupted characters)
  * Valid slugs contain only: a-z, 0-9, hyphen
