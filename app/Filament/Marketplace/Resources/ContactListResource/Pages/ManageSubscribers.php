@@ -182,7 +182,7 @@ class ManageSubscribers extends Page implements HasTable
         if ($this->linkUnsubscribed === null) {
             $records = $this->getTableRecords();
             $this->linkUnsubscribed = $this->findLinkUnsubscribed(
-                collect($records instanceof IlluminateSupportCollection ? $records->all() : $records->items())
+                collect($records instanceof \Illuminate\Support\Collection ? $records->all() : $records->items())
             );
         }
 
