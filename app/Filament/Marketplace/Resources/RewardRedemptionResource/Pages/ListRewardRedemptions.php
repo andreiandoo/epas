@@ -36,7 +36,7 @@ class ListRewardRedemptions extends ListRecords
                 ->modifyQueryUsing(fn ($query) => $query->where('status', 'pending'))
                 ->badge($count('pending'))
                 ->badgeColor('warning'),
-            'active' => Tab::make(__('Active'))
+            'active' => Tab::make(__('Active (listă)'))
                 ->modifyQueryUsing(fn ($query) => $query->where('status', 'active'))
                 ->badge($count('active'))
                 ->badgeColor('success'),

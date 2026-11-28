@@ -35,7 +35,7 @@ class ListPartnerAds extends ListRecords
         return [
             'all' => \Filament\Schemas\Components\Tabs\Tab::make(__('Toate'))
                 ->badge($count()),
-            'active' => \Filament\Schemas\Components\Tabs\Tab::make(__('Active'))
+            'active' => \Filament\Schemas\Components\Tabs\Tab::make(__('Active (listă)'))
                 ->modifyQueryUsing(fn ($query) => $query->where('status', \App\Models\PartnerAd::STATUS_ACTIVE))
                 ->badge($count(\App\Models\PartnerAd::STATUS_ACTIVE)),
             'paused' => \Filament\Schemas\Components\Tabs\Tab::make(__('Pe pauză'))

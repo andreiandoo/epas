@@ -56,10 +56,10 @@ class ListOrganizerInvoices extends ListRecords
     {
         // Same SQL as the "Tip" filter and the Oblio model helpers (meta.accounting.*_at).
         $base = fn () => $this->getResource()::getEloquentQuery();
-        $proforma = fn (Builder $q) => $q->whereNull('meta->accounting->external_ref')->whereNotNull('meta->accounting_proforma->external_ref');
-        $unvalidated = fn (Builder $q) => $q->whereNull('meta->accounting->external_ref')->whereNull('meta->accounting_proforma->external_ref');
-        $fiscal = fn (Builder $q) => $q->whereNotNull('meta->accounting->external_ref');
-        $problems = fn (Builder $q) => $q->where(fn (Builder $w) => $w
+        $proforma = fn (Builder $query) => $query->whereNull('meta->accounting->external_ref')->whereNotNull('meta->accounting_proforma->external_ref');
+        $unvalidated = fn (Builder $query) => $query->whereNull('meta->accounting->external_ref')->whereNull('meta->accounting_proforma->external_ref');
+        $fiscal = fn (Builder $query) => $query->whereNotNull('meta->accounting->external_ref');
+        $problems = fn (Builder $query) => $query->where(fn (Builder $w) => $w
             ->whereNotNull('meta->accounting->stornoed_at')
             ->orWhereNotNull('meta->accounting->canceled_at')
             ->orWhereNotNull('meta->accounting->deleted_at'));
@@ -69,11 +69,11 @@ class ListOrganizerInvoices extends ListRecords
                 ->badge(fn () => $base()->count())
                 ->badgeColor('gray'),
             'outstanding' => Tab::make(__('Neachitate'))
-                ->modifyQueryUsing(fn (Builder $q) => $q->where('status', 'outstanding'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'outstanding'))
                 ->badge(fn () => $base()->where('status', 'outstanding')->count())
                 ->badgeColor('warning'),
             'paid' => Tab::make(__('Achitate'))
-                ->modifyQueryUsing(fn (Builder $q) => $q->where('status', 'paid'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'paid'))
                 ->badge(fn () => $base()->where('status', 'paid')->count())
                 ->badgeColor('success'),
             'proforma' => Tab::make(__('Proforma'))

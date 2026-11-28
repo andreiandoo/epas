@@ -390,16 +390,16 @@ HTML);
                     ->label(__('Asignat lui'))
                     ->relationship('assignedTo', 'name'),
                 Filter::make('city')->schema([Forms\Components\TextInput::make('city')])
-                    ->query(fn ($q, array $data) => isset($data['city']) && $data['city'] !== ''
-                        ? $q->where('city', 'ILIKE', '%'.$data['city'].'%')
-                        : $q),
+                    ->query(fn ($query, array $data) => isset($data['city']) && $data['city'] !== ''
+                        ? $query->where('city', 'ILIKE', '%'.$data['city'].'%')
+                        : $query),
                 Filter::make('has_phone')
                     ->label(__('Are telefon'))
-                    ->query(fn ($q) => $q->whereNotNull('phone'))
+                    ->query(fn ($query) => $query->whereNotNull('phone'))
                     ->toggle(),
                 Filter::make('needs_action')
                     ->label(__('Necesită acțiune (next_action_at trecut)'))
-                    ->query(fn ($q) => $q->where('next_action_at', '<', now()))
+                    ->query(fn ($query) => $query->where('next_action_at', '<', now()))
                     ->toggle(),
             ])
             // Filament 4 — record-level actions

@@ -8303,5 +8303,7 @@
     "Alege un model oferit de partener.": "Válasszon a partner által kínált formátumot.",
     "Alege un eveniment din acest marketplace.": "Válasszon egy eseményt ebből a marketplace-ből.",
     "Imaginea trebuie să fie :size px (sau mai mare, cu același raport). Ai încărcat :actual px.": "A képnek :size px-nek kell lennie (vagy nagyobbnak, azonos képarányban). Ön :actual px-es képet töltött fel.",
-    "[Duplicat]": "[Másolat]"
+    "[Duplicat]": "[Másolat]",
+    "Active (listă)": "Aktívak",
+    "Inactive (listă)": "Inaktívak"
 }

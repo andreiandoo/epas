@@ -4946,5 +4946,7 @@
     "Alege un model oferit de partener.": "Choose a format offered by the partner.",
     "Alege un eveniment din acest marketplace.": "Choose an event from this marketplace.",
     "Imaginea trebuie să fie :size px (sau mai mare, cu același raport). Ai încărcat :actual px.": "The image must be :size px (or larger, with the same ratio). You uploaded :actual px.",
-    "[Duplicat]": "[Copy]"
+    "[Duplicat]": "[Copy]",
+    "Active (listă)": "Active",
+    "Inactive (listă)": "Inactive"
 }

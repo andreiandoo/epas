@@ -235,3 +235,9 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] TaxRegistry: importul presupune un singur fișier; canalul de log `marketplace` poate lipsi.
 - [x] `/users` (Team Members) era blocată pentru utilizatorii marketplace (UserPolicy) — resursa ștearsă din panoul marketplace, căutarea globală trimite la `/marketplace-admins`; `/domains` ștearsă (da40bdc22).
 - Rămase deschise, mărunte: căutarea din formularul de linkuri scurte pentru evenimente / locații e doar Postgres (prod e Postgres); în PartnerAdResource `formatSummary` / `sizeHint` / `periodLabel` și în formularul de prețuri servicii „Prima pagina - Hero (RON/zi)” încă fără traducere / diacritice.
+
+### Verificare completă pe live (2026-11-28, după deploy)
+- 149 de pagini (liste, editări, vizualizări cu înregistrări reale) + toate tab-urile prin `?tab=`: fără erori, fără „Array” / chei de traducere scăpate.
+- [x] `/organizer-invoices`: toate tab-urile în afară de „Toate” dădeau 500 — closure-urile `modifyQueryUsing` aveau parametrul `$q`; Filament injectează după nume (`$query`). Reparat; același tipar reparat preventiv în filtrele din leads și facturi.
+- [x] Tab-urile „Active” / „Inactive” apăreau „Activ” / „Inactiv” (cheia englezească din ro.json e la singular) — chei noi `Active (listă)` / `Inactive (listă)` pe 19 liste.
+- Regulă nouă: în closure-urile Filament, parametrii se numesc exact `$query`, `$data`, `$record`, `$state` (injectare după nume).

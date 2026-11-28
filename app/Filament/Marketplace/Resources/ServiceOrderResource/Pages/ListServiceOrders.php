@@ -45,7 +45,7 @@ class ListServiceOrders extends ListRecords
             'processing' => Tab::make(__('În procesare'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', ServiceOrder::STATUS_PROCESSING))
                 ->badge(fn () => $this->getResource()::getEloquentQuery()->where('status', ServiceOrder::STATUS_PROCESSING)->count()),
-            'active' => Tab::make(__('Active'))
+            'active' => Tab::make(__('Active (listă)'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', ServiceOrder::STATUS_ACTIVE))
                 ->badge(fn () => $this->getResource()::getEloquentQuery()->where('status', ServiceOrder::STATUS_ACTIVE)->count())
                 ->badgeColor('success'),

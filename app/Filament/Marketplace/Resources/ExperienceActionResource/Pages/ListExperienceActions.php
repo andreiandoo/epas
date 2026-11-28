@@ -37,10 +37,10 @@ class ListExperienceActions extends ListRecords
         return [
             'all' => Tab::make(__('Toate'))
                 ->badge($count()),
-            'active' => Tab::make(__('Active'))
+            'active' => Tab::make(__('Active (listă)'))
                 ->modifyQueryUsing(fn ($query) => $query->where('is_active', true))
                 ->badge($count(true)),
-            'inactive' => Tab::make(__('Inactive'))
+            'inactive' => Tab::make(__('Inactive (listă)'))
                 ->modifyQueryUsing(fn ($query) => $query->where('is_active', false))
                 ->badge($count(false)),
         ];

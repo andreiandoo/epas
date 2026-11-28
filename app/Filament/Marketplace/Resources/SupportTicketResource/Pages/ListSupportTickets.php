@@ -66,7 +66,7 @@ class ListSupportTickets extends ListRecords
         // ->whereNotIn(...) call crashes.
 
         return [
-            'open' => Tab::make(__('Active'))
+            'open' => Tab::make(__('Active (listă)'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNotIn('status', $closedStatuses))
                 ->badge(fn () => SupportTicketResource::getEloquentQuery()
                     ->whereNotIn('status', $closedStatuses)

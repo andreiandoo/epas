@@ -33,10 +33,10 @@ class ListRewards extends ListRecords
         return [
             'all' => \Filament\Schemas\Components\Tabs\Tab::make(__('Toate'))
                 ->badge($count()),
-            'active' => \Filament\Schemas\Components\Tabs\Tab::make(__('Active'))
+            'active' => \Filament\Schemas\Components\Tabs\Tab::make(__('Active (listă)'))
                 ->modifyQueryUsing(fn ($query) => $query->where('is_active', true))
                 ->badge($count(true)),
-            'inactive' => \Filament\Schemas\Components\Tabs\Tab::make(__('Inactive'))
+            'inactive' => \Filament\Schemas\Components\Tabs\Tab::make(__('Inactive (listă)'))
                 ->modifyQueryUsing(fn ($query) => $query->where('is_active', false))
                 ->badge($count(false)),
         ];

@@ -33,7 +33,7 @@ class ListTicketTemplates extends ListRecords
         return [
             'all' => \Filament\Schemas\Components\Tabs\Tab::make(__('Toate'))
                 ->badge($count()),
-            'active' => \Filament\Schemas\Components\Tabs\Tab::make(__('Active'))
+            'active' => \Filament\Schemas\Components\Tabs\Tab::make(__('Active (listă)'))
                 ->modifyQueryUsing(fn ($query) => $query->where('status', 'active'))
                 ->badge($count('active')),
             'draft' => \Filament\Schemas\Components\Tabs\Tab::make(__('Ciorne'))

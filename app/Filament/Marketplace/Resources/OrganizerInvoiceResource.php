@@ -684,19 +684,19 @@ class OrganizerInvoiceResource extends Resource
                         'proforma' => __('Proforma'),
                         'fiscala' => __('Fiscală'),
                     ])
-                    ->query(function (\Illuminate\Database\Eloquent\Builder $q, array $data) {
+                    ->query(function (\Illuminate\Database\Eloquent\Builder $query, array $data) {
                         $value = $data['value'] ?? null;
                         if (!$value) return;
                         // meta is JSON in DB; use whereJsonContains-style keys.
                         // We match by presence/absence of accounting external_ref
                         // and accounting_proforma external_ref inside meta.
                         if ($value === 'fiscala') {
-                            $q->whereNotNull('meta->accounting->external_ref');
+                            $query->whereNotNull('meta->accounting->external_ref');
                         } elseif ($value === 'proforma') {
-                            $q->whereNull('meta->accounting->external_ref')
+                            $query->whereNull('meta->accounting->external_ref')
                               ->whereNotNull('meta->accounting_proforma->external_ref');
                         } elseif ($value === 'nevalidata') {
-                            $q->whereNull('meta->accounting->external_ref')
+                            $query->whereNull('meta->accounting->external_ref')
                               ->whereNull('meta->accounting_proforma->external_ref');
                         }
                     }),
