@@ -313,8 +313,6 @@ class AffiliateResource extends Resource
                             ->title("{$count} affiliates approved")
                             ->send();
                     }),
-            ])
-            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),

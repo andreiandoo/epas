@@ -153,7 +153,9 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | 2026-11-28 | Grup A: listele + editările (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați), trait HasRecordChrome | a3f02c757 |
 | 2026-11-28 | Designuri B în artefact (versiunea 21) | — |
 
-## Probleme găsite pe drum (nereparate, doar semnalate)
+## Probleme găsite pe drum
 
-- `/affiliates/{id}`: pagina cere view-ul `filament.marketplace.pages.view-affiliate`, care nu există (doar varianta tenant) — probabil dă eroare și azi.
-- `AffiliateResource` și `AffiliateConversionResource`: `toolbarActions()` apelat de două ori; al doilea îl înlocuiește pe primul (la afiliați se pierde „bulk approve”).
+Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm după ce se termină UI/UX (sau când se cere explicit). Bifat = reparat.
+
+- [x] `/affiliates/{id}`: pagina cerea view-ul `filament.marketplace.pages.view-affiliate`, care nu exista, iar URL-ul de tracking folosea `domains()` (inexistent pe marketplace). Reparat: view marketplace + domeniul marketplace-ului.
+- [x] `AffiliateResource` și `AffiliateConversionResource`: `toolbarActions()` apelat de două ori. Reparat: un singur apel, „Aprobă selectate” revine la afiliați.

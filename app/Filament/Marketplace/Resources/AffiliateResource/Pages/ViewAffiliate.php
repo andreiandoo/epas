@@ -54,10 +54,10 @@ class ViewAffiliate extends ViewRecord
         $stats = app(AffiliateTrackingService::class)->getAffiliateStats($this->record->id);
         $coupon = $this->record->coupons()->where('active', true)->first();
 
-        // Get tenant's primary domain for tracking URL
-        $marketplace = static::getMarketplaceClient();
-        $primaryDomain = $marketplace->domains()->where('is_primary', true)->first();
-        $baseUrl = $primaryDomain ? 'https://' . $primaryDomain->domain : url('/');
+        // Marketplace public domain for the tracking URL (marketplaces have a single domain column)
+        $domain = trim((string) static::getMarketplaceClient()?->domain);
+        $domain = preg_replace('#^https?://#', '', rtrim($domain, '/'));
+        $baseUrl = $domain !== '' ? 'https://' . $domain : url('/');
 
         return [
             'affiliate' => $this->record,

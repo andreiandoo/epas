@@ -113,7 +113,6 @@ class AffiliateConversionResource extends Resource
                     ->relationship('affiliate', 'name'),
             ])
             ->recordActions([])
-            ->toolbarActions([])
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('approve_selected')
