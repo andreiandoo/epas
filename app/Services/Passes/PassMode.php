@@ -41,6 +41,12 @@ class PassMode
         $client->save();
     }
 
+    /** Organizatorul poate vinde acum? Testerul vede și organizatorii neactivați (demo). */
+    public static function organizerAllowed(?string $status, bool $tester): bool
+    {
+        return $status === 'active' || ($tester && $status === 'pending');
+    }
+
     public static function testKey(MarketplaceClient $client): string
     {
         return substr(hash_hmac('sha256', 'pass-test|' . $client->id, (string) config('app.key')), 0, 24);

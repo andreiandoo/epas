@@ -101,7 +101,7 @@ class PassReservations
     }
 
     /** De ce nu se poate rezerva acum la eveniment cu acest abonament; null = se poate. */
-    public function refusal(MarketplacePass $pass, Event $event): ?string
+    public function refusal(MarketplacePass $pass, Event $event, bool $tester = false): ?string
     {
         $product = $pass->product;
         $start = self::startsAt($event);
@@ -115,7 +115,7 @@ class PassReservations
         if ($start->isPast() || $event->is_cancelled) {
             return 'La acest eveniment nu se mai pot face rezervări.';
         }
-        if ($event->is_published === false || $event->is_sold_out) {
+        if (($event->is_published === false && !$tester) || $event->is_sold_out) {
             return 'Evenimentul nu mai are locuri disponibile.';
         }
         if ($start->format('Y-m-d') > $pass->valid_until->format('Y-m-d') || !$product->acceptsEvent($event)) {
@@ -197,7 +197,7 @@ class PassReservations
             if (!$pass) {
                 throw new \DomainException('Abonamentul nu a fost găsit.');
             }
-            if ($refusal = $this->refusal($pass, $event)) {
+            if ($refusal = $this->refusal($pass, $event, $isTest)) {
                 throw new \DomainException($refusal);
             }
 

@@ -59,7 +59,7 @@ class PassOrderEmail
         ]);
 
         // Probele nu anunță echipa
-        if ($isTest) {
+        if ($isTest || !empty($order->meta['pass_tester'])) {
             return;
         }
 

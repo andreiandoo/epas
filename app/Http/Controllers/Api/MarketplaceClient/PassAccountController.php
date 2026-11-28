@@ -30,10 +30,11 @@ class PassAccountController extends BaseController
             ->with(['product.events', 'organizer'])
             ->latest('id')
             ->get();
+        $tester = PassMode::isTester($client, $this->testKey($request), PassMode::RESERVATIONS);
 
         return $this->success([
             'open'   => $this->isOpen($request, $client),
-            'passes' => $passes->map(function (MarketplacePass $pass) {
+            'passes' => $passes->map(function (MarketplacePass $pass) use ($tester) {
                 $history = MarketplacePassRedemption::where('pass_id', $pass->id)
                     ->with(['event', 'order', 'pass.product'])->latest('id')->get();
 
@@ -50,7 +51,7 @@ class PassAccountController extends BaseController
                     'cancel_hours'      => $pass->product?->cancel_hours,
                     'valid_until'       => $pass->valid_until->format('Y-m-d'),
                     'test'              => !empty($pass->meta['test']),
-                    'events'            => $this->eligibleEvents($pass),
+                    'events'            => $this->eligibleEvents($pass, $tester),
                     'reservations'      => $history->map(fn ($r) => [
                         'id'           => $r->id,
                         'quantity'     => $r->quantity,
@@ -75,6 +76,7 @@ class PassAccountController extends BaseController
         }
 
         $types = $event->ticketTypes()->get();
+        $tester = PassMode::isTester($client, $this->testKey($request), PassMode::RESERVATIONS);
         $passes = MarketplacePass::where('marketplace_client_id', $client->id)
             ->where('marketplace_customer_id', $customer->id)
             ->where('status', 'active')
@@ -87,7 +89,7 @@ class PassAccountController extends BaseController
                 'category'          => $p->category,
                 'entries_remaining' => $p->entriesRemaining(),
                 'left_here'         => $this->reservations->entriesLeftForEvent($p, $event),
-                'refusal'           => $this->reservations->refusal($p, $event),
+                'refusal'           => $this->reservations->refusal($p, $event, $tester),
                 'ticket_type_ids'   => $types->filter(fn ($t) => PassReservations::matchesCategory($t, $p->category))
                     ->pluck('id')->values()->all(),
             ])
@@ -221,7 +223,7 @@ class PassAccountController extends BaseController
     }
 
     /** Spectacolele viitoare la care merge abonamentul. */
-    protected function eligibleEvents(MarketplacePass $pass): array
+    protected function eligibleEvents(MarketplacePass $pass, bool $tester = false): array
     {
         $product = $pass->product;
         if (!$product) {
@@ -238,8 +240,17 @@ class PassAccountController extends BaseController
             ->orderBy('event_date')
             ->limit(200)
             ->get()
-            ->filter(fn (Event $e) => $e->is_published !== false && $product->acceptsEvent($e))
-            ->map(fn (Event $e) => $this->eventData($e))
+            ->filter(fn (Event $e) => ($tester || $e->is_published !== false) && $product->acceptsEvent($e))
+            ->map(function (Event $e) {
+                $data = $this->eventData($e);
+                // Nepublicat (doar pentru tester): pagina se deschide în previzualizare
+                if ($e->is_published === false) {
+                    $data['url'] = '/bilete/' . $data['slug'] . '?preview=1&preview_token='
+                        . urlencode(self::generatePreviewToken($e->id, 0, 72));
+                }
+
+                return $data;
+            })
             ->values()
             ->all();
     }

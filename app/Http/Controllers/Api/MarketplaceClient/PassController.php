@@ -62,7 +62,7 @@ class PassController extends BaseController
             ->get()
             ->filter(fn (MarketplacePassProduct $p) => $p->isOnSale()
                 && $p->variants->isNotEmpty()
-                && $p->organizer?->status === 'active'
+                && PassMode::organizerAllowed($p->organizer?->status, $tester)
                 && (!$event || $p->acceptsEvent($event)))
             ->values();
 
@@ -95,11 +95,12 @@ class PassController extends BaseController
         if (!PassMode::isOpenFor($client, $data['test_key'] ?? null)) {
             return $this->error('Abonamentul nu mai este în vânzare.', 409);
         }
+        $tester = PassMode::isTester($client, $data['test_key'] ?? null);
         // Plata simulată există doar în modul test, cu cheia lui
-        $simulate = !empty($data['simulate']) && PassMode::isTester($client, $data['test_key'] ?? null);
+        $simulate = !empty($data['simulate']) && $tester;
 
         try {
-            $order = DB::transaction(function () use ($request, $client, $data, $quantity, $simulate) {
+            $order = DB::transaction(function () use ($request, $client, $data, $quantity, $simulate, $tester) {
                 $product = MarketplacePassProduct::where('marketplace_client_id', $client->id)
                     ->whereIn('status', ['active', 'hidden'])
                     ->whereHas('variants', fn ($q) => $q->where('id', $data['variant_id']))
@@ -109,7 +110,7 @@ class PassController extends BaseController
                     ? MarketplaceOrganizer::where('marketplace_client_id', $client->id)->find($product->marketplace_organizer_id)
                     : null;
 
-                if (!$product || !$organizer || $organizer->status !== 'active' || !$product->isOnSale()) {
+                if (!$product || !$organizer || !PassMode::organizerAllowed($organizer->status, $tester) || !$product->isOnSale()) {
                     throw new \DomainException('Abonamentul nu mai este în vânzare.');
                 }
 
@@ -170,6 +171,8 @@ class PassController extends BaseController
                     'meta'                        => [
                         'order_type'              => PassOrders::ORDER_TYPE,
                         'payment_method'          => $simulate ? 'test' : 'card',
+                        // fără notificări către echipă pentru probe
+                        'pass_tester'             => $tester,
                         'pass_organizer_id'       => $organizer->id,
                         'pass_product_id'         => $product->id,
                         'pass_name'               => $product->name . ' · ' . $variant->category,

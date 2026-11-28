@@ -53,7 +53,7 @@
         var events = pass.events.map(function (e) {
             return '<li class="flex items-center justify-between gap-3 py-2 border-t border-border">' +
                 '<span class="text-sm text-secondary">' + esc(e.title) + ' <span class="text-muted">· ' + esc(when(e)) + '</span></span>' +
-                '<a href="/bilete/' + encodeURIComponent(e.slug) + '" class="text-sm font-semibold text-primary">Rezervă</a></li>';
+                '<a href="' + esc(e.url || '/bilete/' + encodeURIComponent(e.slug)) + '" class="text-sm font-semibold text-primary">Rezervă</a></li>';
         }).join('');
 
         var used = pass.entries_total ? Math.round(pass.entries_used / pass.entries_total * 100) : 0;

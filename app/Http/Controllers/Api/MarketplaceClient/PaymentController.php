@@ -1242,6 +1242,11 @@ class PaymentController extends BaseController
 
             $adminHtml = $banner . $html;
 
+            // Rezervările de probă din abonamente nu anunță echipa
+            if (\App\Services\Passes\PassReservations::isReservationOrder($order) && !empty($order->meta['pass_test'])) {
+                return;
+            }
+
             $emailService = new \App\Services\MarketplaceEmailService($marketplace);
             $emailService->sendAdminNotification(
                 slug: 'admin_new_order',
