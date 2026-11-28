@@ -214,8 +214,9 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 
 ### Găsite la reparații (2026-11-28)
 - [x] Client editare: schimbarea parolei nu se aplică (câmpul nu ajunge în datele salvate, exista dinainte) — deci nici emailul către client, nici sincronizarea cu contul de organizator / locație.
-- [ ] Organizatori cu contract semnat doar prin `contract_signed_at` sau încărcat manual (fără document generat) apar acum „nesemnat”; de verificat câți sunt pe prod. `hasSignedContract()` din model (folosit la publicare / deconturi) a rămas pe `contract_signed_at`.
+- [x] Organizatori cu contract semnat doar prin `contract_signed_at` sau încărcat manual (fără document generat) apar acum „nesemnat”; de verificat câți sunt pe prod. `hasSignedContract()` din model (folosit la publicare / deconturi) a rămas pe `contract_signed_at`.
 - [ ] Lista organizatorilor face 1–2 interogări în plus pe rând pentru pastila de contract.
 - [x] Artist aprobat cu email neconfirmat nu se poate loga până nu confirmă (sau „Confirmă email manual”).
 - [ ] API-ul organizatorului are propria copie a etichetelor de plasamente (fără diacritice).
 - Decizii 2026-11-28: parola schimbată de admin se aplică fără email către client; aprobarea contului de artist confirmă și emailul; lista de artiști arată toți partenerii (țările configurate limitează doar alegerea artiștilor noi).
+- Verificat pe prod 2026-11-28: 0 organizatori cu dată de semnare dar document nesemnat, 1 cu document semnat fără dată, 0 cu dată fără document. `hasSignedContract()` (publicare / deconturi / API) citește acum tot documentul, cu data ca rezervă când nu există document.

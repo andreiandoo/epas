@@ -497,10 +497,22 @@ class MarketplaceOrganizer extends Authenticatable
     public const CONTRACT_SIGNATURE_REQUIRED_FROM = '2026-07-24';
 
     /**
-     * Whether the organizer has electronically signed their onboarding contract.
+     * Whether the organizer has signed their onboarding contract. The source of truth
+     * is the "signed" marker on the latest generated contract document (same rule as
+     * the admin panel); without any contract document, contract_signed_at decides.
      */
     public function hasSignedContract(): bool
     {
+        $doc = \App\Models\OrganizerDocument::where('marketplace_organizer_id', $this->id)
+            ->where('document_type', 'organizer_contract')
+            ->orderByRaw('issued_at DESC NULLS LAST')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($doc) {
+            return ! empty($doc->document_data['signed'] ?? null);
+        }
+
         return $this->contract_signed_at !== null;
     }
 
