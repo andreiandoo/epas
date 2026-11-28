@@ -6,6 +6,7 @@
  *   /abonamente                     toate abonamentele active
  *   /abonamente?organizator=slug    ale unui organizator
  *   /abonamente?pachet=slug         unul singur (și cele ascunse)
+ *   /abonamente?test=cheie          modul test (cookie o zi); ?test=0 iese
  */
 require_once 'includes/config.php';
 require_once 'includes/api.php';
@@ -20,6 +21,21 @@ $date = fn ($v) => date('d.m.Y', strtotime((string) $v));
 $slugParam = fn ($k) => preg_match('/^[A-Za-z0-9_-]{1,190}$/', (string) ($_GET[$k] ?? '')) ? (string) $_GET[$k] : '';
 
 $baseUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'ambilet.ro');
+
+// Cheia de test vine din panou și stă în cookie, ca să meargă și pe paginile de eveniment
+$testKey = (string) ($_COOKIE['amb_pass_test'] ?? '');
+if (isset($_GET['test'])) {
+    $testKey = preg_match('/^[a-f0-9]{24}$/', (string) $_GET['test']) ? (string) $_GET['test'] : '';
+    setcookie('amb_pass_test', $testKey, [
+        'expires'  => $testKey === '' ? time() - 3600 : time() + 86400,
+        'path'     => '/',
+        'secure'   => true,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+$testKey = preg_match('/^[a-f0-9]{24}$/', $testKey) ? $testKey : '';
+$isTester = false;
 $error = '';
 $paymentForm = null;
 $old = [];
@@ -56,6 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'accept_terms' => true,
             'ip_address'   => filter_var($ip, FILTER_VALIDATE_IP) ?: null,
             'user_agent'   => substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500),
+            'test_key'     => $testKey ?: null,
+            'simulate'     => !empty($_POST['simulate']),
         ]);
         $order = $res['data']['order'] ?? null;
 
@@ -63,6 +81,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = $res['message'] ?? $res['error'] ?? 'Comanda nu a putut fi înregistrată.';
         } else {
             $back = $baseUrl . '/abonamente?' . http_build_query(['comanda' => $order['order_number'], 'k' => $order['key']]);
+            if (!empty($order['paid'])) {
+                header('Location: ' . $back);
+                exit;
+            }
             $pay = api_post('/orders/' . (int) $order['id'] . '/pay', [
                 'return_url' => $back,
                 'cancel_url' => $back,
@@ -91,8 +113,10 @@ if ($orderNumber !== '') {
     $res = api_get('/passes', array_filter([
         'organizer' => $slugParam('organizator'),
         'product'   => $slugParam('pachet'),
+        'test'      => $testKey,
     ]));
     $passes = $res['data']['passes'] ?? [];
+    $isTester = !empty($res['data']['test']);
 }
 
 $input = 'w-full px-4 py-3 bg-white border rounded-xl border-border focus:border-primary focus:outline-none';
@@ -147,6 +171,13 @@ $cssBundle = 'static';
         <h1 class="mb-2 text-3xl font-extrabold">Abonamente</h1>
         <p class="mb-8 text-muted">Cumperi un număr de intrări și le folosești la spectacolele dorite.</p>
 
+        <?php if ($isTester): ?>
+            <div class="p-4 mb-6 text-sm bg-white border rounded-xl border-border">
+                <strong class="text-primary">Mod test.</strong> Publicul nu vede aceste abonamente.
+                <a href="/abonamente?test=0" class="underline">Ieși din test</a>
+            </div>
+        <?php endif; ?>
+
         <?php if ($error): ?>
             <div class="p-4 mb-6 text-red-800 border border-red-200 rounded-xl bg-red-50" role="alert"><?= $h($error) ?></div>
         <?php endif; ?>
@@ -156,7 +187,12 @@ $cssBundle = 'static';
         <?php endif; ?>
 
         <?php foreach ($passes as $pass): ?>
-            <?php $isOld = in_array($old['variant_id'] ?? 0, array_column($pass['variants'], 'id'), true); ?>
+            <?php
+            $ids = array_column($pass['variants'], 'id');
+            $isOld = in_array($old['variant_id'] ?? 0, $ids, true);
+            // categoria aleasă pe pagina evenimentului
+            $wanted = in_array((int) ($_GET['categorie'] ?? 0), $ids, true) ? (int) $_GET['categorie'] : 0;
+            ?>
             <section class="p-6 mb-6 bg-white border rounded-2xl border-border">
                 <p class="text-sm font-semibold text-primary"><?= $h($pass['organizer']['name']) ?></p>
                 <h2 class="text-2xl font-extrabold"><?= $h($pass['name']) ?></h2>
@@ -186,7 +222,7 @@ $cssBundle = 'static';
                                 <label class="flex items-center justify-between gap-3 p-4 border cursor-pointer rounded-xl border-border">
                                     <span class="flex items-center gap-3">
                                         <input type="radio" name="variant_id" value="<?= (int) $variant['id'] ?>" required
-                                            <?= ($isOld ? $old['variant_id'] === $variant['id'] : $i === 0) ? 'checked' : '' ?>>
+                                            <?= ($isOld ? $old['variant_id'] === $variant['id'] : ($wanted ? $wanted === $variant['id'] : $i === 0)) ? 'checked' : '' ?>>
                                         <?= $h($variant['category']) ?>
                                     </span>
                                     <strong><?= $h($money($variant['total'], $pass['currency'])) ?></strong>
@@ -215,6 +251,12 @@ $cssBundle = 'static';
                             <input type="checkbox" name="accept_terms" value="1" required class="mt-1">
                             <span>Accept termenii abonamentului și <a href="/termeni" target="_blank" rel="noopener" class="underline">termenii <?= $h(SITE_NAME) ?></a>.</span>
                         </label>
+                        <?php if ($isTester): ?>
+                            <label class="flex items-start gap-3 p-4 text-sm border rounded-xl border-border">
+                                <input type="checkbox" name="simulate" value="1" checked class="mt-1">
+                                <span><strong>Simulează plata</strong> (fără card). Debifează ca să testezi plata reală.</span>
+                            </label>
+                        <?php endif; ?>
                         <button type="submit" class="w-full px-6 py-4 font-semibold text-white rounded-xl bg-primary">Plătește cu cardul</button>
                     </form>
                 </details>

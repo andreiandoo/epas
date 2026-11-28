@@ -1288,6 +1288,14 @@ switch ($action) {
         $endpoint = '/promo-codes/validate';
         break;
 
+    case 'passes.event':
+        // cheia de test stă în cookie, pusă de /abonamente?test=...
+        $endpoint = '/passes?' . http_build_query(array_filter([
+            'event' => preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($_GET['event'] ?? '')),
+            'test'  => preg_replace('/[^a-f0-9]/', '', (string) ($_COOKIE['amb_pass_test'] ?? '')),
+        ]));
+        break;
+
     case 'checkout.features':
         $endpoint = '/checkout/features';
         break;

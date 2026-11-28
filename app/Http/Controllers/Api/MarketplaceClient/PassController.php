@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Api\MarketplaceClient;
 
+use App\Models\Event;
 use App\Models\MarketplaceCustomer;
 use App\Models\MarketplaceOrganizer;
 use App\Models\MarketplacePass;
 use App\Models\MarketplacePassProduct;
 use App\Models\Order;
+use App\Services\Passes\PassMode;
+use App\Services\Passes\PassOrderEmail;
 use App\Services\Passes\PassOrders;
 use App\Services\Payments\ProcessingFeeCalculator;
 use Illuminate\Http\JsonResponse;
@@ -18,32 +21,54 @@ use Illuminate\Support\Str;
 class PassController extends BaseController
 {
     /**
-     * Abonamentele în vânzare. Cu ?product={slug} întoarce și unul ascuns
-     * (vândut doar prin link direct).
+     * Abonamentele în vânzare. ?product={slug} întoarce și unul ascuns (vândut
+     * doar prin link direct); ?event={slug} doar pe cele valabile la eveniment.
+     * Cu vânzarea oprită lista e goală; în test cere ?test={cheie}.
      */
     public function index(Request $request): JsonResponse
     {
         $client = $this->requireClient($request);
         $slug = (string) $request->query('product', '');
         $organizer = (string) $request->query('organizer', '');
+        $eventRef = (string) $request->query('event', '');
+        $testKey = $request->query('test');
+        $testKey = is_string($testKey) ? $testKey : null;
+        $tester = PassMode::isTester($client, $testKey);
+        $empty = ['passes' => [], 'test' => $tester];
+
+        if (!PassMode::isOpenFor($client, $testKey)) {
+            return $this->success($empty);
+        }
+
+        $event = null;
+        if ($eventRef !== '') {
+            $event = Event::where('marketplace_client_id', $client->id)
+                ->where(ctype_digit($eventRef) ? 'id' : 'slug', $eventRef)
+                ->first();
+            if (!$event) {
+                return $this->success($empty);
+            }
+        }
+
+        // Testerul vede și ascunsele; publicul doar pe cele în vânzare
+        $statuses = ($tester || $slug !== '') ? ['active', 'hidden'] : ['active'];
 
         $products = MarketplacePassProduct::where('marketplace_client_id', $client->id)
-            ->when(
-                $slug !== '',
-                fn ($q) => $q->where('slug', $slug)->whereIn('status', ['active', 'hidden']),
-                fn ($q) => $q->where('status', 'active')
-            )
+            ->whereIn('status', $statuses)
+            ->when($slug !== '', fn ($q) => $q->where('slug', $slug))
             ->when($organizer !== '', fn ($q) => $q->whereHas('organizer', fn ($o) => $o->where('slug', $organizer)))
             ->with(['variants', 'organizer', 'events'])
             ->orderBy('entries_paid')
             ->get()
             ->filter(fn (MarketplacePassProduct $p) => $p->isOnSale()
                 && $p->variants->isNotEmpty()
-                && $p->organizer?->status === 'active')
+                && $p->organizer?->status === 'active'
+                && (!$event || $p->acceptsEvent($event)))
             ->values();
 
         return $this->success([
             'passes' => $products->map(fn (MarketplacePassProduct $p) => $this->present($client, $p))->all(),
+            'test'   => $tester,
         ]);
     }
 
@@ -62,11 +87,19 @@ class PassController extends BaseController
             'accept_terms'        => 'required|accepted',
             'ip_address'          => 'nullable|ip',
             'user_agent'          => 'nullable|string|max:500',
+            'test_key'            => 'nullable|string|max:64',
+            'simulate'            => 'nullable|boolean',
         ]);
         $quantity = (int) ($data['quantity'] ?? 1);
 
+        if (!PassMode::isOpenFor($client, $data['test_key'] ?? null)) {
+            return $this->error('Abonamentul nu mai este în vânzare.', 409);
+        }
+        // Plata simulată există doar în modul test, cu cheia lui
+        $simulate = !empty($data['simulate']) && PassMode::isTester($client, $data['test_key'] ?? null);
+
         try {
-            $order = DB::transaction(function () use ($request, $client, $data, $quantity) {
+            $order = DB::transaction(function () use ($request, $client, $data, $quantity, $simulate) {
                 $product = MarketplacePassProduct::where('marketplace_client_id', $client->id)
                     ->whereIn('status', ['active', 'hidden'])
                     ->whereHas('variants', fn ($q) => $q->where('id', $data['variant_id']))
@@ -83,7 +116,8 @@ class PassController extends BaseController
                 if ($product->max_sales) {
                     // Contează și comenzile încă în curs de plată
                     $taken = MarketplacePass::where('pass_product_id', $product->id)
-                        ->whereIn('status', ['pending', 'active'])->count();
+                        ->whereIn('status', ['pending', 'active'])
+                        ->whereNull('meta->test')->count();
                     if ($taken + $quantity > $product->max_sales) {
                         throw new \DomainException('Nu mai sunt destule abonamente disponibile.');
                     }
@@ -113,28 +147,29 @@ class PassController extends BaseController
                     'marketplace_organizer_id'    => null,
                     'marketplace_customer_id'     => $customer->id,
                     'event_id'                    => null,
-                    'order_number'                => 'ABO-' . strtoupper(Str::random(8)),
-                    'status'                      => 'pending',
-                    'payment_status'              => 'pending',
-                    'subtotal'                    => $quote['subtotal'],
+                    'order_number'                => ($simulate ? 'TEST-' : 'ABO-') . strtoupper(Str::random(8)),
+                    'status'                      => $simulate ? 'completed' : 'pending',
+                    'payment_status'              => $simulate ? 'test' : 'pending',
+                    'paid_at'                     => $simulate ? now() : null,
+                    'subtotal'                    => $simulate ? 0 : $quote['subtotal'],
                     'discount_amount'             => 0,
                     'commission_rate'             => $quote['commission_rate'],
-                    'commission_amount'           => $quote['commission'],
-                    'total'                       => $total,
-                    'processing_fee_cents'        => (int) ($fee['fee_cents'] ?? 0),
+                    'commission_amount'           => $simulate ? 0 : $quote['commission'],
+                    'total'                       => $simulate ? 0 : $total,
+                    'processing_fee_cents'        => $simulate ? 0 : (int) ($fee['fee_cents'] ?? 0),
                     'processing_fee_passed'       => (bool) ($fee['pass_to_customer'] ?? false),
                     'processing_fee_provider'     => $fee['provider'] ?? null,
                     'processing_fee_percent_rate' => $fee['percent_rate'] ?? null,
                     'processing_fee_fixed_cents'  => $fee['fixed_cents'] ?? null,
                     'currency'                    => $product->currency,
-                    'source'                      => PassOrders::SOURCE,
+                    'source'                      => $simulate ? 'test_order' : PassOrders::SOURCE,
                     'customer_email'              => $customer->email,
                     'customer_name'               => trim($data['customer']['first_name'] . ' ' . $data['customer']['last_name']),
                     'customer_phone'              => $data['customer']['phone'] ?? null,
-                    'expires_at'                  => now()->addMinutes(45),
+                    'expires_at'                  => $simulate ? null : now()->addMinutes(45),
                     'meta'                        => [
                         'order_type'              => PassOrders::ORDER_TYPE,
-                        'payment_method'          => 'card',
+                        'payment_method'          => $simulate ? 'test' : 'card',
                         'pass_organizer_id'       => $organizer->id,
                         'pass_product_id'         => $product->id,
                         'pass_name'               => $product->name . ' · ' . $variant->category,
@@ -164,14 +199,15 @@ class PassController extends BaseController
                         'commission_amount'        => $commissionEach,
                         'currency'                 => $product->currency,
                         'valid_until'              => $product->valid_until,
-                        'status'                   => 'pending',
+                        'status'                   => $simulate ? 'active' : 'pending',
+                        'activated_at'             => $simulate ? now() : null,
                         // Regulile acceptate la cumpărare
                         'meta'                     => [
                             'entries_paid'   => $product->entries_paid,
                             'entries_bonus'  => $product->entries_bonus,
                             'terms'          => $product->terms,
                             'terms_accepted' => now()->toIso8601String(),
-                        ],
+                        ] + ($simulate ? ['test' => true] : []),
                     ]);
                 }
 
@@ -185,6 +221,14 @@ class PassController extends BaseController
             return $this->error('Comanda nu a putut fi înregistrată. Încearcă din nou.', 500);
         }
 
+        if ($simulate) {
+            try {
+                app(PassOrderEmail::class)->send($order->fresh());
+            } catch (\Throwable $e) {
+                Log::channel('marketplace')->warning('Test pass e-mail failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+            }
+        }
+
         return $this->success([
             'order' => [
                 'id'           => $order->id,
@@ -192,6 +236,7 @@ class PassController extends BaseController
                 'total'        => (float) $order->total,
                 'currency'     => $order->currency,
                 'key'          => PassOrders::accessKey($order->order_number),
+                'paid'         => $simulate,
             ],
         ], 'Order created', 201);
     }
@@ -207,9 +252,9 @@ class PassController extends BaseController
 
         $order = Order::where('marketplace_client_id', $client->id)
             ->where('order_number', $orderNumber)
-            ->where('source', PassOrders::SOURCE)
+            ->whereIn('source', [PassOrders::SOURCE, 'test_order'])
             ->first();
-        if (!$order) {
+        if (!$order || !PassOrders::isPassOrder($order)) {
             return $this->error('Order not found', 404);
         }
 

@@ -50,6 +50,31 @@ class MarketplacePassProduct extends Model
         return (int) $this->entries_paid + (int) $this->entries_bonus;
     }
 
+    /** Abonamentul poate fi folosit la acest eveniment (viitor, neanulat, în valabilitate)? */
+    public function acceptsEvent(Event $event, ?Carbon $now = null): bool
+    {
+        if ($event->is_cancelled) {
+            return false;
+        }
+
+        $today = ($now ?? Carbon::now())->copy()->setTimezone(MarketplaceTz::DEFAULT_TIMEZONE)->format('Y-m-d');
+        $start = $event->event_date ?? $event->range_start_date;
+        $end = $event->range_end_date ?? $event->event_date ?? $event->range_start_date;
+
+        if ($end && $end->format('Y-m-d') < $today) {
+            return false;
+        }
+        if ($start && $this->valid_until && $start->format('Y-m-d') > $this->valid_until->format('Y-m-d')) {
+            return false;
+        }
+
+        if ($this->eligibility === 'selected') {
+            return $this->events->contains('id', $event->id);
+        }
+
+        return (int) $event->marketplace_organizer_id === (int) $this->marketplace_organizer_id;
+    }
+
     /** Se poate cumpăra acum? Statusul nu contează aici: "hidden" se vinde prin link direct. */
     public function isOnSale(?Carbon $now = null): bool
     {

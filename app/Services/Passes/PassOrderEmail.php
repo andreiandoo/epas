@@ -26,6 +26,7 @@ class PassOrderEmail
         $name     = $order->customer_name ?: 'Client';
         $total    = number_format((float) $order->total, 2, ',', '.') . ' ' . $order->currency;
         $headline = $passes->first()->name;
+        $isTest   = $order->payment_status === 'test';
 
         $cards = $passes->map(fn (MarketplacePass $p) =>
             '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:0 0 12px">'
@@ -43,11 +44,16 @@ class PassOrderEmail
             . '<p style="font-size:13px;color:#94a3b8">' . e($marketplace->name) . '</p>'
             . '</div>';
 
-        BaseController::sendViaMarketplace($marketplace, $order->customer_email, $name, 'Abonamentul tău: ' . $headline, $html, [
+        BaseController::sendViaMarketplace($marketplace, $order->customer_email, $name, ($isTest ? '[TEST] ' : '') . 'Abonamentul tău: ' . $headline, $html, [
             'marketplace_customer_id' => $order->marketplace_customer_id,
             'order_id'                => $order->id,
             'template_slug'           => 'ticket_purchase',
         ]);
+
+        // Probele nu anunță echipa
+        if ($isTest) {
+            return;
+        }
 
         try {
             (new MarketplaceEmailService($marketplace))->sendAdminNotification(

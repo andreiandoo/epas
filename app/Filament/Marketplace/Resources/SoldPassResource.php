@@ -41,7 +41,8 @@ class SoldPassResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('code')->label('Cod')->searchable()->copyable(),
+                Tables\Columns\TextColumn::make('code')->label('Cod')->searchable()->copyable()
+                    ->description(fn (MarketplacePass $r) => !empty($r->meta['test']) ? 'PROBĂ (plată simulată)' : null),
                 Tables\Columns\TextColumn::make('name')->label('Abonament')->searchable()
                     ->description(fn (MarketplacePass $r) => $r->category . ' · ' . $r->organizer?->name),
                 Tables\Columns\TextColumn::make('customer.email')->label('Client')->searchable()

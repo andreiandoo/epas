@@ -186,7 +186,7 @@ class PassProductResource extends Resource
                     ->state(fn (MarketplacePassProduct $r) => $r->entries_paid . ' + ' . $r->entries_bonus),
                 Tables\Columns\TextColumn::make('valid_until')->label('Valabil până la')->date('d.m.Y'),
                 Tables\Columns\TextColumn::make('sold')->label('Vândute')
-                    ->state(fn (MarketplacePassProduct $r) => $r->passes()->where('status', 'active')->count()),
+                    ->state(fn (MarketplacePassProduct $r) => $r->passes()->where('status', 'active')->whereNull('meta->test')->count()),
                 Tables\Columns\TextColumn::make('status')->label('Stare')->badge()
                     ->formatStateUsing(fn (string $state) => ['draft' => 'Ciornă', 'hidden' => 'Ascuns', 'active' => 'În vânzare'][$state] ?? $state)
                     ->color(fn (string $state) => ['active' => 'success', 'hidden' => 'warning'][$state] ?? 'gray'),

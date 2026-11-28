@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Marketplace;
 
+use App\Models\Event;
+use App\Models\MarketplaceClient;
 use App\Models\MarketplacePass;
 use App\Models\MarketplacePassProduct;
 use App\Models\Order;
 use App\Observers\PassOrderObserver;
+use App\Services\Passes\PassMode;
 use App\Services\Passes\PassOrders;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +85,51 @@ class PassOrdersTest extends TestCase
         (new PassOrderObserver())->updated($order);
 
         $this->assertSame('pending', $pass->fresh()->status);
+    }
+
+    public function test_sale_switch_hides_everything_unless_on_or_tester(): void
+    {
+        $client = new MarketplaceClient();
+        $client->id = 7;
+        $key = PassMode::testKey($client);
+
+        $this->assertFalse(PassMode::isOpenFor($client, $key)); // implicit oprit
+
+        $client->settings = ['passes_mode' => 'test'];
+        $this->assertFalse(PassMode::isOpenFor($client, null));
+        $this->assertFalse(PassMode::isOpenFor($client, 'altceva'));
+        $this->assertTrue(PassMode::isTester($client, $key));
+
+        $client->settings = ['passes_mode' => 'on'];
+        $this->assertTrue(PassMode::isOpenFor($client, null));
+        $this->assertFalse(PassMode::isTester($client, $key)); // fără plată simulată pe public
+    }
+
+    public function test_pass_is_offered_only_on_events_it_can_be_used_at(): void
+    {
+        $now = Carbon::parse('2026-12-01 12:00', 'UTC');
+        $product = new MarketplacePassProduct([
+            'marketplace_organizer_id' => 2, 'valid_until' => '2027-12-31', 'eligibility' => 'all',
+        ]);
+        $event = function (int $id, int $organizer, string $date, bool $cancelled = false): Event {
+            $e = new Event();
+            $e->setRawAttributes([
+                'id' => $id, 'marketplace_organizer_id' => $organizer, 'event_date' => $date, 'is_cancelled' => $cancelled,
+            ], true);
+
+            return $e;
+        };
+
+        $this->assertTrue($product->acceptsEvent($event(1, 2, '2027-03-01'), $now));
+        $this->assertFalse($product->acceptsEvent($event(1, 9, '2027-03-01'), $now));       // alt organizator
+        $this->assertFalse($product->acceptsEvent($event(1, 2, '2026-11-01'), $now));       // trecut
+        $this->assertFalse($product->acceptsEvent($event(1, 2, '2028-01-10'), $now));       // după valabilitate
+        $this->assertFalse($product->acceptsEvent($event(1, 2, '2027-03-01', true), $now)); // anulat
+
+        $product->eligibility = 'selected';
+        $product->setRelation('events', collect([$event(5, 2, '2027-03-01')]));
+        $this->assertTrue($product->acceptsEvent($event(5, 2, '2027-03-01'), $now));
+        $this->assertFalse($product->acceptsEvent($event(6, 2, '2027-03-01'), $now));
     }
 
     private function makePass(int $orderId): MarketplacePass
