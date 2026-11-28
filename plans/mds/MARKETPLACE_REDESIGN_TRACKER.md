@@ -197,7 +197,7 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 
 **Artist / conturi artiști**
 - [x] Butonul „Evenimente” de pe locație filtrează după `venue_id`, dar lista de evenimente nu are acel filtru (deschide lista nefiltrată). Lista de evenimente nu are nici filtru pe artist.
-- [?] Un artist din afara țărilor configurate se poate deschide prin URL, dar nu apare în listă.
+- [x] Un artist din afara țărilor configurate se poate deschide prin URL, dar nu apare în listă.
 - [x] Conturi artiști: texte netraduse (modalul de aprobare, notificări, „Schimbă profil” / „Asociază profil”); culori scrise direct în formular, slabe în light/dark.
 - [x] Butonul Aprobă apare și la conturi cu email neconfirmat, deși aprobarea va eșua.
 - [x] Valoarea 0 la statistici sociale apare ca „-”.
@@ -213,8 +213,9 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Organizator, cifra „active”: numără evenimentele publicate și neanulate, inclusiv cele trecute (ex. 37 active din 40, 6 viitoare).
 
 ### Găsite la reparații (2026-11-28)
-- [ ] Client editare: schimbarea parolei nu se aplică (câmpul nu ajunge în datele salvate, exista dinainte) — deci nici emailul către client, nici sincronizarea cu contul de organizator / locație.
+- [x] Client editare: schimbarea parolei nu se aplică (câmpul nu ajunge în datele salvate, exista dinainte) — deci nici emailul către client, nici sincronizarea cu contul de organizator / locație.
 - [ ] Organizatori cu contract semnat doar prin `contract_signed_at` sau încărcat manual (fără document generat) apar acum „nesemnat”; de verificat câți sunt pe prod. `hasSignedContract()` din model (folosit la publicare / deconturi) a rămas pe `contract_signed_at`.
 - [ ] Lista organizatorilor face 1–2 interogări în plus pe rând pentru pastila de contract.
-- [ ] Artist aprobat cu email neconfirmat nu se poate loga până nu confirmă (sau „Confirmă email manual”).
+- [x] Artist aprobat cu email neconfirmat nu se poate loga până nu confirmă (sau „Confirmă email manual”).
 - [ ] API-ul organizatorului are propria copie a etichetelor de plasamente (fără diacritice).
+- Decizii 2026-11-28: parola schimbată de admin se aplică fără email către client; aprobarea contului de artist confirmă și emailul; lista de artiști arată toți partenerii (țările configurate limitează doar alegerea artiștilor noi).

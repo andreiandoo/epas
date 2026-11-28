@@ -121,7 +121,7 @@ class MarketplaceCustomerResource extends Resource
 
                     // Separate from the personal details and closed by default.
                     SC\Section::make(__('Parolă nouă'))
-                        ->description(__('Lasă gol ca să păstrezi parola actuală. La salvare, clientul primește un email de notificare.'))
+                        ->description(__('Lasă gol ca să păstrezi parola actuală. Clientul nu primește email la schimbare.'))
                         ->collapsible()
                         ->collapsed()
                         ->schema([

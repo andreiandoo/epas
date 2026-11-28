@@ -582,7 +582,7 @@ class ArtistAccountResource extends Resource
                         ->icon('heroicon-o-check')
                         ->color('success')
                         ->requiresConfirmation()
-                        ->modalDescription(__('Conturile în așteptare selectate vor fi aprobate, chiar dacă emailul nu este verificat. Celelalte vor fi sărite.'))
+                        ->modalDescription(__('Conturile în așteptare selectate vor fi aprobate, iar emailul lor va fi marcat confirmat. Celelalte vor fi sărite.'))
                         ->action(function ($records): void {
                             $service = app(ArtistAccountApprovalService::class);
                             $admin = Auth::guard('marketplace_admin')->user() ?? Auth::user();
@@ -683,7 +683,7 @@ class ArtistAccountResource extends Resource
                 ->modalHeading(__('Aprobă cererea'))
                 ->modalDescription(fn (MarketplaceArtistAccount $record) => $record->isEmailVerified()
                     ? __('Contul va fi marcat activ și aplicantul va primi un email de confirmare.')
-                    : __('Emailul nu este încă verificat. Contul va fi aprobat, dar aplicantul se va putea conecta abia după ce își verifică emailul.'))
+                    : __('Emailul nu este încă verificat. La aprobare, emailul va fi marcat confirmat și aplicantul se va putea conecta imediat.'))
                 ->visible(fn (MarketplaceArtistAccount $record) => $record->status === 'pending')
                 ->action(function (MarketplaceArtistAccount $record) {
                     $admin = Auth::guard('marketplace_admin')->user() ?? Auth::user();

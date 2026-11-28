@@ -43,11 +43,11 @@ class ArtistResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
+        // Every partner of this marketplace, whatever its country. The marketplace's
+        // artist_countries setting only limits picking new artists (e.g. bulk assign on events).
         $marketplace = static::getMarketplaceClient();
-        $artistCountries = self::expandCountryVariants($marketplace?->settings['artist_countries'] ?? []);
         return parent::getEloquentQuery()
-            ->whereHas('marketplaceClients', fn (Builder $q) => $q->where('marketplace_artist_partners.marketplace_client_id', $marketplace?->id))
-            ->when(!empty($artistCountries), fn ($q) => $q->whereIn('country', $artistCountries));
+            ->whereHas('marketplaceClients', fn (Builder $q) => $q->where('marketplace_artist_partners.marketplace_client_id', $marketplace?->id));
     }
 
     /** Public page of the artist on the marketplace site; null when it cannot be derived. */

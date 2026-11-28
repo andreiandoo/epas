@@ -4882,5 +4882,8 @@
     "necunoscut": "unknown",
     "vezi localizare": "view location",
     "Limbă browser": "Browser language",
-    "Sursă (referrer)": "Source (referrer)"
+    "Sursă (referrer)": "Source (referrer)",
+    "Lasă gol ca să păstrezi parola actuală. Clientul nu primește email la schimbare.": "Leave empty to keep the current password. The customer gets no email about the change.",
+    "Conturile în așteptare selectate vor fi aprobate, iar emailul lor va fi marcat confirmat. Celelalte vor fi sărite.": "Selected pending accounts will be approved and their email marked as confirmed. Others will be skipped.",
+    "Emailul nu este încă verificat. La aprobare, emailul va fi marcat confirmat și aplicantul se va putea conecta imediat.": "The email is not verified yet. On approval it will be marked as confirmed and the applicant can log in right away."
 }

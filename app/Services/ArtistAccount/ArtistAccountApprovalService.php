@@ -32,6 +32,11 @@ class ArtistAccountApprovalService
      */
     public function approve(MarketplaceArtistAccount $account, Authenticatable $admin): bool
     {
+        // Approval also confirms the email, so the artist can log in right away
+        if (! $account->email_verified_at) {
+            $this->markEmailVerifiedByAdmin($account, $admin);
+        }
+
         $account->markApproved($admin);
 
         $client = $account->marketplaceClient;

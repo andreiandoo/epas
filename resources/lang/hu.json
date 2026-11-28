@@ -8240,5 +8240,8 @@
     "necunoscut": "ismeretlen",
     "vezi localizare": "helymeghatározás megtekintése",
     "Limbă browser": "Böngésző nyelve",
-    "Sursă (referrer)": "Forrás (referrer)"
+    "Sursă (referrer)": "Forrás (referrer)",
+    "Lasă gol ca să păstrezi parola actuală. Clientul nu primește email la schimbare.": "Hagyja üresen a jelenlegi jelszó megtartásához. Az ügyfél nem kap e-mailt a változásról.",
+    "Conturile în așteptare selectate vor fi aprobate, iar emailul lor va fi marcat confirmat. Celelalte vor fi sărite.": "A kijelölt függőben lévő fiókok jóváhagyásra kerülnek, e-mail-címük megerősítettként lesz jelölve. A többi kimarad.",
+    "Emailul nu este încă verificat. La aprobare, emailul va fi marcat confirmat și aplicantul se va putea conecta imediat.": "Az e-mail még nincs megerősítve. Jóváhagyáskor megerősítettként lesz jelölve, és a jelentkező azonnal beléphet."
 }
