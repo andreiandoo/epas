@@ -67,9 +67,9 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | Coduri promo organizatori | `/organizer-promo-codes`, `/organizer-promo-codes/{id}` | ⬜ | |
 | Task-uri | `/marketplace-todos`, `/marketplace-todos/{id}` | ⬜ | |
 | Leads organizatori | `/organizer-leads`, `/organizer-leads/{id}` | ⬜ | ascuns la AmBilet |
-| Newsletter | `/newsletters`, `/newsletters/{id}/edit` | 🎨 lista: design de aprobat | formularul de editare (mare) neînceput |
-| Liste contacte | `/contact-lists`, `/contact-lists/{id}/edit`, `/contact-lists/{id}/subscribers` | 🎨 lista + editare: design de aprobat | abonați: neînceput |
-| Jurnal email, un email | `/email-logs/{id}` | 🎨 design de aprobat | refacere mai adâncă decât în A |
+| Newsletter | `/newsletters`, `/newsletters/{id}/edit` | ✅ lista (de verificat pe live) | formularul de editare (mare) neînceput |
+| Liste contacte | `/contact-lists`, `/contact-lists/{id}/edit`, `/contact-lists/{id}/subscribers` | ✅ lista + editare (de verificat pe live) | abonați: neînceput |
+| Jurnal email, un email | `/email-logs/{id}` | ✅ (de verificat pe live) | refacut ca antet + traseu + continut |
 | Carduri cadou | `/gift-cards`, `/gift-cards/{id}` | ⬜ | |
 | Comenzi card cultural | `/orders-cultural-card` | ⬜ | ca asigurările (A) |
 | Rezervări de grup | `/group-bookings`, `/group-bookings/{id}`, `/group-booking` | ⬜ | |
@@ -245,7 +245,10 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - Regulă: în panoul marketplace tab-urile își traduc singure eticheta (AppServiceProvider, `Tab::configureUsing(...)->translateLabel()`), deci `Tab::make(Cheie)` fără `__()` când traducerea în ro e ea însăși o cheie (ex. „Active”).
 
 ### Comunicare, runda 2 (2026-11-28): de decis după UI
-- [ ] Lista de newslettere: rata de deschidere / click se calculează din toate accesările, nu din destinatari unici (de aici 100%); pagina de editare folosește unicii.
-- [ ] Liste de contacte: formularul nu are condițiile „organizator”, „artist”, „contact locație”, „gen cumpărat”, pe care modelul le știe și unele liste le folosesc; editarea acestor liste poate să nu se poată salva (din cod, de verificat).
-- [ ] Liste de contacte: coloana „Abonați” numără toți membrii (și dezabonații), pagina listei numără doar activii; sincronizarea adaugă, nu scoate.
-- [ ] Liste de contacte: texte în engleză în formular (titlul condiției, previzualizarea, explicația de sincronizare).
+- [x] Lista de newslettere: rata de deschidere / click se calculează din toate accesările, nu din destinatari unici (de aici 100%); pagina de editare folosește unicii.
+- [x] Liste de contacte: formularul nu are condițiile „organizator”, „artist”, „contact locație”, „gen cumpărat”, pe care modelul le știe și unele liste le folosesc; editarea acestor liste poate să nu se poată salva (din cod, de verificat).
+- [x] Liste de contacte: coloana „Abonați” numără toți membrii (și dezabonații), pagina listei numără doar activii; sincronizarea adaugă, nu scoate.
+- [x] Liste de contacte: texte în engleză în formular (titlul condiției, previzualizarea, explicația de sincronizare).
+- [x] „Duplică” din lista de newslettere copia coloanele calculate (comision) și nu reseta comenzile / venitul.
+- [ ] Sincronizarea unei liste dinamice reabonează membrii dezabonați manual dacă încă îndeplinesc condițiile (de decis).
+- [ ] Vizualizarea comenzii de servicii și API-ul organizatorului calculează ratele newsletterului din toate accesările (de decis).

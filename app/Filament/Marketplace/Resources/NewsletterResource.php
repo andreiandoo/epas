@@ -1416,81 +1416,158 @@ class NewsletterResource extends Resource
         return $venueChunk !== '' ? "{$base} — {$venueChunk}" : $base;
     }
 
+    /** Status labels shared by the list, its filter and the tabs. */
+    public static function statusOptions(): array
+    {
+        return [
+            'draft' => __('Draft'),
+            'scheduled' => __('Scheduled'),
+            'sending' => __('Sending'),
+            'sent' => __('Sent'),
+            'cancelled' => __('Cancelled'),
+        ];
+    }
+
+    /** Status pill with the relevant date (or the progress) under it. */
+    protected static function statusCell($record): string
+    {
+        $status = (string) $record->status;
+        $tone = match ($status) {
+            'sent' => 'ep-pill--ok',
+            'scheduled' => 'ep-pill--warn',
+            'sending' => 'ep-pill--info',
+            'cancelled' => 'ep-pill--bad',
+            default => 'ep-pill--mute',
+        };
+        $at = fn ($date) => $date ? $date->copy()->setTimezone(\App\Support\MarketplaceTz::tz())->format('d.m.Y H:i') : null;
+        $sub = match ($status) {
+            'sent' => $at($record->completed_at ?? $record->started_at),
+            'scheduled' => $record->scheduled_at ? __('pentru :date', ['date' => $at($record->scheduled_at)]) : null,
+            'sending' => __(':sent din :total', [
+                'sent' => number_format((int) $record->sent_count, 0, ',', '.'),
+                'total' => number_format((int) $record->total_recipients, 0, ',', '.'),
+            ]),
+            'cancelled' => $at($record->completed_at),
+            default => null,
+        };
+
+        return '<span class="ep-pill ' . $tone . '">' . e(static::statusOptions()[$status] ?? $status) . '</span>'
+            . ($sub ? '<div class="ep-sub">' . e($sub) . '</div>' : '');
+    }
+
+    /** Unique open and click rates; nothing to show before the first email goes out. */
+    protected static function engagementCell($record): string
+    {
+        $sent = (int) $record->sent_count;
+        if ($sent <= 0) {
+            return '<span class="ep-cm-muted">' . e(__('netrimis')) . '</span>';
+        }
+
+        $opens = (int) ($record->unique_opens ?? 0);
+        $clicks = (int) ($record->unique_clicks ?? 0);
+        // Hituri vechi, fara destinatar identificat: nu le transformam in 0%.
+        if ($opens === 0 && $clicks === 0 && ((int) $record->opened_count + (int) $record->clicked_count) > 0) {
+            return '<span class="ep-cm-muted">' . e(__('fără date pe destinatar')) . '</span>';
+        }
+
+        $openRate = min(100, round($opens / $sent * 100, 1));
+        $clickRate = min(100, round($clicks / $sent * 100, 1));
+        $pct = fn (float $v) => str_replace('.', ',', (string) $v) . '%';
+
+        return '<div class="ep-cm-rate"><div><span>' . $pct($openRate) . ' ' . e(__('desch.')) . '</span>'
+            . '<span>' . $pct($clickRate) . ' ' . e(__('click')) . '</span></div>'
+            . '<div class="ep-cm-track"><i style="width:' . $openRate . '%"></i></div></div>';
+    }
+
+    protected static function money($record, float $value): string
+    {
+        $currency = $record->marketplaceClient?->currency ?? 'RON';
+
+        return number_format($value, 2, ',', '.') . ' ' . $currency;
+    }
+
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('subject')
-                    ->limit(40)
-                    ->searchable(),
+                    ->label(__('Campanie'))
+                    ->html()
+                    ->state(fn ($record): string => '<div class="ep-cm-title">' . e($record->name) . '</div>'
+                        . '<div class="ep-sub ep-cm-clip">' . e($record->subject) . '</div>')
+                    ->searchable(['name', 'subject'])
+                    ->sortable(['name']),
+
                 Tables\Columns\TextColumn::make('status')
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'draft' => 'gray',
-                        'scheduled' => 'warning',
-                        'sending' => 'info',
-                        'sent' => 'success',
-                        'cancelled' => 'danger',
-                        default => 'gray',
-                    }),
+                    ->label(__('Stare'))
+                    ->html()
+                    ->state(fn ($record): string => static::statusCell($record))
+                    ->extraAttributes(['class' => 'ep-nowrap']),
+
                 Tables\Columns\TextColumn::make('total_recipients')
                     ->label(__('Recipients'))
-                    ->numeric(),
-                Tables\Columns\TextColumn::make('open_rate')
-                    ->label(__('Open Rate'))
-                    ->suffix('%')
-                    ->visible(fn () => true),
-                Tables\Columns\TextColumn::make('click_rate')
-                    ->label(__('Click Rate'))
-                    ->state(function ($record) {
-                        $sent = (int) ($record->sent_count ?? 0);
-                        if ($sent <= 0) return '—';
-                        $clicks = (int) ($record->clicked_count ?? 0);
-                        return min(100, round(($clicks / $sent) * 100, 1)) . '%';
-                    })
+                    ->alignEnd()
+                    ->formatStateUsing(fn ($state) => number_format((int) $state, 0, ',', '.')),
+
+                Tables\Columns\TextColumn::make('engagement')
+                    ->label(__('Deschideri · Click'))
+                    ->html()
+                    ->state(fn ($record): string => static::engagementCell($record))
+                    ->tooltip(__('Destinatari unici care au deschis, respectiv au dat click, din cei cărora li s-a trimis.'))
                     ->toggleable(),
+
                 Tables\Columns\TextColumn::make('purchase_count')
                     ->label(__('Comenzi'))
+                    ->alignEnd()
                     ->numeric()
                     ->sortable()
                     ->placeholder('—'),
+
                 Tables\Columns\TextColumn::make('purchase_amount_cents')
                     ->label(__('Venit'))
+                    ->alignEnd()
+                    ->weight('bold')
                     ->state(function ($record) {
                         $cents = (int) ($record->purchase_amount_cents ?? 0);
                         if ($cents <= 0) return '—';
-                        $currency = $record->marketplaceClient?->currency ?? 'RON';
-                        return number_format($cents / 100, 2, ',', '.') . ' ' . $currency;
+
+                        return static::money($record, $cents / 100);
                     })
+                    ->description(function ($record) {
+                        $commission = (float) ($record->commission_attributed ?? 0);
+
+                        return $commission > 0 ? __('comision :amount', ['amount' => static::money($record, $commission)]) : null;
+                    })
+                    ->extraAttributes(['class' => 'ep-nowrap'])
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('commission_attributed')
                     ->label(__('Comision'))
+                    ->alignEnd()
                     ->state(function ($record) {
-                        if (!isset($record->commission_attributed)) return '—';
-                        $val = (float) $record->commission_attributed;
-                        if ($val <= 0) return '—';
-                        $currency = $record->marketplaceClient?->currency ?? 'RON';
-                        return number_format($val, 2, ',', '.') . ' ' . $currency;
+                        $val = (float) ($record->commission_attributed ?? 0);
+
+                        return $val > 0 ? static::money($record, $val) : '—';
                     })
                     ->sortable()
-                    ->tooltip(__('Comisionul marketplace-ului încasat din comenzile atribuite acestui newsletter (sum commission_amount pe orders cu status success).')),
+                    ->tooltip(__('Comisionul marketplace-ului încasat din comenzile atribuite acestui newsletter (sum commission_amount pe orders cu status success).'))
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 Tables\Columns\TextColumn::make('scheduled_at')
                     ->label(__('Scheduled'))
-                    ->dateTime()
-                    ->sortable(),
+                    ->dateTime('d.m.Y H:i', timezone: \App\Support\MarketplaceTz::tz())
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime()
+                    ->label(__('Creată la'))
+                    ->dateTime('d.m.Y H:i', timezone: \App\Support\MarketplaceTz::tz())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->modifyQueryUsing(function ($query) {
-                // Single subquery per row to attach SUM(commission_amount)
-                // for success-status orders attributed to this newsletter.
-                // Avoids N+1 the table column would otherwise trigger and
-                // keeps sort-by-commission working without a stored column.
+                // Subqueries per row: commission of the attributed orders and the
+                // unique openers / clickers (same figures as the edit page).
                 //
                 // selectSub() goes through addSelect() under the hood,
                 // which REPLACES the default `*` projection. Without the
@@ -1499,6 +1576,10 @@ class NewsletterResource extends Resource
                 // to build the edit URL → "Missing parameter: record" 500
                 // on /marketplace/newsletters.
                 $table = (new \App\Models\MarketplaceNewsletter())->getTable();
+                $unique = fn (string $type) => \App\Models\MarketplaceNewsletterLinkEvent::selectRaw('COUNT(DISTINCT recipient_id)')
+                    ->whereColumn('newsletter_id', $table . '.id')
+                    ->where('event_type', $type);
+
                 return $query
                     ->addSelect($table . '.*')
                     ->selectSub(
@@ -1506,24 +1587,22 @@ class NewsletterResource extends Resource
                             ->whereColumn('newsletter_attribution_id', $table . '.id')
                             ->whereIn('status', ['paid', 'confirmed', 'completed', 'partially_refunded']),
                         'commission_attributed'
-                    );
+                    )
+                    ->selectSub($unique(\App\Models\MarketplaceNewsletterLinkEvent::TYPE_OPEN), 'unique_opens')
+                    ->selectSub($unique(\App\Models\MarketplaceNewsletterLinkEvent::TYPE_CLICK), 'unique_clicks');
             })
             ->defaultSort('created_at', 'desc')
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
-                    ->options([
-                        'draft' => __('Draft'),
-                        'scheduled' => __('Scheduled'),
-                        'sending' => __('Sending'),
-                        'sent' => __('Sent'),
-                        'cancelled' => __('Cancelled'),
-                    ]),
+                    ->label(__('Stare'))
+                    ->options(static::statusOptions()),
             ])
             ->recordActions([
-                EditAction::make(),
                 Action::make('send')
                     ->icon('heroicon-o-paper-airplane')
-                    ->color('success')
+                    ->color('primary')
+                    ->label(__('Trimite'))
+                    ->button()
                     ->requiresConfirmation()
                     ->modalHeading(__('Send Newsletter'))
                     ->modalDescription(__('Are you sure you want to send this newsletter? This action cannot be undone.'))
@@ -1533,20 +1612,6 @@ class NewsletterResource extends Resource
                         $record->startSending();
                         \App\Jobs\SendNewsletterJob::dispatch($record);
                     }),
-                Action::make('schedule')
-                    ->icon('heroicon-o-clock')
-                    ->color('warning')
-                    ->form([
-                        Forms\Components\DateTimePicker::make('scheduled_at')
-                            ->label(__('Send At'))
-                            ->required()
-                            ->minDate(now()),
-                    ])
-                    ->visible(fn ($record) => $record->status === 'draft')
-                    ->action(function ($record, array $data) {
-                        $record->createRecipients();
-                        $record->schedule(new \DateTime($data['scheduled_at']));
-                    }),
                 // Pause mid-send — flips status so the next batch dispatched
                 // by SendNewsletterJob exits early. Same mechanism the
                 // EditNewsletter pause action uses.
@@ -1554,6 +1619,8 @@ class NewsletterResource extends Resource
                     ->label(__('Pauză'))
                     ->icon('heroicon-o-pause')
                     ->color('warning')
+                    ->button()
+                    ->outlined()
                     ->requiresConfirmation()
                     ->modalHeading(__('Pauză trimitere'))
                     ->modalDescription(__('Trimiterea se oprește în maxim un batch (~10-15s). Rămași stau pending.'))
@@ -1561,12 +1628,13 @@ class NewsletterResource extends Resource
                     ->action(function ($record) {
                         $record->update(['status' => 'scheduled']);
                     }),
-
                 // Resume — only when paused AND still has pending recipients.
                 Action::make('resumeSending')
                     ->label(__('Reia'))
                     ->icon('heroicon-o-play')
                     ->color('success')
+                    ->button()
+                    ->outlined()
                     ->requiresConfirmation()
                     ->modalHeading(__('Reia trimitere'))
                     ->modalDescription(__('Continuă cu throttle-ul curent al marketplace-ului pentru pending-ul rămas.'))
@@ -1582,70 +1650,94 @@ class NewsletterResource extends Resource
                         \App\Jobs\SendNewsletterJob::dispatch($record);
                     }),
 
-                // Stop definitiv — flushes pending recipients + marks as
-                // cancelled. Distinct from the existing "cancel" which
-                // only undoes a pure scheduled-future draft.
-                Action::make('stopSending')
-                    ->label(__('Stop definitiv'))
-                    ->icon('heroicon-o-stop')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->modalHeading(__('Oprește definitiv'))
-                    ->modalDescription(__('Newsletter marcat ca anulat. Pending nu se mai trimit. Acțiunea nu se mai poate anula.'))
-                    ->modalSubmitActionLabel(__('Oprește definitiv'))
-                    ->visible(function ($record) {
-                        if (!in_array($record->status, ['sending', 'scheduled'])) return false;
-                        return \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
-                            ->where('newsletter_id', $record->id)
-                            ->where('status', 'pending')
-                            ->exists();
-                    })
-                    ->action(function ($record) {
-                        $now = now();
-                        \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
-                            ->where('newsletter_id', $record->id)
-                            ->where('status', 'pending')
-                            ->update(['status' => 'cancelled', 'updated_at' => $now]);
-                        $record->update([
-                            'status' => 'cancelled',
-                            'completed_at' => $now,
-                        ]);
-                    }),
+                \Filament\Actions\ActionGroup::make([
+                    EditAction::make(),
+                    Action::make('schedule')
+                        ->icon('heroicon-o-clock')
+                        ->color('warning')
+                        ->label(__('Programează'))
+                        ->form([
+                            Forms\Components\DateTimePicker::make('scheduled_at')
+                                ->label(__('Send At'))
+                                ->required()
+                                ->minDate(now()),
+                        ])
+                        ->visible(fn ($record) => $record->status === 'draft')
+                        ->action(function ($record, array $data) {
+                            $record->createRecipients();
+                            $record->schedule(new \DateTime($data['scheduled_at']));
+                        }),
+                    Action::make('duplicate')
+                        ->icon('heroicon-o-document-duplicate')
+                        ->label(__('Duplică'))
+                        ->action(function ($record) {
+                            $new = $record->replicate(['commission_attributed', 'unique_opens', 'unique_clicks']);
+                            $new->name = $record->name . ' (Copy)';
+                            $new->status = 'draft';
+                            $new->scheduled_at = null;
+                            $new->started_at = null;
+                            $new->completed_at = null;
+                            $new->total_recipients = 0;
+                            $new->sent_count = 0;
+                            $new->failed_count = 0;
+                            $new->opened_count = 0;
+                            $new->clicked_count = 0;
+                            $new->unsubscribed_count = 0;
+                            $new->purchase_count = 0;
+                            $new->purchase_amount_cents = 0;
+                            $new->save();
 
-                Action::make('cancel')
-                    ->icon('heroicon-o-x-mark')
-                    ->color('danger')
-                    ->requiresConfirmation()
-                    ->visible(function ($record) {
-                        // Only show for pure future-scheduled drafts that
-                        // never started sending — Stop above handles the
-                        // case where some have already been sent.
-                        if ($record->status !== 'scheduled') return false;
-                        return ! \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
-                            ->where('newsletter_id', $record->id)
-                            ->where('status', 'sent')
-                            ->exists();
-                    })
-                    ->action(fn ($record) => $record->cancel()),
-                Action::make('duplicate')
-                    ->icon('heroicon-o-document-duplicate')
-                    ->action(function ($record) {
-                        $new = $record->replicate();
-                        $new->name = $record->name . ' (Copy)';
-                        $new->status = 'draft';
-                        $new->scheduled_at = null;
-                        $new->started_at = null;
-                        $new->completed_at = null;
-                        $new->total_recipients = 0;
-                        $new->sent_count = 0;
-                        $new->failed_count = 0;
-                        $new->opened_count = 0;
-                        $new->clicked_count = 0;
-                        $new->unsubscribed_count = 0;
-                        $new->save();
-
-                        return redirect(static::getUrl('edit', ['record' => $new]));
-                    }),
+                            return redirect(static::getUrl('edit', ['record' => $new]));
+                        }),
+                    // Stop definitiv — flushes pending recipients + marks as
+                    // cancelled. Distinct from the existing "cancel" which
+                    // only undoes a pure scheduled-future draft.
+                    Action::make('stopSending')
+                        ->label(__('Stop definitiv'))
+                        ->icon('heroicon-o-stop')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading(__('Oprește definitiv'))
+                        ->modalDescription(__('Newsletter marcat ca anulat. Pending nu se mai trimit. Acțiunea nu se mai poate anula.'))
+                        ->modalSubmitActionLabel(__('Oprește definitiv'))
+                        ->visible(function ($record) {
+                            if (!in_array($record->status, ['sending', 'scheduled'])) return false;
+                            return \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
+                                ->where('newsletter_id', $record->id)
+                                ->where('status', 'pending')
+                                ->exists();
+                        })
+                        ->action(function ($record) {
+                            $now = now();
+                            \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
+                                ->where('newsletter_id', $record->id)
+                                ->where('status', 'pending')
+                                ->update(['status' => 'cancelled', 'updated_at' => $now]);
+                            $record->update([
+                                'status' => 'cancelled',
+                                'completed_at' => $now,
+                            ]);
+                        }),
+                    Action::make('cancel')
+                        ->icon('heroicon-o-x-mark')
+                        ->color('danger')
+                        ->label(__('Anulează programarea'))
+                        ->requiresConfirmation()
+                        ->visible(function ($record) {
+                            // Only show for pure future-scheduled drafts that
+                            // never started sending — Stop above handles the
+                            // case where some have already been sent.
+                            if ($record->status !== 'scheduled') return false;
+                            return ! \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
+                                ->where('newsletter_id', $record->id)
+                                ->where('status', 'sent')
+                                ->exists();
+                        })
+                        ->action(fn ($record) => $record->cancel()),
+                ])
+                    ->label(__('Mai multe'))
+                    ->tooltip(__('Mai multe'))
+                    ->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -5,12 +5,37 @@ namespace App\Filament\Marketplace\Resources\ContactListResource\Pages;
 use App\Filament\Marketplace\Resources\ContactListResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 
 class EditContactList extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = ContactListResource::class;
+
+    public function boot(): void
+    {
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::PAGE_START,
+            fn (): string => view('filament.marketplace.comms.edit-styles')->render(),
+            scopes: static::class,
+        );
+    }
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) $this->record->name;
+    }
+
+    protected function recordChromePills(): array
+    {
+        return [
+            $this->record->isDynamic() ? [__('Dinamică'), 'info'] : [__('Manuală'), 'mute'],
+            $this->record->is_active ? [__('Activă'), 'ok'] : [__('Inactivă'), 'mute'],
+        ];
+    }
 
     protected function getHeaderActions(): array
     {
@@ -27,11 +52,16 @@ class EditContactList extends EditRecord
                     $added = $this->record->syncSubscribers();
                     \Filament\Notifications\Notification::make()
                         ->title(__('Sync Complete'))
-                        ->body("{$added} new subscribers added to the list.")
+                        ->body(__(':count abonați noi adăugați.', ['count' => $added]))
                         ->success()
                         ->send();
                 }),
-            Actions\DeleteAction::make(),
+            Actions\Action::make('manage_subscribers')
+                ->label(__('Gestionează abonații'))
+                ->icon('heroicon-o-users')
+                ->color('gray')
+                ->url(fn () => ContactListResource::getUrl('subscribers', ['record' => $this->record])),
+            Actions\DeleteAction::make()->outlined(),
         ];
     }
 

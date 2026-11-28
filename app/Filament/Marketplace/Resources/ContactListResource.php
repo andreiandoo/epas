@@ -7,12 +7,12 @@ use App\Filament\Marketplace\Concerns\HasMarketplaceContext;
 use App\Models\MarketplaceContactList;
 use App\Models\MarketplaceCustomer;
 use App\Models\MarketplaceEventCategory;
+use App\Support\MarketplaceTz;
 use Filament\Forms;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components as SC;
 use Filament\Schemas\Components\Utilities\Get as SGet;
-use Filament\Schemas\Components\Utilities\Set as SSet;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -87,275 +87,267 @@ class ContactListResource extends Resource
             ->sort()
             ->toArray();
 
-        return $schema
-            ->components([
-                SC\Section::make(__('List Details'))
-                    ->schema([
-                        Forms\Components\TextInput::make('name')
-                            ->required()
-                            ->maxLength(255),
+        $isCreate = $schema->getLivewire() instanceof Pages\CreateContactList;
 
-                        Forms\Components\Textarea::make('description')
-                            ->rows(2)
-                            ->maxLength(500),
+        // Lista noua: detaliile intai, pe toata latimea. La editare: reguli / abonati
+        // in stanga, detaliile in dreapta.
+        $details = SC\Section::make(__('Detalii listă'))
+            ->schema([
+                Forms\Components\TextInput::make('name')
+                    ->label(__('Name'))
+                    ->required()
+                    ->maxLength(255),
 
-                        Forms\Components\Toggle::make('is_active')
-                            ->label(__('Active'))
-                            ->default(true),
+                Forms\Components\Textarea::make('description')
+                    ->label(__('Description'))
+                    ->rows(3)
+                    ->maxLength(500),
 
-                        Forms\Components\ToggleButtons::make('list_type')
-                            ->label(__('List Type'))
-                            ->options([
-                                'manual' => __('Manual'),
-                                'dynamic' => __('Dynamic (Rule-based)'),
-                            ])
-                            ->icons([
-                                'manual' => 'heroicon-o-user-plus',
-                                'dynamic' => 'heroicon-o-cog-6-tooth',
-                            ])
-                            ->default('manual')
-                            ->inline()
-                            ->live()
-                            ->columnSpanFull(),
+                Forms\Components\ToggleButtons::make('list_type')
+                    ->label(__('List Type'))
+                    ->options([
+                        'manual' => __('Manual'),
+                        'dynamic' => __('Dynamic (Rule-based)'),
                     ])
-                    ->columns(2),
-
-                // Dynamic Rules Section
-                SC\Section::make(__('Subscriber Rules'))
-                    ->description(__('Define conditions to automatically add subscribers to this list. All conditions must be met (AND logic).'))
-                    ->icon('heroicon-o-funnel')
-                    ->schema([
-                        Forms\Components\Repeater::make('rules')
-                            ->label('')
-                            ->schema([
-                                Forms\Components\Select::make('type')
-                                    ->label(__('Condition'))
-                                    ->options([
-                                        'Newsletter' => [
-                                            'newsletter_subscribed' => __('Subscribed to newsletter'),
-                                            'newsletter_unsubscribed' => __('Not subscribed (accepts_marketing=false)'),
-                                            'has_actively_unsubscribed' => __('Actively unsubscribed (clicked unsubscribe link)'),
-                                            'is_stale_no_opens' => __('Stale: received newsletter but never opened (48h cooldown)'),
-                                            'is_stale_no_clicks' => __('Stale: received newsletter but never clicked (96h cooldown)'),
-                                        ],
-                                        'Purchases' => [
-                                            'has_purchases' => __('Has made at least one purchase'),
-                                            'has_failed_purchase_attempt' => __('Tried to buy but never succeeded (remarketing)'),
-                                            'purchase_count' => __('Number of purchases'),
-                                            'purchased_category' => __('Purchased from category'),
-                                        ],
-                                        'Account' => [
-                                            'has_no_account' => __('Has no registered account (guest only)'),
-                                            'has_account' => __('Has a registered account'),
-                                            'no_account_or_unsubscribed' => __('No account OR not subscribed (re-engagement)'),
-                                        ],
-                                        'Support' => [
-                                            'has_refund_request' => __('Has requested refund'),
-                                        ],
-                                        'Location' => [
-                                            'city' => __('Lives in city (manual address field)'),
-                                            'lives_in_city' => __('Lives in city (auto-detected from orders)'),
-                                            'state' => __('Lives in state/region'),
-                                        ],
-                                        'Demographics' => [
-                                            'age_less_than' => __('Age less than'),
-                                            'age_equals' => __('Age equals'),
-                                            'age_greater_than' => __('Age greater than'),
-                                        ],
-                                    ])
-                                    ->required()
-                                    ->live()
-                                    ->columnSpan(2),
-
-                                // Operator for purchase count
-                                Forms\Components\Select::make('operator')
-                                    ->label(__('Operator'))
-                                    ->options([
-                                        'equals' => __('Equals'),
-                                        'greater_than' => __('Greater than'),
-                                        'less_than' => __('Less than'),
-                                        'greater_or_equal' => __('Greater or equal'),
-                                        'less_or_equal' => __('Less or equal'),
-                                    ])
-                                    ->default('greater_or_equal')
-                                    ->visible(fn (SGet $get) => in_array($get('type'), ['purchase_count']))
-                                    ->columnSpan(1),
-
-                                // Numeric value for purchase count and age
-                                Forms\Components\TextInput::make('value')
-                                    ->label(__('Value'))
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->visible(fn (SGet $get) => in_array($get('type'), [
-                                        'purchase_count',
-                                        'age_less_than',
-                                        'age_equals',
-                                        'age_greater_than',
-                                    ]))
-                                    ->columnSpan(1),
-
-                                // Category selector
-                                Forms\Components\Select::make('value')
-                                    ->label(__('Category'))
-                                    ->options($categories)
-                                    ->searchable()
-                                    ->visible(fn (SGet $get) => $get('type') === 'purchased_category')
-                                    ->columnSpan(2),
-
-                                // City selector
-                                Forms\Components\Select::make('value')
-                                    ->label(__('City'))
-                                    ->options($cities)
-                                    ->searchable()
-                                    ->visible(fn (SGet $get) => $get('type') === 'city')
-                                    ->columnSpan(2),
-
-                                // Detected-city selector — id => localized
-                                // name pairs from marketplace_cities, so the
-                                // rule stores the stable FK and survives a
-                                // city rename. Distinct from the "city"
-                                // string field above, which targets the
-                                // manual address column.
-                                Forms\Components\Select::make('value')
-                                    ->label(__('Auto-detected city'))
-                                    ->options($marketplaceCities)
-                                    ->searchable()
-                                    ->helperText(__('Folosește orașul determinat din istoricul de comenzi (rulează customers:detect-cities pe marketplace întâi).'))
-                                    ->visible(fn (SGet $get) => $get('type') === 'lives_in_city')
-                                    ->columnSpan(2),
-
-                                // State selector
-                                Forms\Components\Select::make('value')
-                                    ->label(__('State/Region'))
-                                    ->options($states)
-                                    ->searchable()
-                                    ->visible(fn (SGet $get) => $get('type') === 'state')
-                                    ->columnSpan(2),
-                            ])
-                            ->columns(4)
-                            ->addActionLabel(__('Add Condition'))
-                            ->reorderable(false)
-                            ->collapsible()
-                            ->itemLabel(function (array $state): ?string {
-                                $type = $state['type'] ?? null;
-                                if (!$type) return 'New condition';
-
-                                $labels = MarketplaceContactList::RULE_TYPES;
-                                $label = $labels[$type] ?? $type;
-
-                                if (isset($state['value']) && $state['value']) {
-                                    if (in_array($type, ['purchase_count', 'age_less_than', 'age_equals', 'age_greater_than'])) {
-                                        $operator = $state['operator'] ?? 'equals';
-                                        $opSymbol = match($operator) {
-                                            'equals' => '=',
-                                            'greater_than' => '>',
-                                            'less_than' => '<',
-                                            'greater_or_equal' => '>=',
-                                            'less_or_equal' => '<=',
-                                            default => '',
-                                        };
-                                        return "{$label} {$opSymbol} {$state['value']}";
-                                    }
-                                    return "{$label}: {$state['value']}";
-                                }
-
-                                return $label;
-                            })
-                            ->defaultItems(0),
-
-                        // Preview matching count
-                        Forms\Components\Placeholder::make('matching_preview')
-                            ->label('')
-                            ->content(function ($record, SGet $get) {
-                                if (!$record) {
-                                    return new HtmlString('<div class="text-sm text-gray-500">Save the list to see matching subscribers count.</div>');
-                                }
-
-                                $rules = $get('rules') ?? [];
-                                if (empty($rules)) {
-                                    return new HtmlString('<div class="text-sm text-amber-600">No conditions defined. Add at least one condition.</div>');
-                                }
-
-                                // Temporarily update rules to get count
-                                $tempList = clone $record;
-                                $tempList->rules = $rules;
-                                $tempList->list_type = 'dynamic';
-
-                                try {
-                                    $count = $tempList->buildMatchingCustomersQuery()->count();
-                                    $color = $count > 0 ? 'text-green-600' : 'text-amber-600';
-                                    return new HtmlString("<div class='text-sm {$color} font-medium'><span class='text-lg'>{$count}</span> customers match these conditions</div>");
-                                } catch (\Exception $e) {
-                                    return new HtmlString('<div class="text-sm text-red-600">Error evaluating rules. Please check your conditions.</div>');
-                                }
-                            }),
-
-                        // Info about syncing
-                        Forms\Components\Placeholder::make('sync_info')
-                            ->label('')
-                            ->content(new HtmlString(
-                                '<div class="text-sm text-gray-500 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">' .
-                                '<strong>How syncing works:</strong> Save the list to apply rules. ' .
-                                'Use the "Sync Subscribers" button in the header to manually sync, ' .
-                                'or subscribers will be synced automatically when customers are created/updated.' .
-                                '</div>'
-                            ))
-                            ->visible(fn ($record) => $record !== null),
+                    ->icons([
+                        'manual' => 'heroicon-o-user-plus',
+                        'dynamic' => 'heroicon-o-cog-6-tooth',
                     ])
-                    ->visible(fn (SGet $get) => $get('list_type') === 'dynamic')
-                    ->collapsible(),
+                    ->default('manual')
+                    ->inline()
+                    ->live(),
 
-                // Manual Subscribers Section
-                SC\Section::make(__('Subscribers'))
-                    ->schema([
-                        Forms\Components\Placeholder::make('subscriber_count')
-                            ->content(fn ($record) => $record ? $record->activeSubscribers()->count() . ' active subscribers' : '0 subscribers'),
-
-                        Forms\Components\Select::make('add_subscribers')
-                            ->label(__('Add Customers to List'))
-                            ->multiple()
-                            ->searchable()
-                            ->getSearchResultsUsing(function (string $search) {
-                                $marketplace = static::getMarketplaceClient();
-                                return MarketplaceCustomer::where('marketplace_client_id', $marketplace?->id)
-                                    ->where(function ($q) use ($search) {
-                                        $q->where('email', 'like', "%{$search}%")
-                                          ->orWhere('first_name', 'like', "%{$search}%")
-                                          ->orWhere('last_name', 'like', "%{$search}%");
-                                    })
-                                    ->limit(20)
-                                    ->get()
-                                    ->pluck('email', 'id');
-                            })
-                            ->getOptionLabelsUsing(function (array $values) {
-                                return MarketplaceCustomer::whereIn('id', $values)
-                                    ->get()
-                                    ->mapWithKeys(fn ($c) => [$c->id => "{$c->full_name} <{$c->email}>"]);
-                            })
-                            ->helperText(__('Search and select customers to add to this list'))
-                            ->visible(fn ($record) => $record !== null),
-                    ])
-                    ->visible(fn (SGet $get, $record) => $get('list_type') === 'manual' && $record !== null),
-
-                // Info for dynamic lists
-                SC\Section::make(__('Subscriber Management'))
-                    ->schema([
-                        Forms\Components\Placeholder::make('subscriber_info')
-                            ->label('')
-                            ->content(fn ($record) => new HtmlString(
-                                '<div class="space-y-2">' .
-                                '<div class="flex items-center gap-2">' .
-                                '<span class="text-2xl font-bold text-primary-600">' . ($record ? $record->activeSubscribers()->count() : 0) . '</span>' .
-                                '<span class="text-gray-600">active subscribers</span>' .
-                                '</div>' .
-                                ($record && $record->last_synced_at
-                                    ? '<div class="text-sm text-gray-500">Last synced: ' . $record->last_synced_at->diffForHumans() . '</div>'
-                                    : '<div class="text-sm text-amber-600">Not synced yet</div>') .
-                                '</div>'
-                            )),
-                    ])
-                    ->visible(fn (SGet $get, $record) => $get('list_type') === 'dynamic' && $record !== null),
+                Forms\Components\Toggle::make('is_active')
+                    ->label(__('Active'))
+                    ->default(true),
             ]);
+
+        $rules = SC\Section::make(__('Reguli'))
+            ->description(__('Clienții adăugați automat în listă trebuie să îndeplinească toate condițiile (ȘI).'))
+            ->schema([
+                Forms\Components\Repeater::make('rules')
+                    ->hiddenLabel()
+                    ->schema([
+                        Forms\Components\Select::make('type')
+                            ->label(__('Condition'))
+                            ->options(static::ruleTypeOptions())
+                            ->required()
+                            ->live()
+                            ->columnSpan(2),
+
+                        // Operator for purchase count
+                        Forms\Components\Select::make('operator')
+                            ->label(__('Operator'))
+                            ->options([
+                                'equals' => __('Equals'),
+                                'greater_than' => __('Greater than'),
+                                'less_than' => __('Less than'),
+                                'greater_or_equal' => __('Greater or equal'),
+                                'less_or_equal' => __('Less or equal'),
+                            ])
+                            ->default('greater_or_equal')
+                            ->visible(fn (SGet $get) => in_array($get('type'), ['purchase_count']))
+                            ->columnSpan(1),
+
+                        // Numeric value for purchase count and age
+                        Forms\Components\TextInput::make('value')
+                            ->label(__('Value'))
+                            ->numeric()
+                            ->minValue(0)
+                            ->live(onBlur: true)
+                            ->visible(fn (SGet $get) => in_array($get('type'), [
+                                'purchase_count',
+                                'age_less_than',
+                                'age_equals',
+                                'age_greater_than',
+                            ]))
+                            ->columnSpan(1),
+
+                        // Genre is matched against the event tags
+                        Forms\Components\TextInput::make('value')
+                            ->label(__('Gen (etichetă de eveniment)'))
+                            ->live(onBlur: true)
+                            ->visible(fn (SGet $get) => $get('type') === 'purchased_genre')
+                            ->columnSpan(2),
+
+                        // Category selector
+                        Forms\Components\Select::make('value')
+                            ->label(__('Category'))
+                            ->options($categories)
+                            ->searchable()
+                            ->live()
+                            ->visible(fn (SGet $get) => $get('type') === 'purchased_category')
+                            ->columnSpan(2),
+
+                        // City selector
+                        Forms\Components\Select::make('value')
+                            ->label(__('City'))
+                            ->options($cities)
+                            ->searchable()
+                            ->live()
+                            ->visible(fn (SGet $get) => $get('type') === 'city')
+                            ->columnSpan(2),
+
+                        // Detected-city selector — id => localized
+                        // name pairs from marketplace_cities, so the
+                        // rule stores the stable FK and survives a
+                        // city rename. Distinct from the "city"
+                        // string field above, which targets the
+                        // manual address column.
+                        Forms\Components\Select::make('value')
+                            ->label(__('Auto-detected city'))
+                            ->options($marketplaceCities)
+                            ->searchable()
+                            ->live()
+                            ->helperText(__('Folosește orașul determinat din istoricul de comenzi (rulează customers:detect-cities pe marketplace întâi).'))
+                            ->visible(fn (SGet $get) => $get('type') === 'lives_in_city')
+                            ->columnSpan(2),
+
+                        // State selector
+                        Forms\Components\Select::make('value')
+                            ->label(__('State/Region'))
+                            ->options($states)
+                            ->searchable()
+                            ->live()
+                            ->visible(fn (SGet $get) => $get('type') === 'state')
+                            ->columnSpan(2),
+                    ])
+                    ->columns(4)
+                    ->addActionLabel(__('Add Condition'))
+                    ->reorderable(false)
+                    ->defaultItems(0),
+
+                Forms\Components\Placeholder::make('sync_info')
+                    ->hiddenLabel()
+                    ->content(new HtmlString('<div class="ep-cl-hint">' . e(__('Regulile se aplică la salvare. Lista se sincronizează și automat, periodic.')) . '</div>')),
+            ])
+            ->visible(fn (SGet $get) => $get('list_type') === 'dynamic');
+
+        $subscribers = SC\Section::make(__('Subscribers'))
+            ->schema([
+                Forms\Components\Select::make('add_subscribers')
+                    ->label(__('Add Customers to List'))
+                    ->multiple()
+                    ->searchable()
+                    ->getSearchResultsUsing(function (string $search) {
+                        $marketplace = static::getMarketplaceClient();
+                        return MarketplaceCustomer::where('marketplace_client_id', $marketplace?->id)
+                            ->where(function ($q) use ($search) {
+                                $q->where('email', 'like', "%{$search}%")
+                                  ->orWhere('first_name', 'like', "%{$search}%")
+                                  ->orWhere('last_name', 'like', "%{$search}%");
+                            })
+                            ->limit(20)
+                            ->get()
+                            ->pluck('email', 'id');
+                    })
+                    ->getOptionLabelsUsing(function (array $values) {
+                        return MarketplaceCustomer::whereIn('id', $values)
+                            ->get()
+                            ->mapWithKeys(fn ($c) => [$c->id => "{$c->full_name} <{$c->email}>"]);
+                    })
+                    ->helperText(__('Search and select customers to add to this list')),
+            ])
+            ->visible(fn (SGet $get, $record) => $get('list_type') === 'manual' && $record !== null);
+
+        if ($isCreate) {
+            return $schema->components([
+                SC\Group::make([$details, $rules])->columnSpanFull(),
+            ]);
+        }
+
+        return $schema->components([
+            Forms\Components\Placeholder::make('list_stats')
+                ->hiddenLabel()
+                ->columnSpanFull()
+                ->visible(fn ($record) => $record !== null)
+                ->content(fn ($record, SGet $get) => static::listStats($record, (string) $get('list_type'), $get('rules') ?? [])),
+
+            SC\Grid::make(['default' => 1, 'lg' => 3])
+                ->columnSpanFull()
+                ->schema([
+                    SC\Group::make([$rules, $subscribers])->columnSpan(['default' => 1, 'lg' => 2]),
+                    SC\Group::make([$details])->columnSpan(['default' => 1, 'lg' => 1]),
+                ]),
+        ]);
+    }
+
+    /** Condition types, grouped. Must cover every type the model knows how to apply. */
+    protected static function ruleTypeOptions(): array
+    {
+        return [
+            __('Newsletter') => [
+                'newsletter_subscribed' => __('Subscribed to newsletter'),
+                'newsletter_unsubscribed' => __('Not subscribed (accepts_marketing=false)'),
+                'has_actively_unsubscribed' => __('Actively unsubscribed (clicked unsubscribe link)'),
+                'is_stale_no_opens' => __('Stale: received newsletter but never opened (48h cooldown)'),
+                'is_stale_no_clicks' => __('Stale: received newsletter but never clicked (96h cooldown)'),
+            ],
+            __('Purchases') => [
+                'has_purchases' => __('Has made at least one purchase'),
+                'has_failed_purchase_attempt' => __('Tried to buy but never succeeded (remarketing)'),
+                'purchase_count' => __('Number of purchases'),
+                'purchased_category' => __('Purchased from category'),
+                'purchased_genre' => __('Purchased from genre'),
+            ],
+            __('Account') => [
+                'has_no_account' => __('Has no registered account (guest only)'),
+                'has_account' => __('Has a registered account'),
+                'no_account_or_unsubscribed' => __('No account OR not subscribed (re-engagement)'),
+            ],
+            __('Tip contact') => [
+                'is_organizer' => __('Este organizator de evenimente'),
+                'is_artist' => __('Este artist (are cont de artist)'),
+                'is_venue_contact' => __('Este contact de locație'),
+            ],
+            __('Support') => [
+                'has_refund_request' => __('Has requested refund'),
+            ],
+            __('Location') => [
+                'city' => __('Lives in city (manual address field)'),
+                'lives_in_city' => __('Lives in city (auto-detected from orders)'),
+                'state' => __('Lives in state/region'),
+            ],
+            __('Demographics') => [
+                'age_less_than' => __('Age less than'),
+                'age_equals' => __('Age equals'),
+                'age_greater_than' => __('Age greater than'),
+            ],
+        ];
+    }
+
+    /** The numbers of a list, in one place at the top of the edit page. */
+    protected static function listStats(?MarketplaceContactList $record, string $type, array $rules): ?HtmlString
+    {
+        if (! $record) {
+            return null;
+        }
+
+        $fmt = fn (int $n) => number_format($n, 0, ',', '.');
+        $tile = fn (string $label, string $value, string $tone = '') => '<div><div class="ep-cl-k">' . e($label) . '</div><div class="ep-cl-v ' . $tone . '">' . e($value) . '</div></div>';
+
+        $tiles = [$tile(__('Abonați activi în listă'), $fmt($record->activeSubscribers()->count()))];
+        $note = '';
+
+        if ($type === 'dynamic') {
+            // Numarul urmareste conditiile din formular, chiar nesalvate.
+            $matching = __('Nicio condiție');
+            if (! empty($rules)) {
+                $probe = clone $record;
+                $probe->rules = $rules;
+                $probe->list_type = 'dynamic';
+                try {
+                    $matching = $fmt($probe->buildMatchingCustomersQuery()->count());
+                } catch (\Throwable $e) {
+                    $matching = __('Condiții invalide');
+                }
+            }
+            $tiles[] = $tile(__('Corespund regulilor acum'), $matching, 'ep-cl-v--ok');
+            $tiles[] = $tile(__('Ultima sincronizare'), $record->last_synced_at ? $record->last_synced_at->diffForHumans() : __('niciodată'));
+            $note = '<div class="ep-cl-hint ep-cl-note">' . e(__('Sincronizarea adaugă clienții care corespund; nu îi scoate pe cei care nu mai corespund. De aici diferența dintre cele două numere.')) . '</div>';
+        }
+
+        return new HtmlString('<div class="ep-cl-stats"><div class="ep-cl-tiles" style="grid-template-columns:repeat(' . count($tiles) . ',minmax(0,1fr))">' . implode('', $tiles) . '</div>' . $note . '</div>');
     }
 
     public static function table(Table $table): Table
@@ -363,39 +355,47 @@ class ContactListResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
+                    ->label(__('Listă'))
+                    ->html()
+                    ->state(function (MarketplaceContactList $record): string {
+                        $dynamic = $record->list_type === 'dynamic';
+                        $html = '<div class="ep-cm-title"><span>' . e($record->name) . '</span>'
+                            . '<span class="ep-pill ' . ($dynamic ? 'ep-pill--info' : 'ep-pill--mute') . '">' . e($dynamic ? __('Dinamică') : __('Manuală')) . '</span></div>';
+                        if (filled($record->description)) {
+                            $html .= '<div class="ep-sub ep-cm-clip">' . e($record->description) . '</div>';
+                        }
 
-                Tables\Columns\TextColumn::make('list_type')
-                    ->label(__('Type'))
-                    ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'dynamic' => 'info',
-                        default => 'gray',
+                        return $html;
                     })
-                    ->formatStateUsing(fn (string $state): string => ucfirst($state)),
+                    ->searchable(['name'])
+                    ->sortable(['name']),
 
-                Tables\Columns\TextColumn::make('description')
-                    ->limit(50)
-                    ->toggleable(),
-
-                Tables\Columns\TextColumn::make('subscribers_count')
-                    ->counts('subscribers')
-                    ->label(__('Subscribers')),
-
-                Tables\Columns\IconColumn::make('is_active')
-                    ->label(__('Active'))
-                    ->boolean(),
+                Tables\Columns\TextColumn::make('active_subscribers_count')
+                    ->counts('activeSubscribers')
+                    ->label(__('Subscribers'))
+                    ->alignEnd()
+                    ->weight('bold')
+                    ->formatStateUsing(fn ($state) => number_format((int) $state, 0, ',', '.')),
 
                 Tables\Columns\TextColumn::make('last_synced_at')
                     ->label(__('Last Sync'))
-                    ->dateTime()
+                    ->dateTime('d.m.Y H:i', timezone: MarketplaceTz::tz())
+                    ->description(fn (MarketplaceContactList $record) => $record->last_synced_at?->diffForHumans())
+                    ->extraAttributes(['class' => 'ep-nowrap'])
                     ->sortable()
                     ->placeholder(__('Never'))
                     ->toggleable(),
 
+                Tables\Columns\TextColumn::make('is_active')
+                    ->label(__('Stare'))
+                    ->html()
+                    ->state(fn (MarketplaceContactList $record): string => $record->is_active
+                        ? '<span class="ep-pill ep-pill--ok"><span class="ep-dot"></span>' . e(__('Activă')) . '</span>'
+                        : '<span class="ep-pill ep-pill--mute">' . e(__('Inactivă')) . '</span>'),
+
                 Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime()
+                    ->label(__('Creată la'))
+                    ->dateTime('d.m.Y H:i', timezone: MarketplaceTz::tz())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -411,9 +411,19 @@ class ContactListResource extends Resource
                     ]),
             ])
             ->recordActions([
+                Action::make('manage_subscribers')
+                    ->label(__('Abonați'))
+                    ->icon('heroicon-o-users')
+                    ->color('gray')
+                    ->button()
+                    ->outlined()
+                    ->url(fn ($record) => static::getUrl('subscribers', ['record' => $record])),
+
                 Action::make('sync')
+                    ->label(__('Sync subscribers'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('gray')
+                    ->iconButton()
                     ->tooltip(__('Sync subscribers'))
                     ->requiresConfirmation()
                     ->visible(fn ($record) => $record->isDynamic())
@@ -421,16 +431,12 @@ class ContactListResource extends Resource
                         $added = $record->syncSubscribers();
                         \Filament\Notifications\Notification::make()
                             ->title(__('Sync Complete'))
-                            ->body("{$added} new subscribers added.")
+                            ->body(__(':count abonați noi adăugați.', ['count' => $added]))
                             ->success()
                             ->send();
                     }),
 
-                EditAction::make(),
-
-                Action::make('manage_subscribers')
-                    ->icon('heroicon-o-users')
-                    ->url(fn ($record) => static::getUrl('subscribers', ['record' => $record])),
+                EditAction::make()->iconButton()->color('gray')->tooltip(__('Editează')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

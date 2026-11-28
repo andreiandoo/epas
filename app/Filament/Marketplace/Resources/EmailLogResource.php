@@ -215,23 +215,25 @@ class EmailLogResource extends Resource
                     ->icon('heroicon-o-arrow-path')
                     ->requiresConfirmation()
                     ->visible(fn ($record) => in_array($record->status, ['failed', 'bounced']))
-                    ->action(function ($record) {
-                        // Clone and resend
-                        $newLog = $record->replicate();
-                        $newLog->status = 'pending';
-                        $newLog->sent_at = null;
-                        $newLog->error_message = null;
-                        $newLog->save();
-
-                        // Dispatch job to send email
-                        ResendEmailJob::dispatch($newLog);
-
-                        Notification::make()
-                            ->title(__('Email queued for resend'))
-                            ->success()
-                            ->send();
-                    }),
+                    ->action(fn ($record) => static::resend($record)),
             ]);
+    }
+
+    /** Clone the log entry and queue it again. */
+    public static function resend(MarketplaceEmailLog $record): void
+    {
+        $newLog = $record->replicate();
+        $newLog->status = 'pending';
+        $newLog->sent_at = null;
+        $newLog->error_message = null;
+        $newLog->save();
+
+        ResendEmailJob::dispatch($newLog);
+
+        Notification::make()
+            ->title(__('Email queued for resend'))
+            ->success()
+            ->send();
     }
 
     public static function getPages(): array
