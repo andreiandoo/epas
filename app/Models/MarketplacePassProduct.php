@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\MarketplaceTz;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class MarketplacePassProduct extends Model
+{
+    protected $fillable = [
+        'marketplace_client_id', 'marketplace_organizer_id', 'name', 'slug', 'description', 'terms',
+        'entries_paid', 'entries_bonus', 'max_entries_per_event', 'valid_until',
+        'sales_start_at', 'sales_end_at', 'max_sales', 'eligibility', 'status', 'currency',
+    ];
+
+    protected $casts = [
+        'entries_paid'          => 'integer',
+        'entries_bonus'         => 'integer',
+        'max_entries_per_event' => 'integer',
+        'max_sales'             => 'integer',
+        'valid_until'           => 'date',
+    ];
+
+    public function organizer(): BelongsTo
+    {
+        return $this->belongsTo(MarketplaceOrganizer::class, 'marketplace_organizer_id');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(MarketplacePassVariant::class, 'pass_product_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function events(): BelongsToMany
+    {
+        return $this->belongsToMany(Event::class, 'marketplace_pass_product_events', 'pass_product_id', 'event_id');
+    }
+
+    public function passes(): HasMany
+    {
+        return $this->hasMany(MarketplacePass::class, 'pass_product_id');
+    }
+
+    public function entriesTotal(): int
+    {
+        return (int) $this->entries_paid + (int) $this->entries_bonus;
+    }
+
+    /** Se poate cumpăra acum? Statusul nu contează aici: "hidden" se vinde prin link direct. */
+    public function isOnSale(?Carbon $now = null): bool
+    {
+        $now = $now ?? Carbon::now();
+        $local = $now->copy()->setTimezone(MarketplaceTz::DEFAULT_TIMEZONE)->format('Y-m-d H:i:s');
+
+        if ($this->sales_start_at && $local < $this->sales_start_at) {
+            return false;
+        }
+        if ($this->sales_end_at && $local > $this->sales_end_at) {
+            return false;
+        }
+
+        return $this->valid_until && substr($local, 0, 10) <= $this->valid_until->format('Y-m-d');
+    }
+}

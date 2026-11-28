@@ -4744,3 +4744,13 @@ Route::prefix('partner/v1')->group(function () {
         ->middleware('partner.auth:ads:stats')
         ->name('api.partner.ads.stats');
 });
+
+// Abonamente de spectacole (cumpărare fără eveniment)
+Route::prefix('marketplace-client/passes')->middleware(['throttle:120,1', 'marketplace.auth'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\PassController::class, 'index'])
+        ->name('api.marketplace-client.passes.index');
+    Route::post('/checkout', [\App\Http\Controllers\Api\MarketplaceClient\PassController::class, 'checkout'])
+        ->name('api.marketplace-client.passes.checkout');
+    Route::get('/orders/{orderNumber}', [\App\Http\Controllers\Api\MarketplaceClient\PassController::class, 'order'])
+        ->name('api.marketplace-client.passes.order');
+});

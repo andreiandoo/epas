@@ -128,7 +128,9 @@ class PaymentController extends BaseController
                 'customer_email' => $order->customer_email,
                 'customer_name' => $order->customer_name,
                 'customer_phone' => $order->customer_phone,
-                'description' => "Bilete pentru {$eventTitle}",
+                'description' => \App\Services\Passes\PassOrders::isPassOrder($order)
+                    ? 'Abonament ' . ($order->meta['pass_name'] ?? '')
+                    : "Bilete pentru {$eventTitle}",
                 'success_url' => $request->input('return_url', $client->domain . '/order-complete'),
                 'return_url' => $request->input('return_url', $client->domain . '/order-complete'),
                 'cancel_url' => $request->input('cancel_url', $client->domain . '/order-cancelled'),
@@ -564,7 +566,7 @@ class PaymentController extends BaseController
                 $this->awardPurchaseXp($order);
 
                 // Send SMS ticket confirmation (if marketplace has SMS service active)
-                if ($order->customer_phone && $order->marketplaceClient) {
+                if ($order->customer_phone && $order->marketplaceClient && !\App\Services\Passes\PassOrders::isPassOrder($order)) {
                     \App\Jobs\SendTicketConfirmationSmsJob::dispatch($order->id);
                 }
 
@@ -778,6 +780,12 @@ class PaymentController extends BaseController
         // own e-mail: this one is built around events.
         if (\App\Services\Activities\BookingDescriber::isActivityOrder($order)) {
             app(\App\Services\Activities\ActivityOrderEmail::class)->send($order);
+            return;
+        }
+
+        // Abonamentele au emailul lor: nu au eveniment și nici bilete
+        if (\App\Services\Passes\PassOrders::isPassOrder($order)) {
+            app(\App\Services\Passes\PassOrderEmail::class)->send($order);
             return;
         }
 
