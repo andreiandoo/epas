@@ -4997,5 +4997,19 @@
     "Anulează programarea": "Cancel schedule",
     "Respins (bounce)": "Bounced",
     "Sincronizarea adaugă clienții care corespund; nu îi scoate pe cei care nu mai corespund și nu îi readaugă pe cei dezabonați sau scoși manual. De aici diferența dintre cele două numere.": "Syncing adds matching customers; it does not remove those who no longer match and does not re-add those who unsubscribed or were removed by hand. Hence the difference between the two numbers.",
-    "Reabonează": "Resubscribe"
+    "Reabonează": "Resubscribe",
+    "Membrii listei": "List members",
+    "Editează lista": "Edit list",
+    "Dezabonați": "Unsubscribed",
+    "Abonat": "Subscribed",
+    "Dezabonat": "Unsubscribed",
+    "nu primește: s-a dezabonat din email": "does not receive: unsubscribed from an email",
+    "din linkul din email": "from the link in an email",
+    "scos manual sau din preferințe": "removed manually or from preferences",
+    "Scos": "Removed",
+    "nu mai corespunde regulilor": "no longer matches the rules",
+    "Adăugat în listă": "Added to list",
+    "Dezabonează": "Unsubscribe",
+    "Revine în listă, dar tot nu va primi newslettere: s-a dezabonat din linkul dintr-un email.": "Returns to the list, but will still not receive newsletters: they unsubscribed from a link in an email.",
+    "Revine în listă ca abonat.": "Returns to the list as subscribed."
 }

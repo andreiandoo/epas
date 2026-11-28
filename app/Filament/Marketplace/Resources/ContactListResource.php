@@ -231,12 +231,8 @@ class ContactListResource extends Resource
                     ->searchable()
                     ->getSearchResultsUsing(function (string $search) {
                         $marketplace = static::getMarketplaceClient();
-                        return MarketplaceCustomer::where('marketplace_client_id', $marketplace?->id)
-                            ->where(function ($q) use ($search) {
-                                $q->where('email', 'like', "%{$search}%")
-                                  ->orWhere('first_name', 'like', "%{$search}%")
-                                  ->orWhere('last_name', 'like', "%{$search}%");
-                            })
+
+                        return static::searchCustomers(MarketplaceCustomer::where('marketplace_client_id', $marketplace?->id), $search)
                             ->limit(20)
                             ->get()
                             ->pluck('email', 'id');
@@ -270,6 +266,18 @@ class ContactListResource extends Resource
                     SC\Group::make([$details])->columnSpan(['default' => 1, 'lg' => 1]),
                 ]),
         ]);
+    }
+
+    /** Match email / first name / last name regardless of letter case. */
+    public static function searchCustomers(Builder $query, string $search): Builder
+    {
+        $needle = '%' . mb_strtolower(trim($search)) . '%';
+
+        return $query->where(function (Builder $q) use ($needle) {
+            $q->whereRaw('LOWER(email) LIKE ?', [$needle])
+                ->orWhereRaw('LOWER(first_name) LIKE ?', [$needle])
+                ->orWhereRaw('LOWER(last_name) LIKE ?', [$needle]);
+        });
     }
 
     /** Condition types, grouped. Must cover every type the model knows how to apply. */
