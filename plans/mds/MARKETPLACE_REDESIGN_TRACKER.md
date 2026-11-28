@@ -205,7 +205,7 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Valoarea 0 la statistici sociale apare ca „-”.
 
 **CSS global**
-- [ ] `theme.css` are o regulă globală care anulează spațierea din repeater-ele din tab-uri; `epas-skin.css` are selectori `.dark .fi-tabs-tab` morți.
+- [~] (la final) `theme.css` are o regulă globală care anulează spațierea din repeater-ele din tab-uri; `epas-skin.css` are selectori `.dark .fi-tabs-tab` morți.
 
 ### Găsite la verificarea pe live (2026-11-28)
 - [x] `/gamification-xp-actions` dădea 500 (numele tradus pus direct ca rând secundar) — reparat c92d6bba2.
@@ -217,19 +217,21 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 ### Găsite la reparații (2026-11-28)
 - [x] Client editare: schimbarea parolei nu se aplică (câmpul nu ajunge în datele salvate, exista dinainte) — deci nici emailul către client, nici sincronizarea cu contul de organizator / locație.
 - [x] Organizatori cu contract semnat doar prin `contract_signed_at` sau încărcat manual (fără document generat) apar acum „nesemnat”; de verificat câți sunt pe prod. `hasSignedContract()` din model (folosit la publicare / deconturi) a rămas pe `contract_signed_at`.
-- [ ] Lista organizatorilor face 1–2 interogări în plus pe rând pentru pastila de contract.
+- [~] Lista organizatorilor face 1–2 interogări în plus pe rând pentru pastila de contract.
 - [x] Artist aprobat cu email neconfirmat nu se poate loga până nu confirmă (sau „Confirmă email manual”).
-- [ ] API-ul organizatorului are propria copie a etichetelor de plasamente (fără diacritice).
+- [x] API-ul organizatorului are propria copie a etichetelor de plasamente (fără diacritice).
 - Decizii 2026-11-28: parola schimbată de admin se aplică fără email către client; aprobarea contului de artist confirmă și emailul; lista de artiști arată toți partenerii (țările configurate limitează doar alegerea artiștilor noi).
 - Verificat pe prod 2026-11-28: 0 organizatori cu dată de semnare dar document nesemnat, 1 cu document semnat fără dată, 0 cu dată fără document. `hasSignedContract()` (publicare / deconturi / API) citește acum tot documentul, cu data ca rezervă când nu există document.
 
 ### Tura A (finalizare: setări, echipă, instrumente) — 2026-11-28
 - [x] Link-urile către liste filtrate foloseau `tableFilters[...]` (Filament 3); Filament 4 citește `filters[...]` — „Evenimente” pe locație/artist, activitățile și vanity URLs din organizator, „Vezi toate” din dashboard nu filtrau. Reparat 2c3af6d71.
-- [ ] `Pages/Domains.php` e cod mort: `canAccess()` false, view-ul nu există.
-- [ ] Texte netraduse / în engleză: UserResource (User Details, Position/Title, Last Name, ajutor parolă), MarketplaceAdminResource (ajutor parolă, filtrul de status în engleză, notificările de status, Last Login), TaxRegistry (opțiunile de depunere, Name/County/City, „Email”), VanityUrl (tipurile Artist/Event/Venue), Support* (etichete KeyValue, „Tehnic”, „toți”), echipa organizatorului („— niciodată”, „Metadata”), ServiceType (audiență, rezumatul prețurilor), MarketplacePartner (mesaje test / cheie), PartnerAd (stări, filtre, notificări, validări), TicketTemplate („[Duplicat] ”).
-- [ ] Tipuri de probleme suport: coloanele câmpuri obligatorii / cine poate deschide afișează chei brute (`invoice_series`, `organizer`).
-- [ ] VanityUrl: eticheta țintei face o interogare pe rând (N+1); căutarea din formular folosește `ilike` (doar Postgres).
-- [ ] Echipa organizatorului: rolurile leisure cu emoji în formular; link-urile „înapoi” scrise de mână.
-- [ ] ServiceType: `getEloquentQuery()` face `getOrCreate` + interogare microserviciu la fiecare apel (titlul și tab-urile îl apelează de mai multe ori); culoarea `purple` nu e standard Filament.
-- [ ] TicketTemplate: link-ul spre editorul vizual e scris de mână; `size_display` fără protecție când `template_data` e gol.
-- [ ] TaxRegistry: importul presupune un singur fișier; canalul de log `marketplace` poate lipsi.
+- [x] `Pages/Domains.php` e cod mort: `canAccess()` false, view-ul nu există.
+- [x] Texte netraduse / în engleză: UserResource (User Details, Position/Title, Last Name, ajutor parolă), MarketplaceAdminResource (ajutor parolă, filtrul de status în engleză, notificările de status, Last Login), TaxRegistry (opțiunile de depunere, Name/County/City, „Email”), VanityUrl (tipurile Artist/Event/Venue), Support* (etichete KeyValue, „Tehnic”, „toți”), echipa organizatorului („— niciodată”, „Metadata”), ServiceType (audiență, rezumatul prețurilor), MarketplacePartner (mesaje test / cheie), PartnerAd (stări, filtre, notificări, validări), TicketTemplate („[Duplicat] ”).
+- [x] Tipuri de probleme suport: coloanele câmpuri obligatorii / cine poate deschide afișează chei brute (`invoice_series`, `organizer`).
+- [x] VanityUrl: eticheta țintei face o interogare pe rând (N+1); căutarea din formular folosește `ilike` (doar Postgres).
+- [x] Echipa organizatorului: rolurile leisure cu emoji în formular; link-urile „înapoi” scrise de mână.
+- [x] ServiceType: `getEloquentQuery()` face `getOrCreate` + interogare microserviciu la fiecare apel (titlul și tab-urile îl apelează de mai multe ori); culoarea `purple` nu e standard Filament.
+- [x] TicketTemplate: link-ul spre editorul vizual e scris de mână; `size_display` fără protecție când `template_data` e gol.
+- [x] TaxRegistry: importul presupune un singur fișier; canalul de log `marketplace` poate lipsi.
+- [x] `/users` (Team Members) era blocată pentru utilizatorii marketplace (UserPolicy) — resursa ștearsă din panoul marketplace, căutarea globală trimite la `/marketplace-admins`; `/domains` ștearsă (da40bdc22).
+- Rămase deschise, mărunte: căutarea din formularul de linkuri scurte pentru evenimente / locații e doar Postgres (prod e Postgres); în PartnerAdResource `formatSummary` / `sizeHint` / `periodLabel` și în formularul de prețuri servicii „Prima pagina - Hero (RON/zi)” încă fără traducere / diacritice.

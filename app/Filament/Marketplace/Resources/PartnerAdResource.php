@@ -245,9 +245,9 @@ class PartnerAdResource extends Resource
                 Forms\Components\Select::make('status')
                     ->label(__('Stare'))
                     ->options([
-                        PartnerAd::STATUS_ACTIVE => 'Activă (se publică)',
-                        PartnerAd::STATUS_PAUSED => 'Pe pauză (retrasă)',
-                        PartnerAd::STATUS_DRAFT => 'Ciornă (nu se trimite)',
+                        PartnerAd::STATUS_ACTIVE => __('Activă (se publică)'),
+                        PartnerAd::STATUS_PAUSED => __('Pe pauză (retrasă)'),
+                        PartnerAd::STATUS_DRAFT => __('Ciornă (nu se trimite)'),
                     ])
                     ->default(PartnerAd::STATUS_ACTIVE)
                     ->required()
@@ -290,9 +290,9 @@ class PartnerAdResource extends Resource
                     ->label(__('Stare'))
                     ->badge()
                     ->formatStateUsing(fn (string $state) => match ($state) {
-                        PartnerAd::STATUS_ACTIVE => 'Activă',
-                        PartnerAd::STATUS_PAUSED => 'Pe pauză',
-                        default => 'Ciornă',
+                        PartnerAd::STATUS_ACTIVE => __('Activă'),
+                        PartnerAd::STATUS_PAUSED => __('Pe pauză'),
+                        default => __('Ciornă'),
                     })
                     ->color(fn (string $state) => match ($state) {
                         PartnerAd::STATUS_ACTIVE => 'success',
@@ -305,10 +305,10 @@ class PartnerAdResource extends Resource
                     ->badge()
                     ->placeholder('—')
                     ->formatStateUsing(fn (?string $state) => match ($state) {
-                        PartnerAd::SYNC_PENDING => 'Se trimite',
-                        PartnerAd::SYNC_PUBLISHED => 'Publicată',
-                        PartnerAd::SYNC_WITHDRAWN => 'Retrasă',
-                        PartnerAd::SYNC_FAILED => 'Eroare',
+                        PartnerAd::SYNC_PENDING => __('Se trimite'),
+                        PartnerAd::SYNC_PUBLISHED => __('Publicată'),
+                        PartnerAd::SYNC_WITHDRAWN => __('Retrasă'),
+                        PartnerAd::SYNC_FAILED => __('Eroare'),
                         default => '—',
                     })
                     ->color(fn (?string $state) => match ($state) {
@@ -336,9 +336,9 @@ class PartnerAdResource extends Resource
                 Tables\Filters\SelectFilter::make('status')
                     ->label(__('Stare'))
                     ->options([
-                        PartnerAd::STATUS_ACTIVE => 'Activă',
-                        PartnerAd::STATUS_PAUSED => 'Pe pauză',
-                        PartnerAd::STATUS_DRAFT => 'Ciornă',
+                        PartnerAd::STATUS_ACTIVE => __('Activă'),
+                        PartnerAd::STATUS_PAUSED => __('Pe pauză'),
+                        PartnerAd::STATUS_DRAFT => __('Ciornă'),
                     ]),
             ])
             ->recordActions([
@@ -390,7 +390,7 @@ class PartnerAdResource extends Resource
         app(PartnerAds::class)->sync($ad);
 
         Notification::make()
-            ->title($status === PartnerAd::STATUS_ACTIVE ? 'Reclama se publică' : 'Reclama se retrage de pe site-ul partenerului')
+            ->title($status === PartnerAd::STATUS_ACTIVE ? __('Reclama se publică') : __('Reclama se retrage de pe site-ul partenerului'))
             ->success()
             ->send();
     }
@@ -412,7 +412,7 @@ class PartnerAdResource extends Resource
             : null;
 
         if (!$format) {
-            throw ValidationException::withMessages(['data.format' => 'Alege un model oferit de partener.']);
+            throw ValidationException::withMessages(['data.format' => __('Alege un model oferit de partener.')]);
         }
 
         $data['slot'] = $format->slot;
@@ -421,7 +421,7 @@ class PartnerAdResource extends Resource
         // The event must belong to this marketplace, whatever the browser sent.
         if (($data['link_type'] ?? 'event') === 'event'
             && !Event::whereKey($data['event_id'] ?? 0)->where('marketplace_client_id', static::getMarketplaceClientId())->exists()) {
-            throw ValidationException::withMessages(['data.event_id' => 'Alege un eveniment din acest marketplace.']);
+            throw ValidationException::withMessages(['data.event_id' => __('Alege un eveniment din acest marketplace.')]);
         }
 
         foreach (['image_path' => 'image', 'image_mobile_path' => 'image_mobile'] as $field => $key) {
@@ -467,7 +467,10 @@ class PartnerAdResource extends Resource
         $ratioOff = abs($width / max(1, $height) - $size['width'] / max(1, $size['height'])) > 0.01;
 
         if ($ratioOff || $width < $size['width'] || $height < $size['height']) {
-            return "Imaginea trebuie să fie {$size['width']}×{$size['height']} px (sau mai mare, cu același raport). Ai încărcat {$width}×{$height} px.";
+            return __('Imaginea trebuie să fie :size px (sau mai mare, cu același raport). Ai încărcat :actual px.', [
+                'size' => "{$size['width']}×{$size['height']}",
+                'actual' => "{$width}×{$height}",
+            ]);
         }
 
         return null;

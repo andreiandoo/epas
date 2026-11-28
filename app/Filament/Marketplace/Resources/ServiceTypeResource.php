@@ -36,12 +36,27 @@ class ServiceTypeResource extends Resource
 
     protected static ?string $slug = 'service-pricing';
 
+    /** Marketplace ids whose service rows were already ensured in this request. */
+    protected static array $ensuredMarketplaces = [];
+
+    /** @return array<string,string> */
+    protected static function audienceOptions(): array
+    {
+        return [
+            ServiceType::AUDIENCE_ORGANIZER => __('Organizator'),
+            ServiceType::AUDIENCE_ARTIST => __('Artist'),
+            ServiceType::AUDIENCE_BOTH => __('Ambele'),
+        ];
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $marketplace = static::getMarketplaceClient();
 
-        // Ensure service types exist for this marketplace
-        if ($marketplace) {
+        // Ensure service types exist for this marketplace (once per request)
+        if ($marketplace && ! isset(static::$ensuredMarketplaces[$marketplace->id])) {
+            static::$ensuredMarketplaces[$marketplace->id] = true;
+
             ServiceType::getOrCreateForMarketplace($marketplace->id);
 
             // Auto-create Extended Artist service entry if microserviciul e activ
@@ -81,11 +96,7 @@ class ServiceTypeResource extends Resource
 
                         Forms\Components\Select::make('audience')
                             ->label(__('Audience'))
-                            ->options([
-                                ServiceType::AUDIENCE_ORGANIZER => 'Organizator',
-                                ServiceType::AUDIENCE_ARTIST => 'Artist',
-                                ServiceType::AUDIENCE_BOTH => 'Ambele',
-                            ])
+                            ->options(static::audienceOptions())
                             ->disabled()
                             ->dehydrated(false)
                             ->helperText(__('Cine poate cumpara acest serviciu (read-only).')),
@@ -264,12 +275,7 @@ class ServiceTypeResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Service'))
                     ->weight('medium')
-                    ->description(fn (ServiceType $record) => match ($record->audience) {
-                        ServiceType::AUDIENCE_ORGANIZER => 'Organizator',
-                        ServiceType::AUDIENCE_ARTIST => 'Artist',
-                        ServiceType::AUDIENCE_BOTH => 'Ambele',
-                        default => null,
-                    })
+                    ->description(fn (ServiceType $record) => static::audienceOptions()[$record->audience] ?? null)
                     ->searchable()
                     ->sortable(),
 
@@ -281,7 +287,7 @@ class ServiceTypeResource extends Resource
                         'email' => 'success',
                         'tracking' => 'info',
                         'campaign' => 'warning',
-                        'extended_artist' => 'purple',
+                        'extended_artist' => 'primary',
                         default => 'gray',
                     }),
 
@@ -291,52 +297,42 @@ class ServiceTypeResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->color(fn (?string $state): string => match ($state) {
                         ServiceType::AUDIENCE_ORGANIZER => 'gray',
-                        ServiceType::AUDIENCE_ARTIST => 'purple',
+                        ServiceType::AUDIENCE_ARTIST => 'primary',
                         ServiceType::AUDIENCE_BOTH => 'info',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (?string $state) => match ($state) {
-                        ServiceType::AUDIENCE_ORGANIZER => 'Organizator',
-                        ServiceType::AUDIENCE_ARTIST => 'Artist',
-                        ServiceType::AUDIENCE_BOTH => 'Ambele',
-                        default => $state ?? '—',
-                    }),
+                    ->formatStateUsing(fn (?string $state) => static::audienceOptions()[$state] ?? $state ?? '—'),
 
                 Tables\Columns\TextColumn::make('pricing_summary')
                     ->label(__('Pricing (fără TVA)'))
                     ->getStateUsing(function (ServiceType $record): string {
                         $pricing = $record->pricing;
                         return match ($record->code) {
-                            'featuring', ServiceType::CODE_LOCATION_FEATURING => sprintf(
-                                'Hero: %d RON/zi, Rec: %d RON/zi, Cat: %d RON/zi, Oras: %d RON/zi',
-                                $pricing['home_hero'] ?? ($pricing['home'] ?? 0),
-                                $pricing['home_recommendations'] ?? ($pricing['genre'] ?? 0),
-                                $pricing['category'] ?? 0,
-                                $pricing['city'] ?? 0
-                            ),
-                            'email' => sprintf(
-                                'Own: %.2f RON/email, Marketplace: %.2f RON/email',
-                                $pricing['own_per_email'] ?? 0,
-                                $pricing['marketplace_per_email'] ?? 0
-                            ),
-                            'tracking' => sprintf(
-                                '%s RON/lună/platformă · reduceri 3/6/12 luni: %s%% / %s%% / %s%%',
-                                $pricing['per_platform_monthly'] ?? $pricing['monthly'] ?? 0,
-                                round(((float) ($pricing['discounts']['3'] ?? 0)) * 100),
-                                round(((float) ($pricing['discounts']['6'] ?? 0)) * 100),
-                                round(((float) ($pricing['discounts']['12'] ?? 0)) * 100)
-                            ),
-                            'campaign' => sprintf(
-                                'Basic: %d RON, Premium: %d RON',
-                                $pricing['basic'] ?? 0,
-                                $pricing['premium'] ?? 0
-                            ),
-                            'extended_artist' => sprintf(
-                                'Lunar: %d %s · Trial: %d zile',
-                                $pricing['monthly'] ?? 0,
-                                $pricing['currency'] ?? 'RON',
-                                $pricing['trial_days'] ?? 0
-                            ),
+                            'featuring', ServiceType::CODE_LOCATION_FEATURING => __('Hero: :hero RON/zi, Rec: :rec RON/zi, Cat: :cat RON/zi, Oraș: :city RON/zi', [
+                                'hero' => (int) ($pricing['home_hero'] ?? ($pricing['home'] ?? 0)),
+                                'rec' => (int) ($pricing['home_recommendations'] ?? ($pricing['genre'] ?? 0)),
+                                'cat' => (int) ($pricing['category'] ?? 0),
+                                'city' => (int) ($pricing['city'] ?? 0),
+                            ]),
+                            'email' => __('Own: :own RON/email, Marketplace: :marketplace RON/email', [
+                                'own' => sprintf('%.2f', $pricing['own_per_email'] ?? 0),
+                                'marketplace' => sprintf('%.2f', $pricing['marketplace_per_email'] ?? 0),
+                            ]),
+                            'tracking' => __(':price RON/lună/platformă · reduceri 3/6/12 luni: :d3% / :d6% / :d12%', [
+                                'price' => $pricing['per_platform_monthly'] ?? $pricing['monthly'] ?? 0,
+                                'd3' => round(((float) ($pricing['discounts']['3'] ?? 0)) * 100),
+                                'd6' => round(((float) ($pricing['discounts']['6'] ?? 0)) * 100),
+                                'd12' => round(((float) ($pricing['discounts']['12'] ?? 0)) * 100),
+                            ]),
+                            'campaign' => __('Basic: :basic RON, Premium: :premium RON', [
+                                'basic' => (int) ($pricing['basic'] ?? 0),
+                                'premium' => (int) ($pricing['premium'] ?? 0),
+                            ]),
+                            'extended_artist' => __('Lunar: :amount :currency · Trial: :days zile', [
+                                'amount' => (int) ($pricing['monthly'] ?? 0),
+                                'currency' => $pricing['currency'] ?? 'RON',
+                                'days' => (int) ($pricing['trial_days'] ?? 0),
+                            ]),
                             default => 'N/A',
                         };
                     }),
@@ -357,22 +353,18 @@ class ServiceTypeResource extends Resource
                 Tables\Filters\SelectFilter::make('code')
                     ->label(__('Service Type'))
                     ->options([
-                        'featuring' => 'Featuring',
+                        'featuring' => __('Featuring'),
                         // bilete.online only (activities module).
-                        ServiceType::CODE_LOCATION_FEATURING => 'Promovare locatie',
-                        'email' => 'Email Marketing',
-                        'tracking' => 'Ad Tracking',
-                        'campaign' => 'Campaign Creation',
-                        'extended_artist' => 'Extended Artist',
+                        ServiceType::CODE_LOCATION_FEATURING => __('Promovare locație'),
+                        'email' => __('Email Marketing'),
+                        'tracking' => __('Ad Tracking'),
+                        'campaign' => __('Campaign Creation'),
+                        'extended_artist' => __('Extended Artist'),
                     ]),
 
                 Tables\Filters\SelectFilter::make('audience')
                     ->label(__('Audience'))
-                    ->options([
-                        ServiceType::AUDIENCE_ORGANIZER => 'Organizator',
-                        ServiceType::AUDIENCE_ARTIST => 'Artist',
-                        ServiceType::AUDIENCE_BOTH => 'Ambele',
-                    ]),
+                    ->options(static::audienceOptions()),
 
                 Tables\Filters\TernaryFilter::make('is_active')
                     ->label(__('Active')),

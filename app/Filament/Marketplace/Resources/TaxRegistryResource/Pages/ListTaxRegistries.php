@@ -130,10 +130,19 @@ class ListTaxRegistries extends ListRecords
             return;
         }
 
-        $filePath = storage_path('app/private/' . $data['csv_file']);
+        $csvFile = $data['csv_file'] ?? null;
+        if (is_array($csvFile)) {
+            $csvFile = reset($csvFile);
+        }
+        if (! is_string($csvFile) || $csvFile === '') {
+            Notification::make()->title(__('Nu a fost încărcat niciun fișier CSV.'))->danger()->send();
+            return;
+        }
+
+        $filePath = storage_path('app/private/' . $csvFile);
         if (!file_exists($filePath)) {
             // Try without 'private/' prefix
-            $filePath = storage_path('app/' . $data['csv_file']);
+            $filePath = storage_path('app/' . $csvFile);
         }
 
         if (!file_exists($filePath)) {

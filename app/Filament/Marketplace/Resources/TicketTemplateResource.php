@@ -156,7 +156,7 @@ class TicketTemplateResource extends Resource
                             ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) $get('template_data.page_2.enabled'))
                             ->content(fn ($record) => $record
                                 ? new \Illuminate\Support\HtmlString(
-                                    '<a href="/marketplace/ticket-customizer/' . $record->id . '/editor?page=2"
+                                    '<a href="' . e(route('marketplace.ticket-customizer.edit', ['template' => $record->id, 'page' => 2], false)) . '"
                                        target="_blank"
                                        class="inline-flex items-center gap-2 px-4 py-2 font-medium text-white transition bg-purple-600 rounded-lg hover:bg-purple-700">
                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
@@ -197,7 +197,7 @@ class TicketTemplateResource extends Resource
                             ->label('')
                             ->content(fn ($record) => $record
                                 ? new \Illuminate\Support\HtmlString(
-                                    '<a href="/marketplace/ticket-customizer/' . $record->id . '/editor"
+                                    '<a href="' . e(route('marketplace.ticket-customizer.edit', ['template' => $record->id], false)) . '"
                                        target="_blank"
                                        class="inline-flex items-center gap-2 px-4 py-2 font-medium text-white transition bg-orange-600 rounded-lg hover:bg-orange-700">
                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
@@ -257,9 +257,11 @@ class TicketTemplateResource extends Resource
                     ->label(__('Size'))
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->getStateUsing(function ($record) {
-                        $meta = $record->template_data['meta'] ?? [];
-                        $w = $meta['size_mm']['w'] ?? '?';
-                        $h = $meta['size_mm']['h'] ?? '?';
+                        $data = is_array($record->template_data) ? $record->template_data : [];
+                        $meta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+                        $size = is_array($meta['size_mm'] ?? null) ? $meta['size_mm'] : [];
+                        $w = $size['w'] ?? '?';
+                        $h = $size['h'] ?? '?';
                         return "{$w}×{$h}mm";
                     }),
 
@@ -284,7 +286,7 @@ class TicketTemplateResource extends Resource
                     ->color('warning')
                     ->iconButton()
                     ->tooltip(__('Visual Editor'))
-                    ->url(fn ($record) => "/marketplace/ticket-customizer/{$record->id}/editor")
+                    ->url(fn ($record) => route('marketplace.ticket-customizer.edit', ['template' => $record->id], false))
                     ->openUrlInNewTab(),
                 Actions\ActionGroup::make([
                 Actions\Action::make('duplicate')
@@ -295,7 +297,7 @@ class TicketTemplateResource extends Resource
                     ->modalDescription(__('This will create a copy of the template with status set to Draft.'))
                     ->action(function ($record) {
                         $duplicate = $record->replicate();
-                        $duplicate->name = '[Duplicat] ' . $record->name;
+                        $duplicate->name = __('[Duplicat]') . ' ' . $record->name;
                         $duplicate->status = 'draft';
                         $duplicate->is_default = false;
                         $duplicate->last_used_at = null;

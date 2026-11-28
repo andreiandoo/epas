@@ -45,16 +45,16 @@ class SupportDepartmentResource extends Resource
 
                 Forms\Components\KeyValue::make('name')
                     ->label(__('Nume (per limbă)'))
-                    ->keyLabel('Cod limbă')
-                    ->valueLabel('Denumire')
+                    ->keyLabel(__('Cod limbă'))
+                    ->valueLabel(__('Denumire'))
                     ->keyPlaceholder('ro')
-                    ->valuePlaceholder('Tehnic')
+                    ->valuePlaceholder(__('Tehnic'))
                     ->required(),
 
                 Forms\Components\KeyValue::make('description')
                     ->label(__('Descriere (per limbă)'))
-                    ->keyLabel('Cod limbă')
-                    ->valueLabel('Descriere'),
+                    ->keyLabel(__('Cod limbă'))
+                    ->valueLabel(__('Descriere')),
 
                 Forms\Components\TagsInput::make('notify_emails')
                     ->label(__('Email-uri pentru notificare'))

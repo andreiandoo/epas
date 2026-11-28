@@ -27,7 +27,7 @@ class EditVanityUrl extends EditRecord
 
         return [
             $r->is_active ? [__('Activ'), 'ok'] : [__('Inactiv'), 'mute'],
-            [(string) (MarketplaceVanityUrl::TYPES[$r->target_type] ?? $r->target_type), 'info'],
+            [(string) (MarketplaceVanityUrl::typeLabels()[$r->target_type] ?? $r->target_type), 'info'],
         ];
     }
 

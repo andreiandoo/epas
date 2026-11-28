@@ -37,6 +37,25 @@ class SupportProblemTypeResource extends Resource
             ->with('department');
     }
 
+    public static function requiredFieldOptions(): array
+    {
+        return [
+            'url' => __('URL pagină'),
+            'invoice_series' => __('Seria decont'),
+            'invoice_number' => __('Număr decont'),
+            'event_id' => __('Selector eveniment'),
+            'module_name' => __('Nume modul'),
+        ];
+    }
+
+    public static function openerOptions(): array
+    {
+        return [
+            'organizer' => __('Organizatori'),
+            'customer' => __('Cumpărători (viitor)'),
+        ];
+    }
+
     public static function form(Schema $form): Schema
     {
         return $form->components([
@@ -58,34 +77,25 @@ class SupportProblemTypeResource extends Resource
 
                 Forms\Components\KeyValue::make('name')
                     ->label(__('Nume (per limbă)'))
-                    ->keyLabel('Cod limbă')
-                    ->valueLabel('Denumire')
+                    ->keyLabel(__('Cod limbă'))
+                    ->valueLabel(__('Denumire'))
                     ->keyPlaceholder('ro')
                     ->required(),
 
                 Forms\Components\KeyValue::make('description')
                     ->label(__('Descriere (per limbă)'))
-                    ->keyLabel('Cod limbă')
-                    ->valueLabel('Descriere'),
+                    ->keyLabel(__('Cod limbă'))
+                    ->valueLabel(__('Descriere')),
 
                 Forms\Components\CheckboxList::make('required_fields')
                     ->label(__('Câmpuri obligatorii pe formular'))
-                    ->options([
-                        'url' => __('URL pagină'),
-                        'invoice_series' => __('Seria decont'),
-                        'invoice_number' => __('Număr decont'),
-                        'event_id' => __('Selector eveniment'),
-                        'module_name' => __('Nume modul'),
-                    ])
+                    ->options(fn () => static::requiredFieldOptions())
                     ->columns(2)
                     ->helperText(__('Câmpurile selectate apar dinamic pe formularul organizatorului și sunt validate ca obligatorii.')),
 
                 Forms\Components\CheckboxList::make('allowed_opener_types')
                     ->label(__('Vizibil pentru'))
-                    ->options([
-                        'organizer' => __('Organizatori'),
-                        'customer' => __('Cumpărători (viitor)'),
-                    ])
+                    ->options(fn () => static::openerOptions())
                     ->columns(2)
                     ->default(['organizer', 'customer']),
 
@@ -120,11 +130,11 @@ class SupportProblemTypeResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('required_fields')
                     ->label(__('Câmpuri'))
-                    ->state(fn (SupportProblemType $r) => empty($r->required_fields) ? '—' : implode(', ', (array) $r->required_fields))
+                    ->state(fn (SupportProblemType $r) => empty($r->required_fields) ? '—' : collect((array) $r->required_fields)->map(fn ($k) => static::requiredFieldOptions()[$k] ?? $k)->implode(', '))
                     ->size('xs'),
                 Tables\Columns\TextColumn::make('allowed_opener_types')
                     ->label(__('Vizibil'))
-                    ->state(fn (SupportProblemType $r) => empty($r->allowed_opener_types) ? 'toți' : implode(', ', (array) $r->allowed_opener_types))
+                    ->state(fn (SupportProblemType $r) => empty($r->allowed_opener_types) ? __('toți') : collect((array) $r->allowed_opener_types)->map(fn ($k) => static::openerOptions()[$k] ?? $k)->implode(', '))
                     ->size('xs'),
                 Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Activ'))

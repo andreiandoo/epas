@@ -102,13 +102,13 @@ class MarketplacePartnerResource extends Resource
                     ->label(__('Cheie API'))
                     ->content(fn (?MarketplacePartner $record) => $record?->api_key_prefix
                         ? $record->api_key_prefix . '…'
-                        : 'Se generează la salvare și se afișează o singură dată.'),
+                        : __('Se generează la salvare și se afișează o singură dată.')),
 
                 Forms\Components\Placeholder::make('last_used_info')
                     ->label(__('Ultima folosire'))
                     ->content(fn (?MarketplacePartner $record) => $record?->last_used_at
                         ? $record->last_used_at->timezone('Europe/Bucharest')->format('d.m.Y H:i') . ' · ' . $record->last_used_ip
-                        : 'Niciodată')
+                        : __('Niciodată'))
                     ->visibleOn('edit'),
 
                 Forms\Components\Placeholder::make('base_url_info')
@@ -225,9 +225,9 @@ class MarketplacePartnerResource extends Resource
     public static function notifyNewKey(MarketplacePartner $partner, string $plainKey): void
     {
         Notification::make()
-            ->title('Cheia API pentru ' . $partner->name)
+            ->title(__('Cheia API pentru') . ' ' . $partner->name)
             ->body(new HtmlString(
-                'Copiaz-o acum: nu mai poate fi afișată.<br>'
+                e(__('Copiaz-o acum: nu mai poate fi afișată.')) . '<br>'
                 . '<code style="user-select:all;word-break:break-all">' . e($plainKey) . '</code>'
             ))
             ->warning()

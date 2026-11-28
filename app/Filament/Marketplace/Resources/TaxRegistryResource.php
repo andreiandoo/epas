@@ -42,6 +42,15 @@ class TaxRegistryResource extends Resource
 
     protected static ?string $slug = 'tax-registry';
 
+    /** @return array<string,string> */
+    public static function submissionMethodOptions(): array
+    {
+        return [
+            MarketplaceTaxRegistry::SUBMISSION_EMAIL => __('Pe email'),
+            MarketplaceTaxRegistry::SUBMISSION_THIRD_PARTY => __('Prin soluție terță'),
+        ];
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $marketplace = static::getMarketplaceClient();
@@ -206,10 +215,7 @@ class TaxRegistryResource extends Resource
                     ->schema([
                         Forms\Components\Select::make('submission_method')
                             ->label(__('Cum se depun actele'))
-                            ->options([
-                                MarketplaceTaxRegistry::SUBMISSION_EMAIL => 'Pe email',
-                                MarketplaceTaxRegistry::SUBMISSION_THIRD_PARTY => 'Prin soluție terță',
-                            ])
+                            ->options(static::submissionMethodOptions())
                             ->placeholder(__('Nesetat'))
                             ->native(false)
                             ->live(),
@@ -308,10 +314,7 @@ class TaxRegistryResource extends Resource
 
                 Tables\Filters\SelectFilter::make('submission_method')
                     ->label(__('Depunere'))
-                    ->options([
-                        MarketplaceTaxRegistry::SUBMISSION_EMAIL => 'Pe email',
-                        MarketplaceTaxRegistry::SUBMISSION_THIRD_PARTY => 'Prin soluție terță',
-                    ]),
+                    ->options(static::submissionMethodOptions()),
 
                 Tables\Filters\SelectFilter::make('county')
                     ->label(__('County'))

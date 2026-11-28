@@ -54,7 +54,7 @@ class EditMarketplaceOrganizerTeamMember extends EditRecord
             Actions\Action::make('back_to_organizer')
                 ->label(__('← Înapoi la echipa organizatorului'))
                 ->color('gray')
-                ->url(fn () => "/marketplace/organizers/{$this->record?->marketplace_organizer_id}?tab=echipa"),
+                ->url(fn () => \App\Filament\Marketplace\Resources\OrganizerResource::getUrl('view', ['record' => $this->record?->marketplace_organizer_id]) . '?tab=echipa'),
             Actions\ActionGroup::make([
                 Actions\DeleteAction::make()
                     ->label(__('Șterge membru'))
@@ -69,7 +69,7 @@ class EditMarketplaceOrganizerTeamMember extends EditRecord
 
     protected function getRedirectUrl(): string
     {
-        return "/marketplace/organizers/{$this->record?->marketplace_organizer_id}?tab=echipa";
+        return \App\Filament\Marketplace\Resources\OrganizerResource::getUrl('view', ['record' => $this->record?->marketplace_organizer_id]) . '?tab=echipa';
     }
 
     protected function getSavedNotification(): ?Notification

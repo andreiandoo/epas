@@ -79,12 +79,12 @@ class MarketplaceOrganizerTeamMemberResource extends Resource
                     Forms\Components\Select::make('leisure_role')
                         ->label(__('Rol leisure (opțional)'))
                         ->options([
-                            'check_in' => __('✅ Check-in'),
-                            'rental_operator' => __('🛶 Operator închirieri'),
-                            'pos_cashier' => __('💵 Casier POS'),
-                            'inventory_manager' => __('📦 Manager inventar'),
-                            'pos_manager' => __('🧾 Manager POS'),
-                            'admin' => __('⭐ Admin leisure'),
+                            'check_in' => __('Check-in'),
+                            'rental_operator' => __('Operator închirieri'),
+                            'pos_cashier' => __('Casier POS'),
+                            'inventory_manager' => __('Manager inventar'),
+                            'pos_manager' => __('Manager POS'),
+                            'admin' => __('Admin leisure'),
                         ])
                         ->searchable()
                         ->nullable(),
@@ -101,12 +101,12 @@ class MarketplaceOrganizerTeamMemberResource extends Resource
                         ->content(fn (?MarketplaceOrganizerTeamMember $record) => $record?->organizer?->name
                             . ' (id ' . ($record?->marketplace_organizer_id ?? '—') . ')'),
                 ]),
-            SC\Section::make(__('Metadata'))
+            SC\Section::make(__('Metadate'))
                 ->columns(3)
                 ->schema([
                     Forms\Components\Placeholder::make('accepted_at')
                         ->label(__('Invitația acceptată'))
-                        ->content(fn (?MarketplaceOrganizerTeamMember $record) => $record?->accepted_at?->timezone('Europe/Bucharest')->format('d.m.Y H:i') ?? '— niciodată'),
+                        ->content(fn (?MarketplaceOrganizerTeamMember $record) => $record?->accepted_at?->timezone('Europe/Bucharest')->format('d.m.Y H:i') ?? ('— ' . __('niciodată'))),
                     Forms\Components\Placeholder::make('invite_sent_at')
                         ->label(__('Invitația trimisă'))
                         ->content(fn (?MarketplaceOrganizerTeamMember $record) => $record?->invite_sent_at?->timezone('Europe/Bucharest')->format('d.m.Y H:i') ?? '—'),
@@ -133,6 +133,6 @@ class MarketplaceOrganizerTeamMemberResource extends Resource
      */
     public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?\Illuminate\Database\Eloquent\Model $tenant = null, bool $shouldGuessMissingParameters = false): string
     {
-        return url('/marketplace/organizers');
+        return OrganizerResource::getUrl('index');
     }
 }

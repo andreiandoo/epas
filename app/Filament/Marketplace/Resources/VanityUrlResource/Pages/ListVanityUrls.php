@@ -14,6 +14,16 @@ class ListVanityUrls extends ListRecords
 
     protected static string $resource = VanityUrlResource::class;
 
+    public function getTableRecords(): \Illuminate\Contracts\Pagination\Paginator|\Illuminate\Contracts\Pagination\CursorPaginator|\Illuminate\Support\Collection
+    {
+        $records = parent::getTableRecords();
+
+        // Resolve every target of the page in one query per type
+        \App\Models\MarketplaceVanityUrl::preloadTargets($records);
+
+        return $records;
+    }
+
     public function getBreadcrumbs(): array
     {
         return [];

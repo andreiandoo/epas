@@ -657,10 +657,10 @@ class ServiceOrderController extends BaseController
         $config = $order->config ?? [];
 
         $locationLabels = [
-            'home_hero'           => 'Prima pagina - Hero',
-            'home_recommendations'=> 'Prima pagina - Recomandari',
+            'home_hero'           => 'Prima pagină - Hero',
+            'home_recommendations'=> 'Prima pagină - Recomandări',
             'category'            => 'Pagina categorie',
-            'city'                => 'Pagina oras',
+            'city'                => 'Pagina oraș',
         ];
 
         return match ($order->service_type) {

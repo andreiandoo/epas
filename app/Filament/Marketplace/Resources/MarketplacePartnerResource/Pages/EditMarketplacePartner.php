@@ -63,8 +63,8 @@ class EditMarketplacePartner extends EditRecord
 
                     $sent = $delivery->status === MarketplacePartnerDelivery::STATUS_SENT;
                     Notification::make()
-                        ->title($sent ? 'Partenerul a răspuns ' . $delivery->http_status : 'Testul a eșuat')
-                        ->body($sent ? null : ($delivery->error ?? 'Fără răspuns'))
+                        ->title($sent ? __('Partenerul a răspuns') . ' ' . $delivery->http_status : __('Testul a eșuat'))
+                        ->body($sent ? null : ($delivery->error ?? __('Fără răspuns')))
                         ->status($sent ? 'success' : 'danger')
                         ->send();
                 }),

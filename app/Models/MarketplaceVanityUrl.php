@@ -33,11 +33,55 @@ class MarketplaceVanityUrl extends Model
 
     public const TYPES = [
         self::TYPE_ARTIST => 'Artist',
-        self::TYPE_EVENT => 'Event',
-        self::TYPE_VENUE => 'Venue',
+        self::TYPE_EVENT => 'Eveniment',
+        self::TYPE_VENUE => 'Locație',
         self::TYPE_ORGANIZER => 'Organizator',
         self::TYPE_EXTERNAL_URL => 'URL extern',
     ];
+
+    /** Resolved targets for the current request, keyed "type:id" (null = not found). */
+    protected static array $targetCache = [];
+
+    /**
+     * Type labels translated at display time.
+     *
+     * @return array<string,string>
+     */
+    public static function typeLabels(): array
+    {
+        return array_map(fn ($label) => __($label), self::TYPES);
+    }
+
+    /**
+     * Load the targets of a batch of records with one query per type, so
+     * listing them does not query once per row.
+     */
+    public static function preloadTargets(iterable $records): void
+    {
+        $idsByType = [];
+        foreach ($records as $record) {
+            if ($record->target_id && ! array_key_exists($record->target_type . ':' . $record->target_id, self::$targetCache)) {
+                $idsByType[$record->target_type][$record->target_id] = $record->target_id;
+            }
+        }
+
+        $models = [
+            self::TYPE_ARTIST => Artist::class,
+            self::TYPE_EVENT => Event::class,
+            self::TYPE_VENUE => Venue::class,
+            self::TYPE_ORGANIZER => MarketplaceOrganizer::class,
+        ];
+
+        foreach ($idsByType as $type => $ids) {
+            if (! isset($models[$type])) {
+                continue;
+            }
+            $found = $models[$type]::query()->whereIn('id', array_values($ids))->get()->keyBy('id');
+            foreach ($ids as $id) {
+                self::$targetCache[$type . ':' . $id] = $found->get($id);
+            }
+        }
+    }
 
     public function marketplaceClient(): BelongsTo
     {
@@ -50,6 +94,11 @@ class MarketplaceVanityUrl extends Model
     public function resolveTarget(): ?Model
     {
         if (!$this->target_id) return null;
+
+        $cacheKey = $this->target_type . ':' . $this->target_id;
+        if (array_key_exists($cacheKey, self::$targetCache)) {
+            return self::$targetCache[$cacheKey];
+        }
 
         return match ($this->target_type) {
             self::TYPE_ARTIST => Artist::find($this->target_id),

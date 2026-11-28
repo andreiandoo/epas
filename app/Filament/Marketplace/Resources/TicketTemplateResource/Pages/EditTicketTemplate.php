@@ -52,7 +52,7 @@ class EditTicketTemplate extends EditRecord
                 ->label(__('Open Visual Editor'))
                 ->icon('heroicon-o-pencil-square')
                 ->color('warning')
-                ->url(fn () => "/marketplace/ticket-customizer/{$this->record->id}/editor")
+                ->url(fn () => route('marketplace.ticket-customizer.edit', ['template' => $this->record->id], false))
                 ->openUrlInNewTab(),
             Actions\ActionGroup::make([
                 Actions\DeleteAction::make(),

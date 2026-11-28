@@ -123,7 +123,7 @@ class VanityUrlResource extends Resource
 
                         Forms\Components\Select::make('target_type')
                             ->label(__('Tip țintă'))
-                            ->options(MarketplaceVanityUrl::TYPES)
+                            ->options(MarketplaceVanityUrl::typeLabels())
                             ->required()
                             ->live()
                             ->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('target_id', null)),
@@ -171,7 +171,7 @@ class VanityUrlResource extends Resource
                                             'marketplaceClients',
                                             fn ($q) => $q->where('marketplace_artist_partners.marketplace_client_id', $marketplace?->id)
                                         )
-                                        ->where('name', 'ilike', "%{$search}%")
+                                        ->whereLike('name', "%{$search}%")
                                         ->limit(50)
                                         ->pluck('name', 'id'),
                                     MarketplaceVanityUrl::TYPE_EVENT => Event::where('marketplace_client_id', $marketplace?->id)
@@ -195,7 +195,7 @@ class VanityUrlResource extends Resource
                                             return [$v->id => $name ?: '#' . $v->id];
                                         }),
                                     MarketplaceVanityUrl::TYPE_ORGANIZER => MarketplaceOrganizer::where('marketplace_client_id', $marketplace?->id)
-                                        ->where('name', 'ilike', "%{$search}%")
+                                        ->whereLike('name', "%{$search}%")
                                         ->limit(50)
                                         ->pluck('name', 'id'),
                                     default => [],
@@ -266,7 +266,7 @@ class VanityUrlResource extends Resource
                         'info' => MarketplaceVanityUrl::TYPE_ORGANIZER,
                         'gray' => MarketplaceVanityUrl::TYPE_EXTERNAL_URL,
                     ])
-                    ->formatStateUsing(fn ($state) => MarketplaceVanityUrl::TYPES[$state] ?? $state),
+                    ->formatStateUsing(fn ($state) => MarketplaceVanityUrl::typeLabels()[$state] ?? $state),
 
                 Tables\Columns\TextColumn::make('target_label')
                     ->label(__('Țintă'))
@@ -305,7 +305,7 @@ class VanityUrlResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_active')->label(__('Activ')),
                 Tables\Filters\SelectFilter::make('target_type')
                     ->label(__('Tip'))
-                    ->options(MarketplaceVanityUrl::TYPES),
+                    ->options(MarketplaceVanityUrl::typeLabels()),
             ])
             ->recordActions([
                 EditAction::make()->iconButton()->tooltip(__('Editează')),

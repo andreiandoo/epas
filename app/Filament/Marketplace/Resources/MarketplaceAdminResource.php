@@ -89,7 +89,7 @@ class MarketplaceAdminResource extends Resource
                             ->dehydrateStateUsing(fn ($state) => $state ? Hash::make($state) : null)
                             ->dehydrated(fn ($state) => filled($state))
                             ->maxLength(255)
-                            ->helperText(fn (string $operation): string => $operation === 'edit' ? 'Lasă gol pentru a păstra parola curentă' : ''),
+                            ->helperText(fn (string $operation): string => $operation === 'edit' ? __('Lasă gol pentru a păstra parola curentă') : ''),
 
                         Forms\Components\TextInput::make('phone')
                             ->label(__('Telefon'))
@@ -288,7 +288,7 @@ class MarketplaceAdminResource extends Resource
                     }),
 
                 Tables\Columns\TextColumn::make('last_login_at')
-                    ->label(__('Last Login'))
+                    ->label(__('Ultima autentificare'))
                     ->dateTime('d.m.Y H:i')
                     ->placeholder('-')
                     ->sortable()
@@ -310,9 +310,9 @@ class MarketplaceAdminResource extends Resource
                     }),
                 Tables\Filters\SelectFilter::make('status')
                     ->options([
-                        'active' => __('Active'),
-                        'inactive' => __('Inactive'),
-                        'suspended' => __('Suspended'),
+                        'active' => __('Activ'),
+                        'inactive' => __('Inactiv'),
+                        'suspended' => __('Suspendat'),
                     ]),
             ])
             ->recordActions([
@@ -375,7 +375,7 @@ class MarketplaceAdminResource extends Resource
         }
 
         Notification::make()
-            ->title($status === 'active' ? 'Utilizator reactivat' : 'Utilizator dezactivat')
+            ->title($status === 'active' ? __('Utilizator reactivat') : __('Utilizator dezactivat'))
             ->success()
             ->send();
     }
