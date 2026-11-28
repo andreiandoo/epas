@@ -251,4 +251,4 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Liste de contacte: texte în engleză în formular (titlul condiției, previzualizarea, explicația de sincronizare).
 - [x] „Duplică” din lista de newslettere copia coloanele calculate (comision) și nu reseta comenzile / venitul.
 - [x] Sincronizarea de noapte și actualizarea unui client readăugau membrii dezabonați / scoși manual (reparat; buton „Reabonează” pe pagina de abonați).
-- [ ] Vizualizarea comenzii de servicii și API-ul organizatorului calculează ratele newsletterului din toate accesările (de decis).
+- [x] Comanda de servicii și contul organizatorului numărau toate accesările; acum destinatari unici (varianta A, aprobată 2026-11-28).

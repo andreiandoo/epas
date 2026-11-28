@@ -195,12 +195,9 @@ class ServiceOrderResource extends Resource
                                 };
                                 $statusLabel = ucfirst($nl->status);
 
-                                $openRate = $nl->sent_count > 0
-                                    ? round(($nl->opened_count / $nl->sent_count) * 100, 1) . '%'
-                                    : '0%';
-                                $clickRate = $nl->opened_count > 0
-                                    ? round(($nl->clicked_count / $nl->opened_count) * 100, 1) . '%'
-                                    : '0%';
+                                $audience = $nl->audienceStats();
+                                $openRate = $audience['open_rate'] . '%';
+                                $clickRate = $audience['click_rate'] . '%';
 
                                 return new HtmlString("
                                     <div class='grid grid-cols-2 md:grid-cols-4 gap-4 mb-4'>
@@ -213,11 +210,11 @@ class ServiceOrderResource extends Resource
                                             <p class='text-xs text-gray-500'>Sent</p>
                                         </div>
                                         <div class='bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 text-center'>
-                                            <p class='text-2xl font-bold text-blue-600'>{$nl->opened_count}</p>
+                                            <p class='text-2xl font-bold text-blue-600'>{$audience['opened']}</p>
                                             <p class='text-xs text-gray-500'>Opened ({$openRate})</p>
                                         </div>
                                         <div class='bg-purple-50 dark:bg-purple-900/20 rounded-lg p-3 text-center'>
-                                            <p class='text-2xl font-bold text-purple-600'>{$nl->clicked_count}</p>
+                                            <p class='text-2xl font-bold text-purple-600'>{$audience['clicked']}</p>
                                             <p class='text-xs text-gray-500'>Clicked ({$clickRate})</p>
                                         </div>
                                     </div>

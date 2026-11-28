@@ -749,18 +749,18 @@ class ServiceOrderController extends BaseController
         if ($order->service_type === 'email') {
             $newsletter = $order->getLinkedNewsletter();
             if ($newsletter) {
+                // Unique recipients; the field names stay the ones the sites already read.
+                $audience = $newsletter->audienceStats();
                 $detailed['newsletter'] = [
                     'status' => $newsletter->status,
                     'total_recipients' => $newsletter->total_recipients,
                     'sent_count' => $newsletter->sent_count,
                     'failed_count' => $newsletter->failed_count,
-                    'opened_count' => $newsletter->opened_count,
-                    'clicked_count' => $newsletter->clicked_count,
+                    'opened_count' => $audience['opened'],
+                    'clicked_count' => $audience['clicked'],
                     'unsubscribed_count' => $newsletter->unsubscribed_count ?? 0,
-                    'open_rate' => $newsletter->sent_count > 0
-                        ? round(($newsletter->opened_count / $newsletter->sent_count) * 100, 1) : 0,
-                    'click_rate' => $newsletter->opened_count > 0
-                        ? round(($newsletter->clicked_count / $newsletter->opened_count) * 100, 1) : 0,
+                    'open_rate' => $audience['open_rate'],
+                    'click_rate' => $audience['click_rate'],
                     'scheduled_at' => $newsletter->scheduled_at?->toIso8601String(),
                     'completed_at' => $newsletter->completed_at?->toIso8601String(),
                 ];

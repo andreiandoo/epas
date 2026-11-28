@@ -237,15 +237,17 @@ class ViewServiceOrder extends ViewRecord
             return null;
         }
 
+        $audience = $nl->audienceStats();
+
         return [
             'total' => (int) $nl->total_recipients,
             'sent' => (int) $nl->sent_count,
-            'opened' => (int) $nl->opened_count,
-            'clicked' => (int) $nl->clicked_count,
+            'opened' => $audience['opened'],
+            'clicked' => $audience['clicked'],
             'failed' => (int) $nl->failed_count,
             'unsub' => (int) $nl->unsubscribed_count,
-            'open_rate' => $nl->sent_count > 0 ? round(($nl->opened_count / $nl->sent_count) * 100, 1) . '%' : '0%',
-            'click_rate' => $nl->opened_count > 0 ? round(($nl->clicked_count / $nl->opened_count) * 100, 1) . '%' : '0%',
+            'open_rate' => $audience['open_rate'] . '%',
+            'click_rate' => $audience['click_rate'] . '%',
             'status' => match ($nl->status) {
                 'sent' => [__('Trimis'), 'ok'],
                 'sending' => [__('Se trimite'), 'info'],

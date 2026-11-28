@@ -1603,6 +1603,33 @@ class MarketplaceNewsletter extends Model
     }
 
     /**
+     * Opens and clicks counted once per recipient, as shown to admins and organizers.
+     * Open rate is out of the emails sent, click rate out of the people who opened.
+     * Campaigns without per-recipient tracking keep their raw counters.
+     *
+     * @return array{opened: int, clicked: int, open_rate: float, click_rate: float}
+     */
+    public function audienceStats(): array
+    {
+        $opened = (int) $this->unique_opens_count;
+        $clicked = (int) $this->unique_clicks_count;
+        if ($opened === 0 && $clicked === 0) {
+            $opened = (int) $this->opened_count;
+            $clicked = (int) $this->clicked_count;
+        }
+
+        $sent = (int) $this->sent_count;
+        $rate = fn (int $part, int $whole): float => $whole > 0 ? min(100.0, round($part / $whole * 100, 1)) : 0.0;
+
+        return [
+            'opened' => $opened,
+            'clicked' => $clicked,
+            'open_rate' => $rate($opened, $sent),
+            'click_rate' => $rate($clicked, $opened),
+        ];
+    }
+
+    /**
      * Scope: By status
      */
     public function scopeStatus($query, string $status)
