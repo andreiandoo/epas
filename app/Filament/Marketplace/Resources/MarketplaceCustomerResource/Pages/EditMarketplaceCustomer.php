@@ -43,7 +43,7 @@ class EditMarketplaceCustomer extends EditRecord
 
         return [
             $r?->email,
-            __(':n comenzi', ['n' => (int) $r?->total_orders]) . ' · ' . number_format((float) $r?->total_spent, 2) . ' RON',
+            ((int) $r?->total_orders === 1 ? __('1 comandă') : __(':n comenzi', ['n' => (int) $r?->total_orders])) . ' · ' . number_format((float) $r?->total_spent, 2, ',', '.') . ' RON',
             $r?->last_login_at ? __('ultimul login') . ' ' . $r->last_login_at->diffForHumans() : null,
             $this->recordChromeCode((string) $r?->id, 'ID '),
         ];
