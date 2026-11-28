@@ -19,6 +19,7 @@ class PassDemoCommandsTest extends TestCase
 
         config([
             'database.default' => 'pass_demo',
+            'app.key' => 'base64:' . base64_encode(str_repeat('k', 32)),
             'database.connections.pass_demo' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
         ]);
         DB::purge('pass_demo');
@@ -94,6 +95,45 @@ class PassDemoCommandsTest extends TestCase
 
         $pass->update(['entries_used' => 3]);
         $this->artisan('passes:verify')->assertFailed();
+    }
+
+    public function test_seat_plan_is_copied_and_only_the_copy_is_removed(): void
+    {
+        $this->table('seating_layouts', ['created_by', 'updated_by', 'deleted_at', 'tenant_id', 'marketplace_client_id', 'venue_id', 'name', 'status', 'version', 'is_partner']);
+        $this->table('seating_sections', ['layout_id', 'tenant_id', 'name', 'display_order', 'sort_order', 'section_type']);
+        $this->table('seating_rows', ['section_id', 'label', 'y', 'seat_count']);
+        $this->table('seating_seats', ['row_id', 'label', 'seat_uid', 'display_name', 'status', 'x', 'y']);
+        $this->table('ticket_type_seating_rows', ['ticket_type_id', 'seating_row_id']);
+        Schema::table('ticket_types', function (Blueprint $t) {
+            $t->integer('sort_order')->nullable();
+        });
+
+        DB::table('events')->insert(['id' => 101, 'marketplace_client_id' => 1, 'marketplace_organizer_id' => 10, 'slug' => 'demo-abonamente-b']);
+        DB::table('venues')->insert(['id' => 7, 'slug' => 'sala-demo-abonamente']);
+        foreach ([1, 2, 3] as $i) {
+            DB::table('ticket_types')->insert(['id' => $i, 'event_id' => 101, 'sort_order' => $i]);
+        }
+        DB::table('seating_layouts')->insert(['id' => 50, 'marketplace_client_id' => 1, 'venue_id' => 3, 'name' => 'Real', 'status' => 'published']);
+        DB::table('seating_sections')->insert(['id' => 60, 'layout_id' => 50, 'name' => 'Parter']);
+        foreach (range(1, 6) as $r) {
+            DB::table('seating_rows')->insert(['id' => $r, 'section_id' => 60, 'label' => (string) $r]);
+            DB::table('seating_seats')->insert(['row_id' => $r, 'label' => '1', 'seat_uid' => "S-$r-1"]);
+        }
+
+        $this->artisan('passes:demo seatmap --from=50')->assertSuccessful();
+
+        $this->assertSame(2, DB::table('seating_layouts')->count());
+        $this->assertEquals(7, DB::table('seating_layouts')->where('id', '!=', 50)->value('venue_id'));
+        $this->assertEquals(3, DB::table('seating_layouts')->where('id', 50)->value('venue_id'));
+        $this->assertSame(12, DB::table('seating_seats')->count());
+        $this->assertSame(6, DB::table('ticket_type_seating_rows')->count());
+        $this->assertSame(0, DB::table('ticket_type_seating_rows')->whereIn('seating_row_id', range(1, 6))->count());
+
+        $this->artisan('passes:demo cleanup --apply')->assertSuccessful();
+
+        $this->assertSame(['Real'], DB::table('seating_layouts')->pluck('name')->all());
+        $this->assertSame(6, DB::table('seating_rows')->count());
+        $this->assertSame(6, DB::table('seating_seats')->count());
     }
 
     public function test_hidden_demo_organizer_is_only_for_the_tester(): void

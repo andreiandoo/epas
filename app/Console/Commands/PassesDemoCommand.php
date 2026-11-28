@@ -8,6 +8,7 @@ use App\Models\MarketplaceOrganizer;
 use App\Models\MarketplacePass;
 use App\Models\MarketplacePassProduct;
 use App\Models\MarketplacePassRedemption;
+use App\Models\Seating\SeatingLayout;
 use App\Models\TicketType;
 use App\Models\Venue;
 use App\Http\Controllers\Api\MarketplaceClient\BaseController;
@@ -26,15 +27,19 @@ use Illuminate\Support\Str;
  *   php artisan passes:demo setup
  *   php artisan passes:demo cleanup          arată ce ar șterge
  *   php artisan passes:demo cleanup --apply  șterge
+ *   php artisan passes:demo seatmap          planuri de sală mici, de copiat
+ *   php artisan passes:demo seatmap --from=ID  copiază planul pentru DEMO B
  */
 class PassesDemoCommand extends Command
 {
-    protected $signature = 'passes:demo {action : setup sau cleanup} {--client=1} {--apply : cleanup chiar șterge}';
+    protected $signature = 'passes:demo {action : setup, seatmap sau cleanup} {--client=1} {--apply : cleanup chiar șterge}
+        {--from= : planul de sală copiat de seatmap}';
 
     protected $description = 'Creează sau șterge datele demo pentru abonamente';
 
     public const ORGANIZER_SLUG = 'demo-abonamente-test';
     public const EVENT_PREFIX = 'demo-abonamente-';
+    public const PLAN_NAME = 'DEMO plan abonamente';
 
     public function handle(): int
     {
@@ -48,7 +53,8 @@ class PassesDemoCommand extends Command
         return match ($this->argument('action')) {
             'setup'   => $this->setup($client),
             'cleanup' => $this->cleanup($client, (bool) $this->option('apply')),
-            default   => tap(self::FAILURE, fn () => $this->error('Acțiune necunoscută: setup sau cleanup.')),
+            'seatmap' => $this->seatmap($client, (int) $this->option('from')),
+            default   => tap(self::FAILURE, fn () => $this->error('Acțiune necunoscută: setup, seatmap sau cleanup.')),
         };
     }
 
@@ -182,6 +188,102 @@ class PassesDemoCommand extends Command
             ->get();
     }
 
+    /** Doar copiile făcute de seatmap, din sala demo. */
+    private function deleteDemoPlan(): void
+    {
+        if (!Schema::hasTable((new SeatingLayout())->getTable())) {
+            return;
+        }
+        $venueId = DB::table('venues')->where('slug', 'sala-demo-abonamente')->value('id');
+        if (!$venueId) {
+            return;
+        }
+
+        $plans = SeatingLayout::withoutGlobalScopes()
+            ->where('venue_id', $venueId)->where('name', self::PLAN_NAME)->get();
+        foreach ($plans as $plan) {
+            foreach ($plan->sections()->get() as $section) {
+                foreach ($section->rows()->get() as $row) {
+                    $row->seats()->delete();
+                    $row->delete();
+                }
+                $section->delete();
+            }
+            $plan->delete();
+        }
+    }
+
+    private function seatIds(SeatingLayout $layout)
+    {
+        return $layout->sections()->with('rows.seats')->get()->flatMap(fn ($s) => $s->rows);
+    }
+
+    /**
+     * Fără --from listează planuri mici. Cu --from face o copie în sala demo
+     * (originalul e doar citit) și împarte rândurile pe cele trei categorii.
+     */
+    private function seatmap(MarketplaceClient $client, int $from): int
+    {
+        $layouts = SeatingLayout::withoutGlobalScopes()->where('marketplace_client_id', $client->id)->where('status', 'published');
+
+        if (!$from) {
+            $list = (clone $layouts)->orderByDesc('id')->limit(150)->get()
+                ->map(function (SeatingLayout $l) {
+                    $rows = $this->seatIds($l);
+
+                    return [$l->id, $l->name, $rows->count(), $rows->sum(fn ($r) => $r->seats->count())];
+                })
+                ->filter(fn ($r) => $r[2] >= 3 && $r[3] >= 12 && $r[3] <= 250)
+                ->sortBy(fn ($r) => $r[3])->take(8)->values();
+            $this->table(['ID', 'Plan', 'Rânduri', 'Locuri'], $list->all());
+            $this->line('Apoi: php artisan passes:demo seatmap --from=ID');
+
+            return self::SUCCESS;
+        }
+
+        $organizer = $this->organizer($client);
+        $venue = Venue::where('slug', 'sala-demo-abonamente')->first();
+        $event = $organizer
+            ? $this->demoEvents($client, $organizer)->firstWhere('slug', self::EVENT_PREFIX . 'b')
+            : null;
+        $source = (clone $layouts)->find($from);
+        if (!$venue || !$event || !$source) {
+            $this->error('Lipsește planul sursă sau datele demo (rulează întâi setup).');
+
+            return self::FAILURE;
+        }
+        if (SeatingLayout::withoutGlobalScopes()->where('venue_id', $venue->id)->exists()) {
+            $this->error('Sala demo are deja un plan.');
+
+            return self::FAILURE;
+        }
+
+        $copy = DB::transaction(function () use ($source, $venue, $client, $event) {
+            $copy = $source->cloneLayout(self::PLAN_NAME);
+            $copy->forceFill([
+                'venue_id' => $venue->id, 'marketplace_client_id' => $client->id,
+                'is_partner' => false, 'status' => 'published',
+            ])->saveQuietly();
+
+            $rows = $copy->sections()->orderBy('id')->get()
+                ->flatMap(fn ($section) => $section->rows()->orderBy('id')->get())
+                ->values();
+            $types = TicketType::where('event_id', $event->id)->orderBy('sort_order')->get()->values();
+            $size = max(1, (int) ceil($rows->count() / max(1, $types->count())));
+            foreach ($types as $i => $type) {
+                $type->seatingRows()->sync($rows->slice($i * $size, $size)->pluck('id')->all());
+                $this->line($type->name . ': ' . $rows->slice($i * $size, $size)->count() . ' rânduri');
+            }
+
+            return $copy;
+        });
+
+        $this->info('Plan copiat: #' . $copy->id . ' „' . self::PLAN_NAME . '” în sala demo.');
+        $this->line('În panou, la DEMO B, alege-l la „Harta de locuri” și salvează.');
+
+        return self::SUCCESS;
+    }
+
     /**
      * Șterge doar ce e al organizatorului demo. Comenzile cu bani încasați
      * rămân (și, cu ele, evenimentul și organizatorul).
@@ -243,6 +345,7 @@ class PassesDemoCommand extends Command
                 if (Schema::hasTable('event_seating_layouts')) {
                     DB::table('event_seating_layouts')->whereIn('event_id', $eventIds)->delete();
                 }
+                $this->deleteDemoPlan();
                 DB::table('ticket_types')->whereIn('event_id', $eventIds)->delete();
                 DB::table('events')->whereIn('id', $eventIds)->delete();
                 DB::table('venues')->where('slug', 'sala-demo-abonamente')->delete();
