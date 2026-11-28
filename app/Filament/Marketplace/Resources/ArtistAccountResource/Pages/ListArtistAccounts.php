@@ -62,7 +62,7 @@ class ListArtistAccounts extends ListRecords
             'pending' => Tab::make(__('În review'))
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'pending'))
                 ->badge($count('pending')),
-            'active' => Tab::make(__('Active (listă)'))
+            'active' => Tab::make('Active (listă)')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'active'))
                 ->badge($count('active')),
             'rejected' => Tab::make(__('Respinse'))

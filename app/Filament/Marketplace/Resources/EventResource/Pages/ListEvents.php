@@ -103,7 +103,7 @@ class ListEvents extends ListRecords
 
         return [
             'all' => Tab::make(__('Toate'))->badge(fn () => number_format($this->getResource()::getEloquentQuery()->count(), 0, ',', '.')),
-            'active' => Tab::make(__('Active (listă)'))
+            'active' => Tab::make('Active (listă)')
                 ->modifyQueryUsing(function (Builder $query) use ($now) {
                     return $query->where(function ($q) use ($now) {
                         // Range mode: end date in future

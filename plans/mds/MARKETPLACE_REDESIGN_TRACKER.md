@@ -241,3 +241,4 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] `/organizer-invoices`: toate tab-urile în afară de „Toate” dădeau 500 — closure-urile `modifyQueryUsing` aveau parametrul `$q`; Filament injectează după nume (`$query`). Reparat; același tipar reparat preventiv în filtrele din leads și facturi.
 - [x] Tab-urile „Active” / „Inactive” apăreau „Activ” / „Inactiv” (cheia englezească din ro.json e la singular) — chei noi `Active (listă)` / `Inactive (listă)` pe 19 liste.
 - Regulă nouă: în closure-urile Filament, parametrii se numesc exact `$query`, `$data`, `$record`, `$state` (injectare după nume).
+- Regulă: în panoul marketplace tab-urile își traduc singure eticheta (AppServiceProvider, `Tab::configureUsing(...)->translateLabel()`), deci `Tab::make(Cheie)` fără `__()` când traducerea în ro e ea însăși o cheie (ex. „Active”).
