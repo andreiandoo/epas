@@ -27,16 +27,11 @@ class ArtistAccountApprovalService
      * live in a separate table, which is why
      * markApproved() now stores `getAuthIdentifier()` without an FK.
      *
-     * Returns false (without throwing) if email is not yet verified — admin
-     * shouldn't be able to approve unverified accounts; the Filament action
-     * already gates this, but we double-check defensively.
+     * An unverified email does not block approval; email_verified_at is left
+     * untouched (the applicant still has to verify it to log in).
      */
     public function approve(MarketplaceArtistAccount $account, Authenticatable $admin): bool
     {
-        if (!$account->isEmailVerified()) {
-            return false;
-        }
-
         $account->markApproved($admin);
 
         $client = $account->marketplaceClient;

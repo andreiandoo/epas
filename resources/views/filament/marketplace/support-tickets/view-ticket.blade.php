@@ -26,11 +26,11 @@
                             @foreach ($metaItems as $key => $value)
                                 @php
                                     $label = match ($key) {
-                                        'url' => 'URL pagină',
-                                        'invoice_series' => 'Seria decont',
-                                        'invoice_number' => 'Număr decont',
-                                        'event_id' => 'Eveniment',
-                                        'module_name' => 'Modul afectat',
+                                        'url' => __('URL pagină'),
+                                        'invoice_series' => __('Seria decont'),
+                                        'invoice_number' => __('Număr decont'),
+                                        'event_id' => __('Eveniment'),
+                                        'module_name' => __('Modul afectat'),
                                         default => $key,
                                     };
                                 @endphp
@@ -47,9 +47,9 @@
                                                 }
                                             @endphp
                                             @if ($eventEditUrl)
-                                                <a href="{{ $eventEditUrl }}" class="ep-st-link">Eveniment #{{ $value }}</a>
+                                                <a href="{{ $eventEditUrl }}" class="ep-st-link">{{ __('Eveniment') }} #{{ $value }}</a>
                                             @else
-                                                <span>Eveniment #{{ $value }}</span>
+                                                <span>{{ __('Eveniment') }} #{{ $value }}</span>
                                             @endif
                                         @else
                                             <span>{{ is_scalar($value) ? $value : json_encode($value, JSON_UNESCAPED_UNICODE) }}</span>
@@ -121,7 +121,7 @@
                     </div>
 
                     {{-- Opens the same "Răspunde" modal as the header action. --}}
-                    @unless ($ticket->isClosed())
+                    @unless ($ticket->status === \App\Models\SupportTicket::STATUS_CLOSED)
                         <div class="ep-st-bar">
                             <button type="button" class="ep-st-input" wire:click="mountAction('reply')">{{ __('Scrie un răspuns…') }}</button>
                             <x-filament::button wire:click="mountAction('reply')" size="sm">{{ __('Răspunde') }}</x-filament::button>

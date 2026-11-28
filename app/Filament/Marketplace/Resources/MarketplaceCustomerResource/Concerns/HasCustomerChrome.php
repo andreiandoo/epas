@@ -128,7 +128,16 @@ trait HasCustomerChrome
 
     protected function changeCustomerStatus(string $status): void
     {
+        $old = $this->record->status;
         $this->record->update(['status' => $status]);
+
+        if ($old !== $status) {
+            activity('marketplace')
+                ->performedOn($this->record)
+                ->causedBy(\Illuminate\Support\Facades\Auth::guard('marketplace_admin')->user())
+                ->withProperties(['old' => ['status' => $old], 'new' => ['status' => $status]])
+                ->log($status === 'suspended' ? 'Client suspendat' : 'Client reactivat');
+        }
 
         // The edit form still holds the old value of the status select.
         if (method_exists($this, 'refreshFormData')) {

@@ -346,9 +346,9 @@ class ListOrganizers extends ListRecords
                 ->badgeColor('danger'),
             // Same SQL as the Contract filter's "nesemnat": required (created on/after the cutoff) and not signed.
             'unsigned' => Tab::make(__('Contract nesemnat'))
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('contract_signed_at')
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereNotIn('id', \App\Filament\Marketplace\Resources\OrganizerResource::signedContractOrganizerIds())
                     ->where('created_at', '>=', \App\Models\MarketplaceOrganizer::CONTRACT_SIGNATURE_REQUIRED_FROM))
-                ->badge(fn () => $base()->whereNull('contract_signed_at')
+                ->badge(fn () => $base()->whereNotIn('id', \App\Filament\Marketplace\Resources\OrganizerResource::signedContractOrganizerIds())
                     ->where('created_at', '>=', \App\Models\MarketplaceOrganizer::CONTRACT_SIGNATURE_REQUIRED_FROM)->count())
                 ->badgeColor('danger'),
             // Active and not verified yet: the ones the "Verify" row action applies to.

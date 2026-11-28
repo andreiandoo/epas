@@ -15,6 +15,11 @@ class ViewOrganizer extends ViewRecord
 
     protected static string $resource = OrganizerResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        return $this->fillOrganizerIntegrations($data);
+    }
+
     protected function getHeaderActions(): array
     {
         return $this->organizerHeaderActions(Actions\EditAction::make());

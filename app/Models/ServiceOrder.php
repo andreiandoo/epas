@@ -139,12 +139,12 @@ class ServiceOrder extends Model
     public function getServiceTypeLabelAttribute(): string
     {
         return match ($this->service_type) {
-            self::TYPE_FEATURING => 'Promovare Eveniment',
-            self::TYPE_LOCATION_FEATURING => 'Promovare locație',
-            self::TYPE_EMAIL => 'Email Marketing',
-            self::TYPE_TRACKING => 'Ad Tracking',
-            self::TYPE_CAMPAIGN => 'Creare Campanie',
-            self::TYPE_EXTENDED_ARTIST => 'Extended Artist',
+            self::TYPE_FEATURING => __('Promovare Eveniment'),
+            self::TYPE_LOCATION_FEATURING => __('Promovare locație'),
+            self::TYPE_EMAIL => __('Email Marketing'),
+            self::TYPE_TRACKING => __('Ad Tracking'),
+            self::TYPE_CAMPAIGN => __('Creare Campanie'),
+            self::TYPE_EXTENDED_ARTIST => __('Extended Artist'),
             default => $this->service_type,
         };
     }
@@ -155,13 +155,13 @@ class ServiceOrder extends Model
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {
-            self::STATUS_DRAFT => 'Draft',
-            self::STATUS_PENDING_PAYMENT => 'Asteapta Plata',
-            self::STATUS_PROCESSING => 'In Procesare',
-            self::STATUS_ACTIVE => 'Activ',
-            self::STATUS_COMPLETED => 'Finalizat',
-            self::STATUS_CANCELLED => 'Anulat',
-            self::STATUS_REFUNDED => 'Rambursat',
+            self::STATUS_DRAFT => __('Draft'),
+            self::STATUS_PENDING_PAYMENT => __('Asteapta Plata'),
+            self::STATUS_PROCESSING => __('In Procesare'),
+            self::STATUS_ACTIVE => __('Activ'),
+            self::STATUS_COMPLETED => __('Finalizat'),
+            self::STATUS_CANCELLED => __('Anulat'),
+            self::STATUS_REFUNDED => __('Rambursat'),
             default => $this->status,
         };
     }
@@ -172,10 +172,10 @@ class ServiceOrder extends Model
     public function getPaymentStatusLabelAttribute(): string
     {
         return match ($this->payment_status) {
-            self::PAYMENT_PENDING => 'In Asteptare',
-            self::PAYMENT_PAID => 'Platit',
-            self::PAYMENT_FAILED => 'Esuat',
-            self::PAYMENT_REFUNDED => 'Rambursat',
+            self::PAYMENT_PENDING => __('In Asteptare'),
+            self::PAYMENT_PAID => __('Platit'),
+            self::PAYMENT_FAILED => __('Esuat'),
+            self::PAYMENT_REFUNDED => __('Rambursat'),
             default => $this->payment_status,
         };
     }
@@ -263,7 +263,11 @@ class ServiceOrder extends Model
         ];
 
         $rate = (float) ($config['vat_rate'] ?? ((float) $this->subtotal > 0 ? round((float) $this->tax / (float) $this->subtotal * 100, 2) : 0));
+        // Fiscal document: always Romanian, whatever the operator's panel language
+        $locale = app()->getLocale();
+        app()->setLocale('ro');
         $name = 'Servicii promovare - ' . $this->service_type_label;
+        app()->setLocale($locale);
         $eventTitle = $this->event?->title;
         $eventTitle = is_array($eventTitle) ? ($eventTitle['ro'] ?? (reset($eventTitle) ?: '')) : (string) ($eventTitle ?? '');
         $description = trim($this->order_number . ($eventTitle !== '' ? ', "' . $eventTitle . '"' : ''));

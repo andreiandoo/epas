@@ -20,6 +20,15 @@ class CreateMarketplaceCustomer extends CreateRecord
         $data['marketplace_client_id'] = $marketplace->id;
         $data['status'] = $data['status'] ?? 'active';
 
+        // The password fields are not dehydrated, so read the raw form state.
+        // The model's 'hashed' cast hashes it on save. Optional: no password = guest-style customer.
+        $plain = $this->data['new_password'] ?? null;
+        if (is_string($plain) && $plain !== '') {
+            $data['password'] = $plain;
+            $data['wp_password_hash'] = null;
+        }
+        unset($data['new_password'], $data['new_password_confirmation']);
+
         return $data;
     }
 }

@@ -707,10 +707,7 @@ class OrganizerResource extends Resource
                                     ->where('document_type', 'organizer_contract')
                                     ->exists())
                                 ->content(function ($record) {
-                                    $doc = \App\Models\OrganizerDocument::where('marketplace_organizer_id', $record->id)
-                                        ->where('document_type', 'organizer_contract')
-                                        ->latest('id')
-                                        ->first();
+                                    $doc = self::latestContractDocument($record->id);
                                     if (! $doc) {
                                         return null;
                                     }
@@ -1465,7 +1462,7 @@ class OrganizerResource extends Resource
                         // Same 3 buckets as the Contract column / filter.
                         [$cLabel, $cTone] = ! $record->isContractSignatureRequired()
                             ? [__('Contract exceptat'), 'mute']
-                            : ($record->hasSignedContract()
+                            : (self::isContractSigned($record)
                                 ? [__('Contract semnat'), 'ok']
                                 : [__('Contract nesemnat'), 'bad']);
                         $html .= ' <span class="ep-pill ep-pill--' . $cTone . '">' . e($cLabel) . '</span>';
@@ -1490,7 +1487,7 @@ class OrganizerResource extends Resource
                     ->badge()
                     ->state(fn (MarketplaceOrganizer $r): string =>
                         !$r->isContractSignatureRequired() ? 'exceptat'
-                        : ($r->hasSignedContract() ? 'semnat' : 'nesemnat'))
+                        : (self::isContractSigned($r) ? 'semnat' : 'nesemnat'))
                     ->color(fn (string $state): string => match ($state) {
                         'semnat' => 'success',
                         'nesemnat' => 'danger',
@@ -1564,10 +1561,10 @@ class OrganizerResource extends Resource
                         if (!$value) return $query;
                         $cutoff = MarketplaceOrganizer::CONTRACT_SIGNATURE_REQUIRED_FROM;
                         return match ($value) {
-                            'semnat' => $query->whereNotNull('contract_signed_at'),
-                            'nesemnat' => $query->whereNull('contract_signed_at')
+                            'semnat' => $query->whereIn('id', self::signedContractOrganizerIds()),
+                            'nesemnat' => $query->whereNotIn('id', self::signedContractOrganizerIds())
                                 ->where('created_at', '>=', $cutoff),
-                            'exceptat' => $query->whereNull('contract_signed_at')
+                            'exceptat' => $query->whereNotIn('id', self::signedContractOrganizerIds())
                                 ->where('created_at', '<', $cutoff),
                             default => $query,
                         };
@@ -1883,7 +1880,7 @@ class OrganizerResource extends Resource
         }
 
         $counts = \Illuminate\Support\Facades\Cache::remember(
-            "organizer:{$organizerId}:event-counts:v1",
+            "organizer:{$organizerId}:event-counts:v2",
             now()->addMinutes(5),
             function () use ($organizerId) {
                 // $record->events() returns MarketplaceEvent (a different model that
@@ -1894,10 +1891,29 @@ class OrganizerResource extends Resource
 
                 return [
                     'total' => (clone $eventsBase)->count(),
+                    // Running or upcoming: last day is today or later.
                     'active' => (clone $eventsBase)
                         ->where('is_published', true)
                         ->where(function ($q) {
                             $q->where('is_cancelled', false)->orWhereNull('is_cancelled');
+                        })
+                        ->where(function ($q) use ($today) {
+                            $q->where(function ($qq) use ($today) {
+                                $qq->where('duration_mode', 'range')
+                                    ->whereRaw('COALESCE(range_end_date, range_start_date) >= ?', [$today]);
+                            })->orWhere(function ($qq) use ($today) {
+                                $qq->where('duration_mode', 'multi_day')
+                                    ->whereRaw(
+                                        DB::getDriverName() === 'pgsql'
+                                            ? "CASE WHEN jsonb_typeof(multi_slots::jsonb) = 'array' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(multi_slots::jsonb) AS s(v) WHERE s.v->>'date' >= ?) ELSE false END"
+                                            : "EXISTS (SELECT 1 FROM json_each(multi_slots) WHERE json_extract(value, '\$.date') >= ?)",
+                                        [$today]
+                                    );
+                            })->orWhere(function ($qq) use ($today) {
+                                $qq->where(function ($d) {
+                                    $d->whereNull('duration_mode')->orWhereNotIn('duration_mode', ['range', 'multi_day']);
+                                })->whereDate('event_date', '>=', $today);
+                            });
                         })
                         ->count(),
                     'upcoming' => (clone $eventsBase)
@@ -2221,6 +2237,31 @@ class OrganizerResource extends Resource
         return new HtmlString($html . '</span>');
     }
 
+    /** Latest generated contract of the organizer (newest issued_at, id as tie-break). */
+    public static function latestContractDocument(int $organizerId): ?\App\Models\OrganizerDocument
+    {
+        return \App\Models\OrganizerDocument::where('marketplace_organizer_id', $organizerId)
+            ->where('document_type', 'organizer_contract')
+            ->orderByRaw('issued_at DESC NULLS LAST')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /** Signed state follows the marker on the latest contract document. */
+    public static function isContractSigned(MarketplaceOrganizer $record): bool
+    {
+        return ! empty(self::latestContractDocument($record->id)?->document_data['signed'] ?? null);
+    }
+
+    /** Subquery with the organizers that have a signed contract document (list filter / tabs). */
+    public static function signedContractOrganizerIds(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\OrganizerDocument::query()
+            ->where('document_type', 'organizer_contract')
+            ->where('document_data->signed', true)
+            ->select('marketplace_organizer_id');
+    }
+
     /**
      * Contract state shown in the page header and the Contract card.
      *
@@ -2228,7 +2269,7 @@ class OrganizerResource extends Resource
      */
     public static function contractPill(MarketplaceOrganizer $record): ?array
     {
-        if ($record->hasSignedContract()) {
+        if (self::isContractSigned($record)) {
             return [__('Contract semnat'), 'ok', __('Semnat')];
         }
         if ($record->isContractSignatureRequired()) {
@@ -2254,10 +2295,11 @@ class OrganizerResource extends Resource
             );
         }
 
-        // Mark all unread as read when viewing tab
-        $record->contactMessages()->where('status', 'unread')->update(['status' => 'read']);
-
-        $html = '<div class="ep-org-card ep-org-msgs">';
+        // Marked read by the page (markOrganizerMessagesRead) once the tab panel is shown.
+        $hasUnread = $messages->contains(fn ($m) => $m->status === 'unread');
+        $html = '<div class="ep-org-card ep-org-msgs"'
+            . ($hasUnread ? ' x-data x-intersect.once="$wire.markOrganizerMessagesRead()"' : '')
+            . '>';
         foreach ($messages as $msg) {
             $statusPill = match ($msg->status) {
                 'unread' => '<span class="ep-rec-pill ep-rec-pill--bad">Necitit</span>',
@@ -2309,12 +2351,12 @@ class OrganizerResource extends Resource
         ];
         $roleTones = ['admin' => 'info', 'manager' => 'info', 'staff' => 'ok'];
         $leisureLabels = [
-            'check_in' => '✅ Check-in',
-            'rental_operator' => '🛶 Op. închirieri',
-            'pos_cashier' => '💵 Casier POS',
-            'inventory_manager' => '📦 Mng. inventar',
-            'pos_manager' => '🧾 Mng. POS',
-            'admin' => '⭐ Admin leisure',
+            'check_in' => 'Check-in',
+            'rental_operator' => 'Op. închirieri',
+            'pos_cashier' => 'Casier POS',
+            'inventory_manager' => 'Mng. inventar',
+            'pos_manager' => 'Mng. POS',
+            'admin' => 'Admin leisure',
         ];
         $statusMap = [
             'active' => ['ok', 'Activ'],
@@ -2332,7 +2374,7 @@ class OrganizerResource extends Resource
             $accepted = $tm->accepted_at ? $tm->accepted_at->timezone($tz)->format('d.m.Y H:i') : null;
             $invited = $tm->invite_sent_at ? $tm->invite_sent_at->timezone($tz)->format('d.m.Y H:i') : null;
             $createdAt = $tm->created_at ? $tm->created_at->timezone($tz)->format('d.m.Y H:i') : '—';
-            $editUrl = url("/marketplace/marketplace-organizer-team-members/{$tm->id}/edit");
+            $editUrl = MarketplaceOrganizerTeamMemberResource::getUrl('edit', ['record' => $tm->id]);
 
             $statusSub = array_filter([
                 $accepted ? __('acceptată') . ' ' . $accepted : null,

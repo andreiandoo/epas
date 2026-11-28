@@ -6758,6 +6758,31 @@ class EventResource extends Resource
                 Tables\Filters\SelectFilter::make('marketplace_organizer_id')
                     ->label(__('Organizator'))
                     ->relationship('marketplaceOrganizer', 'name'),
+                Tables\Filters\SelectFilter::make('venue_id')
+                    ->label(__('Locație'))
+                    ->searchable()
+                    ->options(function () use ($marketplace) {
+                        $ids = Event::query()
+                            ->where('marketplace_client_id', $marketplace?->id)
+                            ->whereNotNull('venue_id')
+                            ->distinct()
+                            ->pluck('venue_id');
+
+                        return Venue::whereIn('id', $ids)->get()
+                            ->mapWithKeys(fn (Venue $v) => [$v->id => (string) ($v->getTranslation('name', 'ro') ?: $v->getTranslation('name', 'en') ?: ('#' . $v->id))])
+                            ->sort()
+                            ->all();
+                    }),
+                Tables\Filters\SelectFilter::make('artist')
+                    ->label(__('Artist'))
+                    ->searchable()
+                    ->getSearchResultsUsing(fn (string $search) => Artist::query()
+                        ->where('name', 'like', '%' . $search . '%')
+                        ->orderBy('name')->limit(50)->pluck('name', 'id')->all())
+                    ->getOptionLabelUsing(fn ($value) => Artist::whereKey($value)->value('name'))
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                        ? $query->whereHas('artists', fn ($q) => $q->where('artists.id', $data['value']))
+                        : $query),
                 Tables\Filters\Filter::make('has_pending_changes')
                     ->label(__('Modificări în așteptare'))
                     // Ended events no longer need a decision (same rule as the attention bar).

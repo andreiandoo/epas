@@ -57,7 +57,7 @@ class SupportTicketResource extends Resource
         // wrapping with a model-less builder, blowing up at where(Closure)).
         return parent::getEloquentQuery()
             ->where('marketplace_client_id', $admin?->marketplace_client_id)
-            ->with(['department', 'problemType', 'assignee']);
+            ->with(['department', 'problemType', 'assignee', 'opener']);
     }
 
     public static function form(Schema $form): Schema

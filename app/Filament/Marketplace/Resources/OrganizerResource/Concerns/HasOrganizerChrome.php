@@ -43,6 +43,63 @@ trait HasOrganizerChrome
         return $this->getRecord();
     }
 
+    /**
+     * Marks the organizer's unread contact messages as read. Called from the
+     * Mesaje tab the first time it is shown; renderless so the list keeps its
+     * "Necitit" markers until the next page load.
+     */
+    #[\Livewire\Attributes\Renderless]
+    public function markOrganizerMessagesRead(): void
+    {
+        $this->organizerRecord()->contactMessages()->where('status', 'unread')->update(['status' => 'read']);
+    }
+
+    /**
+     * Tracking pixels, Facebook CAPI and audience subscriptions live outside the
+     * organizer row; used by both the edit and the view page to fill the form.
+     */
+    protected function fillOrganizerIntegrations(array $data): array
+    {
+        $id = $this->organizerRecord()->id;
+
+        $integrations = \App\Models\TrackingIntegration::where('marketplace_organizer_id', $id)->get();
+        $tracking = [];
+        foreach (['ga4', 'gtm', 'meta', 'tiktok', 'google_ads'] as $provider) {
+            $row = $integrations->firstWhere('provider', $provider);
+            // Prefer settings.toggle_enabled (the operator's intent) over
+            // the `enabled` column (the runtime gate). They diverge for paid
+            // tracking orders where activateTracking() flips toggle_enabled
+            // ON but leaves enabled OFF until the organizer fills in their
+            // pixel ID. Falls back to the enabled column for legacy rows
+            // that pre-date the toggle_enabled key.
+            $rowSettings = $row && is_array($row->settings) ? $row->settings : [];
+            $toggle = array_key_exists('toggle_enabled', $rowSettings)
+                ? (bool) $rowSettings['toggle_enabled']
+                : (bool) ($row?->enabled ?? false);
+            $tracking["{$provider}_enabled"] = $toggle;
+            $tracking["{$provider}_id"] = $row?->getProviderId() ?? '';
+        }
+        $data['tracking_integrations'] = $tracking;
+
+        $capi = \App\Models\Integrations\FacebookCapi\FacebookCapiConnection::where('marketplace_organizer_id', $id)
+            ->orderByDesc('id')
+            ->first();
+        $data['facebook_capi'] = [
+            'enabled' => $capi?->status === 'active',
+            'pixel_id' => $capi?->pixel_id ?? '',
+            'access_token' => $capi?->access_token ?? '',
+            'test_event_code' => $capi?->test_event_code ?? '',
+            'ad_account_id' => $capi?->ad_account_id ?? '',
+        ];
+
+        $data['audience_subscriptions'] = \App\Models\MarketplaceOrganizerAudienceSubscription::where('marketplace_organizer_id', $id)
+            ->where('is_active', true)
+            ->pluck('audience_segment_id')
+            ->all();
+
+        return $data;
+    }
+
     /** @return array<int, array{0: string, 1: string}> */
     protected function recordChromePills(): array
     {
@@ -176,10 +233,7 @@ trait HasOrganizerChrome
                 ->visible(fn () => OrganizerDocument::where('marketplace_organizer_id', $record->id)
                     ->where('document_type', 'organizer_contract')
                     ->exists())
-                ->url(fn () => OrganizerDocument::where('marketplace_organizer_id', $record->id)
-                    ->where('document_type', 'organizer_contract')
-                    ->latest('issued_at')
-                    ->first()?->download_url, shouldOpenInNewTab: true),
+                ->url(fn () => OrganizerResource::latestContractDocument($record->id)?->download_url, shouldOpenInNewTab: true),
 
             Actions\Action::make('create_payout')
                 ->label(__('Create Payout'))

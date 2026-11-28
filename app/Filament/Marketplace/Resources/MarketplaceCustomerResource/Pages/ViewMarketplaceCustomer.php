@@ -67,11 +67,12 @@ class ViewMarketplaceCustomer extends ViewRecord
         // Notification preferences
         $prefs = $customer->settings['notification_preferences'] ?? [];
         $this->notificationPreferences = [
-            'Event Reminders' => $prefs['reminders'] ?? false,
-            'Newsletter & Offers' => $prefs['newsletter'] ?? false,
-            'Favorite Updates' => $prefs['favorites'] ?? false,
-            'Browsing History' => $prefs['history'] ?? false,
-            'Marketing Cookies' => $prefs['marketing'] ?? false,
+            // Same defaults as the customer-facing notification settings API.
+            'Event Reminders' => $prefs['reminders'] ?? true,
+            'Newsletter & Offers' => $prefs['newsletter'] ?? true,
+            'Favorite Updates' => $prefs['favorites'] ?? true,
+            'Browsing History' => $prefs['history'] ?? true,
+            'Marketing Cookies' => $prefs['marketing'] ?? (bool) $customer->accepts_marketing,
         ];
 
         $service = CustomerInsightsService::forMarketplaceCustomer($customer);

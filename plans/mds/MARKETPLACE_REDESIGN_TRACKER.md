@@ -166,41 +166,41 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 ### Tura B (2026-11-28)
 
 **Organizator**
-- [ ] Pagina de vizualizare nu încarcă pixelii / Facebook CAPI / audiențele (doar editarea le umple), deci apar goale la vizualizare.
-- [ ] Tab-ul Mesaje marchează toate mesajele ca citite la fiecare încărcare a paginii, chiar dacă tab-ul nu e deschis.
-- [ ] Descărcarea contractului folosește cel mai nou după `id`, „Vezi contract” cel mai nou după `issued_at` — pot fi documente diferite.
-- [ ] Starea contractului: pastila folosește `contract_signed_at`, eticheta de la descărcare `document_data['signed']` — pot să nu coincidă.
-- [ ] Cifrele financiare și numărul de evenimente sunt în cache 5 minute, fără invalidare.
-- [ ] Rolurile leisure din echipă au emoji în etichete.
-- [ ] Link-ul către membrii echipei e scris de mână (`/marketplace/marketplace-organizer-team-members/{id}/edit`).
+- [x] Pagina de vizualizare nu încarcă pixelii / Facebook CAPI / audiențele (doar editarea le umple), deci apar goale la vizualizare.
+- [x] Tab-ul Mesaje marchează toate mesajele ca citite la fiecare încărcare a paginii, chiar dacă tab-ul nu e deschis.
+- [x] Descărcarea contractului folosește cel mai nou după `id`, „Vezi contract” cel mai nou după `issued_at` — pot fi documente diferite.
+- [x] Starea contractului: pastila folosește `contract_signed_at`, eticheta de la descărcare `document_data['signed']` — pot să nu coincidă.
+- [~] Cifrele financiare și numărul de evenimente sunt în cache 5 minute, fără invalidare. (lăsat așa)
+- [x] Rolurile leisure din echipă au emoji în etichete.
+- [x] Link-ul către membrii echipei e scris de mână (`/marketplace/marketplace-organizer-team-members/{id}/edit`).
 
 **Client**
-- [ ] La creare, „Parolă nouă” se vede dar e ignorată (nu se salvează).
-- [ ] Preferințele de notificare: editarea arată implicit „pornit”, profilul arată „Nu” pentru același client fără setări.
-- [ ] Profilul ține ~30 de seturi de date în proprietăți Livewire publice (inclusiv modele) — greu la fiecare cerere.
-- [ ] Comenzile din profil deschid editarea comenzii, nu pagina nouă de vizualizare.
-- [ ] Suspendă / Reactivează fără jurnal de activitate.
-- [ ] Fișiere moarte: vechiul `view-marketplace-customer.blade.php`, `...-content.blade.php`, `partials/*`; importuri nefolosite în resursă.
+- [x] La creare, „Parolă nouă” se vede dar e ignorată (nu se salvează).
+- [x] Preferințele de notificare: editarea arată implicit „pornit”, profilul arată „Nu” pentru același client fără setări.
+- [~] Profilul ține ~30 de seturi de date în proprietăți Livewire publice (inclusiv modele) — greu la fiecare cerere.
+- [x] Comenzile din profil deschid editarea comenzii, nu pagina nouă de vizualizare.
+- [x] Suspendă / Reactivează fără jurnal de activitate.
+- [x] Fișiere moarte: vechiul `view-marketplace-customer.blade.php`, `...-content.blade.php`, `partials/*`; importuri nefolosite în resursă.
 
 **Comandă servicii**
-- [ ] Etichetele de stare / plată / tip din model sunt scrise direct, netraduse; secțiunile vechi din formular sunt acum cod mort.
-- [ ] Textul acțiunii „Re-rulează activarea” încă trimite la „tabelul Status pixel-uri de mai jos” și „activate()”.
-- [ ] Etichetele plasamentelor („Prima pagina - Hero” etc.) fără diacritice și netraduse.
-- [ ] Badge-ul din meniu numără toate comenzile, nu pe cele în așteptare.
+- [x] Etichetele de stare / plată / tip din model sunt scrise direct, netraduse; secțiunile vechi din formular sunt acum cod mort.
+- [x] Textul acțiunii „Re-rulează activarea” încă trimite la „tabelul Status pixel-uri de mai jos” și „activate()”.
+- [x] Etichetele plasamentelor („Prima pagina - Hero” etc.) fără diacritice și netraduse.
+- [~] Badge-ul din meniu numără toate comenzile (decis: rămâne așa).
 
 **Tichete suport**
-- [ ] Lista încarcă deschizătorul tichetului separat pentru fiecare rând (N+1).
-- [ ] `isClosed()` include „rezolvat”: după rezolvare dispar Răspunde/Rezolvat și apar împreună Închide + Redeschide.
-- [ ] Etichetele acțiunilor Asignează / Prioritate, notificările din răspuns și etichetele din meta (URL pagină, Seria decont…) nu sunt traduse.
-- [ ] Societatea deschizătorului duce la editarea organizatorului, în rest se folosește vizualizarea.
-- [ ] Tab-urile „Active” și „Așteaptă staff” se suprapun (open + in_progress în ambele).
+- [x] Lista încarcă deschizătorul tichetului separat pentru fiecare rând (N+1).
+- [x] `isClosed()` include „rezolvat”: după rezolvare dispar Răspunde/Rezolvat și apar împreună Închide + Redeschide.
+- [x] Etichetele acțiunilor Asignează / Prioritate, notificările din răspuns și etichetele din meta (URL pagină, Seria decont…) nu sunt traduse.
+- [x] Societatea deschizătorului duce la editarea organizatorului, în rest se folosește vizualizarea.
+- [~] Tab-urile „Active” și „Așteaptă staff” se suprapun (decis: rămân așa) (open + in_progress în ambele).
 
 **Artist / conturi artiști**
-- [ ] Butonul „Evenimente” de pe locație filtrează după `venue_id`, dar lista de evenimente nu are acel filtru (deschide lista nefiltrată). Lista de evenimente nu are nici filtru pe artist.
-- [ ] Un artist din afara țărilor configurate se poate deschide prin URL, dar nu apare în listă.
-- [ ] Conturi artiști: texte netraduse (modalul de aprobare, notificări, „Schimbă profil” / „Asociază profil”); culori scrise direct în formular, slabe în light/dark.
-- [ ] Butonul Aprobă apare și la conturi cu email neconfirmat, deși aprobarea va eșua.
-- [ ] Valoarea 0 la statistici sociale apare ca „-”.
+- [x] Butonul „Evenimente” de pe locație filtrează după `venue_id`, dar lista de evenimente nu are acel filtru (deschide lista nefiltrată). Lista de evenimente nu are nici filtru pe artist.
+- [?] Un artist din afara țărilor configurate se poate deschide prin URL, dar nu apare în listă.
+- [x] Conturi artiști: texte netraduse (modalul de aprobare, notificări, „Schimbă profil” / „Asociază profil”); culori scrise direct în formular, slabe în light/dark.
+- [x] Butonul Aprobă apare și la conturi cu email neconfirmat, deși aprobarea va eșua.
+- [x] Valoarea 0 la statistici sociale apare ca „-”.
 
 **CSS global**
 - [ ] `theme.css` are o regulă globală care anulează spațierea din repeater-ele din tab-uri; `epas-skin.css` are selectori `.dark .fi-tabs-tab` morți.
@@ -208,6 +208,13 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 ### Găsite la verificarea pe live (2026-11-28)
 - [x] `/gamification-xp-actions` dădea 500 (numele tradus pus direct ca rând secundar) — reparat c92d6bba2.
 - [x] Client editare: „1 comenzi” și suma cu punct — reparat 73860fcc6.
-- [ ] `/affiliate-settings` dă 500 (exista dinainte): setările se caută / creează după `tenant_id` cu id-ul marketplace-ului.
-- [ ] `/customer-points/{id}` dă 500 (exista dinainte): pagina cere un widget de tranzacții care nu există; detaliile citesc `customer.*` în loc de clientul marketplace.
-- [ ] Organizator, cifra „active”: numără evenimentele publicate și neanulate, inclusiv cele trecute (ex. 37 active din 40, 6 viitoare).
+- [x] `/affiliate-settings` dă 500 (exista dinainte): setările se caută / creează după `tenant_id` cu id-ul marketplace-ului.
+- [x] `/customer-points/{id}` dă 500 (exista dinainte): pagina cere un widget de tranzacții care nu există; detaliile citesc `customer.*` în loc de clientul marketplace.
+- [x] Organizator, cifra „active”: numără evenimentele publicate și neanulate, inclusiv cele trecute (ex. 37 active din 40, 6 viitoare).
+
+### Găsite la reparații (2026-11-28)
+- [ ] Client editare: schimbarea parolei nu se aplică (câmpul nu ajunge în datele salvate, exista dinainte) — deci nici emailul către client, nici sincronizarea cu contul de organizator / locație.
+- [ ] Organizatori cu contract semnat doar prin `contract_signed_at` sau încărcat manual (fără document generat) apar acum „nesemnat”; de verificat câți sunt pe prod. `hasSignedContract()` din model (folosit la publicare / deconturi) a rămas pe `contract_signed_at`.
+- [ ] Lista organizatorilor face 1–2 interogări în plus pe rând pentru pastila de contract.
+- [ ] Artist aprobat cu email neconfirmat nu se poate loga până nu confirmă (sau „Confirmă email manual”).
+- [ ] API-ul organizatorului are propria copie a etichetelor de plasamente (fără diacritice).

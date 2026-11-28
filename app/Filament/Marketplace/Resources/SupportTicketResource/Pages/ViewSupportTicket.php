@@ -143,7 +143,7 @@ class ViewSupportTicket extends Page
             // Best-effort link into the OrganizerResource if it exists.
             if (class_exists(\App\Filament\Marketplace\Resources\OrganizerResource::class)) {
                 try {
-                    $companyUrl = \App\Filament\Marketplace\Resources\OrganizerResource::getUrl('edit', ['record' => $opener->id]);
+                    $companyUrl = \App\Filament\Marketplace\Resources\OrganizerResource::getUrl('view', ['record' => $opener->id]);
                 } catch (\Throwable) {
                     $companyUrl = null;
                 }
@@ -201,7 +201,7 @@ class ViewSupportTicket extends Page
                     $url = null;
                 }
             }
-            $title = $e->getTranslation('title', 'ro') ?: ($e->getTranslation('title', 'en') ?: ('Eveniment #' . $e->id));
+            $title = $e->getTranslation('title', 'ro') ?: ($e->getTranslation('title', 'en') ?: (__('Eveniment') . ' #' . $e->id));
             return [
                 'id' => $e->id,
                 'title' => $title,
@@ -223,7 +223,8 @@ class ViewSupportTicket extends Page
 
     protected function getHeaderActions(): array
     {
-        $isClosed = $this->record->isClosed();
+        $isClosed = $this->record->status === SupportTicket::STATUS_CLOSED;
+        $isResolved = $this->record->status === SupportTicket::STATUS_RESOLVED;
 
         $actions = [
             Action::make('reply')
@@ -256,7 +257,7 @@ class ViewSupportTicket extends Page
                 ])
                 ->action(fn (array $data) => $this->postReply($data)),
 
-            !$isClosed
+            (! $isClosed && ! $isResolved)
                 ? Action::make('resolve')
                     ->label(__('Marchează rezolvat'))
                     ->icon('heroicon-o-check-circle')
@@ -269,7 +270,7 @@ class ViewSupportTicket extends Page
         // Everything else sits under "Mai multe" (same modals and handlers).
         $more = array_filter([
             Action::make('assign')
-                ->label($this->record->assigned_to_marketplace_admin_id ? 'Reasignează' : 'Asignează')
+                ->label($this->record->assigned_to_marketplace_admin_id ? __('Reasignează') : __('Asignează'))
                 ->icon('heroicon-o-user-plus')
                 ->color('gray')
                 ->modalHeading(__('Asignează tichetul'))
@@ -303,7 +304,7 @@ class ViewSupportTicket extends Page
                 ->action(fn (array $data) => $this->assignTo($data)),
 
             Action::make('priority')
-                ->label('Prioritate: ' . $this->priorityLabel($this->record->priority))
+                ->label(__('Prioritate') . ': ' . $this->priorityLabel($this->record->priority))
                 ->icon('heroicon-o-flag')
                 ->color($this->priorityColor($this->record->priority))
                 ->modalHeading(__('Setează prioritate'))
@@ -342,7 +343,7 @@ class ViewSupportTicket extends Page
                 ])
                 ->action(fn (array $data) => $this->moveDepartment($data)),
 
-            $this->record->status === SupportTicket::STATUS_RESOLVED
+            $isResolved
                 ? Action::make('close')
                     ->label(__('Închide definitiv'))
                     ->icon('heroicon-o-archive-box-x-mark')
@@ -414,7 +415,7 @@ class ViewSupportTicket extends Page
         $this->record->save();
 
         Notification::make()
-            ->title($isInternal ? 'Notă internă salvată' : 'Răspuns trimis')
+            ->title($isInternal ? __('Notă internă salvată') : __('Răspuns trimis'))
             ->success()
             ->send();
     }
@@ -569,10 +570,10 @@ class ViewSupportTicket extends Page
     protected function priorityLabel(?string $p): string
     {
         return match ($p) {
-            'low' => 'Scăzută',
-            'high' => 'Ridicată',
-            'urgent' => 'Urgentă',
-            default => 'Normală',
+            'low' => __('Scăzută'),
+            'high' => __('Ridicată'),
+            'urgent' => __('Urgentă'),
+            default => __('Normală'),
         };
     }
 

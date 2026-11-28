@@ -25,7 +25,7 @@ class ListAffiliateSettings extends ListRecords
             $settings = AffiliateSettings::where('marketplace_client_id', $marketplace->id)->first();
 
             if (!$settings) {
-                $settings = AffiliateSettings::getOrCreate($marketplace->id);
+                $settings = AffiliateSettings::getOrCreateForMarketplace($marketplace->id);
             }
 
             // Redirect to edit page

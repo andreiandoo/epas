@@ -34,43 +34,7 @@ class EditOrganizer extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $integrations = \App\Models\TrackingIntegration::where('marketplace_organizer_id', $this->record->id)->get();
-        $tracking = [];
-        foreach (array_keys(self::TRACKING_PROVIDERS) as $provider) {
-            $row = $integrations->firstWhere('provider', $provider);
-            // Prefer settings.toggle_enabled (the operator's intent) over
-            // the `enabled` column (the runtime gate). They diverge for paid
-            // tracking orders where activateTracking() flips toggle_enabled
-            // ON but leaves enabled OFF until the organizer fills in their
-            // pixel ID — without this preference, the toggle would visually
-            // reset to OFF on every page load. Falls back to the enabled
-            // column for legacy rows that pre-date the toggle_enabled key.
-            $rowSettings = $row && is_array($row->settings) ? $row->settings : [];
-            $toggle = array_key_exists('toggle_enabled', $rowSettings)
-                ? (bool) $rowSettings['toggle_enabled']
-                : (bool) ($row?->enabled ?? false);
-            $tracking["{$provider}_enabled"] = $toggle;
-            $tracking["{$provider}_id"] = $row?->getProviderId() ?? '';
-        }
-        $data['tracking_integrations'] = $tracking;
-
-        $capi = \App\Models\Integrations\FacebookCapi\FacebookCapiConnection::where('marketplace_organizer_id', $this->record->id)
-            ->orderByDesc('id')
-            ->first();
-        $data['facebook_capi'] = [
-            'enabled' => $capi?->status === 'active',
-            'pixel_id' => $capi?->pixel_id ?? '',
-            'access_token' => $capi?->access_token ?? '',
-            'test_event_code' => $capi?->test_event_code ?? '',
-            'ad_account_id' => $capi?->ad_account_id ?? '',
-        ];
-
-        $data['audience_subscriptions'] = \App\Models\MarketplaceOrganizerAudienceSubscription::where('marketplace_organizer_id', $this->record->id)
-            ->where('is_active', true)
-            ->pluck('audience_segment_id')
-            ->all();
-
-        return $data;
+        return $this->fillOrganizerIntegrations($data);
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

@@ -95,10 +95,10 @@ class ServiceOrderResource extends Resource
                                     $eventCity = $record->event->venue?->city;
                                 }
                                 $locationLabels = [
-                                    'home_hero'            => 'Prima pagina - Hero',
-                                    'home_recommendations' => 'Prima pagina - Recomandari',
-                                    'category'             => 'Pagina categorie' . ($eventCategory ? ": {$eventCategory}" : ' (categoria evenimentului)'),
-                                    'city'                 => 'Pagina oras' . ($eventCity ? ": {$eventCity}" : ' (orasul evenimentului)'),
+                                    'home_hero'            => __('Prima pagină - Hero'),
+                                    'home_recommendations' => __('Prima pagină - Recomandări'),
+                                    'category'             => __('Pagina categorie') . ($eventCategory ? ": {$eventCategory}" : ' (' . __('categoria evenimentului') . ')'),
+                                    'city'                 => __('Pagina oraș') . ($eventCity ? ": {$eventCity}" : ' (' . __('orașul evenimentului') . ')'),
                                 ];
                                 return match ($record->service_type) {
                                     // location_featuring: bilete.online only, same placement list.

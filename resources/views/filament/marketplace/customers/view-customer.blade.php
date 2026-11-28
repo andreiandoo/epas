@@ -263,7 +263,7 @@
                             </thead>
                             <tbody>
                                 @foreach ($ordersList as $ord)
-                                    @php $ordUrl = route('filament.marketplace.resources.orders.edit', ['record' => $ord->id]); @endphp
+                                    @php $ordUrl = \App\Filament\Marketplace\Resources\OrderResource::getUrl('view', ['record' => $ord->id]); @endphp
                                     <tr class="is-link" onclick="window.location='{{ $ordUrl }}'">
                                         <td class="nw"><a href="{{ $ordUrl }}" class="ep-cu-link ep-cu-mono" onclick="event.stopPropagation()">{{ $ord->order_number ?? '#' . str_pad($ord->id, 6, '0', STR_PAD_LEFT) }}</a></td>
                                         <td><div class="ttl" title="{{ $ord->event_title }}">{{ $ord->event_title }}</div></td>

@@ -85,11 +85,16 @@ class ViewCustomerPoints extends ViewRecord
             ->schema([
                 \Filament\Schemas\Components\Section::make(__('Customer'))
                     ->schema([
-                        Info\TextEntry::make('customer.email')
-                            ->label(__('Email')),
-                        Info\TextEntry::make('customer.first_name')
+                        Info\TextEntry::make('customer_email')
+                            ->label(__('Email'))
+                            ->state(fn ($record) => ($record->marketplaceCustomer ?? $record->customer)?->email ?? '-'),
+                        Info\TextEntry::make('customer_name')
                             ->label(__('Name'))
-                            ->formatStateUsing(fn ($record) => trim(($record->customer->first_name ?? '') . ' ' . ($record->customer->last_name ?? '')) ?: '-'),
+                            ->state(function ($record) {
+                                $c = $record->marketplaceCustomer ?? $record->customer;
+
+                                return trim(($c?->first_name ?? '') . ' ' . ($c?->last_name ?? '')) ?: '-';
+                            }),
                         Info\TextEntry::make('referral_code')
                             ->label(__('Referral Code'))
                             ->copyable(),
@@ -134,12 +139,5 @@ class ViewCustomerPoints extends ViewRecord
                             ->label(__('Points from Referrals')),
                     ])->columns(2),
             ]);
-    }
-
-    protected function getFooterWidgets(): array
-    {
-        return [
-            CustomerPointsResource\Widgets\PointsTransactionsWidget::class,
-        ];
     }
 }

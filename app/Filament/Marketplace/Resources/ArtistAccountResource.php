@@ -108,7 +108,7 @@ class ArtistAccountResource extends Resource
                                         return '—';
                                     }
                                     $items = array_map(
-                                        fn ($url) => '<li><a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" style="color:#0ea5e9;text-decoration:underline">' . htmlspecialchars($url) . '</a></li>',
+                                        fn ($url) => '<li><a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" class="ep-aa-link">' . htmlspecialchars($url) . '</a></li>',
                                         $proofs
                                     );
                                     return new \Illuminate\Support\HtmlString('<ul style="margin:0;padding-left:18px">' . implode('', $items) . '</ul>');
@@ -136,8 +136,8 @@ class ArtistAccountResource extends Resource
                             Forms\Components\Placeholder::make('email_verified_state')
                                 ->label(__('Email verificat'))
                                 ->content(fn (?MarketplaceArtistAccount $record) => $record?->isEmailVerified()
-                                    ? new \Illuminate\Support\HtmlString('<span style="color:#16a34a;font-weight:600">Da, ' . $record->email_verified_at->translatedFormat('d M Y, H:i') . '</span>')
-                                    : new \Illuminate\Support\HtmlString('<span style="color:#dc2626;font-weight:600">Nu</span>')),
+                                    ? new \Illuminate\Support\HtmlString('<span class="ep-rec-pill ep-rec-pill--ok ep-aa-pill">' . e(__('Da')) . ', ' . e($record->email_verified_at->translatedFormat('d M Y, H:i')) . '</span>')
+                                    : new \Illuminate\Support\HtmlString('<span class="ep-rec-pill ep-rec-pill--bad ep-aa-pill">' . e(__('Nu')) . '</span>')),
                             Forms\Components\Placeholder::make('verification_email_status')
                                 ->label(__('Email de verificare trimis'))
                                 ->columnSpanFull()
@@ -152,30 +152,30 @@ class ArtistAccountResource extends Resource
                                         ->orderByDesc('id')
                                         ->first();
                                     if (!$log) {
-                                        return new \Illuminate\Support\HtmlString('<span style="color:#94a3b8">Niciun email de verificare găsit în loguri</span>');
+                                        return new \Illuminate\Support\HtmlString('<span class="ep-aa-mute">' . e(__('Niciun email de verificare găsit în loguri')) . '</span>');
                                     }
                                     [$bg, $lbl] = match ($log->status) {
-                                        'sent' => ['#3b82f6', 'Trimis'],
-                                        'delivered' => ['#16a34a', 'Livrat'],
-                                        'opened' => ['#16a34a', 'Deschis'],
-                                        'clicked' => ['#16a34a', 'Click'],
-                                        'bounced' => ['#dc2626', 'Bounced'],
-                                        'failed' => ['#dc2626', 'Eșuat'],
-                                        'pending' => ['#f59e0b', 'În așteptare'],
-                                        default => ['#6b7280', $log->status ?? '—'],
+                                        'sent' => ['info', __('Trimis')],
+                                        'delivered' => ['ok', __('Livrat')],
+                                        'opened' => ['ok', __('Deschis')],
+                                        'clicked' => ['ok', __('Click')],
+                                        'bounced' => ['bad', __('Bounced')],
+                                        'failed' => ['bad', __('Eșuat')],
+                                        'pending' => ['warn', __('În așteptare')],
+                                        default => ['mute', $log->status ?? '—'],
                                     };
                                     $when = $log->sent_at ?? $log->created_at;
                                     $whenStr = $when ? \Illuminate\Support\Carbon::parse($when)->translatedFormat('d M Y, H:i') : '';
                                     $url = EmailLogResource::getUrl('view', ['record' => $log->id]);
                                     $err = !empty($log->error_message)
-                                        ? '<div style="margin-top:4px;color:#dc2626;font-size:12px">' . htmlspecialchars($log->error_message) . '</div>'
+                                        ? '<div class="ep-aa-bad" style="margin-top:4px;font-size:12px">' . htmlspecialchars($log->error_message) . '</div>'
                                         : '';
                                     return new \Illuminate\Support\HtmlString(
                                         '<a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" style="text-decoration:none">'
-                                        . '<span style="display:inline-block;padding:3px 10px;background:' . $bg . ';color:white;border-radius:9999px;font-size:13px;font-weight:600">' . htmlspecialchars($lbl) . '</span>'
+                                        . '<span class="ep-rec-pill ep-rec-pill--' . $bg . ' ep-aa-pill">' . htmlspecialchars($lbl) . '</span>'
                                         . '</a>'
-                                        . ($whenStr ? ' <span style="color:#94a3b8;font-size:13px">' . $whenStr . '</span>' : '')
-                                        . ' <span style="color:#0ea5e9;font-size:12px">(#' . $log->id . ' — vezi logul)</span>'
+                                        . ($whenStr ? ' <span class="ep-aa-mute" style="font-size:13px">' . $whenStr . '</span>' : '')
+                                        . ' <span class="ep-aa-link" style="font-size:12px">(#' . $log->id . ' — ' . e(__('vezi logul')) . ')</span>'
                                         . $err
                                     );
                                 }),
@@ -188,16 +188,16 @@ class ArtistAccountResource extends Resource
                                 ->label(__('Artist asociat'))
                                 ->content(function (?MarketplaceArtistAccount $record) {
                                     if (!$record || !$record->artist_id) {
-                                        return new \Illuminate\Support\HtmlString('<span style="color:#94a3b8">— niciun artist linkat —</span>');
+                                        return new \Illuminate\Support\HtmlString('<span class="ep-aa-mute">— ' . e(__('niciun artist asociat')) . ' —</span>');
                                     }
                                     $artist = $record->artist;
                                     if (!$artist) {
-                                        return new \Illuminate\Support\HtmlString('<span style="color:#dc2626">Artist ID ' . $record->artist_id . ' (record lipsă)</span>');
+                                        return new \Illuminate\Support\HtmlString('<span class="ep-aa-bad">' . e(__('Artist ID')) . ' ' . $record->artist_id . ' (' . e(__('înregistrare lipsă')) . ')</span>');
                                     }
                                     $url = ArtistResource::getUrl('edit', ['record' => $artist->id]);
                                     return new \Illuminate\Support\HtmlString(
-                                        '<a href="' . htmlspecialchars($url) . '" style="color:#0ea5e9;font-weight:600;text-decoration:underline">' . htmlspecialchars($artist->name) . '</a>'
-                                        . ' <span style="color:#94a3b8;font-size:13px">(/' . htmlspecialchars($artist->slug) . ')</span>'
+                                        '<a href="' . htmlspecialchars($url) . '" class="ep-aa-link" style="font-weight:600">' . htmlspecialchars($artist->name) . '</a>'
+                                        . ' <span class="ep-aa-mute" style="font-size:13px">(/' . htmlspecialchars($artist->slug) . ')</span>'
                                     );
                                 }),
                         ]),
@@ -220,7 +220,7 @@ class ArtistAccountResource extends Resource
                                         return '—';
                                     }
                                     $items = array_map(
-                                        fn ($url) => '<li><a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" style="color:#0ea5e9;text-decoration:underline">' . htmlspecialchars($url) . '</a></li>',
+                                        fn ($url) => '<li><a href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer" class="ep-aa-link">' . htmlspecialchars($url) . '</a></li>',
                                         $proofs
                                     );
                                     return new \Illuminate\Support\HtmlString('<ul style="margin:0;padding-left:18px">' . implode('', $items) . '</ul>');
@@ -244,58 +244,58 @@ class ArtistAccountResource extends Resource
 
                                     if (!$row) {
                                         return new \Illuminate\Support\HtmlString(
-                                            '<span style="display:inline-block;padding:4px 12px;background:#94a3b8;color:white;border-radius:9999px;font-size:13px;font-weight:600">Inactiv</span>'
+                                            '<span class="ep-rec-pill ep-rec-pill--mute ep-aa-pill">' . e(__('Inactiv')) . '</span>'
                                         );
                                     }
 
                                     [$bg, $label] = match ($row->status) {
-                                        MarketplaceArtistAccountMicroservice::STATUS_ACTIVE => ['#16a34a', 'Activ'],
-                                        MarketplaceArtistAccountMicroservice::STATUS_TRIAL => ['#3b82f6', 'În trial'],
-                                        MarketplaceArtistAccountMicroservice::STATUS_CANCELLED => ['#f59e0b', 'Cancelat (acces până la expirare)'],
-                                        MarketplaceArtistAccountMicroservice::STATUS_EXPIRED => ['#dc2626', 'Expirat'],
-                                        MarketplaceArtistAccountMicroservice::STATUS_SUSPENDED => ['#6b7280', 'Suspendat'],
-                                        default => ['#6b7280', $row->status ?? '—'],
+                                        MarketplaceArtistAccountMicroservice::STATUS_ACTIVE => ['ok', __('Activ')],
+                                        MarketplaceArtistAccountMicroservice::STATUS_TRIAL => ['info', __('În trial')],
+                                        MarketplaceArtistAccountMicroservice::STATUS_CANCELLED => ['warn', __('Cancelat (acces până la expirare)')],
+                                        MarketplaceArtistAccountMicroservice::STATUS_EXPIRED => ['bad', __('Expirat')],
+                                        MarketplaceArtistAccountMicroservice::STATUS_SUSPENDED => ['mute', __('Suspendat')],
+                                        default => ['mute', $row->status ?? '—'],
                                     };
 
                                     $details = [];
                                     if ($row->granted_by) {
                                         $sourceLabel = match ($row->granted_by) {
-                                            MarketplaceArtistAccountMicroservice::GRANTED_ADMIN_OVERRIDE => 'Activat manual de admin',
-                                            MarketplaceArtistAccountMicroservice::GRANTED_SELF_PURCHASE => 'Plătit de artist',
-                                            MarketplaceArtistAccountMicroservice::GRANTED_TRIAL => 'Trial gratuit',
+                                            MarketplaceArtistAccountMicroservice::GRANTED_ADMIN_OVERRIDE => __('Activat manual de admin'),
+                                            MarketplaceArtistAccountMicroservice::GRANTED_SELF_PURCHASE => __('Plătit de artist'),
+                                            MarketplaceArtistAccountMicroservice::GRANTED_TRIAL => __('Trial gratuit'),
                                             default => $row->granted_by,
                                         };
-                                        $details[] = $sourceLabel;
+                                        $details[] = e($sourceLabel);
                                     }
                                     if ($row->granted_by === MarketplaceArtistAccountMicroservice::GRANTED_ADMIN_OVERRIDE && $row->grantedByUser) {
-                                        $details[] = 'de ' . htmlspecialchars($row->grantedByUser->name);
+                                        $details[] = e(__('de')) . ' ' . htmlspecialchars($row->grantedByUser->name);
                                     }
                                     if ($row->trial_ends_at) {
-                                        $details[] = 'Trial până: ' . $row->trial_ends_at->translatedFormat('d M Y');
+                                        $details[] = e(__('Trial până')) . ': ' . $row->trial_ends_at->translatedFormat('d M Y');
                                     }
                                     if ($row->expires_at) {
-                                        $details[] = 'Următoarea facturare: ' . $row->expires_at->translatedFormat('d M Y');
+                                        $details[] = e(__('Următoarea facturare')) . ': ' . $row->expires_at->translatedFormat('d M Y');
                                     }
                                     if ($row->cancelled_at) {
-                                        $details[] = 'Cancelat la: ' . $row->cancelled_at->translatedFormat('d M Y, H:i');
+                                        $details[] = e(__('Cancelat la')) . ': ' . $row->cancelled_at->translatedFormat('d M Y, H:i');
                                     }
 
                                     $detailsHtml = !empty($details)
-                                        ? '<div style="margin-top:8px;color:#475569;font-size:13px">' . implode(' • ', $details) . '</div>'
+                                        ? '<div class="ep-aa-soft" style="margin-top:8px;font-size:13px">' . implode(' • ', $details) . '</div>'
                                         : '';
 
                                     return new \Illuminate\Support\HtmlString(
-                                        '<span style="display:inline-block;padding:4px 12px;background:' . $bg . ';color:white;border-radius:9999px;font-size:13px;font-weight:600">' . htmlspecialchars($label) . '</span>'
+                                        '<span class="ep-rec-pill ep-rec-pill--' . $bg . ' ep-aa-pill">' . htmlspecialchars($label) . '</span>'
                                         . $detailsHtml
                                     );
                                 }),
                             Forms\Components\Placeholder::make('extended_artist_help')
                                 ->hiddenLabel()
                                 ->content(new \Illuminate\Support\HtmlString(
-                                    '<p style="margin:0;color:#64748b;font-size:13px;line-height:1.5">'
-                                    . 'Extended Artist oferă artistului acces la 4 module integrate: Fan CRM, Booking Marketplace, Smart EPK, Tour Optimizer. '
-                                    . 'Activarea manuală de aici nu se facturează și nu expiră. '
-                                    . 'Pentru abonamente plătite de artist, dezactivarea se face din portalul artistului.'
+                                    '<p class="ep-aa-soft" style="margin:0;font-size:13px;line-height:1.5">'
+                                    . e(__('Extended Artist oferă artistului acces la 4 module integrate: Fan CRM, Booking Marketplace, Smart EPK, Tour Optimizer.')) . ' '
+                                    . e(__('Activarea manuală de aici nu se facturează și nu expiră.')) . ' '
+                                    . e(__('Pentru abonamente plătite de artist, dezactivarea se face din portalul artistului.'))
                                     . '</p>'
                                 )),
 
@@ -421,18 +421,18 @@ class ArtistAccountResource extends Resource
                                 ->content(function (?MarketplaceArtistAccount $record) {
                                     $ctx = is_array($record?->settings) ? ($record->settings['claim_context'] ?? null) : null;
                                     if (empty($ctx)) {
-                                        return new \Illuminate\Support\HtmlString('<span style="color:#94a3b8;font-size:13px">Nu s-au capturat detalii tehnice (cont creat înainte de această funcție).</span>');
+                                        return new \Illuminate\Support\HtmlString('<span class="ep-aa-mute" style="font-size:13px">' . e(__('Nu s-au capturat detalii tehnice (cont creat înainte de această funcție).')) . '</span>');
                                     }
                                     $ua = $ctx['user_agent'] ?? '';
-                                    $device = ($ua && preg_match('/mobile|android|iphone|ipad/i', $ua)) ? 'Mobil / Tabletă' : 'Desktop';
-                                    $browser = 'necunoscut';
+                                    $device = ($ua && preg_match('/mobile|android|iphone|ipad/i', $ua)) ? __('Mobil / Tabletă') : __('Desktop');
+                                    $browser = __('necunoscut');
                                     foreach (['Edg' => 'Edge', 'OPR' => 'Opera', 'Chrome' => 'Chrome', 'Firefox' => 'Firefox', 'Safari' => 'Safari'] as $needle => $name) {
                                         if ($ua && stripos($ua, $needle) !== false) {
                                             $browser = $name;
                                             break;
                                         }
                                     }
-                                    $os = 'necunoscut';
+                                    $os = __('necunoscut');
                                     foreach (['Windows' => 'Windows', 'Android' => 'Android', 'iPhone' => 'iOS', 'iPad' => 'iPadOS', 'Mac OS' => 'macOS', 'Linux' => 'Linux'] as $needle => $name) {
                                         if ($ua && stripos($ua, $needle) !== false) {
                                             $os = $name;
@@ -442,18 +442,18 @@ class ArtistAccountResource extends Resource
                                     $ip = $ctx['ip'] ?? '—';
                                     $rows = [
                                         'IP' => is_string($ip) && $ip !== '—'
-                                            ? '<a href="https://ipinfo.io/' . htmlspecialchars($ip) . '" target="_blank" rel="noopener noreferrer" style="color:#0ea5e9;text-decoration:underline">' . htmlspecialchars($ip) . '</a> <span style="color:#94a3b8;font-size:12px">(vezi localizare)</span>'
+                                            ? '<a href="https://ipinfo.io/' . htmlspecialchars($ip) . '" target="_blank" rel="noopener noreferrer" class="ep-aa-link">' . htmlspecialchars($ip) . '</a> <span class="ep-aa-mute" style="font-size:12px">(' . e(__('vezi localizare')) . ')</span>'
                                             : '—',
-                                        'Dispozitiv' => htmlspecialchars($device),
-                                        'Sistem' => htmlspecialchars($os),
+                                        __('Dispozitiv') => htmlspecialchars($device),
+                                        __('Sistem') => htmlspecialchars($os),
                                         'Browser' => htmlspecialchars($browser),
-                                        'Limbă browser' => htmlspecialchars((string) ($ctx['accept_language'] ?? '—')),
-                                        'Sursă (referrer)' => htmlspecialchars((string) ($ctx['referrer'] ?? '—')),
+                                        __('Limbă browser') => htmlspecialchars((string) ($ctx['accept_language'] ?? '—')),
+                                        __('Sursă (referrer)') => htmlspecialchars((string) ($ctx['referrer'] ?? '—')),
                                         'User agent' => '<span style="word-break:break-all">' . htmlspecialchars((string) ($ua ?: '—')) . '</span>',
                                     ];
                                     $html = '<div style="font-size:13px;line-height:1.8">';
                                     foreach ($rows as $k => $v) {
-                                        $html .= '<div><span style="color:#94a3b8">' . $k . ':</span> <span style="color:#334155">' . $v . '</span></div>';
+                                        $html .= '<div><span class="ep-aa-mute">' . e($k) . ':</span> <span class="ep-aa-soft">' . $v . '</span></div>';
                                     }
                                     $html .= '</div>';
                                     return new \Illuminate\Support\HtmlString($html);
@@ -582,7 +582,7 @@ class ArtistAccountResource extends Resource
                         ->icon('heroicon-o-check')
                         ->color('success')
                         ->requiresConfirmation()
-                        ->modalDescription(__('Doar conturile cu email verificat vor fi aprobate. Restul vor fi sărite.'))
+                        ->modalDescription(__('Conturile în așteptare selectate vor fi aprobate, chiar dacă emailul nu este verificat. Celelalte vor fi sărite.'))
                         ->action(function ($records): void {
                             $service = app(ArtistAccountApprovalService::class);
                             $admin = Auth::guard('marketplace_admin')->user() ?? Auth::user();
@@ -602,8 +602,8 @@ class ArtistAccountResource extends Resource
                             }
 
                             Notification::make()
-                                ->title("Aprobate: {$approved}")
-                                ->body($skipped > 0 ? "Sărite (email neverificat sau status diferit): {$skipped}" : null)
+                                ->title(__('Aprobate') . ": {$approved}")
+                                ->body($skipped > 0 ? __('Sărite (status diferit de în așteptare)') . ": {$skipped}" : null)
                                 ->success()
                                 ->send();
                         }),
@@ -682,8 +682,8 @@ class ArtistAccountResource extends Resource
                 ->requiresConfirmation()
                 ->modalHeading(__('Aprobă cererea'))
                 ->modalDescription(fn (MarketplaceArtistAccount $record) => $record->isEmailVerified()
-                    ? 'Contul va fi marcat activ și aplicantul va primi un email de confirmare.'
-                    : 'Atenție: emailul nu este încă verificat. Aprobarea va eșua.')
+                    ? __('Contul va fi marcat activ și aplicantul va primi un email de confirmare.')
+                    : __('Emailul nu este încă verificat. Contul va fi aprobat, dar aplicantul se va putea conecta abia după ce își verifică emailul.'))
                 ->visible(fn (MarketplaceArtistAccount $record) => $record->status === 'pending')
                 ->action(function (MarketplaceArtistAccount $record) {
                     $admin = Auth::guard('marketplace_admin')->user() ?? Auth::user();
@@ -692,7 +692,6 @@ class ArtistAccountResource extends Resource
                     if (!$service->approve($record, $admin)) {
                         Notification::make()
                             ->title(__('Nu s-a putut aproba contul'))
-                            ->body(__('Aplicantul trebuie să-și verifice emailul înainte de aprobare.'))
                             ->danger()
                             ->send();
                         return;
@@ -751,7 +750,7 @@ class ArtistAccountResource extends Resource
                 }),
 
             Action::make('link_artist')
-                ->label(fn (MarketplaceArtistAccount $record) => $record->artist_id ? 'Schimbă profil' : 'Asociază profil')
+                ->label(fn (MarketplaceArtistAccount $record) => $record->artist_id ? __('Schimbă profil') : __('Asociază profil'))
                 ->icon('heroicon-o-link')
                 ->color('info')
                 ->schema([
@@ -853,7 +852,7 @@ class ArtistAccountResource extends Resource
 
                     Notification::make()
                         ->title(__('Email trimis'))
-                        ->body('Linkul de resetare a fost trimis la ' . $record->email)
+                        ->body(__('Linkul de resetare a fost trimis la') . ' ' . $record->email)
                         ->success()
                         ->send();
                 }),

@@ -89,6 +89,31 @@ class AffiliateSettings extends Model
     }
 
     /**
+     * Get or create settings for a marketplace client (no tenant).
+     */
+    public static function getOrCreateForMarketplace(int $marketplaceClientId): self
+    {
+        return self::firstOrCreate(
+            ['marketplace_client_id' => $marketplaceClientId],
+            [
+                'tenant_id' => null,
+                'default_commission_type' => 'percent',
+                'default_commission_value' => 10.00,
+                'cookie_name' => 'aff_ref',
+                'cookie_duration_days' => 90,
+                'allow_self_registration' => true,
+                'require_approval' => true,
+                'min_withdrawal_amount' => 50.00,
+                'currency' => 'RON',
+                'payment_methods' => ['bank_transfer'],
+                'withdrawal_processing_days' => 14,
+                'commission_hold_days' => 30,
+                'is_active' => true,
+            ]
+        );
+    }
+
+    /**
      * Get available payment methods as options
      */
     public function getPaymentMethodOptions(): array

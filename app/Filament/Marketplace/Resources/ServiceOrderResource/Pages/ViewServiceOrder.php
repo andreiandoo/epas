@@ -161,10 +161,10 @@ class ViewServiceOrder extends ViewRecord
             $eventCity = $r->event->venue?->city;
         }
         $locationLabels = [
-            'home_hero' => 'Prima pagina - Hero',
-            'home_recommendations' => 'Prima pagina - Recomandari',
-            'category' => 'Pagina categorie' . ($eventCategory ? ": {$eventCategory}" : ' (categoria evenimentului)'),
-            'city' => 'Pagina oras' . ($eventCity ? ": {$eventCity}" : ' (orasul evenimentului)'),
+            'home_hero' => __('Prima pagină - Hero'),
+            'home_recommendations' => __('Prima pagină - Recomandări'),
+            'category' => __('Pagina categorie') . ($eventCategory ? ": {$eventCategory}" : ' (' . __('categoria evenimentului') . ')'),
+            'city' => __('Pagina oraș') . ($eventCity ? ": {$eventCity}" : ' (' . __('orașul evenimentului') . ')'),
         ];
 
         return match ($r->service_type) {
@@ -173,7 +173,7 @@ class ViewServiceOrder extends ViewRecord
                 implode(', ', array_map(fn ($loc) => $locationLabels[$loc] ?? $loc, $config['locations'] ?? [])) ?: '-',
             ]],
             'email' => [
-                [__('Audiență'), ($config['audience_type'] ?? '') === 'own' ? 'Clientii tai' : 'Baza marketplace'],
+                [__('Audiență'), ($config['audience_type'] ?? '') === 'own' ? __('Clienții tăi') : __('Baza marketplace')],
                 [__('Destinatari'), number_format((int) ($config['recipient_count'] ?? 0))],
             ],
             'tracking' => [
@@ -306,21 +306,21 @@ class ViewServiceOrder extends ViewRecord
                 // activateTracking() existed, or recovery after an organizer-side desync.
                 // Idempotent on the model side.
                 Action::make('reactivate_tracking')
-                    ->label(__('Re-rulează activarea'))
+                    ->label(__('Rulează din nou activarea'))
                     ->icon('heroicon-o-arrow-path')
                     ->color('warning')
                     ->visible(fn (ServiceOrder $record): bool =>
                         $record->service_type === ServiceOrder::TYPE_TRACKING
                         && $record->payment_status === ServiceOrder::PAYMENT_PAID)
                     ->requiresConfirmation()
-                    ->modalHeading(__('Re-rulează activate() pe acest tracking order?'))
-                    ->modalDescription(__('Va seta service_settings.tracking_enabled=true pe organizator + upsert TrackingIntegration pentru fiecare platformă cumpărată. Idempotent: nu rescrie pixel ID-uri deja completate.'))
+                    ->modalHeading(__('Rulezi din nou activarea serviciului?'))
+                    ->modalDescription(__('Rulează din nou activarea serviciului: activează urmărirea pentru organizator și pregătește pixelii pentru fiecare platformă cumpărată. Nu modifică ID-urile de pixel deja completate.'))
                     ->action(function (ServiceOrder $record): void {
                         $record->activate();
                         Notification::make()
                             ->success()
-                            ->title(__('activate() rulat'))
-                            ->body(__('Verifică tabelul Status pixel-uri de mai jos.'))
+                            ->title(__('Activarea a fost rulată'))
+                            ->body(__('Verifică cardul Pixeli de mai jos.'))
                             ->send();
                     }),
             ])

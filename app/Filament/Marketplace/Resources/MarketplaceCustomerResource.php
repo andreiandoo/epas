@@ -3,8 +3,6 @@
 namespace App\Filament\Marketplace\Resources;
 
 use App\Filament\Marketplace\Resources\MarketplaceCustomerResource\Pages;
-use App\Filament\Marketplace\Resources\OrderResource;
-use App\Filament\Marketplace\Resources\TicketResource;
 use App\Models\MarketplaceCustomer;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -198,7 +196,7 @@ class MarketplaceCustomerResource extends Resource
                             Forms\Components\Toggle::make('settings.notification_preferences.marketing')
                                 ->label(__('Cookie-uri marketing'))
                                 ->helperText(__('Permite afișarea de reclame personalizate'))
-                                ->default(false),
+                                ->default(fn (?MarketplaceCustomer $record) => (bool) $record?->accepts_marketing),
                         ])->columns(['default' => 1, 'md' => 3]),
 
                     SC\Section::make(fn (?MarketplaceCustomer $record) => static::favoritesHeading($record))

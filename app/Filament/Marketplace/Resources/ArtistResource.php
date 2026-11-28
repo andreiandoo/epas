@@ -788,7 +788,7 @@ class ArtistResource extends Resource
      */
     public static function formatNumber(?int $number): string
     {
-        if ($number === null || $number === 0) {
+        if ($number === null) {
             return '-';
         }
 
