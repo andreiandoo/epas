@@ -72,7 +72,8 @@ class NewsletterTrackingController extends Controller
                     \DB::table('marketplace_newsletter_recipients')
                         ->where('id', $recipientId)
                         ->whereNull('clicked_at')
-                        ->update(['clicked_at' => now(), 'status' => 'clicked', 'updated_at' => now()]);
+                        // A click after unsubscribing must not undo the opt-out.
+                        ->update(['clicked_at' => now(), 'status' => \DB::raw("CASE WHEN unsubscribed_at IS NOT NULL OR status = 'unsubscribed' THEN 'unsubscribed' ELSE 'clicked' END"), 'updated_at' => now()]);
                 }
             });
         } catch (\Throwable $e) {

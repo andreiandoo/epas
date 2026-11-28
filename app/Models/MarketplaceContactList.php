@@ -210,8 +210,8 @@ class MarketplaceContactList extends Model
 
             case 'has_actively_unsubscribed':
                 // Strong signal: the customer received a campaign and
-                // clicked the unsubscribe link. Sets recipient.status =
-                // 'unsubscribed' via NewsletterTrackingController. Match
+                // clicked the unsubscribe link. Sets recipient.unsubscribed_at
+                // and status via NewsletterTrackingController. Match
                 // on marketplace_customer_id when set, else fall back to
                 // email so unlinked legacy recipients still surface.
                 // accepts_marketing isn't flipped by the handler, so the
@@ -223,14 +223,14 @@ class MarketplaceContactList extends Model
                             ->from('marketplace_newsletter_recipients as r')
                             ->join('marketplace_newsletters as n', 'n.id', '=', 'r.newsletter_id')
                             ->where('n.marketplace_client_id', $clientId)
-                            ->where('r.status', 'unsubscribed')
+                            ->where(fn ($w) => $w->whereNotNull('r.unsubscribed_at')->orWhere('r.status', 'unsubscribed'))
                             ->whereColumn('r.marketplace_customer_id', 'marketplace_customers.id');
                     })->orWhereExists(function ($sq) use ($clientId) {
                         $sq->select(DB::raw(1))
                             ->from('marketplace_newsletter_recipients as r')
                             ->join('marketplace_newsletters as n', 'n.id', '=', 'r.newsletter_id')
                             ->where('n.marketplace_client_id', $clientId)
-                            ->where('r.status', 'unsubscribed')
+                            ->where(fn ($w) => $w->whereNotNull('r.unsubscribed_at')->orWhere('r.status', 'unsubscribed'))
                             ->whereRaw('LOWER(TRIM(r.email)) = LOWER(TRIM(marketplace_customers.email))');
                     });
                 });

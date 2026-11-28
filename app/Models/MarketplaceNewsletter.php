@@ -481,14 +481,14 @@ class MarketplaceNewsletter extends Model
         $unsubByCustomerId = \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients as r')
             ->join('marketplace_newsletters as n', 'n.id', '=', 'r.newsletter_id')
             ->where('n.marketplace_client_id', $clientId)
-            ->where('r.status', 'unsubscribed')
+            ->where(fn ($w) => $w->whereNotNull('r.unsubscribed_at')->orWhere('r.status', 'unsubscribed'))
             ->whereNotNull('r.marketplace_customer_id')
             ->pluck('r.marketplace_customer_id');
 
         $unsubEmails = \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients as r')
             ->join('marketplace_newsletters as n', 'n.id', '=', 'r.newsletter_id')
             ->where('n.marketplace_client_id', $clientId)
-            ->where('r.status', 'unsubscribed')
+            ->where(fn ($w) => $w->whereNotNull('r.unsubscribed_at')->orWhere('r.status', 'unsubscribed'))
             ->whereNotNull('r.email')
             ->pluck('r.email')
             ->map(fn ($e) => mb_strtolower(trim((string) $e)))
