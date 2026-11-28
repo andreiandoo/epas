@@ -66,6 +66,7 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Cart Items Container -->
+                <div class="mb-4 space-y-3" data-pass-mine data-pass-cart></div>
                 <div id="cartPageItems" class="hidden space-y-4"></div>
 
                 <!-- Empty Cart State -->
@@ -229,7 +230,8 @@ $scriptsExtra = '<style>
     .cart-item { transition: all 0.3s ease; }
     .cart-item:hover { border-color: var(--color-primary, #A51C30); }
 </style>
-<script defer src="' . asset('assets/js/pages/cart-page.js') . '"></script>';
+<script defer src="' . asset('assets/js/pages/cart-page.js') . '"></script>
+<script defer src="' . asset('assets/js/pages/passes-reserve.js') . '"></script>';
 
 require_once __DIR__ . '/includes/scripts.php';
 ?>

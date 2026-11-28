@@ -4754,3 +4754,15 @@ Route::prefix('marketplace-client/passes')->middleware(['throttle:120,1', 'marke
     Route::get('/orders/{orderNumber}', [\App\Http\Controllers\Api\MarketplaceClient\PassController::class, 'order'])
         ->name('api.marketplace-client.passes.order');
 });
+
+// Abonamentele clientului autentificat și rezervările din ele
+Route::prefix('marketplace-client/passes/my')->middleware(['throttle:120,1', 'marketplace.auth', 'auth:sanctum'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\PassAccountController::class, 'index'])
+        ->name('api.marketplace-client.passes.my');
+    Route::get('/event/{eventRef}', [\App\Http\Controllers\Api\MarketplaceClient\PassAccountController::class, 'event'])
+        ->name('api.marketplace-client.passes.my.event');
+    Route::post('/reservations', [\App\Http\Controllers\Api\MarketplaceClient\PassAccountController::class, 'reserve'])
+        ->name('api.marketplace-client.passes.my.reserve');
+    Route::post('/reservations/{reservationId}/cancel', [\App\Http\Controllers\Api\MarketplaceClient\PassAccountController::class, 'cancel'])
+        ->name('api.marketplace-client.passes.my.cancel');
+});

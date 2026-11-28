@@ -129,6 +129,13 @@ class PassProductResource extends Resource
                 Forms\Components\DatePicker::make('valid_until')->label('Valabil până la')->required(),
             ])->columns(4),
 
+            SC\Section::make('Reguli de rezervare')->schema([
+                Forms\Components\TextInput::make('cancel_hours')->label('Anulare până la (ore înainte)')
+                    ->numeric()->integer()->minValue(0)->default(24)->required(),
+                Forms\Components\TextInput::make('max_active_events')->label('Spectacole rezervate în avans')
+                    ->numeric()->integer()->minValue(0)->default(3)->required()->helperText('0 = fără limită'),
+            ])->columns(2),
+
             SC\Section::make('Categorii și prețuri')->schema([
                 Forms\Components\Repeater::make('variants')
                     ->hiddenLabel()

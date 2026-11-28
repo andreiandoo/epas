@@ -28,6 +28,12 @@ class PassOrderEmail
         $headline = $passes->first()->name;
         $isTest   = $order->payment_status === 'test';
 
+        $domain = rtrim((string) $marketplace->domain, '/');
+        if ($domain !== '' && !str_starts_with($domain, 'http')) {
+            $domain = 'https://' . $domain;
+        }
+        $accountUrl = $domain . '/cont/abonamente';
+
         $cards = $passes->map(fn (MarketplacePass $p) =>
             '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:0 0 12px">'
             . '<p style="margin:0 0 6px;font-size:16px;font-weight:700;color:#1e293b">' . e($p->name) . ' · ' . e($p->category) . '</p>'
@@ -40,7 +46,9 @@ class PassOrderEmail
             . '<h1 style="font-size:20px;color:#1e293b">Abonamentul tău este activ</h1>'
             . '<p style="font-size:15px;color:#475569">Salut ' . e($name) . ', îți mulțumim pentru comanda ' . e($order->order_number) . ' (' . e($total) . ').</p>'
             . $cards
-            . '<p style="font-size:14px;color:#475569">Acesta nu este un bilet de intrare. Pentru fiecare spectacol îți rezervi locurile din abonament; te anunțăm pe email când se deschid rezervările.</p>'
+            . '<p style="font-size:14px;color:#475569">Acesta nu este un bilet de intrare. Pentru fiecare spectacol îți rezervi locurile din abonament.</p>'
+            . '<p style="margin:20px 0"><a href="' . e($accountUrl) . '" style="background:#A51C30;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600">Abonamentul meu</a></p>'
+            . '<p style="font-size:13px;color:#94a3b8">Prima dată aici? Setează-ți parola din „Am uitat parola”, cu această adresă de email.</p>'
             . '<p style="font-size:13px;color:#94a3b8">' . e($marketplace->name) . '</p>'
             . '</div>';
 

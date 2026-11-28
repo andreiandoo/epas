@@ -157,7 +157,8 @@ class SalesBreakdownService
         // Comenzile de test (pos_test, test_order din preview_token) nu sunt bani,
         // oricare ar fi felia ceruta. Inainte test_order intra in total si iesea
         // doar din felia online, deci aparea in card ca „Vanzari POS".
-        $excludedSources = array_merge(['external_import'], \App\Support\TestPos::ORDER_SOURCES);
+        // pass_redemption: bilete de 0 lei din abonament, se decontează separat
+        $excludedSources = array_merge(['external_import', 'pass_redemption'], \App\Support\TestPos::ORDER_SOURCES);
         if ($excludeLegacyImport) {
             $excludedSources[] = 'legacy_import';
         }
@@ -905,7 +906,7 @@ class SalesBreakdownService
             ->where(function ($outer) use ($periodStart, $periodEnd, $excludePos, $dateColumn, $exactBounds) {
                 $outer->whereHas('order', function ($q) use ($periodStart, $periodEnd, $excludePos, $dateColumn, $exactBounds) {
                     $q->whereIn('status', self::PAID_ORDER_STATUSES)
-                        ->whereNotIn('source', array_merge(['external_import'], \App\Support\TestPos::ORDER_SOURCES));
+                        ->whereNotIn('source', array_merge(['external_import', 'pass_redemption'], \App\Support\TestPos::ORDER_SOURCES));
                     if ($excludePos) {
                         $q->whereNotIn('source', array_merge(self::POS_SOURCES, ['test_order']));
                     }

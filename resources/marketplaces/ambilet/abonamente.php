@@ -156,7 +156,9 @@ $cssBundle = 'static';
                     <p class="text-sm text-muted"><?= (int) $pass['entries'] ?> intrări · valabil până la <?= $h($date($pass['valid_until'])) ?></p>
                 </div>
             <?php endforeach; ?>
-            <p class="mt-4 text-sm text-muted">Acesta nu este un bilet de intrare. Locurile la spectacole se rezervă din abonament, după deschiderea rezervărilor.</p>
+            <p class="mt-4 text-sm text-muted">Acesta nu este un bilet de intrare. Locurile la spectacole se rezervă din abonament.</p>
+            <a href="/cont/abonamente" class="inline-block px-6 py-3 mt-4 font-semibold text-white rounded-xl bg-primary">Vezi abonamentul în cont</a>
+            <p class="mt-2 text-xs text-muted">Prima dată pe AmBilet? Setează-ți parola din „Am uitat parola”, cu adresa de email din comandă.</p>
         <?php elseif ($orderInfo && $orderInfo['status'] === 'pending'): ?>
             <h1 class="mb-2 text-3xl font-extrabold">Așteptăm confirmarea plății</h1>
             <p class="text-muted">Pagina se actualizează singură. Dacă ai închis plata fără să o finalizezi, poți relua comanda.</p>

@@ -1296,6 +1296,35 @@ switch ($action) {
         ]));
         break;
 
+    case 'passes.my':
+    case 'passes.my.event':
+        $requiresAuth = true;
+        $passTest = preg_replace('/[^a-f0-9]/', '', (string) ($_COOKIE['amb_pass_test'] ?? ''));
+        $endpoint = '/passes/my';
+        if ($action === 'passes.my.event') {
+            $endpoint .= '/event/' . rawurlencode(preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($_GET['event'] ?? '')));
+        }
+        if ($passTest !== '') {
+            $endpoint .= '?test=' . $passTest;
+        }
+        break;
+
+    case 'passes.reserve':
+        $method = 'POST';
+        $requiresAuth = true;
+        $payload = json_decode(file_get_contents('php://input'), true) ?: [];
+        $payload['test'] = preg_replace('/[^a-f0-9]/', '', (string) ($_COOKIE['amb_pass_test'] ?? '')) ?: null;
+        $body = json_encode($payload);
+        $endpoint = '/passes/my/reservations';
+        break;
+
+    case 'passes.cancel':
+        $method = 'POST';
+        $requiresAuth = true;
+        $body = '{}';
+        $endpoint = '/passes/my/reservations/' . (int) ($_GET['id'] ?? 0) . '/cancel';
+        break;
+
     case 'checkout.features':
         $endpoint = '/checkout/features';
         break;

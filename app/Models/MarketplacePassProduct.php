@@ -15,6 +15,7 @@ class MarketplacePassProduct extends Model
         'marketplace_client_id', 'marketplace_organizer_id', 'name', 'slug', 'description', 'terms',
         'entries_paid', 'entries_bonus', 'max_entries_per_event', 'valid_until',
         'sales_start_at', 'sales_end_at', 'max_sales', 'eligibility', 'status', 'currency',
+        'cancel_hours', 'max_active_events',
     ];
 
     protected $casts = [
@@ -22,8 +23,22 @@ class MarketplacePassProduct extends Model
         'entries_bonus'         => 'integer',
         'max_entries_per_event' => 'integer',
         'max_sales'             => 'integer',
+        'cancel_hours'          => 'integer',
+        'max_active_events'     => 'integer',
         'valid_until'           => 'date',
     ];
+
+    /** Ecranele de eveniment arată câmpurile de abonament doar dacă există abonamente. */
+    public static function marketplaceHasAny(?int $clientId): bool
+    {
+        static $cache = [];
+
+        if (!$clientId) {
+            return false;
+        }
+
+        return $cache[$clientId] ??= rescue(fn () => static::where('marketplace_client_id', $clientId)->exists(), false, false);
+    }
 
     public function organizer(): BelongsTo
     {

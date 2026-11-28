@@ -1,0 +1,436 @@
+<?php
+
+namespace App\Services\Passes;
+
+use App\Models\Event;
+use App\Models\MarketplaceClient;
+use App\Models\MarketplaceCustomer;
+use App\Models\MarketplacePass;
+use App\Models\MarketplacePassRedemption;
+use App\Models\Order;
+use App\Models\Seating\EventSeat;
+use App\Models\Seating\EventSeatingLayout;
+use App\Models\Seating\SeatHold;
+use App\Models\Ticket;
+use App\Models\TicketType;
+use App\Services\Seating\SeatHoldService;
+use App\Support\MarketplaceTz;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Rezervarea din abonament: emite bilete de 0 lei pe tipul de bilet din
+ * categoria abonamentului, ocupă stocul și locurile, scade intrările.
+ * Anularea comenzii (de oriunde) eliberează locurile și întoarce intrările.
+ */
+class PassReservations
+{
+    public const SOURCE = 'pass_redemption';
+    public const ORDER_TYPE = 'pass_redemption';
+
+    public function __construct(protected SeatHoldService $seats)
+    {
+    }
+
+    public static function isReservationOrder(Order $order): bool
+    {
+        return ($order->meta['order_type'] ?? null) === self::ORDER_TYPE;
+    }
+
+    // ---------------------------------------------------------------- reguli
+
+    /** "Cat. 1", "categoria I" și "Categoria 1" sunt aceeași categorie. */
+    public static function categoryKey(?string $name): string
+    {
+        $s = Str::lower(Str::ascii((string) $name));
+        $s = preg_replace('/[^a-z0-9]+/', ' ', $s);
+        $s = preg_replace('/\b(categoria|categorie|category|catg|cat)\b/', 'cat', $s);
+        $s = preg_replace('/\bcat(?=\d|[ivx]+\b)/', 'cat ', $s);
+        $roman = ['1' => 'i', '2' => 'ii', '3' => 'iii', '4' => 'iv', '5' => 'v'];
+        $words = array_map(fn ($w) => $roman[$w] ?? $w, preg_split('/\s+/', trim($s), -1, PREG_SPLIT_NO_EMPTY));
+
+        return implode(' ', $words);
+    }
+
+    /** Categoria pusă pe tipul de bilet are prioritate; altfel contează numele. */
+    public static function matchesCategory(TicketType $type, string $category): bool
+    {
+        $set = trim((string) ($type->meta['pass_category'] ?? ''));
+
+        return self::categoryKey($set !== '' ? $set : (string) $type->name) === self::categoryKey($category);
+    }
+
+    /** Valoarea intrărilor: preț plătit / număr de intrări, iar ultima ia restul. */
+    public static function entriesValue(MarketplacePass $pass, int $quantity): float
+    {
+        $remaining = (float) $pass->amount_remaining;
+        if ($quantity >= $pass->entriesRemaining()) {
+            return round($remaining, 2);
+        }
+
+        $each = floor((float) $pass->amount_paid / max(1, $pass->entries_total) * 100) / 100;
+
+        return round(min($remaining, $each * $quantity), 2);
+    }
+
+    public static function startsAt(Event $event): ?Carbon
+    {
+        $date = $event->event_date;
+        if (!$date) {
+            return null; // intervalele și evenimentele pe mai multe zile nu se rezervă încă
+        }
+        $time = preg_match('/^\d{1,2}:\d{2}/', (string) $event->start_time, $m) ? $m[0] : '00:00';
+
+        return Carbon::parse($date->format('Y-m-d') . ' ' . $time, MarketplaceTz::DEFAULT_TIMEZONE);
+    }
+
+    public static function endsAt(Event $event): ?Carbon
+    {
+        $start = self::startsAt($event);
+        if (!$start) {
+            return null;
+        }
+        if (preg_match('/^\d{1,2}:\d{2}/', (string) $event->end_time, $m)) {
+            $end = Carbon::parse($start->format('Y-m-d') . ' ' . $m[0], MarketplaceTz::DEFAULT_TIMEZONE);
+
+            return $end->lte($start) ? $end->addDay() : $end;
+        }
+
+        return $start->copy()->addHours(2);
+    }
+
+    /** De ce nu se poate rezerva acum la eveniment cu acest abonament; null = se poate. */
+    public function refusal(MarketplacePass $pass, Event $event): ?string
+    {
+        $product = $pass->product;
+        $start = self::startsAt($event);
+
+        if ($pass->status !== 'active' || !$product) {
+            return 'Abonamentul nu este activ.';
+        }
+        if (!$start) {
+            return 'Rezervarea din abonament merge doar la spectacole cu o singură dată.';
+        }
+        if ($start->isPast() || $event->is_cancelled) {
+            return 'La acest eveniment nu se mai pot face rezervări.';
+        }
+        if ($event->is_published === false || $event->is_sold_out) {
+            return 'Evenimentul nu mai are locuri disponibile.';
+        }
+        if ($start->format('Y-m-d') > $pass->valid_until->format('Y-m-d') || !$product->acceptsEvent($event)) {
+            return 'Abonamentul nu este valabil la acest eveniment.';
+        }
+        if ($pass->entriesRemaining() < 1) {
+            return 'Nu mai ai intrări pe acest abonament.';
+        }
+
+        $active = $this->upcoming($pass);
+        $others = $active->reject(fn ($r) => $r->event_id === $event->id);
+
+        if ($product->max_active_events && !$active->contains('event_id', $event->id)
+            && $others->pluck('event_id')->unique()->count() >= $product->max_active_events) {
+            return 'Ai deja ' . $product->max_active_events . ' spectacole rezervate. Poți rezerva din nou după ce participi sau anulezi una.';
+        }
+
+        foreach ($others as $r) {
+            $from = self::startsAt($r->event);
+            if ($from && $from->lt(self::endsAt($event)) && self::endsAt($r->event)->gt($start)) {
+                return 'Ai deja o rezervare care se suprapune cu acest spectacol.';
+            }
+        }
+
+        return null;
+    }
+
+    public function entriesLeftForEvent(MarketplacePass $pass, Event $event): int
+    {
+        $used = (int) MarketplacePassRedemption::where('pass_id', $pass->id)
+            ->where('event_id', $event->id)->whereNull('cancelled_at')->sum('quantity');
+
+        return max(0, min($pass->max_entries_per_event - $used, $pass->entriesRemaining()));
+    }
+
+    /** Rezervările viitoare, neanulate. */
+    public function upcoming(MarketplacePass $pass)
+    {
+        return MarketplacePassRedemption::where('pass_id', $pass->id)
+            ->whereNull('cancelled_at')
+            ->with('event')
+            ->get()
+            ->filter(fn ($r) => $r->event && self::endsAt($r->event)?->isFuture())
+            ->values();
+    }
+
+    public function canCancel(MarketplacePassRedemption $reservation): bool
+    {
+        $start = $reservation->event ? self::startsAt($reservation->event) : null;
+        $hours = (int) ($reservation->pass?->product?->cancel_hours ?? 24);
+
+        return !$reservation->cancelled_at
+            && $start
+            && now()->lt($start->copy()->subHours($hours))
+            && !Ticket::where('order_id', $reservation->order_id)->whereNotNull('checked_in_at')->exists();
+    }
+
+    // ---------------------------------------------------------------- acțiuni
+
+    /**
+     * @param array<int, array{ticket_type_id: int, quantity: int, seat_uids?: array<int, string>, event_seating_id?: int|null}> $lines
+     * @throws \DomainException cu mesaj pentru client
+     */
+    public function reserve(
+        MarketplaceClient $client,
+        MarketplaceCustomer $customer,
+        int $passId,
+        Event $event,
+        array $lines,
+        string $sessionId,
+        bool $isTest = false
+    ): Order {
+        return DB::transaction(function () use ($client, $customer, $passId, $event, $lines, $sessionId, $isTest) {
+            $pass = MarketplacePass::where('id', $passId)
+                ->where('marketplace_client_id', $client->id)
+                ->where('marketplace_customer_id', $customer->id)
+                ->lockForUpdate()
+                ->first();
+            if (!$pass) {
+                throw new \DomainException('Abonamentul nu a fost găsit.');
+            }
+            if ($refusal = $this->refusal($pass, $event)) {
+                throw new \DomainException($refusal);
+            }
+
+            $quantity = array_sum(array_map(fn ($l) => max(0, (int) $l['quantity']), $lines));
+            $left = $this->entriesLeftForEvent($pass, $event);
+            if ($quantity < 1) {
+                throw new \DomainException('Alege cel puțin un loc.');
+            }
+            if ($quantity > $left) {
+                throw new \DomainException($left > 0
+                    ? "La acest spectacol mai poți rezerva {$left} intrări din abonament."
+                    : 'Ai folosit deja toate intrările permise la acest spectacol.');
+            }
+
+            $prepared = array_map(fn ($line) => $this->prepareLine($pass, $event, $line, $sessionId), $lines);
+            $value = self::entriesValue($pass, $quantity);
+
+            $order = Order::create([
+                'marketplace_client_id'    => $client->id,
+                'marketplace_organizer_id' => $event->marketplace_organizer_id,
+                'marketplace_customer_id'  => $customer->id,
+                'tenant_id'                => $event->tenant_id,
+                'event_id'                 => $event->id,
+                'order_number'             => 'REZ-' . strtoupper(Str::random(8)),
+                'status'                   => 'completed',
+                'payment_status'           => 'free',
+                'paid_at'                  => now(),
+                'subtotal'                 => 0,
+                'discount_amount'          => 0,
+                'commission_rate'          => 0,
+                'commission_amount'        => 0,
+                'total'                    => 0,
+                'currency'                 => $pass->currency,
+                'source'                   => self::SOURCE,
+                'customer_email'           => $customer->email,
+                'customer_name'            => trim($customer->first_name . ' ' . $customer->last_name),
+                'customer_phone'           => $customer->phone,
+                'meta'                     => [
+                    'order_type'   => self::ORDER_TYPE,
+                    'pass_id'      => $pass->id,
+                    'pass_code'    => $pass->code,
+                    'pass_test'    => $isTest || !empty($pass->meta['test']),
+                    'seated_items' => array_values(array_filter(array_map(fn ($p) => $p['seats'] ? [
+                        'event_seating_id' => $p['event_seating_id'],
+                        'seat_uids'        => array_keys($p['seats']),
+                    ] : null, $prepared))),
+                ],
+            ]);
+
+            foreach ($prepared as $line) {
+                $this->takeStock($event, $line['type'], $line['quantity']);
+
+                if ($line['seats']) {
+                    $result = $this->seats->confirmPurchase($line['event_seating_id'], array_keys($line['seats']), $sessionId, 0);
+                    if (!empty($result['failed'])) {
+                        throw new \DomainException('Unul dintre locuri tocmai a fost ocupat. Alege alt loc.');
+                    }
+                }
+
+                $item = $order->items()->create([
+                    'ticket_type_id' => $line['type']->id,
+                    'name'           => $line['type']->name,
+                    'quantity'       => $line['quantity'],
+                    'unit_price'     => 0,
+                    'total'          => 0,
+                    'meta'           => ['event_id' => $event->id, 'pass_id' => $pass->id],
+                ]);
+
+                $seatUids = array_keys($line['seats']);
+                for ($i = 0; $i < $line['quantity']; $i++) {
+                    $uid = $seatUids[$i] ?? null;
+                    $seat = $uid ? $line['seats'][$uid] : null;
+
+                    Ticket::create([
+                        'marketplace_client_id'   => $client->id,
+                        'tenant_id'               => $event->tenant_id,
+                        'order_id'                => $order->id,
+                        'order_item_id'           => $item->id,
+                        'event_id'                => $event->id,
+                        'ticket_type_id'          => $line['type']->id,
+                        'marketplace_customer_id' => $customer->id,
+                        'code'                    => strtoupper(Str::random(8)),
+                        'barcode'                 => Str::uuid()->toString(),
+                        'status'                  => 'valid',
+                        'price'                   => 0,
+                        'seat_label'              => $seat ? $seat['label'] : null,
+                        'seat_uid'                => $uid,
+                        'meta'                    => array_filter([
+                            'pass_id'          => $pass->id,
+                            'pass_code'        => $pass->code,
+                            'seat_uid'         => $uid,
+                            'event_seating_id' => $uid ? $line['event_seating_id'] : null,
+                            'section_name'     => $seat['section_name'] ?? null,
+                            'row_label'        => $seat['row_label'] ?? null,
+                            'seat_number'      => $seat['seat_label'] ?? null,
+                        ], fn ($v) => $v !== null),
+                    ]);
+                }
+            }
+
+            MarketplacePassRedemption::create([
+                'pass_id'  => $pass->id,
+                'event_id' => $event->id,
+                'order_id' => $order->id,
+                'quantity' => $quantity,
+                'value'    => $value,
+            ]);
+            $pass->update([
+                'entries_used'     => $pass->entries_used + $quantity,
+                'amount_remaining' => round((float) $pass->amount_remaining - $value, 2),
+            ]);
+
+            return $order;
+        });
+    }
+
+    /** Întoarce intrările în abonament. Sigur de apelat de mai multe ori. */
+    public static function returnEntries(Order $order): void
+    {
+        DB::transaction(function () use ($order) {
+            $reservations = MarketplacePassRedemption::where('order_id', $order->id)
+                ->whereNull('cancelled_at')->lockForUpdate()->get();
+
+            foreach ($reservations as $r) {
+                $pass = MarketplacePass::where('id', $r->pass_id)->lockForUpdate()->first();
+                $r->update(['cancelled_at' => now()]);
+                $pass?->update([
+                    'entries_used'     => max(0, $pass->entries_used - $r->quantity),
+                    'amount_remaining' => round((float) $pass->amount_remaining + (float) $r->value, 2),
+                ]);
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- intern
+
+    /** Verifică tipul de bilet, categoria și locurile unei linii. */
+    protected function prepareLine(MarketplacePass $pass, Event $event, array $line, string $sessionId): array
+    {
+        $type = TicketType::where('id', (int) $line['ticket_type_id'])->where('event_id', $event->id)->lockForUpdate()->first();
+        if (!$type || !self::matchesCategory($type, $pass->category)) {
+            throw new \DomainException('Abonamentul tău este pentru „' . $pass->category . '”. Alege locuri din această categorie.');
+        }
+
+        $quantity = (int) $line['quantity'];
+
+        $quota = (int) ($type->meta['pass_quota'] ?? 0);
+        if ($quota > 0) {
+            $taken = Ticket::where('ticket_type_id', $type->id)
+                ->whereIn('status', ['valid', 'used', 'pending'])
+                ->whereNotNull('meta->pass_id')
+                ->count();
+            if ($taken + $quantity > $quota) {
+                throw new \DomainException('Locurile pentru abonați la acest spectacol s-au epuizat.');
+            }
+        }
+
+        $seatUids = array_values(array_unique(array_filter((array) ($line['seat_uids'] ?? []))));
+        $type->loadMissing(['seatingRows.section', 'seatingSections']);
+        $needsSeats = $type->seatingRows->isNotEmpty() || $type->seatingSections->isNotEmpty();
+
+        if (!$needsSeats && !$seatUids) {
+            return ['type' => $type, 'quantity' => $quantity, 'seats' => [], 'event_seating_id' => null];
+        }
+
+        $layoutId = (int) ($line['event_seating_id'] ?? 0);
+        if (count($seatUids) !== $quantity || !EventSeatingLayout::where('id', $layoutId)->where('event_id', $event->id)->exists()) {
+            throw new \DomainException('Alege locurile pe harta sălii, câte unul pentru fiecare intrare.');
+        }
+
+        $found = EventSeat::where('event_seating_id', $layoutId)->whereIn('seat_uid', $seatUids)->get()->keyBy('seat_uid');
+        $seats = [];
+        foreach ($seatUids as $uid) {
+            $seat = $found->get($uid);
+            // Liber, sau ținut chiar de acest vizitator
+            $free = $seat && ($seat->status === 'available' || ($seat->status === 'held'
+                && SeatHold::where('event_seating_id', $layoutId)->where('seat_uid', $uid)->where('session_uid', $sessionId)->exists()));
+            if (!$free) {
+                throw new \DomainException('Unul dintre locuri nu mai este liber. Alege alt loc.');
+            }
+            if (!$this->seatBelongsTo($type, $seat)) {
+                throw new \DomainException('Unul dintre locuri nu face parte din categoria abonamentului.');
+            }
+            $seats[$uid] = [
+                'section_name' => $seat->section_name,
+                'row_label'    => $seat->row_label,
+                'seat_label'   => $seat->seat_label,
+                'label'        => trim(implode(', ', array_filter([
+                    $seat->section_name,
+                    $seat->row_label ? 'rând ' . $seat->row_label : null,
+                    $seat->seat_label ? 'loc ' . $seat->seat_label : null,
+                ]))) ?: $uid,
+            ];
+        }
+
+        return ['type' => $type, 'quantity' => $quantity, 'seats' => $seats, 'event_seating_id' => $layoutId];
+    }
+
+    /** Locul trebuie să fie într-un rând (sau o secțiune) al tipului de bilet. */
+    protected function seatBelongsTo(TicketType $type, EventSeat $seat): bool
+    {
+        $norm = fn ($v) => Str::lower(trim((string) $v));
+
+        if ($type->seatingRows->isNotEmpty()) {
+            return $type->seatingRows->contains(fn ($row) => $norm($row->label) === $norm($seat->row_label)
+                && $norm($row->section?->name) === $norm($seat->section_name));
+        }
+        if ($type->seatingSections->isNotEmpty()) {
+            return $type->seatingSections->contains(fn ($s) => $norm($s->name) === $norm($seat->section_name));
+        }
+
+        return true;
+    }
+
+    /** Aceleași limite de stoc ca la vânzarea normală. */
+    protected function takeStock(Event $event, TicketType $type, int $quantity): void
+    {
+        $soldOut = new \DomainException('Nu mai sunt destule locuri în categoria ta la acest spectacol.');
+
+        if ($event->general_quota !== null && !$type->is_independent_stock) {
+            $sold = (int) $event->ticketTypes()->where('is_independent_stock', false)->sum('quota_sold');
+            if ($event->general_quota - $sold < $quantity) {
+                throw $soldOut;
+            }
+        }
+
+        if ($type->quota_total !== null && $type->quota_total >= 0) {
+            $affected = TicketType::where('id', $type->id)
+                ->whereRaw('(COALESCE(quota_sold, 0) + ?) <= quota_total', [$quantity])
+                ->update(['quota_sold' => DB::raw('COALESCE(quota_sold, 0) + ' . $quantity)]);
+            if ($affected === 0) {
+                throw $soldOut;
+            }
+        }
+    }
+}

@@ -19,7 +19,10 @@ class ListPassProducts extends ListRecords
     {
         $client = PassProductResource::getMarketplaceClient();
 
-        return $client ? 'Vânzarea de abonamente: ' . PassMode::LABELS[PassMode::get($client)] : null;
+        return $client
+            ? 'Vânzare: ' . PassMode::LABELS[PassMode::get($client)]
+                . ' · Rezervări: ' . PassMode::LABELS[PassMode::get($client, PassMode::RESERVATIONS)]
+            : null;
     }
 
     protected function getHeaderActions(): array
@@ -28,27 +31,35 @@ class ListPassProducts extends ListRecords
 
         return [
             Actions\Action::make('passMode')
-                ->label('Pornește / oprește vânzarea')
+                ->label('Pornește / oprește')
                 ->icon('heroicon-o-power')
                 ->color('gray')
-                ->modalHeading('Vânzarea de abonamente')
-                ->modalDescription('Se aplică tuturor abonamentelor de pe acest marketplace. Cele deja cumpărate rămân valabile.')
-                ->fillForm(fn () => ['mode' => $client() ? PassMode::get($client()) : PassMode::OFF])
+                ->modalHeading('Abonamente: vânzare și rezervări')
+                ->modalDescription('Se aplică tuturor abonamentelor de pe acest marketplace. Cele deja cumpărate rămân valabile, iar rezervările făcute nu se anulează.')
+                ->fillForm(fn () => [
+                    'mode'         => $client() ? PassMode::get($client()) : PassMode::OFF,
+                    'reservations' => $client() ? PassMode::get($client(), PassMode::RESERVATIONS) : PassMode::OFF,
+                ])
                 ->schema([
-                    Forms\Components\Radio::make('mode')->hiddenLabel()->options(PassMode::LABELS)->required(),
+                    Forms\Components\Radio::make('mode')->label('Vânzarea')->options(PassMode::LABELS)->required(),
+                    Forms\Components\Radio::make('reservations')->label('Rezervările din abonament')->options(PassMode::LABELS)->required(),
                 ])
                 ->action(function (array $data) use ($client) {
                     if (!$client()) {
                         return;
                     }
-                    PassMode::set($client(), $data['mode']);
-                    Notification::make()->success()->title('Vânzare: ' . PassMode::LABELS[$data['mode']])->send();
+                    $target = $client();
+                    PassMode::set($target, $data['mode']);
+                    PassMode::set($target, $data['reservations'], PassMode::RESERVATIONS);
+                    Notification::make()->success()->title('Setările abonamentelor au fost salvate')->send();
                 }),
             Actions\Action::make('testLink')
                 ->label('Deschide linkul de test')
                 ->icon('heroicon-o-beaker')
                 ->color('warning')
-                ->visible(fn () => $client() && PassMode::get($client()) === PassMode::TEST)
+                ->visible(fn () => $client() && in_array(PassMode::TEST, [
+                    PassMode::get($client()), PassMode::get($client(), PassMode::RESERVATIONS),
+                ], true))
                 ->url(function () use ($client) {
                     if (!$client()) {
                         return null;

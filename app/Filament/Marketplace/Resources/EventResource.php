@@ -4694,6 +4694,23 @@ class EventResource extends Resource
                                             ->columnSpan(12),
 
                                         // ── Section 8: Serie bilete (collapsible, collapsed) ──
+                                        SC\Section::make($t('Abonamente', 'Passes'))
+                                            ->schema([
+                                                Forms\Components\TextInput::make('meta.pass_category')
+                                                    ->label($t('Categorie abonament', 'Pass category'))
+                                                    ->placeholder($t('Gol = după numele biletului', 'Empty = by ticket name'))
+                                                    ->maxLength(255),
+                                                Forms\Components\TextInput::make('meta.pass_quota')
+                                                    ->label($t('Locuri pentru abonați', 'Seats for pass holders'))
+                                                    ->numeric()->integer()->minValue(0)
+                                                    ->placeholder($t('Gol = fără plafon', 'Empty = no cap')),
+                                            ])
+                                            ->columns(2)
+                                            ->collapsible()
+                                            ->collapsed()
+                                            // doar unde există abonamente definite
+                                            ->visible(fn () => \App\Models\MarketplacePassProduct::marketplaceHasAny(static::getMarketplaceClientId())),
+
                                         SC\Section::make($t('Serie bilete', 'Ticket series'))
                                             ->schema([
                                                 Forms\Components\TextInput::make('series_start')

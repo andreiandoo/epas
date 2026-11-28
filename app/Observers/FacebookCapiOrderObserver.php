@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 class FacebookCapiOrderObserver
 {
     private const PAID_STATUSES = ['paid', 'confirmed', 'completed'];
-    private const SKIP_SOURCES = ['legacy_import', 'external_import'];
+    private const SKIP_SOURCES = ['legacy_import', 'external_import', 'pass_redemption'];
 
     public function created(Order $order): void
     {
