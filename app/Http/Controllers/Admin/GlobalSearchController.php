@@ -751,7 +751,7 @@ class GlobalSearchController extends Controller
             // Settings
             ['name' => 'Settings', 'keywords' => ['settings', 'setari', 'configuration', 'config'], 'url' => '/marketplace/settings', 'subtitle' => 'Account settings'],
             ['name' => 'Email Templates', 'keywords' => ['email', 'templates', 'sabloane email', 'mail'], 'url' => '/marketplace/email-templates', 'subtitle' => 'Email templates'],
-            ['name' => 'Users', 'keywords' => ['users', 'user', 'utilizatori', 'admin', 'admins'], 'url' => '/marketplace/users', 'subtitle' => 'Platform users'],
+            ['name' => 'Users', 'keywords' => ['users', 'user', 'utilizatori', 'admin', 'admins'], 'url' => '/marketplace/marketplace-admins', 'subtitle' => 'Marketplace users'],
 
             // Shop
             ['name' => 'Shop Products', 'keywords' => ['shop', 'products', 'produse', 'magazin'], 'url' => '/marketplace/shop-products', 'subtitle' => 'Shop products'],

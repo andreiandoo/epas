@@ -583,7 +583,7 @@ class EventActivityLog extends Page
             return match ($this->getCauserType($activity)) {
                 'organizer' => \App\Filament\Marketplace\Resources\OrganizerResource::getUrl('edit', ['record' => $causer->id]),
                 'staff' => \App\Filament\Marketplace\Resources\MarketplaceAdminResource::getUrl('edit', ['record' => $causer->id]),
-                'admin' => \App\Filament\Marketplace\Resources\UserResource::getUrl('edit', ['record' => $causer->id]),
+                // platform admins (core users) have no page in the marketplace panel
                 default => null,
             };
         } catch (\Throwable $e) {
