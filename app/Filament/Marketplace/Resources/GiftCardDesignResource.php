@@ -132,29 +132,38 @@ class GiftCardDesignResource extends Resource
                     ->height(50),
 
                 Tables\Columns\TextColumn::make('name')
+                    ->weight('medium')
+                    ->description(fn ($record) => filled($record->slug) ? (string) $record->slug : null)
                     ->searchable()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('slug')
                     ->searchable()
                     ->fontFamily('mono')
-                    ->color('gray'),
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('occasion')
                     ->formatStateUsing(fn ($state) => MarketplaceGiftCard::OCCASIONS[$state] ?? $state)
-                    ->badge(),
+                    ->badge()
+                    ->color('gray'),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activă') : __('Inactivă'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
 
-                Tables\Columns\IconColumn::make('is_default')
+                Tables\Columns\TextColumn::make('is_default')
                     ->label(__('Default'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Implicit') : '')
+                    ->color('warning'),
 
                 Tables\Columns\TextColumn::make('giftCards_count')
                     ->label(__('Used'))
                     ->counts('giftCards')
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('sort_order')
@@ -170,11 +179,13 @@ class GiftCardDesignResource extends Resource
                     ->options(MarketplaceGiftCard::OCCASIONS),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
                 Action::make('set_default')
                     ->label(__('Set as Default'))
                     ->icon('heroicon-o-star')
                     ->color('warning')
+                    ->iconButton()
+                    ->tooltip(__('Set as Default'))
                     ->visible(fn ($record) => !$record->is_default)
                     ->action(function ($record) {
                         $record->setAsDefault();

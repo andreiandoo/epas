@@ -263,6 +263,13 @@ class ServiceTypeResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Service'))
+                    ->weight('medium')
+                    ->description(fn (ServiceType $record) => match ($record->audience) {
+                        ServiceType::AUDIENCE_ORGANIZER => 'Organizator',
+                        ServiceType::AUDIENCE_ARTIST => 'Artist',
+                        ServiceType::AUDIENCE_BOTH => 'Ambele',
+                        default => null,
+                    })
                     ->searchable()
                     ->sortable(),
 
@@ -281,6 +288,7 @@ class ServiceTypeResource extends Resource
                 Tables\Columns\TextColumn::make('audience')
                     ->label(__('Audience'))
                     ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->color(fn (?string $state): string => match ($state) {
                         ServiceType::AUDIENCE_ORGANIZER => 'gray',
                         ServiceType::AUDIENCE_ARTIST => 'purple',
@@ -333,13 +341,16 @@ class ServiceTypeResource extends Resource
                         };
                     }),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
 
                 Tables\Columns\TextColumn::make('orders_count')
                     ->label(__('Orders'))
                     ->counts('orders')
+                    ->alignEnd()
                     ->sortable(),
             ])
             ->filters([
@@ -367,7 +378,7 @@ class ServiceTypeResource extends Resource
                     ->label(__('Active')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
             ])
             ->toolbarActions([])
             ->defaultSort('code', 'asc')

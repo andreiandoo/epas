@@ -10,9 +10,46 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditPartnerAd extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = PartnerAdResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return html_entity_decode((string) ($this->record?->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    protected function recordChromePills(): array
+    {
+        $r = $this->record;
+        $pills = [match ($r?->status) {
+            PartnerAd::STATUS_ACTIVE => [__('Activă'), 'ok'],
+            PartnerAd::STATUS_PAUSED => [__('Pe pauză'), 'warn'],
+            default => [__('Ciornă'), 'mute'],
+        }];
+        $sync = match ($r?->sync_status) {
+            PartnerAd::SYNC_PENDING => [__('Se trimite'), 'warn'],
+            PartnerAd::SYNC_PUBLISHED => [__('Publicată'), 'ok'],
+            PartnerAd::SYNC_WITHDRAWN => [__('Retrasă'), 'mute'],
+            PartnerAd::SYNC_FAILED => [__('Eroare'), 'bad'],
+            default => null,
+        };
+        if ($sync) {
+            $pills[] = $sync;
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $r?->partner?->name,
+            $r?->format ? (string) $r->format : null,
+        ];
+    }
 
     /**
      * The format select holds "zone|format".
@@ -58,9 +95,15 @@ class EditPartnerAd extends EditRecord
                     PartnerAdResource::changeStatus($this->record, PartnerAd::STATUS_ACTIVE);
                     $this->refreshFormData(['status']);
                 }),
-            Actions\DeleteAction::make()
-                ->modalDescription(__('Reclama se retrage și de pe site-ul partenerului.'))
-                ->before(fn () => app(PartnerAds::class)->withdrawBeforeDelete($this->record)),
+            Actions\ActionGroup::make([
+                Actions\DeleteAction::make()
+                    ->modalDescription(__('Reclama se retrage și de pe site-ul partenerului.'))
+                    ->before(fn () => app(PartnerAds::class)->withdrawBeforeDelete($this->record)),
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
         ];
     }
 }

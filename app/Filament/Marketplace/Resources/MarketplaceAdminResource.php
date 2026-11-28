@@ -253,12 +253,14 @@ class MarketplaceAdminResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(['name', 'email'])
+                    ->sortable()
+                    ->description(fn ($record) => (string) ($record->email ?? '')),
 
                 Tables\Columns\TextColumn::make('email')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('role')
                     ->badge()
@@ -279,20 +281,21 @@ class MarketplaceAdminResource extends Resource
                         default => 'gray',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'active' => 'Activ',
-                        'inactive' => 'Inactiv',
-                        'suspended' => 'Suspendat',
+                        'active' => __('Activ'),
+                        'inactive' => __('Inactiv'),
+                        'suspended' => __('Suspendat'),
                         default => $state,
                     }),
 
                 Tables\Columns\TextColumn::make('last_login_at')
                     ->label(__('Last Login'))
-                    ->dateTime()
+                    ->dateTime('d.m.Y H:i')
+                    ->placeholder('-')
                     ->sortable()
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime()
+                    ->dateTime('d.m.Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -313,11 +316,13 @@ class MarketplaceAdminResource extends Resource
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
-                static::deactivateAction(),
-                static::activateAction(),
-                DeleteAction::make()
-                    ->visible(fn ($record) => $record->id !== $currentAdmin?->id),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    static::deactivateAction(),
+                    static::activateAction(),
+                    DeleteAction::make()
+                        ->visible(fn ($record) => $record->id !== $currentAdmin?->id),
+                ])->icon('heroicon-m-ellipsis-horizontal')->color('gray')->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

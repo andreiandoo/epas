@@ -8,9 +8,32 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditServiceType extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = ServiceTypeResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return html_entity_decode((string) ($this->record?->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    protected function recordChromePills(): array
+    {
+        return [$this->record?->is_active ? [__('Activ'), 'ok'] : [__('Inactiv'), 'mute']];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        $audience = match ($r?->audience) {
+            \App\Models\ServiceType::AUDIENCE_ORGANIZER => 'Organizator',
+            \App\Models\ServiceType::AUDIENCE_ARTIST => 'Artist',
+            \App\Models\ServiceType::AUDIENCE_BOTH => 'Ambele',
+            default => null,
+        };
+
+        return [$this->recordChromeCode($r?->code), $audience];
+    }
 
     protected function getHeaderActions(): array
     {

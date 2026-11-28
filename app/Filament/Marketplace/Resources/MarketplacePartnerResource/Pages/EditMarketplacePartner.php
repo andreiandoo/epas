@@ -11,9 +11,33 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditMarketplacePartner extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = MarketplacePartnerResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return html_entity_decode((string) ($this->record?->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    protected function recordChromePills(): array
+    {
+        return [$this->record?->status === 'active' ? [__('Activ'), 'ok'] : [__('Inactiv'), 'mute']];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        $last = $r?->last_used_at
+            ? __('Ultima folosire') . ': ' . $r->last_used_at->timezone('Europe/Bucharest')->format('d.m.Y H:i')
+            : __('Niciodată folosită');
+
+        return [
+            $this->recordChromeCode($r?->slug),
+            $r?->api_key_prefix ? $this->recordChromeCode($r->api_key_prefix . '…') : null,
+            $last,
+        ];
+    }
 
     /**
      * outbound_secret is a hidden attribute, so the default fill leaves it out and
@@ -44,16 +68,22 @@ class EditMarketplacePartner extends EditRecord
                         ->status($sent ? 'success' : 'danger')
                         ->send();
                 }),
-            Actions\Action::make('regenerateApiKey')
-                ->label(__('Generează cheie nouă'))
-                ->icon('heroicon-o-key')
-                ->color('warning')
-                ->requiresConfirmation()
-                ->modalDescription(__('Cheia actuală nu va mai funcționa. Partenerul trebuie să primească noua cheie.'))
-                ->action(function () {
-                    MarketplacePartnerResource::notifyNewKey($this->record, $this->record->regenerateApiKey());
-                }),
-            Actions\DeleteAction::make(),
+            Actions\ActionGroup::make([
+                Actions\Action::make('regenerateApiKey')
+                    ->label(__('Generează cheie nouă'))
+                    ->icon('heroicon-o-key')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalDescription(__('Cheia actuală nu va mai funcționa. Partenerul trebuie să primească noua cheie.'))
+                    ->action(function () {
+                        MarketplacePartnerResource::notifyNewKey($this->record, $this->record->regenerateApiKey());
+                    }),
+                Actions\DeleteAction::make(),
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
         ];
     }
 }

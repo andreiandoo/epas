@@ -28,7 +28,7 @@ class Domains extends Page
 
     public function getTitle(): string
     {
-        return 'Domains';
+        return __('Domenii');
     }
 
     public function getViewData(): array

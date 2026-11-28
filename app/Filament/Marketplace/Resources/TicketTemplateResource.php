@@ -224,21 +224,38 @@ class TicketTemplateResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('medium')
+                    ->description(function ($record) {
+                        $meta = is_array($record->template_data) ? ($record->template_data['meta'] ?? []) : [];
+                        $w = $meta['size_mm']['w'] ?? null;
+                        $h = $meta['size_mm']['h'] ?? null;
 
-                Tables\Columns\BadgeColumn::make('status')
-                    ->colors([
-                        'warning' => 'draft',
-                        'success' => 'active',
-                        'gray' => 'archived',
-                    ]),
+                        return (is_scalar($w) && is_scalar($h)) ? "{$w}×{$h} mm" : null;
+                    }),
 
-                Tables\Columns\IconColumn::make('is_default')
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'draft' => __('Draft'),
+                        'active' => __('Active'),
+                        'archived' => __('Archived'),
+                        default => (string) $state,
+                    })
+                    ->color(fn ($state) => match ($state) {
+                        'draft' => 'warning',
+                        'active' => 'success',
+                        default => 'gray',
+                    }),
+
+                Tables\Columns\TextColumn::make('is_default')
                     ->label(__('Default'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Implicit') : '')
+                    ->color('info'),
 
                 Tables\Columns\TextColumn::make('size_display')
                     ->label(__('Size'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->getStateUsing(function ($record) {
                         $meta = $record->template_data['meta'] ?? [];
                         $w = $meta['size_mm']['w'] ?? '?';
@@ -248,7 +265,7 @@ class TicketTemplateResource extends Resource
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label(__('Modified'))
-                    ->dateTime('M d, Y')
+                    ->dateTime('d.m.Y')
                     ->sortable(),
             ])
             ->filters([
@@ -260,13 +277,16 @@ class TicketTemplateResource extends Resource
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
                 Actions\Action::make('editor')
                     ->label(__('Visual Editor'))
                     ->icon('heroicon-o-pencil-square')
                     ->color('warning')
+                    ->iconButton()
+                    ->tooltip(__('Visual Editor'))
                     ->url(fn ($record) => "/marketplace/ticket-customizer/{$record->id}/editor")
                     ->openUrlInNewTab(),
+                Actions\ActionGroup::make([
                 Actions\Action::make('duplicate')
                     ->label(__('Duplicate'))
                     ->icon('heroicon-o-document-duplicate')
@@ -293,6 +313,7 @@ class TicketTemplateResource extends Resource
                     ->visible(fn ($record) => !$record->is_default)
                     ->action(fn ($record) => $record->setAsDefault())
                     ->requiresConfirmation(),
+                ])->icon('heroicon-m-ellipsis-horizontal')->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

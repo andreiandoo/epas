@@ -8,9 +8,42 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditTicketTemplate extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = TicketTemplateResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return html_entity_decode((string) ($this->record?->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    protected function recordChromePills(): array
+    {
+        $pills = [match ($this->record?->status) {
+            'active' => [__('Active'), 'ok'],
+            'draft' => [__('Draft'), 'warn'],
+            'archived' => [__('Archived'), 'mute'],
+            default => [(string) $this->record?->status, 'mute'],
+        }];
+        if ($this->record?->is_default) {
+            $pills[] = [__('Implicit'), 'info'];
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $data = $this->record?->template_data;
+        $meta = is_array($data) ? ($data['meta'] ?? []) : [];
+        $w = $meta['size_mm']['w'] ?? null;
+        $h = $meta['size_mm']['h'] ?? null;
+
+        return [
+            (is_scalar($w) && is_scalar($h)) ? "{$w}×{$h} mm" : null,
+            $this->record?->updated_at ? __('Modificat') . ' ' . $this->record->updated_at->format('d.m.Y H:i') : null,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {
@@ -21,7 +54,13 @@ class EditTicketTemplate extends EditRecord
                 ->color('warning')
                 ->url(fn () => "/marketplace/ticket-customizer/{$this->record->id}/editor")
                 ->openUrlInNewTab(),
-            Actions\DeleteAction::make(),
+            Actions\ActionGroup::make([
+                Actions\DeleteAction::make(),
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
         ];
     }
 

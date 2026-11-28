@@ -3,7 +3,7 @@
 Baza: `https://core.tixello.com/marketplace` (în tabel apare doar calea de după ea).
 Reper de stil: pagina de decont `/payouts/{id}`. Designurile aprobate sunt în artefactul de redesign.
 
-**Unde suntem:** grupurile A și B (organizator, client, comandă servicii, tichete suport, artist, conturi artiști) implementate, nedeployate. Urmează: verificare pe live după deploy, apoi următoarea tură.
+**Unde suntem:** grupul A complet (ultimele: setări, echipă organizator, instrumente — nedeployate) și B implementate. Următoarea tură: restul din B sau C, la alegere.
 
 Legendă stare: ✅ gata · 🟡 parțial (vezi nota) · ⬜ de făcut · ⏸ lăsat deoparte
 Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau după model) · **C** greu (artefact întâi) · **D** nu atingem
@@ -124,11 +124,11 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | Geo | `/cities` · `/counties` · `/regions` · `/city-intents` | ✅ (de verificat pe live) |
 | Conținut | `/hero-banners` · `/blog-articles` · `/blog-categories` · `/kb-articles` · `/kb-categories` · `/pages` · `/system-updates` | ✅ (de verificat pe live) |
 | Comunicare | `/email-templates` · `/email-logs` (+ `/{id}`) · `/contact-tags` · `/unsubscribes` | ✅ (de verificat pe live) |
-| Setări | `/users` · `/marketplace-admins` · `/support-departments` · `/support-problem-types` · `/vanity-urls` · `/tax-registry` · `/domains` | ⬜ |
-| Echipă organizator | `/marketplace-organizer-team-members/{id}/edit` | ⬜ |
+| Setări | `/users` · `/marketplace-admins` · `/support-departments` · `/support-problem-types` · `/vanity-urls` · `/tax-registry` · `/domains` | ✅ (de verificat pe live) |
+| Echipă organizator | `/marketplace-organizer-team-members/{id}/edit` | ✅ (de verificat pe live) |
 | Chat | `/chat-canned-responses` · `/chat-blocklists` · `/chat-holidays` · `/chat-operator-schedules` | ✅ (de verificat pe live) |
 | Gamification | `/gamification-badges` · `/gamification-rewards` · `/gamification-redemptions` · `/gamification-customer-badges` · `/gamification-customer-levels` · `/gamification-experience` · `/gamification-xp-actions` · `/gamification-settings` · `/customer-points` | ✅ (de verificat pe live) |
-| Instrumente | `/gift-card-designs` · `/media-partners` · `/service-pricing` · `/ticket-templates` · `/partner-ads` · `/partner-articles` | ⬜ |
+| Instrumente | `/gift-card-designs` · `/media-partners` · `/service-pricing` · `/ticket-templates` · `/partner-ads` · `/partner-articles` | ✅ (de verificat pe live) |
 | Afiliați | `/affiliates` · `/affiliate-conversions` · `/affiliate-withdrawals` · `/affiliate-settings` | ✅ (de verificat pe live) |
 | Bara de sus | ceas + dată (marketplace) | ✅ |
 
@@ -155,6 +155,8 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | 2026-11-28 | Reparat afiliați (view lipsă, acțiuni în masă) | 8f92620cf |
 | 2026-11-28 | Grup B implementat: organizator, client, comandă servicii, tichete suport, artist, conturi artiști | 17062bd71 |
 | 2026-11-28 | Verificare pe live A + B; reparații XP și client | c92d6bba2, 73860fcc6 |
+| 2026-11-28 | Reparații tura B + decizii (contract, parolă, artiști) | 88ba38044, 1b1d1a6df, d208f0503 |
+| 2026-11-28 | Grup A complet: setări, echipă organizator, instrumente | vezi git log |
 
 ## Probleme găsite pe drum
 
@@ -220,3 +222,14 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [ ] API-ul organizatorului are propria copie a etichetelor de plasamente (fără diacritice).
 - Decizii 2026-11-28: parola schimbată de admin se aplică fără email către client; aprobarea contului de artist confirmă și emailul; lista de artiști arată toți partenerii (țările configurate limitează doar alegerea artiștilor noi).
 - Verificat pe prod 2026-11-28: 0 organizatori cu dată de semnare dar document nesemnat, 1 cu document semnat fără dată, 0 cu dată fără document. `hasSignedContract()` (publicare / deconturi / API) citește acum tot documentul, cu data ca rezervă când nu există document.
+
+### Tura A (finalizare: setări, echipă, instrumente) — 2026-11-28
+- [x] Link-urile către liste filtrate foloseau `tableFilters[...]` (Filament 3); Filament 4 citește `filters[...]` — „Evenimente” pe locație/artist, activitățile și vanity URLs din organizator, „Vezi toate” din dashboard nu filtrau. Reparat 2c3af6d71.
+- [ ] `Pages/Domains.php` e cod mort: `canAccess()` false, view-ul nu există.
+- [ ] Texte netraduse / în engleză: UserResource (User Details, Position/Title, Last Name, ajutor parolă), MarketplaceAdminResource (ajutor parolă, filtrul de status în engleză, notificările de status, Last Login), TaxRegistry (opțiunile de depunere, Name/County/City, „Email”), VanityUrl (tipurile Artist/Event/Venue), Support* (etichete KeyValue, „Tehnic”, „toți”), echipa organizatorului („— niciodată”, „Metadata”), ServiceType (audiență, rezumatul prețurilor), MarketplacePartner (mesaje test / cheie), PartnerAd (stări, filtre, notificări, validări), TicketTemplate („[Duplicat] ”).
+- [ ] Tipuri de probleme suport: coloanele câmpuri obligatorii / cine poate deschide afișează chei brute (`invoice_series`, `organizer`).
+- [ ] VanityUrl: eticheta țintei face o interogare pe rând (N+1); căutarea din formular folosește `ilike` (doar Postgres).
+- [ ] Echipa organizatorului: rolurile leisure cu emoji în formular; link-urile „înapoi” scrise de mână.
+- [ ] ServiceType: `getEloquentQuery()` face `getOrCreate` + interogare microserviciu la fiecare apel (titlul și tab-urile îl apelează de mai multe ori); culoarea `purple` nu e standard Filament.
+- [ ] TicketTemplate: link-ul spre editorul vizual e scris de mână; `size_display` fără protecție când `template_data` e gol.
+- [ ] TaxRegistry: importul presupune un singur fișier; canalul de log `marketplace` poate lipsi.

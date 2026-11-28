@@ -274,7 +274,7 @@ class PartnerAdResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Reclamă'))
                     ->searchable()
-                    ->weight('bold')
+                    ->weight('medium')
                     ->description(fn (PartnerAd $record) => ($record->partner?->name ?? '—') . ' · ' . $record->format),
                 Tables\Columns\TextColumn::make('link')
                     ->label(__('Link'))
@@ -321,10 +321,12 @@ class PartnerAdResource extends Resource
                 Tables\Columns\TextColumn::make('stats_sum_impressions')
                     ->label(__('Afișări'))
                     ->numeric()
+                    ->alignEnd()
                     ->placeholder('—'),
                 Tables\Columns\TextColumn::make('stats_sum_clicks')
                     ->label(__('Click-uri'))
                     ->numeric()
+                    ->alignEnd()
                     ->placeholder('—')
                     ->description(fn (PartnerAd $record) => $record->stats_sum_impressions > 0
                         ? 'CTR ' . number_format($record->stats_sum_clicks / $record->stats_sum_impressions * 100, 2, ',', '.') . '%'
@@ -340,19 +342,24 @@ class PartnerAdResource extends Resource
                     ]),
             ])
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
                 Action::make('pause')
                     ->label(__('Pauză'))
                     ->icon('heroicon-o-pause')
                     ->color('warning')
+                    ->iconButton()
+                    ->tooltip(__('Pauză'))
                     ->visible(fn (PartnerAd $record) => $record->status === PartnerAd::STATUS_ACTIVE)
                     ->action(fn (PartnerAd $record) => static::changeStatus($record, PartnerAd::STATUS_PAUSED)),
                 Action::make('activate')
                     ->label(__('Activează'))
                     ->icon('heroicon-o-play')
                     ->color('success')
+                    ->iconButton()
+                    ->tooltip(__('Activează'))
                     ->visible(fn (PartnerAd $record) => $record->status !== PartnerAd::STATUS_ACTIVE)
                     ->action(fn (PartnerAd $record) => static::changeStatus($record, PartnerAd::STATUS_ACTIVE)),
+                \Filament\Actions\ActionGroup::make([
                 Action::make('resend')
                     ->label(__('Retrimite'))
                     ->icon('heroicon-o-arrow-path')
@@ -364,6 +371,7 @@ class PartnerAdResource extends Resource
                 \Filament\Actions\DeleteAction::make()
                     ->modalDescription(__('Reclama se retrage și de pe site-ul partenerului.'))
                     ->before(fn (PartnerAd $record) => app(PartnerAds::class)->withdrawBeforeDelete($record)),
+                ])->icon('heroicon-m-ellipsis-horizontal')->tooltip(__('Mai multe')),
             ]);
     }
 

@@ -62,6 +62,7 @@ class PartnerArticleResource extends Resource
                 Tables\Columns\TextColumn::make('title')
                     ->label(__('Titlu'))
                     ->searchable()
+                    ->weight('medium')
                     ->limit(70)
                     ->tooltip(fn (PartnerArticle $record) => $record->title)
                     ->url(fn (PartnerArticle $record) => $record->url, shouldOpenInNewTab: true)
@@ -69,6 +70,7 @@ class PartnerArticleResource extends Resource
                 Tables\Columns\TextColumn::make('artists.name')
                     ->label(__('Artiști'))
                     ->badge()
+                    ->color('gray')
                     ->limitList(3),
                 Tables\Columns\TextColumn::make('published_at')
                     ->label(__('Publicat'))

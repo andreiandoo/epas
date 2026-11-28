@@ -9,13 +9,43 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditMarketplaceOrganizerTeamMember extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = MarketplaceOrganizerTeamMemberResource::class;
 
-    public function getTitle(): string
+    protected function recordChromeTitle(): string
     {
-        return 'Editare ' . ($this->record?->name ?? 'membru echipă');
+        return (string) ($this->record?->name ?: __('Membru echipă'));
+    }
+
+    protected function recordChromePills(): array
+    {
+        $r = $this->record;
+        if (! $r) {
+            return [];
+        }
+
+        $roles = ['admin' => __('Administrator'), 'manager' => __('Manager'), 'staff' => __('Staff')];
+
+        return [
+            match ((string) $r->status) {
+                'active' => [__('Activ'), 'ok'],
+                'pending' => [__('Invitat'), 'warn'],
+                default => [__('Inactiv'), 'mute'],
+            },
+            [(string) ($roles[$r->role] ?? $r->role), 'info'],
+        ];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $r?->email ? (string) $r->email : null,
+            $r?->organizer?->name ? __('Organizator') . ': ' . (string) $r->organizer->name : null,
+            $r?->accepted_at ? __('Invitație acceptată') . ' ' . $r->accepted_at->timezone('Europe/Bucharest')->format('d.m.Y') : null,
+        ];
     }
 
     protected function getHeaderActions(): array
@@ -25,9 +55,15 @@ class EditMarketplaceOrganizerTeamMember extends EditRecord
                 ->label(__('← Înapoi la echipa organizatorului'))
                 ->color('gray')
                 ->url(fn () => "/marketplace/organizers/{$this->record?->marketplace_organizer_id}?tab=echipa"),
-            Actions\DeleteAction::make()
-                ->label(__('Șterge membru'))
-                ->requiresConfirmation(),
+            Actions\ActionGroup::make([
+                Actions\DeleteAction::make()
+                    ->label(__('Șterge membru'))
+                    ->requiresConfirmation(),
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
         ];
     }
 

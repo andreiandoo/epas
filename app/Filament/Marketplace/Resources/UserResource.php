@@ -95,25 +95,35 @@ class UserResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('first_name')
-                    ->label(__('First Name'))
-                    ->searchable()
+                    ->label(__('Nume'))
+                    ->formatStateUsing(fn ($state, $record) => trim(($record->first_name ?? '') . ' ' . ($record->last_name ?? '')) ?: '-')
+                    ->description(fn ($record) => (string) ($record->email ?? ''))
+                    ->searchable(['first_name', 'last_name', 'email'])
                     ->sortable(),
                 Tables\Columns\TextColumn::make('last_name')
                     ->label(__('Last Name'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('email')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('position')
-                    ->searchable(),
+                    ->searchable()
+                    ->badge()
+                    ->color('gray')
+                    ->placeholder('-'),
                 Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime()
+                    ->label(__('Creat la'))
+                    ->dateTime('d.m.Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([])
-            ->recordActions([])
+            ->recordActions([
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+            ])
             ->toolbarActions([]);
     }
 

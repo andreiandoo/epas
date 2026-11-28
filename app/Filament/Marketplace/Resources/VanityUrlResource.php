@@ -253,6 +253,8 @@ class VanityUrlResource extends Resource
                     ->prefix('/')
                     ->searchable()
                     ->sortable()
+                    ->weight('semibold')
+                    ->description(fn (MarketplaceVanityUrl $record) => '→ ' . \Illuminate\Support\Str::limit((string) ($record->getTargetLabel() ?? '—'), 70))
                     ->copyable(),
 
                 Tables\Columns\BadgeColumn::make('target_type')
@@ -270,11 +272,14 @@ class VanityUrlResource extends Resource
                     ->label(__('Țintă'))
                     ->getStateUsing(fn (MarketplaceVanityUrl $record) => $record->getTargetLabel() ?? '—')
                     ->limit(60)
-                    ->wrap(),
+                    ->wrap()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Activ'))
-                    ->boolean()
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('clicks_count')
@@ -284,14 +289,14 @@ class VanityUrlResource extends Resource
 
                 Tables\Columns\TextColumn::make('last_accessed_at')
                     ->label(__('Ultim accesat'))
-                    ->dateTime('d M Y H:i')
+                    ->dateTime('d.m.Y H:i')
                     ->sortable()
                     ->placeholder('—')
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label(__('Modificat'))
-                    ->dateTime('d M Y H:i')
+                    ->dateTime('d.m.Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -303,8 +308,10 @@ class VanityUrlResource extends Resource
                     ->options(MarketplaceVanityUrl::TYPES),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal')->color('gray')->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

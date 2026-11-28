@@ -116,17 +116,28 @@ class SupportDepartmentResource extends Resource
                 Tables\Columns\TextColumn::make('sort_order')->label('#')->sortable(),
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Nume'))
-                    ->state(fn (SupportDepartment $r) => $r->getTranslation('name', 'ro') ?: $r->slug),
-                Tables\Columns\TextColumn::make('slug')->fontFamily('mono')->size('xs'),
+                    ->weight('semibold')
+                    ->state(fn (SupportDepartment $r) => (string) ($r->getTranslation('name', 'ro') ?: $r->getTranslation('name', 'en') ?: $r->slug))
+                    ->description(fn (SupportDepartment $r) => (string) $r->slug),
+                Tables\Columns\TextColumn::make('slug')->fontFamily('mono')->size('xs')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('problem_types_count')
                     ->label(__('Tipuri probleme'))
-                    ->counts('problemTypes'),
-                Tables\Columns\IconColumn::make('is_active')->label(__('Activ'))->boolean(),
+                    ->counts('problemTypes')
+                    ->badge()
+                    ->color('gray'),
+                Tables\Columns\TextColumn::make('is_active')
+                    ->label(__('Activ'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->defaultSort('sort_order')
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    \Filament\Actions\DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal')->color('gray')->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([

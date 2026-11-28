@@ -194,8 +194,14 @@ class MarketplacePartnerResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('name')->label(__('Nume'))->searchable()->weight('bold'),
-                Tables\Columns\TextColumn::make('slug')->label(__('Identificator')),
+                Tables\Columns\TextColumn::make('name')
+                    ->label(__('Nume'))
+                    ->searchable()
+                    ->weight('medium')
+                    ->description(fn ($record) => filled($record->slug) ? (string) $record->slug : null),
+                Tables\Columns\TextColumn::make('slug')
+                    ->label(__('Identificator'))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('Stare'))
                     ->badge()
@@ -209,7 +215,7 @@ class MarketplacePartnerResource extends Resource
             ])
             ->defaultSort('name')
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
             ]);
     }
 

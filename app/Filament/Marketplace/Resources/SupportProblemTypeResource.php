@@ -113,17 +113,24 @@ class SupportProblemTypeResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Nume'))
-                    ->state(fn (SupportProblemType $r) => $r->getTranslation('name', 'ro') ?: $r->slug),
-                Tables\Columns\TextColumn::make('slug')->fontFamily('mono')->size('xs'),
+                    ->weight('semibold')
+                    ->state(fn (SupportProblemType $r) => (string) ($r->getTranslation('name', 'ro') ?: $r->getTranslation('name', 'en') ?: $r->slug))
+                    ->description(fn (SupportProblemType $r) => (string) $r->slug),
+                Tables\Columns\TextColumn::make('slug')->fontFamily('mono')->size('xs')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('required_fields')
                     ->label(__('Câmpuri'))
-                    ->state(fn (SupportProblemType $r) => empty($r->required_fields) ? '—' : implode(', ', $r->required_fields))
+                    ->state(fn (SupportProblemType $r) => empty($r->required_fields) ? '—' : implode(', ', (array) $r->required_fields))
                     ->size('xs'),
                 Tables\Columns\TextColumn::make('allowed_opener_types')
                     ->label(__('Vizibil'))
-                    ->state(fn (SupportProblemType $r) => empty($r->allowed_opener_types) ? 'toți' : implode(', ', $r->allowed_opener_types))
+                    ->state(fn (SupportProblemType $r) => empty($r->allowed_opener_types) ? 'toți' : implode(', ', (array) $r->allowed_opener_types))
                     ->size('xs'),
-                Tables\Columns\IconColumn::make('is_active')->label(__('Activ'))->boolean(),
+                Tables\Columns\TextColumn::make('is_active')
+                    ->label(__('Activ'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->defaultSort('sort_order')
             ->filters([
@@ -137,8 +144,10 @@ class SupportProblemTypeResource extends Resource
                         ->all()),
             ])
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    \Filament\Actions\DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal')->color('gray')->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([

@@ -252,26 +252,30 @@ class TaxRegistryResource extends Resource
                     ->label(__('Name'))
                     ->searchable()
                     ->sortable()
-                    ->description(fn ($record) => $record->subname),
+                    ->weight('semibold')
+                    ->description(fn ($record) => (string) $record->subname),
 
                 Tables\Columns\TextColumn::make('cif')
                     ->label(__('CIF'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->fontFamily('mono')
+                    ->size('xs'),
 
                 Tables\Columns\TextColumn::make('county')
                     ->label(__('County'))
                     ->sortable()
+                    ->description(fn ($record) => (string) $record->city)
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('city')
                     ->label(__('City'))
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('submission_method')
                     ->label(__('Depunere'))
-                    ->state(fn ($record) => $record->submissionLabel() ?? 'Nesetat')
+                    ->state(fn ($record) => $record->submissionLabel() ?? __('Nesetat'))
                     ->badge()
                     ->color(fn ($record) => $record->submission_method ? 'success' : 'warning')
                     ->toggleable(),
@@ -285,14 +289,16 @@ class TaxRegistryResource extends Resource
                     ->label(__('Phone'))
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean()
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label(__('Last Modified'))
-                    ->dateTime('d M Y, H:i')
+                    ->dateTime('d.m.Y H:i')
                     ->sortable(),
             ])
             ->defaultSort('updated_at', 'desc')
@@ -315,8 +321,10 @@ class TaxRegistryResource extends Resource
                     }),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal')->color('gray')->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

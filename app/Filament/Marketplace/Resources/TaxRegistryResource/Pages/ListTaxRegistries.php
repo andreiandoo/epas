@@ -14,22 +14,68 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ListTaxRegistries extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = TaxRegistryResource::class;
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function getHeading(): \Illuminate\Contracts\Support\Htmlable|string
+    {
+        return $this->listHeading(__('Registre fiscale'));
+    }
+
+    public function getTabs(): array
+    {
+        $count = fn (?bool $active = null) => fn () => static::getResource()::getEloquentQuery()
+            ->when($active !== null, fn ($q) => $q->where('is_active', $active))
+            ->count();
+        $tab = \Filament\Schemas\Components\Tabs\Tab::class;
+
+        return [
+            'all' => $tab::make(__('Toate'))->badge($count()),
+            'active' => $tab::make(__('Active'))
+                ->modifyQueryUsing(fn ($query) => $query->where('is_active', true))
+                ->badge($count(true))
+                ->badgeColor('success'),
+            'inactive' => $tab::make(__('Inactive'))
+                ->modifyQueryUsing(fn ($query) => $query->where('is_active', false))
+                ->badge($count(false)),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {
         return [
-            Actions\Action::make('reports')
-                ->label(__('Rapoarte'))
-                ->icon('heroicon-o-table-cells')
+            Actions\ActionGroup::make([
+                Actions\Action::make('reports')
+                    ->label(__('Rapoarte'))
+                    ->icon('heroicon-o-table-cells')
+                    ->url(\App\Filament\Marketplace\Pages\TaxRegistryReports::getUrl()),
+                $this->downloadTemplateAction(),
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-horizontal')
                 ->color('gray')
-                ->url(\App\Filament\Marketplace\Pages\TaxRegistryReports::getUrl()),
+                ->button(),
 
+            $this->importCsvAction(),
+
+            Actions\CreateAction::make()
+                ->label(__('Registru nou'))
+                ->icon('heroicon-m-plus'),
+        ];
+    }
+
+    protected function downloadTemplateAction(): Actions\Action
+    {
+        return
             Actions\Action::make('downloadTemplate')
                 ->label(__('Descarcă Template CSV'))
                 ->icon('heroicon-o-arrow-down-tray')
-                ->color('gray')
                 ->action(function (): StreamedResponse {
                     return response()->streamDownload(function () {
                         $header = ['name', 'subname', 'country', 'county', 'city', 'commune', 'address', 'directions', 'phone', 'email', 'email2', 'website_url', 'cif', 'iban', 'siruta_code', 'is_active'];
@@ -47,8 +93,12 @@ class ListTaxRegistries extends ListRecords
                     }, 'tax-registry-template.csv', [
                         'Content-Type' => 'text/csv; charset=UTF-8',
                     ]);
-                }),
+                });
+    }
 
+    protected function importCsvAction(): Actions\Action
+    {
+        return
             Actions\Action::make('importCsv')
                 ->label(__('Import CSV'))
                 ->icon('heroicon-o-arrow-up-tray')
@@ -69,10 +119,7 @@ class ListTaxRegistries extends ListRecords
                 ])
                 ->action(function (array $data): void {
                     $this->importCsvData($data);
-                }),
-
-            Actions\CreateAction::make(),
-        ];
+                });
     }
 
     protected function importCsvData(array $data): void
