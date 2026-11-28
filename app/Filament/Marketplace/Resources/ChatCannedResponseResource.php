@@ -93,19 +93,25 @@ class ChatCannedResponseResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('shortcut')->label(__('Scurtătură'))->badge(),
-                Tables\Columns\TextColumn::make('title')->label(__('Titlu'))->searchable(),
+                Tables\Columns\TextColumn::make('shortcut')->label(__('Scurtătură'))->badge()->color('gray'),
+                Tables\Columns\TextColumn::make('title')->label(__('Titlu'))->searchable()->weight('medium'),
                 Tables\Columns\TextColumn::make('department.name')
                     ->label(__('Departament'))
                     ->placeholder('—')
                     ->formatStateUsing(fn ($state) => is_array($state) ? ($state['ro'] ?? $state['en'] ?? reset($state)) : $state),
-                Tables\Columns\IconColumn::make('is_active')->label(__('Activ'))->boolean(),
-                Tables\Columns\TextColumn::make('sort_order')->label(__('Ordine'))->sortable(),
+                Tables\Columns\TextColumn::make('is_active')
+                    ->label(__('Stare'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
+                Tables\Columns\TextColumn::make('sort_order')->label(__('Ordine'))->sortable()->alignEnd(),
             ])
             ->defaultSort('sort_order')
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    \Filament\Actions\DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal'),
             ])
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([

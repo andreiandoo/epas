@@ -197,11 +197,14 @@ class RewardResource extends Resource
 
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Name'))
+                    ->weight('medium')
+                    ->description(fn ($record) => $record->formatted_value)
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge()
+                    ->color('gray')
                     ->formatStateUsing(fn ($state) => match ($state) {
                         'fixed_discount' => 'Fixed Discount',
                         'percentage_discount' => 'Percentage',
@@ -212,22 +215,30 @@ class RewardResource extends Resource
 
                 Tables\Columns\TextColumn::make('points_cost')
                     ->label(__('Points Cost'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('formatted_value')
-                    ->label(__('Value')),
+                    ->label(__('Value'))
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('remaining_redemptions')
                     ->label(__('Remaining'))
+                    ->alignEnd()
                     ->placeholder(__('Unlimited')),
 
-                Tables\Columns\IconColumn::make('is_featured')
+                Tables\Columns\TextColumn::make('is_featured')
                     ->label(__('Featured'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Recomandată') : '-')
+                    ->color(fn ($state) => $state ? 'info' : 'gray')
+                    ->toggleable(),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activă') : __('Inactivă'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('type')
@@ -241,7 +252,7 @@ class RewardResource extends Resource
                     ->label(__('Active')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
             ])
             ->defaultSort('sort_order');
     }

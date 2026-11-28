@@ -11,11 +11,32 @@ use Filament\Notifications\Notification;
 
 class EditEmailTemplate extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     use HasMarketplaceContext;
 
     protected static string $resource = EmailTemplateResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record?->name ?: parent::getTitle());
+    }
+
+    protected function recordChromePills(): array
+    {
+        return [$this->record->is_active ? [__('Activ'), 'ok'] : [__('Inactiv'), 'mute']];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            \App\Models\MarketplaceEmailTemplate::TEMPLATE_SLUGS[$r->slug] ?? $r->slug,
+            $r->category ? ucfirst((string) $r->category) : null,
+            $r->subject ? __('Subiect') . ': ' . \Illuminate\Support\Str::limit((string) $r->subject, 60) : null,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {
@@ -23,7 +44,7 @@ class EditEmailTemplate extends EditRecord
             Actions\Action::make('send_test')
                 ->label(__('Trimite Test'))
                 ->icon('heroicon-o-paper-airplane')
-                ->color('info')
+                ->color('gray')
                 ->form([
                     Forms\Components\TextInput::make('test_email')
                         ->label(__('Email destinatar'))
@@ -123,7 +144,8 @@ class EditEmailTemplate extends EditRecord
                 ->modalContent(fn () => view('filament.marketplace.email-preview', ['template' => $this->record]))
                 ->modalHeading(__('Email Preview'))
                 ->modalSubmitAction(false),
-            Actions\DeleteAction::make(),
+            Actions\ActionGroup::make([Actions\DeleteAction::make()])
+                ->label(__('Mai multe'))->icon('heroicon-m-ellipsis-horizontal')->color('gray')->button(),
         ];
     }
 }

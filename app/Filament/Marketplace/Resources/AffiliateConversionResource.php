@@ -47,22 +47,27 @@ class AffiliateConversionResource extends Resource
 
                 Tables\Columns\TextColumn::make('affiliate.name')
                     ->label(__('Affiliate'))
+                    ->weight('medium')
+                    ->description(fn ($record) => $record->affiliate?->code)
                     ->searchable()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('affiliate.code')
                     ->label(__('Code'))
                     ->badge()
-                    ->color('gray'),
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('amount')
                     ->label(__('Order Amount'))
                     ->money('RON')
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('commission_value')
                     ->label(__('Commission'))
                     ->money('RON')
+                    ->alignEnd()
                     ->sortable()
                     ->color('success'),
 
@@ -85,7 +90,7 @@ class AffiliateConversionResource extends Resource
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label(__('Date'))
-                    ->dateTime('d M Y H:i')
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
             ])
             ->filters([

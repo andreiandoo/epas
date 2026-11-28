@@ -57,11 +57,12 @@ class CustomerBadgeResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('earned_at')
                     ->label(__('Earned At'))
-                    ->dateTime()
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('customer.email')
                     ->label(__('Customer'))
+                    ->weight('medium')
                     ->searchable(),
 
                 Tables\Columns\ImageColumn::make('badge.icon_url')
@@ -86,10 +87,12 @@ class CustomerBadgeResource extends Resource
 
                 Tables\Columns\TextColumn::make('xp_awarded')
                     ->label(__('XP Awarded'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('points_awarded')
                     ->label(__('Points Awarded'))
+                    ->alignEnd()
                     ->sortable(),
             ])
             ->defaultSort('earned_at', 'desc')
@@ -99,7 +102,7 @@ class CustomerBadgeResource extends Resource
                     ->relationship('badge', 'name->en'),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->iconButton()->tooltip(__('Vizualizează')),
             ]);
     }
 

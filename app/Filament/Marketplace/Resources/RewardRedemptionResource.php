@@ -58,19 +58,23 @@ class RewardRedemptionResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('created_at')
                     ->label(__('Date'))
-                    ->dateTime()
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('customer.email')
                     ->label(__('Customer'))
+                    ->weight('medium')
+                    ->description(fn ($record) => $record->reward?->name)
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('reward.name')
                     ->label(__('Reward'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('points_spent')
                     ->label(__('Points Spent'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('voucher_code')
@@ -93,11 +97,12 @@ class RewardRedemptionResource extends Resource
                 Tables\Columns\TextColumn::make('discount_applied')
                     ->label(__('Discount Applied'))
                     ->money('RON')
+                    ->alignEnd()
                     ->placeholder('-'),
 
                 Tables\Columns\TextColumn::make('voucher_used_at')
                     ->label(__('Used At'))
-                    ->dateTime()
+                    ->dateTime('d M Y, H:i')
                     ->placeholder('-'),
             ])
             ->defaultSort('created_at', 'desc')
@@ -115,14 +120,16 @@ class RewardRedemptionResource extends Resource
                     ->relationship('reward', 'name->en'),
             ])
             ->recordActions([
-                ViewAction::make(),
                 Action::make('cancel')
                     ->label(__('Cancel'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
+                    ->iconButton()
+                    ->tooltip(__('Cancel'))
                     ->requiresConfirmation()
                     ->visible(fn ($record) => $record->status === 'active')
                     ->action(fn ($record) => $record->cancel(auth()->id())),
+                ViewAction::make()->iconButton()->tooltip(__('Vizualizează')),
             ]);
     }
 

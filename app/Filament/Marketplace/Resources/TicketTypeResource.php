@@ -88,6 +88,7 @@ class TicketTypeResource extends Resource
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('name')
+                    ->description(fn ($record) => filled($record->sku) ? $record->sku : null)
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('price')

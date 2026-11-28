@@ -178,6 +178,7 @@ class CountyResource extends Resource
 
                 Tables\Columns\TextColumn::make("name.{$marketplaceLanguage}")
                     ->label(__('Name'))
+                    ->description(fn ($record) => filled($record->slug) ? '/' . $record->slug : null)
                     ->searchable()
                     ->sortable(),
 
@@ -204,9 +205,12 @@ class CountyResource extends Resource
                 Tables\Columns\ColorColumn::make('color')
                     ->label(__('Color')),
 
-                Tables\Columns\IconColumn::make('is_visible')
+                Tables\Columns\TextColumn::make('is_visible')
                     ->label(__('Visible'))
-                    ->boolean(),
+                    ->badge()
+                    ->state(fn ($record) => $record->is_visible ? __('Vizibil') : __('Ascuns'))
+                    ->color(fn ($record) => $record->is_visible ? 'success' : 'gray')
+                    ->sortable(),
 
                 Tables\Columns\IconColumn::make('is_featured')
                     ->label(__('Featured'))
@@ -233,8 +237,10 @@ class CountyResource extends Resource
                     ->label(__('Featured')),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')
+                    ->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

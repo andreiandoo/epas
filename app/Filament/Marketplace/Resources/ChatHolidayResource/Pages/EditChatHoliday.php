@@ -8,12 +8,30 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditChatHoliday extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = ChatHolidayResource::class;
 
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record?->label ?: $this->record?->date?->format('d.m.Y') ?: '');
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        return [$this->record?->date?->format('d.m.Y')];
+    }
+
     protected function getHeaderActions(): array
     {
-        return [Actions\DeleteAction::make()];
+        return [
+            Actions\ActionGroup::make([
+                Actions\DeleteAction::make(),
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
+        ];
     }
 }

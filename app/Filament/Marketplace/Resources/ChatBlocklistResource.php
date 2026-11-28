@@ -78,17 +78,20 @@ class ChatBlocklistResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('type')->label(__('Tip'))->badge(),
-                Tables\Columns\TextColumn::make('value')->label(__('Valoare'))->searchable()->copyable(),
-                Tables\Columns\TextColumn::make('reason')->label(__('Motiv'))->limit(40),
+                Tables\Columns\TextColumn::make('type')->label(__('Tip'))->badge()->color('gray'),
+                Tables\Columns\TextColumn::make('value')->label(__('Valoare'))->searchable()->copyable()->weight('medium')
+                    ->description(fn ($record) => filled($record->reason) ? \Illuminate\Support\Str::limit($record->reason, 60) : null),
+                Tables\Columns\TextColumn::make('reason')->label(__('Motiv'))->limit(40)->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('creator.name')->label(__('Adăugat de'))->placeholder('—'),
-                Tables\Columns\TextColumn::make('expires_at')->label(__('Expiră'))->dateTime()->placeholder(__('Permanent')),
-                Tables\Columns\TextColumn::make('created_at')->label(__('Adăugat'))->dateTime()->sortable(),
+                Tables\Columns\TextColumn::make('expires_at')->label(__('Expiră'))->dateTime('d M Y, H:i')->placeholder(__('Permanent')),
+                Tables\Columns\TextColumn::make('created_at')->label(__('Adăugat'))->dateTime('d M Y, H:i')->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    \Filament\Actions\DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal'),
             ])
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([

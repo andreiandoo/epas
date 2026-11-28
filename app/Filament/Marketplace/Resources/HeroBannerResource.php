@@ -130,13 +130,17 @@ class HeroBannerResource extends Resource
                 Tables\Columns\TextColumn::make('name')->label(__('Nume'))->searchable()
                     ->description(fn (MarketplaceHeroBanner $r) => $r->title),
                 Tables\Columns\TextColumn::make('url')->label(__('Link'))->limit(40)->color('gray'),
-                Tables\Columns\TextColumn::make('position')->label(__('Poziție'))->sortable()->badge(),
-                Tables\Columns\TextColumn::make('starts_at')->label(__('De la'))->dateTime('d.m.Y H:i')->placeholder('—'),
-                Tables\Columns\TextColumn::make('ends_at')->label(__('Până la'))->dateTime('d.m.Y H:i')->placeholder('—'),
+                Tables\Columns\TextColumn::make('position')->label(__('Poziție'))->sortable()->badge()->color('gray'),
+                Tables\Columns\TextColumn::make('starts_at')->label(__('De la'))->dateTime('d.m.Y H:i')->placeholder('—')->extraAttributes(['class' => 'ep-nowrap']),
+                Tables\Columns\TextColumn::make('ends_at')->label(__('Până la'))->dateTime('d.m.Y H:i')->placeholder('—')->extraAttributes(['class' => 'ep-nowrap']),
                 Tables\Columns\ToggleColumn::make('is_active')->label(__('Activ')),
             ])
             ->defaultSort('position')
-            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->recordActions([
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')->color('gray'),
+            ])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
     }
 

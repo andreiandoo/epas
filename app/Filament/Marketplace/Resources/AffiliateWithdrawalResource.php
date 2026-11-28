@@ -149,17 +149,21 @@ class AffiliateWithdrawalResource extends Resource
 
                 Tables\Columns\TextColumn::make('affiliate.name')
                     ->label(__('Affiliate'))
+                    ->weight('medium')
+                    ->description(fn ($record) => $record->affiliate?->code)
                     ->searchable()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('affiliate.code')
                     ->label(__('Code'))
                     ->badge()
-                    ->color('gray'),
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('amount')
                     ->label(__('Amount'))
                     ->money(fn ($record) => $record->currency ?? 'RON')
+                    ->alignEnd()
                     ->sortable()
                     ->color('success'),
 
@@ -180,7 +184,7 @@ class AffiliateWithdrawalResource extends Resource
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label(__('Requested'))
-                    ->dateTime()
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('processed_at')
@@ -215,6 +219,8 @@ class AffiliateWithdrawalResource extends Resource
                     ->label(__('Approve'))
                     ->icon('heroicon-o-check')
                     ->color('success')
+                    ->iconButton()
+                    ->tooltip(__('Approve'))
                     ->visible(fn ($record) => $record->status === 'pending')
                     ->requiresConfirmation()
                     ->modalHeading(__('Approve Withdrawal'))
@@ -232,6 +238,8 @@ class AffiliateWithdrawalResource extends Resource
                     ->label(__('Complete'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
+                    ->iconButton()
+                    ->tooltip(__('Complete'))
                     ->visible(fn ($record) => in_array($record->status, ['pending', 'processing']))
                     ->form([
                         Forms\Components\TextInput::make('transaction_id')
@@ -254,6 +262,8 @@ class AffiliateWithdrawalResource extends Resource
                     ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
+                    ->iconButton()
+                    ->tooltip(__('Reject'))
                     ->visible(fn ($record) => in_array($record->status, ['pending', 'processing']))
                     ->form([
                         Forms\Components\Textarea::make('rejection_reason')
@@ -274,7 +284,7 @@ class AffiliateWithdrawalResource extends Resource
                             ->send();
                     }),
 
-                ViewAction::make(),
+                ViewAction::make()->iconButton()->tooltip(__('Vizualizează')),
             ])
             ->toolbarActions([
                 BulkAction::make('bulk_approve')

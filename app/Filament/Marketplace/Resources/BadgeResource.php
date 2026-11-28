@@ -192,11 +192,15 @@ class BadgeResource extends Resource
 
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Name'))
+                    ->weight('medium')
+                    ->description(fn ($record) => $record->category_label)
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('category_label')
                     ->label(__('Category'))
-                    ->badge(),
+                    ->badge()
+                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('rarity_name')
                     ->label(__('Rarity'))
@@ -212,23 +216,30 @@ class BadgeResource extends Resource
 
                 Tables\Columns\TextColumn::make('xp_reward')
                     ->label(__('XP'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('bonus_points')
                     ->label(__('Points'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('earned_count')
                     ->label(__('Earned By'))
                     ->suffix(' customers'),
 
-                Tables\Columns\IconColumn::make('is_secret')
+                Tables\Columns\TextColumn::make('is_secret')
                     ->label(__('Secret'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Secretă') : __('Publică'))
+                    ->color(fn ($state) => $state ? 'warning' : 'gray')
+                    ->toggleable(),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activă') : __('Inactivă'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('category')
@@ -240,7 +251,7 @@ class BadgeResource extends Resource
                     ->label(__('Active')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
             ])
             ->defaultSort('sort_order');
     }

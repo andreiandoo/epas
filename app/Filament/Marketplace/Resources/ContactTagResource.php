@@ -68,8 +68,9 @@ class ContactTagResource extends Resource
             ])
             ->filters([])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -10,9 +10,36 @@ use Filament\Schemas\Components as SC;
 
 class ViewAffiliateWithdrawal extends ViewRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = AffiliateWithdrawalResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record?->reference ?: __('Retragere'));
+    }
+
+    protected function recordChromePills(): array
+    {
+        return match ($this->record?->status) {
+            'completed' => [[__('Finalizată'), 'ok']],
+            'processing' => [[__('În procesare'), 'info']],
+            'pending' => [[__('În așteptare'), 'warn']],
+            'rejected' => [[__('Respinsă'), 'bad']],
+            default => [[__('Anulată'), 'mute']],
+        };
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $r?->affiliate?->name,
+            $r ? number_format((float) $r->amount, 2, ',', '.') . ' ' . ($r->currency ?? 'RON') : null,
+            $r?->created_at?->format('d.m.Y H:i'),
+        ];
+    }
 
     public function infolist(Schema $schema): Schema
     {

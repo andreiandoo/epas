@@ -8,14 +8,39 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditKbCategory extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = KbCategoryResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        $name = $this->record?->name;
+        $name = is_array($name) ? ($name['ro'] ?? $name['en'] ?? reset($name)) : $name;
+
+        return filled($name) ? html_entity_decode((string) $name, ENT_QUOTES | ENT_HTML5, 'UTF-8') : (string) parent::getTitle();
+    }
+
+    protected function recordChromePills(): array
+    {
+        return [$this->record->is_visible ? [__('Vizibilă'), 'ok'] : [__('Ascunsă'), 'mute']];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $this->recordChromeCode($r->slug, '/'),
+            __('Ordine') . ' ' . (int) $r->sort_order,
+            (int) $r->article_count . ' ' . __('articole'),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            Actions\ActionGroup::make([Actions\DeleteAction::make()])
+                ->label(__('Mai multe'))->icon('heroicon-m-ellipsis-horizontal')->color('gray')->button(),
         ];
     }
 }

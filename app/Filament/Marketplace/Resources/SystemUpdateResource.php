@@ -178,7 +178,8 @@ class SystemUpdateResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->wrap()
-                    ->description(fn (SystemUpdate $r) => $r->slug),
+                    ->weight('medium')
+                    ->description(fn (SystemUpdate $r) => filled($r->slug) ? '/' . $r->slug : null),
                 Tables\Columns\TextColumn::make('category')
                     ->label(__('Categorie'))
                     ->badge()
@@ -205,6 +206,7 @@ class SystemUpdateResource extends Resource
                     ->label(__('Publicat'))
                     ->dateTime('d M Y, H:i')
                     ->placeholder('—')
+                    ->extraAttributes(['class' => 'ep-nowrap'])
                     ->sortable(),
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label(__('Actualizat'))
@@ -227,8 +229,9 @@ class SystemUpdateResource extends Resource
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

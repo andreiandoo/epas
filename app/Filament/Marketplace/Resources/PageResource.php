@@ -188,10 +188,13 @@ class PageResource extends Resource
                             ["%{$search}%"]
                         );
                     })
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('medium')
+                    ->description(fn ($record) => filled($record->slug) ? '/' . $record->slug : null),
 
                 Tables\Columns\TextColumn::make('slug')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('menu_location')
                     ->badge()
@@ -201,9 +204,11 @@ class PageResource extends Resource
                         default => 'gray',
                     }),
 
-                Tables\Columns\IconColumn::make('is_published')
-                    ->boolean()
-                    ->label(__('Published')),
+                Tables\Columns\TextColumn::make('is_published')
+                    ->label(__('Published'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Publicată') : __('Ciornă'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->dateTime()
@@ -220,7 +225,9 @@ class PageResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_published')
                     ->label(__('Published')),
             ])
-            ->recordActions([])
+            ->recordActions([
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+            ])
             ->toolbarActions([])
             ->defaultSort('menu_order');
     }

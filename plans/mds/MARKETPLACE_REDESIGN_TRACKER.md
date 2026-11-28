@@ -3,7 +3,7 @@
 Baza: `https://core.tixello.com/marketplace` (în tabel apare doar calea de după ea).
 Reper de stil: pagina de decont `/payouts/{id}`. Designurile aprobate sunt în artefactul de redesign.
 
-**Unde suntem:** listele principale, eveniment, locație, bilet, comandă și dashboard sunt gata. Următoarea: _aștept link_.
+**Unde suntem:** grupul A (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați) implementat, nedeployat. În lucru: designurile B în artefact (organizator, client, servicii, suport, artist, conturi artiști).
 
 Legendă stare: ✅ gata · 🟡 parțial (vezi nota) · ⬜ de făcut · ⏸ lăsat deoparte
 Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau după model) · **C** greu (artefact întâi) · **D** nu atingem
@@ -13,7 +13,7 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 - Păstrăm TOATE câmpurile, acțiunile, filtrele, tab-urile. Doar UI/UX, fără logică.
 - Listă: trait `HasListChrome` — tab-uri pastilă cu numere, „De completat” grupat, „Rezultate: N |” înaintea filtrelor active, Filtre/Coloane cu etichetă, paginare restilizată. La coloane noi implicite: bump cheia de sesiune.
 - Celule: nume + rând secundar, pastile de stare cu „|”, dată cu ziua cu majuscule, acțiuni de pas următor ca iconițe cu tooltip, restul în ⋯.
-- Pagină editare/vizualizare: titlu text simplu în `getTitle`, HTML în `getHeading` (titlu + pastile), `getSubheading` = un rând de meta, acțiuni principale vizibile + „Mai multe”.
+- Pagină editare/vizualizare: trait `HasRecordChrome` (titlu + pastile + rând meta, breadcrumb „Listă / nume”); NU împreună cu `TranslatesPageLabels` (ambele au getTitle). Fără trait: titlu text simplu în `getTitle`, HTML în `getHeading` (titlu + pastile), `getSubheading` = un rând de meta, acțiuni principale vizibile + „Mai multe”.
 - Atenție la CSS globale: `epas-skin.css` (td display:block), `theme.css` (antet pe coloană cu !important), scriptul din MarketplacePanelProvider (`TABS_INSIDE_TABLE`, `BUTTON_INSIDE_TABLE`).
 - Traduceri en/hu pentru textele noi. Lint + `view:cache` înainte de commit. Verificare pe live față de artefact după deploy.
 
@@ -120,16 +120,16 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 
 | Grup | Pagini (listă · editare `/{id}/edit`) | Stare |
 |---|---|---|
-| Taxonomii | `/event-categories` · `/marketplace-venue-categories` · `/ticket-types` · `/interests` · `/attraction-types` · `/traveler-types` | ⬜ |
-| Geo | `/cities` · `/counties` · `/regions` · `/city-intents` | ⬜ |
-| Conținut | `/hero-banners` · `/blog-articles` · `/blog-categories` · `/kb-articles` · `/kb-categories` · `/pages` · `/system-updates` | ⬜ |
-| Comunicare | `/email-templates` · `/email-logs` (+ `/{id}`) · `/contact-tags` · `/unsubscribes` | ⬜ |
+| Taxonomii | `/event-categories` · `/marketplace-venue-categories` · `/ticket-types` · `/interests` · `/attraction-types` · `/traveler-types` | ✅ (de verificat pe live) |
+| Geo | `/cities` · `/counties` · `/regions` · `/city-intents` | ✅ (de verificat pe live) |
+| Conținut | `/hero-banners` · `/blog-articles` · `/blog-categories` · `/kb-articles` · `/kb-categories` · `/pages` · `/system-updates` | ✅ (de verificat pe live) |
+| Comunicare | `/email-templates` · `/email-logs` (+ `/{id}`) · `/contact-tags` · `/unsubscribes` | ✅ (de verificat pe live) |
 | Setări | `/users` · `/marketplace-admins` · `/support-departments` · `/support-problem-types` · `/vanity-urls` · `/tax-registry` · `/domains` | ⬜ |
 | Echipă organizator | `/marketplace-organizer-team-members/{id}/edit` | ⬜ |
-| Chat | `/chat-canned-responses` · `/chat-blocklists` · `/chat-holidays` · `/chat-operator-schedules` | ⬜ |
-| Gamification | `/gamification-badges` · `/gamification-rewards` · `/gamification-redemptions` · `/gamification-customer-badges` · `/gamification-customer-levels` · `/gamification-experience` · `/gamification-xp-actions` · `/gamification-settings` · `/customer-points` | ⬜ |
+| Chat | `/chat-canned-responses` · `/chat-blocklists` · `/chat-holidays` · `/chat-operator-schedules` | ✅ (de verificat pe live) |
+| Gamification | `/gamification-badges` · `/gamification-rewards` · `/gamification-redemptions` · `/gamification-customer-badges` · `/gamification-customer-levels` · `/gamification-experience` · `/gamification-xp-actions` · `/gamification-settings` · `/customer-points` | ✅ (de verificat pe live) |
 | Instrumente | `/gift-card-designs` · `/media-partners` · `/service-pricing` · `/ticket-templates` · `/partner-ads` · `/partner-articles` | ⬜ |
-| Afiliați | `/affiliates` · `/affiliate-conversions` · `/affiliate-withdrawals` · `/affiliate-settings` | ⬜ |
+| Afiliați | `/affiliates` · `/affiliate-conversions` · `/affiliate-withdrawals` · `/affiliate-settings` | ✅ (de verificat pe live) |
 | Bara de sus | ceas + dată (marketplace) | ✅ |
 
 ## D — nu atingem (doar dacă se cere)
@@ -149,4 +149,10 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 | Data | Ce | Commit |
 |---|---|---|
 | 2026-11-28 | Bara de sus: dată + oră în fusul contului | 7e5e9ee3c |
-| 2026-11-28 | Tracker creat | |
+| 2026-11-28 | Tracker creat | 6a3b1bdb4 |
+| 2026-11-28 | Grup A: listele + editările (taxonomii, geo, conținut, comunicare, chat, gamification, afiliați), trait HasRecordChrome | vezi git log |
+
+## Probleme găsite pe drum (nereparate, doar semnalate)
+
+- `/affiliates/{id}`: pagina cere view-ul `filament.marketplace.pages.view-affiliate`, care nu există (doar varianta tenant) — probabil dă eroare și azi.
+- `AffiliateResource` și `AffiliateConversionResource`: `toolbarActions()` apelat de două ori; al doilea îl înlocuiește pe primul (la afiliați se pierde „bulk approve”).

@@ -222,6 +222,7 @@ class CityIntentResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make("name.{$lang}")
                     ->label(__('Etichetă'))
+                    ->description(fn ($record) => filled($record->slug) ? '/' . $record->slug : null)
                     ->searchable()
                     ->sortable(),
 
@@ -242,9 +243,12 @@ class CityIntentResource extends Resource
                     ->label(__('Min. rezultate'))
                     ->sortable(),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Activă'))
-                    ->boolean(),
+                    ->badge()
+                    ->state(fn ($record) => $record->is_active ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($record) => $record->is_active ? 'success' : 'gray')
+                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('sort_order')
                     ->label(__('Ordine'))
@@ -254,8 +258,10 @@ class CityIntentResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_active')->label(__('Activă')),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')
+                    ->tooltip(__('Mai multe')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

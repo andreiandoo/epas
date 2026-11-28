@@ -153,11 +153,14 @@ class CustomerPointsResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('marketplaceCustomer.email')
                     ->label(__('Customer'))
+                    ->weight('medium')
+                    ->description(fn ($record) => trim(($record->marketplaceCustomer->first_name ?? '') . ' ' . ($record->marketplaceCustomer->last_name ?? '')) ?: null)
                     ->searchable()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('marketplaceCustomer.first_name')
                     ->label(__('Name'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->formatStateUsing(fn ($record) => trim(($record->marketplaceCustomer->first_name ?? '') . ' ' . ($record->marketplaceCustomer->last_name ?? '')) ?: '-')
                     ->searchable(['marketplaceCustomer.first_name', 'marketplaceCustomer.last_name']),
 
@@ -169,15 +172,18 @@ class CustomerPointsResource extends Resource
 
                 Tables\Columns\TextColumn::make('total_earned')
                     ->label(__('Earned'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('total_spent')
                     ->label(__('Spent'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('current_tier')
                     ->label(__('Tier'))
                     ->badge()
+                    ->color('gray')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('referral_code')
@@ -187,11 +193,12 @@ class CustomerPointsResource extends Resource
 
                 Tables\Columns\TextColumn::make('referral_count')
                     ->label(__('Referrals'))
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('last_earned_at')
                     ->label(__('Last Activity'))
-                    ->dateTime()
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
             ])
             ->filters([
@@ -208,10 +215,11 @@ class CustomerPointsResource extends Resource
                     ->query(fn (Builder $query) => $query->where('current_balance', '>', 0)),
             ])
             ->recordActions([
-                ViewAction::make(),
                 Action::make('adjust')
                     ->label(__('Adjust Points'))
                     ->icon('heroicon-o-adjustments-horizontal')
+                    ->iconButton()
+                    ->tooltip(__('Adjust Points'))
                     ->form([
                         Forms\Components\TextInput::make('points')
                             ->label(__('Points'))
@@ -234,6 +242,7 @@ class CustomerPointsResource extends Resource
                             ->success()
                             ->send();
                     }),
+                ViewAction::make()->iconButton()->tooltip(__('Vizualizează')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

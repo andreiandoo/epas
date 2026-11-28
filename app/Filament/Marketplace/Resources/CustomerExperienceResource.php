@@ -57,6 +57,7 @@ class CustomerExperienceResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('customer.email')
                     ->label(__('Customer'))
+                    ->weight('medium')
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('current_level')
@@ -73,6 +74,7 @@ class CustomerExperienceResource extends Resource
                 Tables\Columns\TextColumn::make('total_xp')
                     ->label(__('Total XP'))
                     ->numeric()
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('level_progress')
@@ -98,7 +100,7 @@ class CustomerExperienceResource extends Resource
 
                 Tables\Columns\TextColumn::make('last_xp_earned_at')
                     ->label(__('Last Activity'))
-                    ->dateTime()
+                    ->dateTime('d M Y, H:i')
                     ->sortable(),
             ])
             ->defaultSort('total_xp', 'desc')
@@ -113,7 +115,7 @@ class CustomerExperienceResource extends Resource
                     ),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->iconButton()->tooltip(__('Vizualizează')),
             ]);
     }
 

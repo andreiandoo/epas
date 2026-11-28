@@ -697,10 +697,18 @@ class BlogArticleResource extends Resource
                     ->label(__('Title'))
                     ->searchable()
                     ->sortable()
-                    ->limit(50),
+                    ->weight('medium')
+                    ->limit(50)
+                    ->description(function (BlogArticle $record) use ($marketplaceLanguage) {
+                        $name = $record->category?->name;
+                        $name = is_array($name) ? ($name[$marketplaceLanguage] ?? $name['en'] ?? null) : $name;
+
+                        return filled($name) ? (string) $name : null;
+                    }),
 
                 Tables\Columns\TextColumn::make('category.name')
                     ->label(__('Category'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->formatStateUsing(function ($state) use ($marketplaceLanguage) {
                         if (is_array($state)) {
                             return $state[$marketplaceLanguage] ?? $state['en'] ?? '-';
@@ -708,13 +716,22 @@ class BlogArticleResource extends Resource
                         return $state ?? '-';
                     }),
 
-                Tables\Columns\BadgeColumn::make('status')
-                    ->colors([
-                        'gray' => 'draft',
-                        'success' => 'published',
-                        'warning' => 'scheduled',
-                        'danger' => 'archived',
-                    ]),
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'draft' => __('Ciornă'),
+                        'published' => __('Publicat'),
+                        'scheduled' => __('Programat'),
+                        'archived' => __('Arhivat'),
+                        default => (string) $state,
+                    })
+                    ->color(fn ($state) => match ($state) {
+                        'published' => 'success',
+                        'scheduled' => 'warning',
+                        'archived' => 'danger',
+                        default => 'gray',
+                    }),
 
                 Tables\Columns\IconColumn::make('is_featured')
                     ->label(__('Featured'))
@@ -746,13 +763,17 @@ class BlogArticleResource extends Resource
                     ->label(__('Featured')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
                 Actions\Action::make('publish')
                     ->label(__('Publish'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
+                    ->iconButton()
+                    ->tooltip(__('Publish'))
                     ->visible(fn (BlogArticle $record) => $record->status !== 'published')
                     ->action(fn (BlogArticle $record) => $record->publish()),
+                Actions\ActionGroup::make([Actions\DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

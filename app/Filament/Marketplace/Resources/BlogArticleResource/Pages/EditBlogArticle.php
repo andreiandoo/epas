@@ -10,11 +10,47 @@ use App\Filament\Marketplace\Concerns\HasMarketplaceContext;
 
 class EditBlogArticle extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     use HasMarketplaceContext;
 
     protected static string $resource = BlogArticleResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        $title = $this->record?->getTranslation('title', 'ro') ?: $this->record?->getTranslation('title', 'en');
+
+        return filled($title) ? html_entity_decode(strip_tags((string) $title), ENT_QUOTES | ENT_HTML5, 'UTF-8') : (string) parent::getTitle();
+    }
+
+    protected function recordChromePills(): array
+    {
+        $pills = [match ($this->record->status) {
+            'published' => [__('Publicat'), 'ok'],
+            'scheduled' => [__('Programat'), 'warn'],
+            'archived' => [__('Arhivat'), 'bad'],
+            default => [__('Ciornă'), 'mute'],
+        }];
+        if ($this->record->is_featured) {
+            $pills[] = [__('Featured'), 'info'];
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        $cat = $r->category?->name;
+        $cat = is_array($cat) ? ($cat['ro'] ?? $cat['en'] ?? null) : $cat;
+
+        return [
+            $this->recordChromeCode($r->slug, '/'),
+            $cat,
+            $r->published_at ? __('Publicat') . ' ' . $r->published_at->format('d.m.Y') : null,
+            (int) $r->view_count . ' ' . __('vizualizări'),
+        ];
+    }
 
     /** Public frontend URL of the guide on the marketplace domain, or null. */
     protected function frontendUrl(): ?string
@@ -64,7 +100,7 @@ class EditBlogArticle extends EditRecord
             Actions\Action::make('unpublish')
                 ->label(__('Unpublish'))
                 ->icon('heroicon-o-eye-slash')
-                ->color('warning')
+                ->color('gray')
                 ->visible(fn () => $this->record->status === 'published')
                 ->requiresConfirmation()
                 ->modalHeading(__('Unpublish Article'))
@@ -78,7 +114,8 @@ class EditBlogArticle extends EditRecord
                         ->send();
                 }),
 
-            Actions\DeleteAction::make(),
+            Actions\ActionGroup::make([Actions\DeleteAction::make()])
+                ->label(__('Mai multe'))->icon('heroicon-m-ellipsis-horizontal')->color('gray')->button(),
         ];
     }
 

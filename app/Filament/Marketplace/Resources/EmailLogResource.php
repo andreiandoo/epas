@@ -131,6 +131,7 @@ class EmailLogResource extends Resource
                 Tables\Columns\TextColumn::make('to_email')
                     ->label(__('To'))
                     ->searchable()
+                    ->weight('medium')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('subject')
                     ->limit(40)
@@ -140,6 +141,16 @@ class EmailLogResource extends Resource
                     ->badge(),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'pending' => __('Pending'),
+                        'sent' => __('Sent'),
+                        'delivered' => __('Delivered'),
+                        'opened' => __('Opened'),
+                        'clicked' => __('Clicked'),
+                        'bounced' => __('Bounced'),
+                        'failed' => __('Failed'),
+                        default => $state,
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'gray',
                         'sent' => 'info',
@@ -151,7 +162,8 @@ class EmailLogResource extends Resource
                         default => 'gray',
                     }),
                 Tables\Columns\TextColumn::make('sent_at')
-                    ->dateTime(timezone: MarketplaceTz::tz())
+                    ->dateTime('d.m.Y H:i', timezone: MarketplaceTz::tz())
+                    ->extraAttributes(['class' => 'ep-nowrap'])
                     ->sortable(),
                 Tables\Columns\IconColumn::make('opened_at')
                     ->label(__('Opened'))
@@ -195,8 +207,11 @@ class EmailLogResource extends Resource
                     }),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->iconButton()->tooltip(__('Vezi')),
                 Action::make('resend')
+                    ->label(__('Retrimite'))
+                    ->iconButton()
+                    ->tooltip(__('Retrimite'))
                     ->icon('heroicon-o-arrow-path')
                     ->requiresConfirmation()
                     ->visible(fn ($record) => in_array($record->status, ['failed', 'bounced']))

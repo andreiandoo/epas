@@ -150,10 +150,13 @@ class AffiliateResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->copyable()
-                    ->weight('bold'),
+                    ->fontFamily('mono')
+                    ->toggleable(),
 
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Name'))
+                    ->weight('medium')
+                    ->description(fn ($record) => $record->contact_email)
                     ->searchable()
                     ->sortable()
                     ->url(fn ($record) => static::getUrl('view', ['record' => $record])),
@@ -161,7 +164,7 @@ class AffiliateResource extends Resource
                 Tables\Columns\TextColumn::make('contact_email')
                     ->label(__('Email'))
                     ->searchable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\BadgeColumn::make('status')
                     ->label(__('Status'))
@@ -184,6 +187,7 @@ class AffiliateResource extends Resource
                 Tables\Columns\TextColumn::make('conversions_count')
                     ->label(__('Conversions'))
                     ->counts('conversions')
+                    ->alignEnd()
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('total_commission')
@@ -194,6 +198,7 @@ class AffiliateResource extends Resource
                             ->sum('commission_value');
                         return number_format($total, 2) . ' RON';
                     })
+                    ->alignEnd()
                     ->color('success'),
 
                 Tables\Columns\TextColumn::make('created_at')
@@ -202,11 +207,6 @@ class AffiliateResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
-                Tables\Columns\TextColumn::make('edit_link')
-                    ->label('')
-                    ->getStateUsing(fn () => '✏️')
-                    ->url(fn ($record) => static::getUrl('edit', ['record' => $record]))
-                    ->tooltip(__('Edit affiliate')),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
@@ -222,6 +222,8 @@ class AffiliateResource extends Resource
                     ->label(__('Approve'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
+                    ->iconButton()
+                    ->tooltip(__('Approve'))
                     ->visible(fn ($record) => $record->status === Affiliate::STATUS_PENDING)
                     ->requiresConfirmation()
                     ->modalHeading(__('Approve Affiliate'))
@@ -239,6 +241,8 @@ class AffiliateResource extends Resource
                     ->label(__('Reject'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
+                    ->iconButton()
+                    ->tooltip(__('Reject'))
                     ->visible(fn ($record) => $record->status === Affiliate::STATUS_PENDING)
                     ->requiresConfirmation()
                     ->modalHeading(__('Reject Affiliate Application'))
@@ -252,6 +256,9 @@ class AffiliateResource extends Resource
                             ->send();
                     }),
 
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Edit affiliate')),
+
+                \Filament\Actions\ActionGroup::make([
                 Action::make('suspend')
                     ->label(__('Suspend'))
                     ->icon('heroicon-o-pause-circle')
@@ -283,6 +290,7 @@ class AffiliateResource extends Resource
                             ->body("'{$record->name}' has been reactivated.")
                             ->send();
                     }),
+                ])->icon('heroicon-m-ellipsis-horizontal'),
             ])
             ->toolbarActions([
                 BulkAction::make('bulk_approve')

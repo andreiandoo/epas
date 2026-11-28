@@ -151,6 +151,7 @@ class MarketplaceVenueCategoryResource extends Resource
                     ->alignCenter(),
                 Tables\Columns\TextColumn::make("name.{$lang}")
                     ->label(__('Nume'))
+                    ->description(fn ($record) => filled($record->slug) ? '/' . $record->slug : null)
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\ColorColumn::make('color')
@@ -163,9 +164,12 @@ class MarketplaceVenueCategoryResource extends Resource
                 Tables\Columns\TextColumn::make('sort_order')
                     ->label(__('Ordine'))
                     ->sortable(),
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Activă'))
-                    ->boolean(),
+                    ->badge()
+                    ->state(fn ($record) => $record->is_active ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($record) => $record->is_active ? 'success' : 'gray')
+                    ->sortable(),
                 Tables\Columns\IconColumn::make('is_featured')
                     ->label(__('Promovată'))
                     ->boolean(),
@@ -179,8 +183,10 @@ class MarketplaceVenueCategoryResource extends Resource
                     ->label(__('Promovate')),
             ])
             ->actions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')
+                    ->tooltip(__('Mai multe')),
             ])
             ->bulkActions([
                 DeleteBulkAction::make(),

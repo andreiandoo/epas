@@ -359,6 +359,13 @@ class KbArticleResource extends Resource
                         });
                     })
                     ->limit(50)
+                    ->weight('medium')
+                    ->description(function ($record) use ($marketplaceLanguage) {
+                        $name = $record->category?->name;
+                        $name = is_array($name) ? ($name[$marketplaceLanguage] ?? $name['en'] ?? null) : $name;
+
+                        return filled($name) ? (string) $name : null;
+                    })
                     ->getStateUsing(function ($record) use ($marketplaceLanguage) {
                         if ($record->type === 'faq') {
                             $question = $record->question;
@@ -376,6 +383,7 @@ class KbArticleResource extends Resource
 
                 Tables\Columns\TextColumn::make('category.name')
                     ->label(__('Category'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->formatStateUsing(function ($state) use ($marketplaceLanguage) {
                         if (is_array($state)) {
                             return $state[$marketplaceLanguage] ?? $state['en'] ?? '-';
@@ -383,9 +391,11 @@ class KbArticleResource extends Resource
                         return $state ?? '-';
                     }),
 
-                Tables\Columns\IconColumn::make('is_visible')
+                Tables\Columns\TextColumn::make('is_visible')
                     ->label(__('Visible'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Vizibil') : __('Ascuns'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
 
                 Tables\Columns\IconColumn::make('is_featured')
                     ->label(__('Featured'))
@@ -438,7 +448,9 @@ class KbArticleResource extends Resource
                     ->label(__('Popular')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                Actions\ActionGroup::make([Actions\DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -62,13 +62,15 @@ class ChatHolidayResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('date')->label(__('Data'))->date()->sortable(),
-                Tables\Columns\TextColumn::make('label')->label(__('Etichetă')),
+                Tables\Columns\TextColumn::make('date')->label(__('Data'))->date('d M Y')->sortable(),
+                Tables\Columns\TextColumn::make('label')->label(__('Etichetă'))->weight('medium'),
             ])
             ->defaultSort('date', 'desc')
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    \Filament\Actions\DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal'),
             ])
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([

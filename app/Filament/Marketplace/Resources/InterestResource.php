@@ -112,7 +112,12 @@ class InterestResource extends Resource
                 Tables\Columns\ToggleColumn::make('is_visible')->label(__('Vizibil')),
             ])
             ->defaultSort('sort_order')
-            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->recordActions([
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')
+                    ->tooltip(__('Mai multe')),
+            ])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
     }
 

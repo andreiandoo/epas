@@ -41,6 +41,21 @@ class Unsubscribes extends Page
             ->whereHas('newsletter', fn ($q) => $q->where('marketplace_client_id', $marketplaceId));
     }
 
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    /** Title + total, like the redesigned lists. */
+    public function getHeading(): string|\Illuminate\Contracts\Support\Htmlable
+    {
+        $count = number_format($this->baseQuery()->count(), 0, ',', '.');
+
+        return new \Illuminate\Support\HtmlString(
+            e(__('Dezabonări')) . ' <span style="margin-left:6px;font-size:.55em;font-weight:500;opacity:.55">' . $count . '</span>'
+        );
+    }
+
     public function getViewData(): array
     {
         $counts = $this->baseQuery()

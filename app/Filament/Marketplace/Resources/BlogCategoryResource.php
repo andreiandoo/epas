@@ -149,11 +149,14 @@ class BlogCategoryResource extends Resource
                 Tables\Columns\TextColumn::make("name.{$marketplaceLanguage}")
                     ->label(__('Name'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('medium')
+                    ->description(fn (BlogCategory $record) => filled($record->slug) ? '/' . $record->slug : null),
 
                 Tables\Columns\TextColumn::make('slug')
                     ->label(__('Slug'))
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('parent.name')
                     ->label(__('Parent'))
@@ -170,9 +173,11 @@ class BlogCategoryResource extends Resource
                     ->counts('articles')
                     ->sortable(),
 
-                Tables\Columns\IconColumn::make('is_visible')
+                Tables\Columns\TextColumn::make('is_visible')
                     ->label(__('Visible'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Vizibilă') : __('Ascunsă'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
 
                 Tables\Columns\TextColumn::make('sort_order')
                     ->label(__('Order'))
@@ -188,7 +193,9 @@ class BlogCategoryResource extends Resource
                     ->label(__('Visible')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([\Filament\Actions\DeleteAction::make()])
+                    ->icon('heroicon-m-ellipsis-horizontal')->color('gray'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

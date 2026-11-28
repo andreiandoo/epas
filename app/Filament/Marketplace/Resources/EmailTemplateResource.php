@@ -135,6 +135,7 @@ class EmailTemplateResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
+                    ->weight('medium')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('slug')
                     ->label(__('Type'))
@@ -151,9 +152,11 @@ class EmailTemplateResource extends Resource
                 Tables\Columns\TextColumn::make('subject')
                     ->limit(40)
                     ->searchable(),
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
                 Tables\Columns\IconColumn::make('notify_organizer')
                     ->label(__('Org.'))
                     ->boolean()
@@ -164,7 +167,8 @@ class EmailTemplateResource extends Resource
                     ->tooltip(fn ($record) => $record->notify_organizer ? 'Se trimite și organizatorului' : 'Doar admin'),
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label(__('Last Updated'))
-                    ->dateTime()
+                    ->dateTime('d.m.Y H:i')
+                    ->extraAttributes(['class' => 'ep-nowrap'])
                     ->sortable(),
             ])
             ->filters([
@@ -181,8 +185,11 @@ class EmailTemplateResource extends Resource
                     ->label(__('Active')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
                 Action::make('preview')
+                    ->label(__('Previzualizare'))
+                    ->iconButton()
+                    ->tooltip(__('Previzualizare'))
                     ->icon('heroicon-o-eye')
                     ->modalContent(fn ($record) => view('filament.marketplace.email-preview', ['template' => $record]))
                     ->modalHeading(__('Email Preview'))

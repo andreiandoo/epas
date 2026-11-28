@@ -146,37 +146,46 @@ class ExperienceActionResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('action_type_label')
                     ->label(__('Action'))
+                    ->weight('medium')
+                    ->description(fn ($record) => $record->name)
                     ->searchable(query: fn ($query, $search) => $query->where('action_type', 'like', "%{$search}%")),
 
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Name'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
 
                 Tables\Columns\TextColumn::make('xp_type_label')
                     ->label(__('XP Type'))
-                    ->badge(),
+                    ->badge()
+                    ->color('gray'),
 
                 Tables\Columns\TextColumn::make('xp_amount')
-                    ->label(__('XP Amount')),
+                    ->label(__('XP Amount'))
+                    ->alignEnd(),
 
                 Tables\Columns\TextColumn::make('xp_per_currency_unit')
                     ->label(__('Per Currency'))
+                    ->alignEnd()
                     ->placeholder('-'),
 
                 Tables\Columns\TextColumn::make('max_times_per_day')
                     ->label(__('Daily Limit'))
+                    ->alignEnd()
                     ->placeholder(__('Unlimited')),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean(),
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activă') : __('Inactivă'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->filters([
                 Tables\Filters\TernaryFilter::make('is_active')
                     ->label(__('Active')),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
             ]);
     }
 

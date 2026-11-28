@@ -10,11 +10,30 @@ use App\Filament\Marketplace\Concerns\HasMarketplaceContext;
 
 class ViewAffiliate extends ViewRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
-
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
     use HasMarketplaceContext;
 
     protected static string $resource = AffiliateResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record?->name ?: '');
+    }
+
+    protected function recordChromePills(): array
+    {
+        return match ($this->record?->status) {
+            'active' => [[__('Activ'), 'ok']],
+            'pending' => [[__('În așteptare'), 'warn']],
+            'suspended' => [[__('Suspendat'), 'bad']],
+            default => [[__('Inactiv'), 'mute']],
+        };
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        return [$this->recordChromeCode($this->record?->code), $this->record?->contact_email];
+    }
 
     protected string $view = 'filament.marketplace.pages.view-affiliate';
 

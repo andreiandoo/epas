@@ -15,9 +15,36 @@ use Filament\Infolists\Components as Info;
 
 class ViewCustomerPoints extends ViewRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = CustomerPointsResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        $c = $this->record?->marketplaceCustomer ?? $this->record?->customer;
+        $name = trim(($c->first_name ?? '') . ' ' . ($c->last_name ?? ''));
+
+        return $name !== '' ? $name : (string) ($c->email ?? __('Puncte client'));
+    }
+
+    protected function recordChromePills(): array
+    {
+        $r = $this->record;
+
+        return [$r && (int) $r->current_balance > 0 ? [(int) $r->current_balance . ' ' . __('puncte'), 'ok'] : [__('Fără puncte'), 'mute']];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        $c = $r?->marketplaceCustomer ?? $r?->customer;
+
+        return [
+            $c->email ?? null,
+            filled($r?->current_tier) ? (string) $r->current_tier : null,
+            $this->recordChromeCode($r?->referral_code),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

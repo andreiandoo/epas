@@ -108,18 +108,24 @@ class ChatOperatorScheduleResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('operator.name')->label(__('Operator')),
+                Tables\Columns\TextColumn::make('operator.name')->label(__('Operator'))->weight('medium'),
                 Tables\Columns\TextColumn::make('day_of_week')
                     ->label(__('Zi'))
                     ->formatStateUsing(fn ($state) => static::$days[$state] ?? $state),
                 Tables\Columns\TextColumn::make('start_time')->label(__('Ora început')),
                 Tables\Columns\TextColumn::make('end_time')->label(__('Ora sfârșit')),
-                Tables\Columns\IconColumn::make('is_active')->label(__('Activ'))->boolean(),
+                Tables\Columns\TextColumn::make('is_active')
+                    ->label(__('Stare'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => $state ? __('Activ') : __('Inactiv'))
+                    ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->defaultSort('day_of_week')
             ->recordActions([
-                \Filament\Actions\EditAction::make(),
-                \Filament\Actions\DeleteAction::make(),
+                \Filament\Actions\EditAction::make()->iconButton()->tooltip(__('Editează')),
+                \Filament\Actions\ActionGroup::make([
+                    \Filament\Actions\DeleteAction::make(),
+                ])->icon('heroicon-m-ellipsis-horizontal'),
             ])
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([
