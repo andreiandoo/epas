@@ -80,7 +80,9 @@ class MarketplaceCustomerObserver
         ];
 
         if ($customer->wasChanged($relevantFields)) {
-            $this->syncDynamicLists($customer);
+            // Only a fresh marketing consent brings back someone who had left a list.
+            $reConsented = $customer->wasChanged('accepts_marketing') && (bool) $customer->accepts_marketing;
+            $this->syncDynamicLists($customer, $reConsented);
         }
 
         // Sync to core customers if personal data changed
@@ -96,7 +98,7 @@ class MarketplaceCustomerObserver
     /**
      * Sync customer to matching dynamic lists
      */
-    protected function syncDynamicLists(MarketplaceCustomer $customer): void
+    protected function syncDynamicLists(MarketplaceCustomer $customer, bool $reConsented = false): void
     {
         if ($customer->status !== 'active') {
             return;
@@ -122,7 +124,7 @@ class MarketplaceCustomerObserver
                     ->where('marketplace_customers.id', $customer->id)
                     ->exists();
 
-                if (!$isSubscribed) {
+                if (!$isSubscribed && ($reConsented || !$list->optedOutCustomerIds()->contains($customer->id))) {
                     $list->addSubscriber($customer);
                 }
             }

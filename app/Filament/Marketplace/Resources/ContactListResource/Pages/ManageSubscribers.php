@@ -103,6 +103,19 @@ class ManageSubscribers extends Page implements HasTable
                     }),
             ])
             ->recordActions([
+                Action::make('resubscribe')
+                    ->label(__('Reabonează'))
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->visible(function ($record): bool {
+                        $status = $record->contactLists->firstWhere('id', $this->record->id)?->pivot?->status;
+
+                        return $status !== null && $status !== 'subscribed';
+                    })
+                    ->action(function ($record): void {
+                        $this->record->addSubscriber($record->id);
+                    }),
                 Action::make('unsubscribe')
                     ->icon('heroicon-o-x-mark')
                     ->color('danger')

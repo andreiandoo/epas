@@ -606,8 +606,8 @@ class MarketplaceContactList extends Model
         // Get current subscribers
         $currentSubscriberIds = $this->activeSubscribers()->pluck('marketplace_customers.id');
 
-        // Customers to add
-        $toAdd = $matchingCustomerIds->diff($currentSubscriberIds);
+        // Customers to add. Whoever unsubscribed, bounced or was removed by hand stays out.
+        $toAdd = $matchingCustomerIds->diff($currentSubscriberIds)->diff($this->optedOutCustomerIds());
         // Customers to remove (currently subscribed but no longer matching).
         $toRemove = $prune ? $currentSubscriberIds->diff($matchingCustomerIds) : collect();
 
@@ -635,15 +635,15 @@ class MarketplaceContactList extends Model
             );
         }
 
-        // Mark non-matching members as unsubscribed (don't delete — keeps
-        // the audit trail of who used to be on the list and when they
-        // left, same as a manual unsubscribe).
+        // Mark non-matching members as removed (don't delete — keeps
+        // the audit trail of who used to be on the list and when they left).
         foreach ($toRemove->chunk(5000) as $chunk) {
             DB::table('marketplace_contact_list_members')
                 ->where('list_id', $listId)
                 ->whereIn('marketplace_customer_id', $chunk->all())
                 ->update([
-                    'status' => 'unsubscribed',
+                    // Not an opt-out: they come back if they match the rules again.
+                    'status' => 'removed',
                     'unsubscribed_at' => $now,
                     'updated_at' => $now,
                 ]);
@@ -688,6 +688,17 @@ class MarketplaceContactList extends Model
         ]);
 
         $this->updateSubscriberCount();
+    }
+
+    /**
+     * Members who must not be added back automatically.
+     */
+    public function optedOutCustomerIds(): \Illuminate\Support\Collection
+    {
+        return DB::table('marketplace_contact_list_members')
+            ->where('list_id', $this->id)
+            ->whereIn('status', ['unsubscribed', 'bounced'])
+            ->pluck('marketplace_customer_id');
     }
 
     /**

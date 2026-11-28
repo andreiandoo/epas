@@ -4995,5 +4995,7 @@
     "Destinatari unici care au deschis, respectiv au dat click, din cei cărora li s-a trimis.": "Unique recipients who opened or clicked, out of those the email was sent to.",
     "comision :amount": "commission :amount",
     "Anulează programarea": "Cancel schedule",
-    "Respins (bounce)": "Bounced"
+    "Respins (bounce)": "Bounced",
+    "Sincronizarea adaugă clienții care corespund; nu îi scoate pe cei care nu mai corespund și nu îi readaugă pe cei dezabonați sau scoși manual. De aici diferența dintre cele două numere.": "Syncing adds matching customers; it does not remove those who no longer match and does not re-add those who unsubscribed or were removed by hand. Hence the difference between the two numbers.",
+    "Reabonează": "Resubscribe"
 }

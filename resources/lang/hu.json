@@ -8352,5 +8352,7 @@
     "Destinatari unici care au deschis, respectiv au dat click, din cei cărora li s-a trimis.": "Egyedi címzettek, akik megnyitották, illetve kattintottak, azok közül, akiknek elküldtük.",
     "comision :amount": "jutalék: :amount",
     "Anulează programarea": "Ütemezés törlése",
-    "Respins (bounce)": "Visszapattant"
+    "Respins (bounce)": "Visszapattant",
+    "Sincronizarea adaugă clienții care corespund; nu îi scoate pe cei care nu mai corespund și nu îi readaugă pe cei dezabonați sau scoși manual. De aici diferența dintre cele două numere.": "A szinkronizálás hozzáadja a megfelelő ügyfeleket; a már nem megfelelőket nem távolítja el, a leiratkozottakat és a kézzel eltávolítottakat pedig nem adja vissza. Ebből adódik a két szám közötti különbség.",
+    "Reabonează": "Újra feliratkoztatás"
 }

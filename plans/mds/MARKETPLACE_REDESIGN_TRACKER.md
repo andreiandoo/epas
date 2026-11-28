@@ -250,5 +250,5 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Liste de contacte: coloana „Abonați” numără toți membrii (și dezabonații), pagina listei numără doar activii; sincronizarea adaugă, nu scoate.
 - [x] Liste de contacte: texte în engleză în formular (titlul condiției, previzualizarea, explicația de sincronizare).
 - [x] „Duplică” din lista de newslettere copia coloanele calculate (comision) și nu reseta comenzile / venitul.
-- [ ] Sincronizarea unei liste dinamice reabonează membrii dezabonați manual dacă încă îndeplinesc condițiile (de decis).
+- [x] Sincronizarea de noapte și actualizarea unui client readăugau membrii dezabonați / scoși manual (reparat; buton „Reabonează” pe pagina de abonați).
 - [ ] Vizualizarea comenzii de servicii și API-ul organizatorului calculează ratele newsletterului din toate accesările (de decis).

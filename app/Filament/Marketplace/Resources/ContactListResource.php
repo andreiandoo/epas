@@ -344,7 +344,7 @@ class ContactListResource extends Resource
             }
             $tiles[] = $tile(__('Corespund regulilor acum'), $matching, 'ep-cl-v--ok');
             $tiles[] = $tile(__('Ultima sincronizare'), $record->last_synced_at ? $record->last_synced_at->diffForHumans() : __('niciodată'));
-            $note = '<div class="ep-cl-hint ep-cl-note">' . e(__('Sincronizarea adaugă clienții care corespund; nu îi scoate pe cei care nu mai corespund. De aici diferența dintre cele două numere.')) . '</div>';
+            $note = '<div class="ep-cl-hint ep-cl-note">' . e(__('Sincronizarea adaugă clienții care corespund; nu îi scoate pe cei care nu mai corespund și nu îi readaugă pe cei dezabonați sau scoși manual. De aici diferența dintre cele două numere.')) . '</div>';
         }
 
         return new HtmlString('<div class="ep-cl-stats"><div class="ep-cl-tiles" style="grid-template-columns:repeat(' . count($tiles) . ',minmax(0,1fr))">' . implode('', $tiles) . '</div>' . $note . '</div>');
