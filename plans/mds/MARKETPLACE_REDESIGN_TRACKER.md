@@ -252,3 +252,4 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] „Duplică” din lista de newslettere copia coloanele calculate (comision) și nu reseta comenzile / venitul.
 - [x] Sincronizarea de noapte și actualizarea unui client readăugau membrii dezabonați / scoși manual (reparat; buton „Reabonează” pe pagina de abonați).
 - [x] Comanda de servicii și contul organizatorului numărau toate accesările; acum destinatari unici (varianta A, aprobată 2026-11-28).
+- [ ] Un click într-un email, după dezabonarea din același email, schimbă starea destinatarului din „unsubscribed” în „clicked”; filtrul de la trimitere nu îl mai exclude (din cod, de numărat pe prod).
