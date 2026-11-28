@@ -11,6 +11,9 @@
 .dark .ep-rec .ep-cl-v--ok{color:#34d399}
 .ep-rec .ep-cl-hint{font-size:12px;line-height:1.5;color:var(--rec-muted)}
 .ep-rec .ep-cl-note{padding:0 18px 14px}
-.ep-rec .fi-fo-repeater-item-content{padding:12px 14px}
+/* conditiile ca randuri: campurile si butonul de stergere pe aceeasi linie */
+.ep-rec .fi-fo-repeater-item{display:flex;align-items:flex-start;gap:4px}
+.ep-rec .fi-fo-repeater-item-content{order:1;flex:1;min-width:0;padding:10px 12px;border:0}
+.ep-rec .fi-fo-repeater-item-header{order:2;flex:none;padding:38px 10px 0 0;border:0}
 @media (max-width:640px){.ep-rec .ep-cl-tiles{grid-template-columns:1fr!important}.ep-rec .ep-cl-tiles>div{border-left:0}}
 </style>

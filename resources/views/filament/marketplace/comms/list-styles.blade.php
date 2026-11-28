@@ -10,4 +10,6 @@
 .ep-lst .ep-cm-track{height:4px;margin-top:5px;border-radius:999px;background:var(--l-track);overflow:hidden}
 .ep-lst .ep-cm-track i{display:block;height:100%;border-radius:999px;background:#3b82f6}
 .ep-lst .ep-cm-muted{font-size:12px;color:var(--l-muted)}
+/* aici iconitele de rand raman vizibile, nu doar la hover */
+.ep-lst .fi-ta-row .fi-ta-actions .fi-icon-btn{opacity:1!important}
 </style>
