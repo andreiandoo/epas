@@ -56,7 +56,10 @@ class PassesVerifyCommand extends Command
         }
 
         foreach (TicketType::whereIn('id', array_unique($typeIds))->get() as $type) {
-            $sold = Ticket::where('ticket_type_id', $type->id)->whereIn('status', ['valid', 'used'])->count();
+            // comenzile de test din previzualizare nu scad stocul, deci nu le numărăm
+            $sold = Ticket::where('ticket_type_id', $type->id)->whereIn('status', ['valid', 'used'])
+                ->whereDoesntHave('order', fn ($q) => $q->where('source', 'test_order'))
+                ->count();
             if ($type->quota_total !== null && $type->quota_total >= 0 && (int) $type->quota_sold < $sold) {
                 $problems[] = "Tip bilet #{$type->id}: stoc vândut {$type->quota_sold}, dar există {$sold} bilete";
             }

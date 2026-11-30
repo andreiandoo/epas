@@ -97,6 +97,24 @@ class PassDemoCommandsTest extends TestCase
         $this->artisan('passes:verify')->assertFailed();
     }
 
+    public function test_verify_ignores_preview_test_orders_in_stock_count(): void
+    {
+        DB::table('ticket_types')->insert(['id' => 5, 'event_id' => 100, 'quota_total' => 10, 'quota_sold' => 1]);
+        DB::table('orders')->insert(['id' => 4, 'marketplace_client_id' => 1, 'event_id' => 100, 'order_number' => 'TEST-1', 'total' => 0, 'source' => 'test_order', 'status' => 'completed']);
+        $pass = MarketplacePass::create([
+            'marketplace_client_id' => 1, 'marketplace_organizer_id' => 10, 'pass_product_id' => 1, 'order_id' => 1,
+            'name' => 'X', 'category' => 'Categoria I', 'entries_total' => 5, 'entries_used' => 1,
+            'amount_paid' => 50, 'amount_remaining' => 40, 'valid_until' => '2027-12-31', 'status' => 'active',
+        ]);
+        MarketplacePassRedemption::create(['pass_id' => $pass->id, 'event_id' => 100, 'order_id' => 1, 'quantity' => 1, 'value' => 10]);
+        DB::table('tickets')->insert([
+            ['order_id' => 1, 'ticket_type_id' => 5, 'status' => 'valid'],
+            ['order_id' => 4, 'ticket_type_id' => 5, 'status' => 'valid'],
+        ]);
+
+        $this->artisan('passes:verify')->assertSuccessful();
+    }
+
     public function test_seat_plan_is_copied_and_only_the_copy_is_removed(): void
     {
         $this->table('seating_layouts', ['created_by', 'updated_by', 'deleted_at', 'tenant_id', 'marketplace_client_id', 'venue_id', 'name', 'status', 'version', 'is_partner']);
