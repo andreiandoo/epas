@@ -182,6 +182,15 @@ Vederea coș are butonul `← Vânzare` sus-stânga pentru a te întoarce la gri
 
 ## 12. Probleme frecvente
 
+**„Nu văd în aplicație tipul de bilet pe care vreau să-l vând la intrare"**
+- În aplicație apar doar biletele pentru intrare (POS). Biletele de pe site nu se vând de aici.
+- Organizatorul le activează din contul de pe ambilet.ro: **Evenimente → editează evenimentul → Bilete**, bifează **„Vinde și la intrare, din aplicația POS"** sub biletul dorit. Se creează biletul „POS Standard" (de exemplu), cu comisionul inclus în preț.
+- După salvare, ieși din tab-ul Vânzare și intră din nou ca lista să se reîncarce.
+
+**„Prețul sau stocul de la intrare e greșit"**
+- Se schimbă din același loc, din contul de organizator, chiar și după ce evenimentul e publicat: modifici prețul sau stocul POS și apeși **Salvează**. Intră imediat, fără aprobare.
+- Stocul POS nu poate coborî sub numărul de bilete deja vândute la intrare.
+
 **„Butonul Numerar/Card e gri, nu răspunde"**
 - Ești în tură? Anumite roluri necesită tură pornită.
 - Ai internet slab? Poți da retry sau ieși din modal și reintri.

@@ -4704,6 +4704,10 @@ class EventResource extends Resource
                                                     ->label($t('Locuri pentru abonați', 'Seats for pass holders'))
                                                     ->numeric()->integer()->minValue(0)
                                                     ->placeholder($t('Gol = fără plafon', 'Empty = no cap')),
+                                                Forms\Components\Toggle::make('meta.pass_walkin')
+                                                    ->label($t('Intrare la ușă cu abonamentul', 'Walk-in with pass'))
+                                                    ->helperText($t('Abonatul intră fără rezervare: la scanare se arată codul abonamentului. Doar pentru bilete fără loc pe hartă.', 'Pass holders enter without booking by showing the pass code. Only for tickets without assigned seats.'))
+                                                    ->columnSpanFull(),
                                             ])
                                             ->columns(2)
                                             ->collapsible()

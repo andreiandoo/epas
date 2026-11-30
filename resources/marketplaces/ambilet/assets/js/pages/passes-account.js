@@ -74,6 +74,9 @@
                 : (events
                     ? '<details class="mt-4"><summary class="font-semibold cursor-pointer text-secondary">Spectacole unde îl poți folosi (' + pass.events.length + ')</summary><ul class="mt-2">' + events + '</ul></details>'
                     : '<p class="mt-4 text-sm text-muted">Momentan nu sunt spectacole programate.</p>')) +
+            '<details class="mt-4"><summary class="font-semibold cursor-pointer text-secondary">Codul QR al abonamentului</summary>' +
+            '<img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(pass.code) + '" width="180" height="180" alt="' + esc(pass.code) + '" class="mt-3" loading="lazy">' +
+            '<p class="mt-2 text-xs text-muted">La spectacolele unde organizatorul permite intrarea la ușă, îl arăți la intrare. Fiecare persoană care intră consumă o intrare.</p></details>' +
             '</section>';
     }
 

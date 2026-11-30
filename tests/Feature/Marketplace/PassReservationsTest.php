@@ -120,6 +120,35 @@ class PassReservationsTest extends TestCase
         $this->assertSame(0, $pass->fresh()->entries_used);
     }
 
+    public function test_walk_in_needs_the_ticket_type_flag_and_skips_advance_booking_rules(): void
+    {
+        [$client, $customer, $pass, $event, $type] = $this->scenario();
+
+        // fără bifă: nu se intră la ușă
+        $this->assertStringContainsString('Rezervarea se face din cont', PassReservations::walkInType($pass, $event));
+
+        DB::table('ticket_types')->where('id', $type->id)->update(['meta' => json_encode(['pass_walkin' => true])]);
+        $this->assertSame($type->id, PassReservations::walkInType($pass, $event)->id);
+
+        // nepublicat și deja început: rezervarea din cont refuză, la ușă se poate
+        DB::table('events')->where('id', $event->id)->update(['is_published' => 0, 'event_date' => now()->toDateString(), 'start_time' => now()->subHour()->format('H:i')]);
+        $event = Event::find($event->id);
+        $reservations = app(PassReservations::class);
+        $this->assertNotNull($reservations->refusal($pass, $event));
+        $this->assertNull($reservations->walkInRefusal($pass, $event));
+
+        $order = Model::withoutEvents(fn () => $reservations->reserve(
+            $client, $customer, $pass->id, $event, [['ticket_type_id' => $type->id, 'quantity' => 2]], 'walkin', false, true
+        ));
+        $this->assertTrue($order->meta['walk_in']);
+        $this->assertSame(2, $pass->fresh()->entries_used);
+
+        // maximul pe spectacol rămâne valabil și la ușă
+        $this->assertRefused(fn () => Model::withoutEvents(fn () => $reservations->reserve(
+            $client, $customer, $pass->id, $event, [['ticket_type_id' => $type->id, 'quantity' => 1]], 'walkin', false, true
+        )), 'toate intrările permise');
+    }
+
     // ----------------------------------------------------------------
 
     private function scenario(): array

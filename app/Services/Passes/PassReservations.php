@@ -143,6 +143,56 @@ class PassReservations
         return null;
     }
 
+    /**
+     * La ușă: aceleași reguli de abonament, fără cele de rezervare în avans
+     * (eveniment publicat, început, limita de spectacole, suprapuneri).
+     * Fereastra de intrare o verifică scanarea.
+     */
+    public function walkInRefusal(MarketplacePass $pass, Event $event): ?string
+    {
+        $product = $pass->product;
+        $start = self::startsAt($event);
+
+        if ($pass->status !== 'active' || !$product) {
+            return 'Abonamentul nu este activ.';
+        }
+        if (!$start) {
+            return 'Intrarea cu abonamentul merge doar la spectacole cu o singură dată.';
+        }
+        if ($event->is_cancelled) {
+            return 'Spectacolul este anulat.';
+        }
+        if ($start->format('Y-m-d') > $pass->valid_until->format('Y-m-d') || !$product->acceptsEvent($event)) {
+            return 'Abonamentul nu este valabil la acest spectacol.';
+        }
+        if ($pass->entriesRemaining() < 1) {
+            return 'Nu mai sunt intrări pe abonament.';
+        }
+
+        return null;
+    }
+
+    /** Tipul de bilet pe care se intră la ușă cu abonamentul, sau motivul pentru care nu se poate. */
+    public static function walkInType(MarketplacePass $pass, Event $event): TicketType|string
+    {
+        $own = $event->ticketTypes()->get()->filter(fn ($t) => self::matchesCategory($t, $pass->category));
+        $open = $own->filter(fn ($t) => !empty($t->meta['pass_walkin']));
+        if ($open->isEmpty()) {
+            return $own->isEmpty()
+                ? 'Spectacolul nu are locuri în categoria „' . $pass->category . '”.'
+                : 'La acest spectacol nu se intră la ușă cu abonamentul. Rezervarea se face din cont.';
+        }
+
+        foreach ($open as $type) {
+            $type->loadMissing(['seatingRows', 'seatingSections']);
+            if ($type->seatingRows->isEmpty() && $type->seatingSections->isEmpty()) {
+                return $type;
+            }
+        }
+
+        return 'Spectacol cu locuri numerotate: abonatul își rezervă locul din cont.';
+    }
+
     public const QUOTA_FULL = 'Locurile pentru abonați la acest spectacol s-au epuizat.';
 
     /** Locuri rămase pentru abonați pe tipul de bilet; null = fără plafon. */
@@ -203,9 +253,10 @@ class PassReservations
         Event $event,
         array $lines,
         string $sessionId,
-        bool $isTest = false
+        bool $isTest = false,
+        bool $walkIn = false
     ): Order {
-        return DB::transaction(function () use ($client, $customer, $passId, $event, $lines, $sessionId, $isTest) {
+        return DB::transaction(function () use ($client, $customer, $passId, $event, $lines, $sessionId, $isTest, $walkIn) {
             $pass = MarketplacePass::where('id', $passId)
                 ->where('marketplace_client_id', $client->id)
                 ->where('marketplace_customer_id', $customer->id)
@@ -214,7 +265,8 @@ class PassReservations
             if (!$pass) {
                 throw new \DomainException('Abonamentul nu a fost găsit.');
             }
-            if ($refusal = $this->refusal($pass, $event, $isTest)) {
+            $refusal = $walkIn ? $this->walkInRefusal($pass, $event) : $this->refusal($pass, $event, $isTest);
+            if ($refusal) {
                 throw new \DomainException($refusal);
             }
 
@@ -257,6 +309,7 @@ class PassReservations
                     'pass_id'      => $pass->id,
                     'pass_code'    => $pass->code,
                     'pass_test'    => $isTest || !empty($pass->meta['test']),
+                    'walk_in'      => $walkIn,
                     'seated_items' => array_values(array_filter(array_map(fn ($p) => $p['seats'] ? [
                         'event_seating_id' => $p['event_seating_id'],
                         'seat_uids'        => array_keys($p['seats']),

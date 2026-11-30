@@ -39,6 +39,8 @@ class PassOrderEmail
             . '<p style="margin:0 0 6px;font-size:16px;font-weight:700;color:#1e293b">' . e($p->name) . ' · ' . e($p->category) . '</p>'
             . '<p style="margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:2px;color:#A51C30">' . e($p->code) . '</p>'
             . '<p style="margin:0;font-size:14px;color:#475569">' . $p->entries_total . ' intrări · valabil până la ' . $p->valid_until->format('d.m.Y') . '</p>'
+            . '<img src="https://api.qrserver.com/v1/create-qr-code/?' . e(http_build_query(['size' => '180x180', 'data' => $p->code])) . '" width="160" height="160" alt="' . e($p->code) . '" style="display:block;margin:12px 0 0">'
+            . '<p style="margin:6px 0 0;font-size:12px;color:#94a3b8">Codul abonamentului. La spectacolele unde organizatorul permite intrarea la ușă, îl arăți la intrare.</p>'
             . '</div>'
         )->implode('');
 

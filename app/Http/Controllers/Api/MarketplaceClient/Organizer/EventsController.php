@@ -2032,6 +2032,19 @@ class EventsController extends BaseController
 
         $barcode = $this->normalizeTicketCode($request->ticket_code);
 
+        // Abonament (AB-...): intră la evenimentul ales în aplicație
+        if (preg_match('/^AB-[A-Z0-9]{6,20}$/i', $barcode)) {
+            $passEvent = Event::where('id', (int) ($request->input('event_id') ?: $currentEventId))
+                ->where('marketplace_organizer_id', $organizer->id)
+                ->where('marketplace_client_id', $organizer->marketplace_client_id)
+                ->first();
+            if (!$passEvent) {
+                return $this->error('Alege evenimentul înainte de a scana abonamentul.', 422);
+            }
+
+            return $this->checkInPass($request, $passEvent, $organizer, strtoupper($barcode));
+        }
+
         // All events owned by this organizer on their marketplace
         $eventIds = Event::where('marketplace_organizer_id', $organizer->id)
             ->where('marketplace_client_id', $organizer->marketplace_client_id)
@@ -2298,6 +2311,11 @@ class EventsController extends BaseController
         $validOrderStatuses = ['paid', 'confirmed', 'completed'];
         $normalized = $this->normalizeTicketCode($barcode);
 
+        // Codul unui abonament (AB-...): intrare la ușă fără rezervare
+        if (preg_match('/^AB-[A-Z0-9]{6,20}$/i', $normalized)) {
+            return $this->checkInPass($request, $event, $organizer, strtoupper($normalized));
+        }
+
         $ticket = \App\Models\Ticket::with('ticketType', 'order.marketplaceCustomer')
             ->where(function ($q) use ($normalized) {
                 $q->whereRaw('LOWER(barcode) = ?', [strtolower($normalized)])
@@ -2338,6 +2356,97 @@ class EventsController extends BaseController
         );
 
         return $this->checkinResponse($result, $ticket, $isInvitation, $venueNotes);
+    }
+
+    /**
+     * Intrare la ușă cu abonamentul: scanarea codului AB-... emite biletele de
+     * 0 lei din abonament și le validează pe loc. Parametrul `quantity` vine
+     * din aplicație (câte persoane); fără el intră o persoană pe scanare.
+     */
+    protected function checkInPass(Request $request, Event $event, $organizer, string $code): JsonResponse
+    {
+        $client = $event->loadMissing('marketplaceClient')->marketplaceClient;
+        $pass = \App\Models\MarketplacePass::where('code', $code)
+            ->where('marketplace_client_id', $organizer->marketplace_client_id)
+            ->with(['product.events', 'customer'])
+            ->first();
+
+        $refuse = function (string $message, string $reason) use ($request, $event, $organizer, $code) {
+            $this->logScanAttempt($request, $event->id, $organizer, $code, 'invalid', $reason);
+
+            return response()->json(['success' => false, 'message' => $message, 'code' => $reason], 422);
+        };
+
+        if (!$pass || !$pass->customer) {
+            return $refuse('Abonament necunoscut.', 'pass_not_found');
+        }
+
+        $mode = \App\Services\Passes\PassMode::get($client, \App\Services\Passes\PassMode::RESERVATIONS);
+        $isTest = !empty($pass->meta['test']);
+        if ($mode === \App\Services\Passes\PassMode::OFF || ($mode === \App\Services\Passes\PassMode::TEST && !$isTest)) {
+            return $refuse('Intrarea cu abonamentul nu este pornită.', 'pass_mode_off');
+        }
+
+        $type = \App\Services\Passes\PassReservations::walkInType($pass, $event);
+        if (is_string($type)) {
+            return $refuse($type, 'pass_no_walkin');
+        }
+
+        $explicit = $request->filled('quantity');
+        $quantity = max(1, min(20, (int) $request->input('quantity', 1)));
+
+        // O scanare repetată din greșeală nu consumă încă o intrare
+        if (!$explicit) {
+            $recent = \App\Models\MarketplacePassRedemption::where('pass_id', $pass->id)
+                ->where('event_id', $event->id)
+                ->whereNull('cancelled_at')
+                ->where('created_at', '>=', now()->subSeconds(30))
+                ->exists();
+            if ($recent) {
+                return $refuse('Abonamentul tocmai a fost scanat. Pentru încă o persoană, scanează din nou peste 30 de secunde.', 'pass_recent');
+            }
+        }
+
+        $reservations = app(\App\Services\Passes\PassReservations::class);
+        $by = $organizer->contact_name ?? $organizer->name;
+        $via = $this->detectOrganizerCheckinSource($request);
+        $at = \App\Services\Checkin\TicketCheckin::scanTime($request->input('scanned_at'));
+
+        try {
+            [$result, $ticket] = \Illuminate\Support\Facades\DB::transaction(function () use ($reservations, $client, $pass, $event, $type, $quantity, $isTest, $by, $via, $at) {
+                $order = $reservations->reserve($client, $pass->customer, $pass->id, $event, [
+                    ['ticket_type_id' => $type->id, 'quantity' => $quantity, 'seat_uids' => []],
+                ], 'walkin-' . $pass->id, $isTest, true);
+
+                $first = null;
+                foreach (\App\Models\Ticket::with('ticketType', 'order')->where('order_id', $order->id)->get() as $ticket) {
+                    $result = \App\Services\Checkin\TicketCheckin::attempt($ticket, $event, $by, $via, $at);
+                    if ($result['status'] !== 'ok') {
+                        // în afara ferestrei de intrare: nu rămâne nicio rezervare
+                        throw new \DomainException($result['message']);
+                    }
+                    $first ??= [$result, $ticket->fresh(['ticketType', 'order'])];
+                }
+
+                return $first;
+            });
+        } catch (\DomainException $e) {
+            return $refuse($e->getMessage(), 'pass_refused');
+        }
+
+        $pass->refresh();
+        $response = $this->checkinResponse($result, $ticket, false, null);
+        $data = $response->getData(true);
+        $data['message'] = 'Abonament ' . $pass->code . ': ' . $quantity . ($quantity === 1 ? ' persoană' : ' persoane')
+            . ' · mai are ' . $pass->entriesRemaining() . ' intrări';
+        $data['pass_walkin'] = [
+            'code' => $pass->code,
+            'admitted' => $quantity,
+            'entries_remaining' => $pass->entriesRemaining(),
+            'left_here' => $reservations->entriesLeftForEvent($pass, $event),
+        ];
+
+        return $response->setData($data);
     }
 
     /**
