@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    <div class="ep-ob space-y-6">
 
         {{-- Rezumat sold: total vânzări și din ce se compune (plătit + POS + în procesare + sold) --}}
         @php
@@ -21,7 +21,7 @@
             ];
             $barBase = collect($parts)->sum(fn ($p) => max(0, (float) $p['value']));
         @endphp
-        <section class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5" aria-label="{{ __('Rezumat sold') }}">
+        <section class="ep-ob-card p-5" aria-label="{{ __('Rezumat sold') }}">
             <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Total vânzări (net)') }}</p>
@@ -41,15 +41,15 @@
                 </div>
             @endif
 
-            <dl class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4">
+            <dl class="ep-ob-tiles">
                 @foreach($parts as $p)
-                    <div class="min-w-0 border-t border-gray-200 dark:border-gray-700 pt-3">
-                        <dt class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                            <span class="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0" style="background: {{ $p['color'] }};" aria-hidden="true"></span>
+                    <div class="ep-ob-tile">
+                        <dt>
+                            <span class="ep-ob-dot" style="background: {{ $p['color'] }};" aria-hidden="true"></span>
                             {{ $p['label'] }}
                         </dt>
-                        <dd class="mt-1 text-lg font-bold tabular-nums {{ $p['text'] }}">{{ $fmt($p['value']) }} RON</dd>
-                        <dd class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ $p['hint'] }}</dd>
+                        <dd class="ep-ob-tile-v {{ $p['text'] }}">{{ $fmt($p['value']) }} RON</dd>
+                        <dd class="ep-ob-tile-h">{{ $p['hint'] }}</dd>
                     </div>
                 @endforeach
             </dl>
@@ -61,7 +61,7 @@
 
         {{-- Avansuri --}}
         @if($advances->isNotEmpty())
-            <div x-data="{ open: false }" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div x-data="{ open: false }" class="ep-ob-card overflow-hidden">
                 <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open" class="w-full px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-left" x-bind:class="open ? 'border-b border-gray-200 dark:border-gray-700' : ''">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                         <x-heroicon-o-arrow-trending-up class="w-5 h-5 text-gray-400" />
@@ -80,14 +80,14 @@
                     Avansul se scade din sold la înregistrare. Deconturile pe eveniment aprobate după aceea se compensează automat din el, cel mai vechi avans întâi; la plată se transferă doar restul.
                 </p>
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 mt-3">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50">
+                    <thead class="ep-ob-thead">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Avans') }}</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Plătit la') }}</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Sumă') }}</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Compensat') }}</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Rămas') }}</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Compensat în deconturile') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Avans') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Plătit la') }}</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Sumă') }}</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Compensat') }}</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Rămas') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Compensat în deconturile') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -128,7 +128,7 @@
 
         {{-- Bank Info --}}
         @if($organizer->bank_name || $organizer->iban)
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+            <div class="ep-ob-card p-4">
                 <div class="flex items-center gap-3">
                     <x-heroicon-o-building-library class="w-5 h-5 text-gray-400" />
                     <div class="flex gap-6 text-sm">
@@ -151,11 +151,11 @@
 
         {{-- Sold pe eveniment --}}
         @php
-            $th = 'px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider';
+            $th = 'px-4 py-3 text-xs font-medium text-gray-500 dark:text-gray-400';
             $td = 'px-4 py-3 text-sm text-right whitespace-nowrap';
             $hasPos = $eventRows->contains(fn ($r) => abs($r['pos_net'] ?? 0) > 0.004);
         @endphp
-        <div x-data="{ open: false }" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div x-data="{ open: false }" class="ep-ob-card overflow-hidden">
             <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open" class="w-full px-6 py-4 flex items-center justify-between gap-4 text-left" x-bind:class="open ? 'border-b border-gray-200 dark:border-gray-700' : ''">
                 <div>
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
@@ -176,7 +176,7 @@
             @else
                 <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50">
+                    <thead class="ep-ob-thead">
                         <tr>
                             <th class="{{ $th }} text-left">{{ __('Eveniment') }}</th>
                             <th class="{{ $th }} text-right">{{ __('Brut') }}</th>
@@ -226,7 +226,7 @@
                             </tr>
                         @endforeach
                     </tbody>
-                    <tfoot class="bg-gray-50 dark:bg-gray-700/50 text-sm">
+                    <tfoot class="ep-ob-thead text-sm">
                         <tr>
                             <td class="px-4 py-3 font-semibold text-gray-900 dark:text-white">{{ __('Total evenimente') }}</td>
                             <td class="{{ $td }} font-semibold text-gray-900 dark:text-white">{{ number_format((float) $eventRows->sum('revenue'), 2, ',', '.') }}</td>
@@ -277,7 +277,7 @@
              x-data="{ open: !!(window.__epPayoutsOpen || {})[{{ (int) $this->organizer?->id }}] }"
              x-init="$watch('open', v => { (window.__epPayoutsOpen ??= {})[{{ (int) $this->organizer?->id }}] = v })"
              data-payouts-panel
-             class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+             class="ep-ob-card overflow-hidden">
             <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open" class="w-full px-6 py-4 flex items-center justify-between gap-4 text-left" x-bind:class="open ? 'border-b border-gray-200 dark:border-gray-700' : ''">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                     <x-heroicon-o-banknotes class="w-5 h-5 text-gray-400" />
@@ -295,15 +295,15 @@
             @else
                 <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50">
+                    <thead class="ep-ob-thead">
                         <tr>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider" style="min-width:16rem">{{ __('Eveniment') }}</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Referință') }}</th>
-                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Sumă') }}</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Referință plată') }}</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Creat') }}</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Finalizat') }}</th>
-                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ __('Acțiuni') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400" style="min-width:16rem">{{ __('Eveniment') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Referință') }}</th>
+                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Sumă') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Referință plată') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Creat') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Finalizat') }}</th>
+                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400">{{ __('Acțiuni') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -430,6 +430,20 @@
     {{-- După finalizarea rapidă, focusul trece pe referința următorului decont
          de finalizat, fără să se miște pagina. --}}
     <style>
+        .ep-ob-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+        .dark .ep-ob-card { background: #12161c; border-color: #232a35; }
+        .ep-ob section.ep-ob-card { padding: 20px; }
+        .ep-ob .ep-ob-thead { background: transparent; }
+        .ep-ob table thead th { font-weight: 500; font-size: 12px; white-space: nowrap; }
+        .ep-ob-tiles { margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+        .ep-ob-tile { min-width: 0; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; }
+        .dark .ep-ob-tile { border-color: #232a35; }
+        .ep-ob-tile dt { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6b7280; }
+        .dark .ep-ob-tile dt { color: #8b95a3; }
+        .ep-ob-dot { width: 9px; height: 9px; border-radius: 999px; flex: none; display: inline-block; }
+        .ep-ob-tile-v { margin: 6px 0 0; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .ep-ob-tile-h { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: #6b7280; }
+        .dark .ep-ob-tile-h { color: #8b95a3; }
         .ep-quick-ref { width: 11rem; padding: .25rem .5rem; font-size: .75rem; border-radius: .5rem; border: 1px solid rgba(107,114,128,.4); background: #fff; color: #111827; }
         .ep-quick-ref:focus { outline: 2px solid rgba(37,99,235,.5); outline-offset: 0; border-color: rgb(37,99,235); }
         .dark .ep-quick-ref { background: rgba(255,255,255,.05); color: #f9fafb; border-color: rgba(255,255,255,.2); }

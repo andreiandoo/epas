@@ -57,7 +57,7 @@ class OrganizerInvoiceResource extends Resource
         return $form
             ->columns(1)
             ->schema([
-                Section::make(__('Detalii factură'))
+                \Filament\Schemas\Components\Group::make()
                     ->schema([
                         Forms\Components\Placeholder::make('invoice_details_view')
                             ->label('')
@@ -75,67 +75,36 @@ class OrganizerInvoiceResource extends Resource
                                 $marketplace = \App\Models\MarketplaceClient::find($record->marketplace_client_id);
 
                                 $warn = fn ($val, $label) => empty($val)
-                                    ? "<span style='color:#ef4444;font-weight:600;'>⚠ {$label} LIPSEȘTE</span>"
+                                    ? '<span class="ep-inv-warn">' . e(__('Lipsește') . ': ' . $label) . '</span>'
                                     : e($val);
-
-                                $row = fn ($label, $value) => "<tr><td style='padding:6px 12px 6px 0;opacity:0.7;white-space:nowrap;'>{$label}</td><td style='padding:6px 0;'>{$value}</td></tr>";
 
                                 $money = fn ($val) => number_format((float) $val, 2, ',', '.') . ' ' . $currency;
                                 $fmtDate = fn ($val) => $val instanceof \Carbon\Carbon ? $val->format('d.m.Y') : (is_string($val) && $val !== '' ? \Carbon\Carbon::parse($val)->format('d.m.Y') : '—');
 
-                                $html = '<div style="font-size:14px;line-height:1.6;">';
+                                // Label + value row; $value is already escaped HTML.
+                                $row = fn ($label, $value) => '<div class="ep-inv-row"><span>' . $label . '</span><span class="ep-inv-val">' . $value . '</span></div>';
+                                $card = fn ($title, $body, $extra = '') => '<section class="ep-inv-card"><div class="ep-inv-card-h"><h2>' . $title . '</h2>' . $extra . '</div><div class="ep-inv-card-b">' . $body . '</div></section>';
 
-                                // ── HEADER: număr + status + tip + Oblio refs ──
-                                $typeLabel = ($record->type === 'proforma') ? 'Proformă' : (($record->type === 'fiscal') ? 'Fiscală' : ucfirst((string) $record->type));
-                                $statusMap = [
-                                    'paid' => ['label' => 'Achitată', 'bg' => '#16a34a', 'fg' => '#ffffff'],
-                                    'outstanding' => ['label' => 'Neachitată', 'bg' => '#f59e0b', 'fg' => '#0f172a'],
-                                ];
-                                $statusInfo = $statusMap[$record->status] ?? ['label' => ucfirst((string) $record->status), 'bg' => '#64748b', 'fg' => '#ffffff'];
+                                $html = view('filament.marketplace.invoices.edit-styles')->render();
+                                $html .= '<div class="ep-inv">';
 
-                                $oblioFiscal = $meta['accounting']['invoice_number'] ?? $meta['accounting']['external_ref'] ?? null;
-                                $oblioProforma = $meta['accounting_proforma']['invoice_number'] ?? $meta['accounting_proforma']['external_ref'] ?? null;
+                                // Number, type, status and Oblio refs are in the page header now.
 
-                                $html .= '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid rgba(128,128,128,0.2);">';
-                                $html .= '<div style="font-size:24px;font-weight:700;">' . e($record->number ?? '—') . '</div>';
-                                $html .= '<span style="display:inline-block;padding:4px 10px;border-radius:6px;background:rgba(59,130,246,0.15);color:#2563eb;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">' . e($typeLabel) . '</span>';
-                                $html .= '<span style="display:inline-block;padding:4px 10px;border-radius:6px;background:' . $statusInfo['bg'] . ';color:' . $statusInfo['fg'] . ';font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">' . e($statusInfo['label']) . '</span>';
-                                if ($oblioFiscal) {
-                                    $html .= '<span style="margin-left:auto;font-size:12px;opacity:0.7;">Oblio fiscală: <strong style="font-family:monospace;font-size:13px;">' . e($oblioFiscal) . '</strong></span>';
-                                } elseif ($oblioProforma) {
-                                    $html .= '<span style="margin-left:auto;font-size:12px;opacity:0.7;">Oblio proformă: <strong style="font-family:monospace;font-size:13px;">' . e($oblioProforma) . '</strong></span>';
-                                }
-                                $html .= '</div>';
-
-                                // ── HEADER 2: date + amounts pe două coloane ──
-                                $html .= '<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">';
-
-                                // Left col: dates
-                                $html .= '<div><h4 style="font-weight:700;font-size:13px;text-transform:uppercase;opacity:0.5;margin:0 0 8px;letter-spacing:0.05em;">Date</h4>';
-                                $html .= '<table style="width:100%;">';
-                                $html .= $row('Emiterii', $fmtDate($record->issue_date));
-                                $html .= $row('Scadenței', $fmtDate($record->due_date));
+                                // ── DATE + SUME ──
+                                $dates = $row(e(__('Emiterii')), $fmtDate($record->issue_date));
+                                $dates .= $row(e(__('Scadenței')), $fmtDate($record->due_date));
                                 if ($record->period_start || $record->period_end) {
-                                    $html .= $row('Perioadă', $fmtDate($record->period_start) . ' — ' . $fmtDate($record->period_end));
+                                    $dates .= $row(e(__('Perioadă')), $fmtDate($record->period_start) . ' — ' . $fmtDate($record->period_end));
                                 }
-                                $html .= '</table></div>';
+                                $sums = $row(e(__('Subtotal')), $money($record->subtotal));
+                                $sums .= $row('TVA (' . ((int) $vatRate) . '%)', $money($record->vat_amount));
+                                $sums .= '<div class="ep-inv-row ep-inv-total"><span>' . e(__('Total')) . '</span><span class="ep-inv-val">' . $money($record->amount) . '</span></div>';
 
-                                // Right col: amounts
-                                $html .= '<div><h4 style="font-weight:700;font-size:13px;text-transform:uppercase;opacity:0.5;margin:0 0 8px;letter-spacing:0.05em;">Sume</h4>';
-                                $html .= '<table style="width:100%;">';
-                                $html .= $row('Subtotal', $money($record->subtotal));
-                                $html .= $row('TVA (' . ((int) $vatRate) . '%)', $money($record->vat_amount));
-                                $html .= $row('<strong>Total</strong>', '<strong style="font-size:16px;">' . $money($record->amount) . '</strong>');
-                                $html .= '</table></div>';
-
-                                $html .= '</div>';
+                                $html .= '<div class="ep-inv-grid">' . $card(e(__('Date')), $dates) . $card(e(__('Sume')), $sums) . '</div>';
 
                                 // ── DESCRIERE (dacă există) ──
                                 if (!empty($record->description)) {
-                                    $html .= '<div style="margin-bottom:24px;padding:12px 16px;background:rgba(148,163,184,0.08);border-radius:8px;font-size:13px;">'
-                                        . '<div style="opacity:0.5;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:0.05em;margin-bottom:4px;">Descriere</div>'
-                                        . e($record->description)
-                                        . '</div>';
+                                    $html .= $card(e(__('Descriere')), '<div class="ep-inv-note">' . e($record->description) . '</div>');
                                 }
 
                                 // ── EVENIMENT & DECONT(URI) ──
@@ -144,8 +113,7 @@ class OrganizerInvoiceResource extends Resource
                                 $invPayout = $record->payout;
                                 $invEvent = $invPayout?->event;
                                 if ($invEvent || $invPayout) {
-                                    $html .= '<div style="margin-bottom:24px;padding:12px 16px;background:rgba(148,163,184,0.08);border-radius:8px;font-size:13px;">'
-                                        . '<div style="opacity:0.5;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:0.05em;margin-bottom:8px;">Eveniment & Decont</div>';
+                                    $evBody = '';
 
                                     if ($invEvent) {
                                         $rawTitle = $invEvent->title;
@@ -155,8 +123,7 @@ class OrganizerInvoiceResource extends Resource
                                             $evTitle = $rawTitle ?: 'Eveniment';
                                         }
                                         $evUrl = \App\Filament\Marketplace\Resources\EventResource::getUrl('edit', ['record' => $invEvent->id]);
-                                        $html .= '<div style="margin-bottom:6px;"><span style="opacity:0.6;">Eveniment:</span> '
-                                            . '<a href="' . e($evUrl) . '" style="color:#6366f1;font-weight:600;text-decoration:none;">' . e($evTitle) . '</a></div>';
+                                        $evBody .= $row(e(__('Eveniment')), '<a href="' . e($evUrl) . '">' . e($evTitle) . '</a>');
                                     }
 
                                     // Toate deconturile evenimentului; îl marchez pe cel al acestei facturi.
@@ -172,93 +139,28 @@ class OrganizerInvoiceResource extends Resource
                                             $dUrl = \App\Filament\Marketplace\Resources\PayoutResource::getUrl('view', ['record' => $d->id]);
                                             $dLabel = $d->decont_series ?: ($d->reference ?: ('#' . $d->id));
                                             $isThis = $invPayout && (int) $d->id === (int) $invPayout->id;
-                                            $links[] = '<a href="' . e($dUrl) . '" style="color:#6366f1;font-weight:600;text-decoration:none;">' . e($dLabel) . '</a>'
-                                                . ($isThis ? ' <span style="opacity:0.5;">(această factură)</span>' : '');
+                                            $links[] = '<a href="' . e($dUrl) . '">' . e($dLabel) . '</a>'
+                                                . ($isThis ? ' <span class="ep-inv-hint">(' . e(__('această factură')) . ')</span>' : '');
                                         }
-                                        $html .= '<div><span style="opacity:0.6;">' . (count($links) > 1 ? 'Deconturi:' : 'Decont:') . '</span> '
-                                            . implode(' &middot; ', $links) . '</div>';
+                                        $evBody .= $row(e(count($links) > 1 ? __('Deconturi') : __('Decont')), implode(' &middot; ', $links));
                                     }
 
-                                    $html .= '</div>';
+                                    $html .= $card(e(__('Eveniment & Decont')), $evBody);
                                 }
-
-                                // ── EMITENT ──
-                                $html .= '<h4 style="font-weight:700;font-size:13px;text-transform:uppercase;opacity:0.5;margin:0 0 8px;letter-spacing:0.05em;">Emitent (din factură)</h4>';
-                                $html .= '<table style="width:100%;">';
-                                // Fallback to current marketplace settings for any field missing on the invoice meta
-                                $effName = $issuer['name'] ?? ($marketplace?->company_name ?? $marketplace?->name ?? '');
-                                $effCui = $issuer['cui'] ?? ($marketplace?->cui ?? '');
-                                $effRegCom = $issuer['reg_com'] ?? ($marketplace?->reg_com ?? '');
-                                $effAddress = $issuer['address'] ?? trim(implode(', ', array_filter([$marketplace?->address, $marketplace?->city, $marketplace?->state])));
-                                $effBank = $issuer['bank_name'] ?? ($marketplace?->bank_name ?? '');
-                                $effIban = $issuer['iban'] ?? ($marketplace?->bank_account ?? '');
-                                $effVatPayer = $issuer['vat_payer'] ?? ($marketplace?->vat_payer ?? false);
-
-                                $html .= $row('Nume', $warn($effName, 'Nume'));
-                                $html .= $row('CUI', $warn($effCui, 'CUI'));
-                                $html .= $row('Reg. Com.', e($effRegCom ?: '-'));
-                                $html .= $row('Adresă', e($effAddress ?: '-'));
-                                $html .= $row('Bancă', e($effBank ?: '-'));
-                                $html .= $row('IBAN', e($effIban ?: '-'));
-                                $html .= $row('Plătitor TVA', $effVatPayer ? 'Da' : 'Nu');
-                                $html .= '</table>';
-
-                                // ── SEPARATOR ──
-                                $html .= '<hr style="border:none;border-top:1px solid currentColor;opacity:0.15;margin:20px 0;">';
-
-                                // ── CLIENT ──
-                                $isOrderCompany = ($record->meta['recipient_type'] ?? null) === \App\Services\Invoicing\CompanyInvoiceService::RECIPIENT_TYPE;
-                                $isGeneralClient = ($record->meta['recipient_type'] ?? null) === 'general_client' || $isOrderCompany;
-                                $clientHeading = $isOrderCompany ? 'Client (firmă, comanda ' . e($record->meta['order_number'] ?? '') . ')' : ($isGeneralClient ? 'Client (general)' : 'Client (organizator)');
-                                $html .= '<h4 style="font-weight:700;font-size:13px;text-transform:uppercase;opacity:0.5;margin:0 0 8px;letter-spacing:0.05em;">' . $clientHeading . '</h4>';
-                                $html .= '<table style="width:100%;">';
-                                $html .= $row('Nume', $warn($client['name'] ?? '', 'Nume'));
-
-                                if ($isGeneralClient) {
-                                    // For general client, show only the static data — no organizer profile fallback
-                                    $html .= $row('CUI', e($client['cui'] ?? '') ?: '<span style="opacity:0.5;">—</span>');
-                                    $html .= $row('Adresă', e($client['address'] ?? '') ?: '<span style="opacity:0.5;">—</span>');
-                                } else {
-                                    $html .= $row('CUI (factură)', $warn($client['cui'] ?? '', 'CUI'));
-                                    if ($org) {
-                                        $orgCui = $org->company_tax_id ?? '';
-                                        if ($orgCui && empty($client['cui'])) {
-                                            $html .= $row('CUI (profil)', '<span style="color:#22c55e;">' . e($orgCui) . ' — va fi completat automat la trimitere</span>');
-                                        } elseif ($orgCui) {
-                                            $html .= $row('CUI (profil)', e($orgCui));
-                                        } else {
-                                            $html .= $row('CUI (profil)', $warn('', 'CUI profil'));
-                                        }
-                                        $html .= $row('Reg. Com. (factură)', e($client['reg_com'] ?? '-'));
-                                        $html .= $row('Reg. Com. (profil)', e($org->company_registration ?? '-'));
-                                        $html .= $row('Adresă (factură)', e($client['address'] ?? '-'));
-                                        $orgAddr = implode(', ', array_filter([$org->company_address, $org->company_city, $org->company_county]));
-                                        $html .= $row('Adresă (profil)', e($orgAddr ?: '-'));
-                                        $html .= $row('Email', e($org->billing_email ?? $org->email ?? '-'));
-                                    } else {
-                                        $html .= $row('Organizator', '<span style="color:#ef4444;">Organizator negăsit</span>');
-                                    }
-                                }
-                                $html .= '</table>';
-
-                                // ── SEPARATOR ──
-                                $html .= '<hr style="border:none;border-top:1px solid currentColor;opacity:0.15;margin:20px 0;">';
 
                                 // ── ARTICOLE ──
-                                $html .= '<h4 style="font-weight:700;font-size:13px;text-transform:uppercase;opacity:0.5;margin:0 0 8px;letter-spacing:0.05em;">Articole factură</h4>';
-
                                 if (empty($items)) {
-                                    $html .= '<p style="opacity:0.5;">Nu sunt articole în această factură.</p>';
+                                    $itemsBody = '<div class="ep-inv-hint">' . e(__('Nu sunt articole în această factură.')) . '</div>';
                                 } else {
-                                    $html .= '<table style="width:100%;border-collapse:collapse;">';
-                                    $html .= '<thead><tr style="border-bottom:2px solid currentColor;opacity:0.9;">';
-                                    $html .= '<th style="padding:8px 8px 8px 0;text-align:left;font-size:12px;text-transform:uppercase;opacity:0.6;">Articol</th>';
-                                    $html .= '<th style="padding:8px;text-align:center;font-size:12px;text-transform:uppercase;opacity:0.6;">Cant.</th>';
-                                    $html .= '<th style="padding:8px;text-align:right;font-size:12px;text-transform:uppercase;opacity:0.6;">Preț unitar</th>';
-                                    $html .= '<th style="padding:8px;text-align:right;font-size:12px;text-transform:uppercase;opacity:0.6;">Fără TVA</th>';
-                                    $html .= '<th style="padding:8px;text-align:right;font-size:12px;text-transform:uppercase;opacity:0.6;">TVA</th>';
-                                    $html .= '<th style="padding:8px 0 8px 8px;text-align:right;font-size:12px;text-transform:uppercase;opacity:0.6;">Total</th>';
-                                    $html .= '</tr></thead><tbody>';
+                                    $itemsBody = '<div class="ep-inv-scroll"><table class="ep-inv-tb">';
+                                    $itemsBody .= '<thead><tr>'
+                                        . '<th>' . e(__('Articol')) . '</th>'
+                                        . '<th class="ep-inv-c">' . e(__('Cant.')) . '</th>'
+                                        . '<th class="ep-inv-r">' . e(__('Preț unitar')) . '</th>'
+                                        . '<th class="ep-inv-r">' . e(__('Fără TVA')) . '</th>'
+                                        . '<th class="ep-inv-r">TVA</th>'
+                                        . '<th class="ep-inv-r">' . e(__('Total')) . '</th>'
+                                        . '</tr></thead><tbody>';
 
                                     $totalNet = 0;
                                     $totalVat = 0;
@@ -279,39 +181,94 @@ class OrganizerInvoiceResource extends Resource
                                         $totalVat += $lineVat;
                                         $totalGross += $lineGross;
 
-                                        $html .= '<tr style="border-bottom:1px solid currentColor;border-bottom-color:inherit;opacity:0.9;">';
-                                        $html .= '<td style="padding:8px 8px 8px 0;border-bottom:1px solid rgba(128,128,128,0.2);">' . e($item['description'] ?? '-') . '</td>';
-                                        $html .= '<td style="padding:8px;text-align:center;border-bottom:1px solid rgba(128,128,128,0.2);">' . $qty . '</td>';
-                                        $html .= '<td style="padding:8px;text-align:right;border-bottom:1px solid rgba(128,128,128,0.2);">' . number_format($price, 2) . ' ' . $currency . '</td>';
-                                        $html .= '<td style="padding:8px;text-align:right;border-bottom:1px solid rgba(128,128,128,0.2);">' . number_format($lineTotal, 2) . ' ' . $currency . '</td>';
-                                        $html .= '<td style="padding:8px;text-align:right;border-bottom:1px solid rgba(128,128,128,0.2);">' . number_format($lineVat, 2) . ' ' . $currency . '</td>';
-                                        $html .= '<td style="padding:8px 0 8px 8px;text-align:right;font-weight:600;border-bottom:1px solid rgba(128,128,128,0.2);">' . number_format($lineGross, 2) . ' ' . $currency . '</td>';
-                                        $html .= '</tr>';
+                                        $itemsBody .= '<tr>'
+                                            . '<td>' . e($item['description'] ?? '-') . '</td>'
+                                            . '<td class="ep-inv-c">' . $qty . '</td>'
+                                            . '<td class="ep-inv-r">' . number_format($price, 2) . ' ' . $currency . '</td>'
+                                            . '<td class="ep-inv-r">' . number_format($lineTotal, 2) . ' ' . $currency . '</td>'
+                                            . '<td class="ep-inv-r">' . number_format($lineVat, 2) . ' ' . $currency . '</td>'
+                                            . '<td class="ep-inv-r ep-inv-strong">' . number_format($lineGross, 2) . ' ' . $currency . '</td>'
+                                            . '</tr>';
                                     }
 
                                     // Totals
-                                    $html .= '<tr style="font-weight:700;border-top:2px solid rgba(128,128,128,0.3);">';
-                                    $html .= '<td style="padding:10px 8px 10px 0;" colspan="3">TOTAL</td>';
-                                    $html .= '<td style="padding:10px 8px;text-align:right;">' . number_format($totalNet, 2) . ' ' . $currency . '</td>';
-                                    $html .= '<td style="padding:10px 8px;text-align:right;">' . number_format($totalVat, 2) . ' ' . $currency . '</td>';
-                                    $html .= '<td style="padding:10px 0 10px 8px;text-align:right;">' . number_format($totalGross, 2) . ' ' . $currency . '</td>';
-                                    $html .= '</tr>';
-                                    $html .= '</tbody></table>';
+                                    $itemsBody .= '<tr class="ep-inv-sum">'
+                                        . '<td colspan="3">TOTAL</td>'
+                                        . '<td class="ep-inv-r">' . number_format($totalNet, 2) . ' ' . $currency . '</td>'
+                                        . '<td class="ep-inv-r">' . number_format($totalVat, 2) . ' ' . $currency . '</td>'
+                                        . '<td class="ep-inv-r">' . number_format($totalGross, 2) . ' ' . $currency . '</td>'
+                                        . '</tr>';
+                                    $itemsBody .= '</tbody></table></div>';
 
                                     // Check totals match
                                     $invoiceSubtotal = (float) $record->subtotal;
                                     $invoiceTotal = (float) $record->amount;
                                     if (abs($totalNet - $invoiceSubtotal) > 0.01 || abs($totalGross - $invoiceTotal) > 0.01) {
-                                        $html .= '<p style="color:#ef4444;font-size:13px;margin-top:8px;">⚠ Totalurile articolelor nu corespund cu totalurile facturii (subtotal: ' . number_format($invoiceSubtotal, 2) . ', total: ' . number_format($invoiceTotal, 2) . ')</p>';
+                                        $itemsBody .= '<p class="ep-inv-warn">' . e(__('Totalurile articolelor nu corespund cu totalurile facturii')) . ' (subtotal: ' . number_format($invoiceSubtotal, 2) . ', total: ' . number_format($invoiceTotal, 2) . ')</p>';
                                     }
                                 }
+                                $html .= $card(e(__('Articole factură')), $itemsBody, '<span class="ep-inv-hint ep-inv-push">' . count($items) . '</span>');
+
+                                // ── EMITENT ──
+                                // Fallback to current marketplace settings for any field missing on the invoice meta
+                                $effName = $issuer['name'] ?? ($marketplace?->company_name ?? $marketplace?->name ?? '');
+                                $effCui = $issuer['cui'] ?? ($marketplace?->cui ?? '');
+                                $effRegCom = $issuer['reg_com'] ?? ($marketplace?->reg_com ?? '');
+                                $effAddress = $issuer['address'] ?? trim(implode(', ', array_filter([$marketplace?->address, $marketplace?->city, $marketplace?->state])));
+                                $effBank = $issuer['bank_name'] ?? ($marketplace?->bank_name ?? '');
+                                $effIban = $issuer['iban'] ?? ($marketplace?->bank_account ?? '');
+                                $effVatPayer = $issuer['vat_payer'] ?? ($marketplace?->vat_payer ?? false);
+
+                                $issuerBody = $row(e(__('Nume')), $warn($effName, 'Nume'));
+                                $issuerBody .= $row('CUI', $warn($effCui, 'CUI'));
+                                $issuerBody .= $row('Reg. Com.', e($effRegCom ?: '-'));
+                                $issuerBody .= $row(e(__('Adresă')), e($effAddress ?: '-'));
+                                $issuerBody .= $row(e(__('Bancă')), e($effBank ?: '-'));
+                                $issuerBody .= $row('IBAN', e($effIban ?: '-'));
+                                $issuerBody .= $row(e(__('Plătitor TVA')), e($effVatPayer ? __('Da') : __('Nu')));
+
+                                // ── CLIENT ──
+                                $isOrderCompany = ($record->meta['recipient_type'] ?? null) === \App\Services\Invoicing\CompanyInvoiceService::RECIPIENT_TYPE;
+                                $isGeneralClient = ($record->meta['recipient_type'] ?? null) === 'general_client' || $isOrderCompany;
+                                $clientHeading = $isOrderCompany ? 'Client (firmă, comanda ' . ($record->meta['order_number'] ?? '') . ')' : ($isGeneralClient ? 'Client (general)' : 'Client (organizator)');
+                                $clientBody = $row(e(__('Nume')), $warn($client['name'] ?? '', 'Nume'));
+
+                                if ($isGeneralClient) {
+                                    // For general client, show only the static data — no organizer profile fallback
+                                    $clientBody .= $row('CUI', e($client['cui'] ?? '') ?: '<span class="ep-inv-hint">—</span>');
+                                    $clientBody .= $row(e(__('Adresă')), e($client['address'] ?? '') ?: '<span class="ep-inv-hint">—</span>');
+                                } else {
+                                    $clientBody .= $row(e(__('CUI (factură)')), $warn($client['cui'] ?? '', 'CUI'));
+                                    if ($org) {
+                                        $orgCui = $org->company_tax_id ?? '';
+                                        if ($orgCui && empty($client['cui'])) {
+                                            $clientBody .= $row(e(__('CUI (profil)')), '<span class="ep-inv-ok">' . e($orgCui) . ' — ' . e(__('va fi completat automat la trimitere')) . '</span>');
+                                        } elseif ($orgCui) {
+                                            $clientBody .= $row(e(__('CUI (profil)')), e($orgCui));
+                                        } else {
+                                            $clientBody .= $row(e(__('CUI (profil)')), $warn('', 'CUI profil'));
+                                        }
+                                        $clientBody .= $row(e(__('Reg. Com. (factură)')), e($client['reg_com'] ?? '-'));
+                                        $clientBody .= $row(e(__('Reg. Com. (profil)')), e($org->company_registration ?? '-'));
+                                        $clientBody .= $row(e(__('Adresă (factură)')), e($client['address'] ?? '-'));
+                                        $orgAddr = implode(', ', array_filter([$org->company_address, $org->company_city, $org->company_county]));
+                                        $clientBody .= $row(e(__('Adresă (profil)')), e($orgAddr ?: '-'));
+                                        $clientBody .= $row('Email', e($org->billing_email ?? $org->email ?? '-'));
+                                    } else {
+                                        $clientBody .= $row(e(__('Organizator')), '<span class="ep-inv-warn">' . e(__('Organizator negăsit')) . '</span>');
+                                    }
+                                }
+
+                                $html .= '<div class="ep-inv-grid">'
+                                    . $card(e(__('Emitent (din factură)')), $issuerBody)
+                                    . $card(e($clientHeading), $clientBody)
+                                    . '</div>';
 
                                 $html .= '</div>';
                                 return new HtmlString($html);
                             })
                             ->columnSpanFull(),
-                    ])
-                    ->collapsible(),
+                    ]),
             ]);
     }
 

@@ -48,6 +48,11 @@ class OrganizerBalance extends Page
         return [];
     }
 
+    public function getSubheading(): ?string
+    {
+        return __('Sold organizator');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

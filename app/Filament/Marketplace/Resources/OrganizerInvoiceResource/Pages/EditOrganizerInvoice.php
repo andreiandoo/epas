@@ -17,11 +17,64 @@ use Illuminate\Support\HtmlString;
 
 class EditOrganizerInvoice extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Not together with TranslatesPageLabels: both define getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     use HasMarketplaceContext;
 
     protected static string $resource = OrganizerInvoiceResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record?->number ?: __('Factură'));
+    }
+
+    /** Pills: invoice type + payment status. */
+    protected function recordChromePills(): array
+    {
+        $r = $this->record;
+        if (! $r) {
+            return [];
+        }
+
+        $type = match ($r->type) {
+            'proforma' => __('Proformă'),
+            'fiscal' => __('Fiscală'),
+            default => ucfirst((string) $r->type),
+        };
+        [$statusLabel, $statusTone] = match ($r->status) {
+            'paid' => [__('Achitată'), 'ok'],
+            'outstanding' => [__('Neachitată'), 'warn'],
+            default => [ucfirst((string) $r->status), 'mute'],
+        };
+
+        return array_values(array_filter([
+            $type !== '' ? [$type, 'info'] : null,
+            [$statusLabel, $statusTone],
+        ]));
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        if (! $r) {
+            return [];
+        }
+
+        $meta = $r->meta ?? [];
+        $oblioFiscal = $meta['accounting']['invoice_number'] ?? $meta['accounting']['external_ref'] ?? null;
+        $oblioProforma = $meta['accounting_proforma']['invoice_number'] ?? $meta['accounting_proforma']['external_ref'] ?? null;
+        $oblio = $oblioFiscal
+            ? new HtmlString('Oblio ' . e(__('fiscală')) . ' <span class="ep-rec-code">' . e((string) $oblioFiscal) . '</span>')
+            : ($oblioProforma ? new HtmlString('Oblio ' . e(__('proformă')) . ' <span class="ep-rec-code">' . e((string) $oblioProforma) . '</span>') : null);
+
+        return [
+            $r->organizer?->name,
+            $r->issue_date ? \Carbon\Carbon::parse($r->issue_date)->format('d.m.Y') : null,
+            number_format((float) $r->amount, 2, ',', '.') . ' ' . ($r->currency ?: 'RON'),
+            $oblio,
+        ];
+    }
 
     /**
      * The form is display-only now (a single HTML placeholder with all
