@@ -227,7 +227,7 @@ class LiveDashboardController extends BaseController
         $axisIdx = [0, intdiv(count($items) - 1, 2), count($items) - 1];
         // on 48 h the hours repeat, so the axis says which day
         $rel = fn (CarbonImmutable $d) => $d->isSameDay($now) ? 'azi' : ($d->isSameDay($now->subDay()) ? 'ieri' : self::DAYS[$d->dayOfWeekIso]);
-        $axis = array_map(fn ($i) => $w['n'] > 24 ? $rel($edges[$i]).' '.$edges[$i]->format('H:00') : $items[$i]['label'], $axisIdx);
+        $axis = array_map(fn ($i) => $w['unit'] === 'hour' && $w['n'] > 24 ? $rel($edges[$i]).' '.$edges[$i]->format('H:00') : $items[$i]['label'], $axisIdx);
         $pEdges = []; for ($i = 0; $i <= $w['prevN']; $i++) { $pEdges[] = $add($w['prevStart'], $i); }
 
         // highlight: today (the last 60 minutes on the hourly views) vs the same time last week
