@@ -19,7 +19,8 @@ if (LIVE_TOKEN === '') {
     exit;
 }
 
-$ch = curl_init(API_BASE_URL . '/live-dashboard');
+$period = in_array($_GET['period'] ?? '', ['today', '7d', 'month', '48h'], true) ? $_GET['period'] : 'month';
+$ch = curl_init(API_BASE_URL . '/live-dashboard?period=' . $period);
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT => 10,

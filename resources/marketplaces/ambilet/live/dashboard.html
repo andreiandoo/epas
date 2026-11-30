@@ -20,6 +20,7 @@
   --fs-hero:clamp(48px,6.2vw,128px);
 }
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{
   font-family:var(--font),ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -113,6 +114,51 @@ main{display:grid;grid-template-columns:minmax(300px,30%) 1fr minmax(280px,23%);
 .viewsw button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;cursor:pointer;transition:color .2s ease,transform .15s var(--ease-out)}
 .viewsw button:active{transform:scale(.97)}
 .viewsw button[aria-selected="true"]{color:#fff}
+.seg.sm button{font-size:11px;padding:4px 10px}
+header .seg{margin-left:auto;margin-right:18px}
+body.loading .left,body.loading .feed{opacity:.5;transition:opacity .2s ease}
+.left,.feed{transition:opacity .3s ease}
+.tabhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tabhead .note{font-size:12px;color:var(--muted)}
+.pane{display:none}
+.pane.on{display:block;animation:paneIn .3s var(--ease-out)}
+@keyframes paneIn{from{opacity:0;transform:translateY(4px)}}
+.heat{display:grid;grid-template-columns:22px repeat(24,minmax(0,1fr));gap:2px;margin-top:12px;font-size:10px;color:var(--faint)}
+.heat .dl{display:flex;align-items:center}
+.heat .c{aspect-ratio:1.5;border-radius:3px;background:color-mix(in srgb,var(--accent) var(--a),transparent)}
+.heat .c.now{outline:1.5px solid var(--hot);outline-offset:1px}
+.heat .hx{grid-column:span 6;padding-top:3px}
+.chbar{display:flex;height:12px;border-radius:999px;overflow:hidden;margin-top:14px;background:rgba(255,255,255,.05)}
+.chbar span{height:100%;transition:width .7s var(--ease-out)}
+.chlist{display:grid;gap:7px;margin-top:12px;font-size:12px}
+.chlist .r{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center}
+.chlist i{width:8px;height:8px;border-radius:50%}
+.chlist .m{color:var(--muted)}
+.chlist .proc{color:var(--muted);margin-top:4px;font-size:11px}
+.feedhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px 10px}
+.feedhead small{color:var(--muted);font-size:12px}
+.top{list-style:none;display:grid;gap:4px;overflow:hidden;flex:1;align-content:start;counter-reset:t}
+.top li{display:grid;grid-template-columns:22px 1fr auto;gap:4px 10px;align-items:center;padding:10px 8px;border-radius:12px;counter-increment:t}
+.top li::before{content:counter(t);grid-row:span 2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--hot) 16%,transparent);color:var(--hot)}
+.top .n{font-weight:600;font-size:clamp(12px,.9vw,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .rv{text-align:right;font-weight:600;font-size:clamp(12px,.9vw,15px)}
+.top .tk{text-align:right;font-size:11px;color:var(--muted)}
+.top .tr{grid-column:2 / 4;height:3px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+.top .tr b{display:block;height:100%;border-radius:999px;background:color-mix(in srgb,var(--hot) 75%,transparent);transition:width .7s var(--ease-out)}
+.top .empty{color:var(--muted);font-size:13px;padding:10px 8px}
+.celebrate{position:fixed;left:50%;top:24%;z-index:8;transform:translate(-50%,-50%);pointer-events:none}
+.celebrate .cb{position:relative;display:grid;justify-items:center;gap:2px;padding:18px 34px;border-radius:24px;background:color-mix(in srgb,var(--panel-bg) 92%,transparent);border:1px solid color-mix(in srgb,var(--hot) 55%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 60px color-mix(in srgb,var(--hot) 25%,transparent);opacity:0;transform:scale(.95);transition:opacity .16s ease-in,transform .16s ease-in}
+.celebrate.show .cb{opacity:1;transform:none;transition:opacity .3s var(--ease-out),transform .3s var(--ease-out)}
+.celebrate .k{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--hot);font-weight:600}
+.celebrate b{font-size:clamp(28px,3.4vw,56px);font-weight:700;line-height:1.1}
+.celebrate .s{font-size:14px;color:var(--muted)}
+.celebrate .ring{position:absolute;inset:-2px;border-radius:24px;border:2px solid var(--hot);opacity:0}
+.celebrate.show .ring{animation:ring 1.1s var(--ease-out) .15s 1}
+@keyframes ring{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(1.18)}}
+.celebrate .p{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:var(--hot);opacity:0}
+.celebrate.show .p{animation:burst 1.1s var(--ease-out) forwards}
+@keyframes burst{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.4)}}
 .viewsw .ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;border-radius:999px;background:color-mix(in srgb,var(--accent) 70%,transparent);transition:transform .25s var(--ease-io),width .25s var(--ease-io)}
 .legend-g i{width:7px;height:7px;border-radius:50%;background:var(--hot);box-shadow:0 0 10px var(--hot)}
 .legend-g i.l{background:var(--pos);box-shadow:0 0 10px var(--pos)}
@@ -156,6 +202,7 @@ body.idle{cursor:none}
 <div class="app">
   <header>
     <div class="brand"><span id="brand">BRAND</span><span class="sep"></span><span class="sub" id="subtitle">Live</span></div>
+    <div class="viewsw seg" id="periodsw" role="tablist" hidden><i class="ind"></i><button role="tab" data-v="today">Azi</button><button role="tab" data-v="7d">7 zile</button><button role="tab" data-v="month">Luna</button><button role="tab" data-v="48h">48 h</button></div>
     <div class="status"><span class="pill" id="live"><i></i><span>Live</span></span><span id="date"></span><span class="clock num" id="clock"></span></div>
   </header>
 
@@ -166,6 +213,7 @@ body.idle{cursor:none}
         <div class="val num" id="hero">–</div>
         <div class="delta num" id="delta"></div>
         <div class="cmp" id="heroCmp">&nbsp;</div>
+        <div class="cmp" id="heroYoy"></div>
       </div>
 
       <div class="kpis" id="kpis"></div>
@@ -182,8 +230,13 @@ body.idle{cursor:none}
         <div class="axis" id="axis"></div>
       </div>
 
-      <div class="card pace">
-        <div class="eyebrow"><span id="paceLabel">Ritm</span> <span id="pacePct"></span></div>
+      <div class="card pace" id="insights">
+        <div class="tabhead">
+          <div class="viewsw seg sm" id="insightsw" role="tablist"><i class="ind"></i><button role="tab" data-v="pace">Ritm</button><button role="tab" data-v="hours">Pe ore</button><button role="tab" data-v="channels">Canale</button></div>
+          <span class="note" id="insightNote"></span>
+        </div>
+        <div class="pane on" data-pane="pace">
+        <div class="eyebrow" style="margin-top:8px"><span id="paceLabel" hidden>Ritm</span><span id="pacePct"></span></div>
         <svg id="pace" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--pos)" stop-opacity=".35"/><stop offset="1" stop-color="var(--pos)" stop-opacity="0"/></linearGradient></defs>
           <path id="pacePrev" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
@@ -191,6 +244,9 @@ body.idle{cursor:none}
           <path id="paceCur" fill="none" stroke="var(--pos)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
         </svg>
         <div class="legend"><span><i></i><span id="legCur">acum</span></span><span><i class="prev"></i><span id="legPrev">perioada anterioară</span></span></div>
+        </div>
+        <div class="pane" data-pane="hours"><div class="heat" id="heat"></div></div>
+        <div class="pane" data-pane="channels"><div class="chbar" id="chbar"></div><div class="chlist" id="chlist"></div></div>
       </div>
     </section>
 
@@ -198,12 +254,17 @@ body.idle{cursor:none}
 
     <section class="right">
       <div class="card feed">
-        <h3><span id="feedTitle">Comenzi live</span><small id="feedCount"></small></h3>
+        <div class="feedhead">
+          <div class="viewsw seg sm" id="feedsw" role="tablist"><i class="ind"></i><button role="tab" data-v="live" id="feedTitle">Comenzi live</button><button role="tab" data-v="top">Top evenimente</button></div>
+          <small id="feedCount"></small>
+        </div>
         <ul id="feed"></ul>
+        <ol class="top" id="top" hidden></ol>
       </div>
     </section>
   </main>
 </div>
+<div class="celebrate" id="celebrate" aria-live="polite"><div class="cb"><span class="ring"></span><span class="k" id="cbK">Prag atins</span><b class="num" id="cbV"></b><span class="s" id="cbS"></span></div></div>
 <div class="err" id="err">Nu pot încărca datele. Reîncerc…</div>
 
 <script src="vendor/topojson-client.min.js"></script>
@@ -714,7 +775,20 @@ const Globe = (() => {
 })();
 
 /* ---------- UI ---------- */
-const S = { first: true, seen: new Set(), queue: [], busy: false, feed: null, heroVal: 0 };
+const S = { first: true, seen: new Set(), queue: [], busy: false, feed: null, heroVal: 0, req: 0, pollT: 0, last: null };
+const PERIODS = ['today', '7d', 'month', '48h'];
+S.period = (() => { let v = params.get('period'); try { v = v || localStorage.getItem('livedash.period'); } catch (e) { /* mod privat */ } return PERIODS.includes(v) ? v : (C.period || 'month'); })();
+/* controale segmentate (Glob/Țară, perioadă, tab-uri): indicatorul alunecă sub butonul ales */
+function segment(root, value, onSelect) {
+  const ind = root.querySelector('.ind'), btns = [...root.querySelectorAll('button')];
+  const place = () => { const b = btns.find(x => x.getAttribute('aria-selected') === 'true'); if (!b || !b.offsetWidth) return; ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; };
+  const set = v => { btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v))); place(); };
+  btns.forEach(b => b.addEventListener('click', () => { set(b.dataset.v); onSelect(b.dataset.v, true); }));
+  addEventListener('resize', place); document.fonts?.ready.then(place);
+  set(value);
+  return { set, place, show(v, on) { const b = btns.find(x => x.dataset.v === v); if (b) b.hidden = !on; place(); } };
+}
+const feedURL = () => C.feedUrl + (C.feedUrl.includes('?') ? '&' : '?') + 'period=' + S.period;
 function tween(el, to, fmt, dur = 900) {
   const from = el._v ?? to; el._v = to;
   cancelAnimationFrame(el._raf);
@@ -726,7 +800,7 @@ function tween(el, to, fmt, dur = 900) {
 function setupStatic() {
   $('#brand').textContent = C.brand; $('#subtitle').textContent = C.subtitle;
   document.title = `${C.brand} · ${C.subtitle}`;
-  $('#heroLabel').textContent = C.labels.hero; $('#feedTitle').textContent = C.labels.feed; $('#paceLabel').textContent = C.labels.pace;
+  $('#heroLabel').textContent = C.labels.hero; $('#feedTitle').textContent = C.labels.feed;
   const k = $('#kpis'); k.style.setProperty('--kcols', C.kpis.length % 3 === 0 ? 3 : 2);
   k.innerHTML = C.kpis.map((x, i) => `<div class="card kpi"><div class="lbl">${esc(x.label)}</div><div class="v num" data-k="${i}">–</div></div>`).join('');
   if (DEMO) { const p = $('#live'); p.classList.add('demo'); p.querySelector('span').textContent = 'Demo'; }
@@ -742,6 +816,8 @@ function renderAggregates(f) {
   S.periodLabel = f.period?.label || '';
   S.heroVal = t.revenue || 0; tween($('#hero'), S.heroVal, FMT.money, 1100);
   $('#heroCmp').innerHTML = changeHTML(f.compare?.pct, f.compare?.label);
+  if (f.period?.hero) $('#heroLabel').textContent = f.period.hero;
+  $('#heroYoy').innerHTML = f.yoy && f.yoy.revenue > 0 ? changeHTML(f.yoy.pct, f.yoy.label) : '';
   C.kpis.forEach((k, i) => { const el = document.querySelector(`[data-k="${i}"]`); if (el && t[k.key] != null) tween(el, +t[k.key], FMT[k.format] || FMT.int); });
   // card evidențiat
   const h = f.highlight || {};
@@ -752,6 +828,137 @@ function renderAggregates(f) {
   renderPace(f.pace || {});
   Globe.setHot((f.points || []).map(p => { const g = geo(p); return g ? { lat: g[0], lon: g[1], count: p.count || 1, name: p.city || '' } : null; }).filter(Boolean));
   legend();
+  renderTop(f.topEvents); renderHours(f.hours); renderChannels(f.channels);
+  milestones(f);
+}
+
+/* ---------- top evenimente ---------- */
+function renderTop(list) {
+  S.hasTop = Array.isArray(list);
+  feedTabs?.show('top', S.hasTop);
+  if (!S.hasTop) return;
+  const ol = $('#top');
+  if (!list.length) { ol.innerHTML = '<li class="empty">Nicio vânzare în perioada asta.</li>'; return; }
+  const max = Math.max(1, ...list.map(e => e.revenue));
+  ol.innerHTML = list.map(e => `<li><div class="n">${esc(e.name)}</div><div class="rv num">${FMT.money(e.revenue)}</div>`
+    + `<div class="sub">${esc([e.date, e.city].filter(Boolean).join(' · '))}</div><div class="tk num">${FMT.int(e.tickets)} bilete · ${FMT.int(e.orders)} comenzi</div>`
+    + `<div class="tr"><b style="width:${(e.revenue / max * 100).toFixed(1)}%"></b></div></li>`).join('');
+}
+
+/* ---------- vânzări pe ore (zi × oră) ---------- */
+function renderHours(h) {
+  insightTabs?.show('hours', !!h);
+  if (!h) return;
+  const short = ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'], max = Math.max(1, ...h.grid.flat());
+  const nowD = (new Date(new Date().toLocaleString('en-US', { timeZone: C.timeZone })).getDay() + 6) % 7, nowH = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: C.timeZone }).format(new Date()) % 24;
+  let peak = [0, 0], html = '';
+  h.grid.forEach((row, d) => {
+    html += `<div class="dl">${short[d]}</div>`;
+    row.forEach((v, hr) => {
+      if (v > h.grid[peak[0]][peak[1]]) peak = [d, hr];
+      const a = v ? Math.round(10 + 90 * Math.sqrt(v / max)) : 4;
+      html += `<div class="c${d === nowD && hr === nowH ? ' now' : ''}" style="--a:${a}%" title="${esc(h.days[d])}, ${String(hr).padStart(2, '0')}:00 · ${FMT.int(v)} comenzi"></div>`;
+    });
+  });
+  html += '<div></div>' + ['00', '06', '12', '18'].map(x => `<div class="hx">${x}:00</div>`).join('');
+  $('#heat').innerHTML = html;
+  S.hoursNote = `vârf: ${h.days[peak[0]]}, ${String(peak[1]).padStart(2, '0')}:00 · ${h.label}`;
+  updateInsightNote();
+}
+
+/* ---------- canale ---------- */
+function renderChannels(c) {
+  insightTabs?.show('channels', !!(c && c.items && c.items.length));
+  if (!c || !c.items || !c.items.length) return;
+  const col = { online: 'var(--accent)', pos: 'var(--pos)', free: 'var(--muted)', invitation: 'var(--cust)' };
+  const totO = c.items.reduce((a, x) => a + x.orders, 0) || 1;
+  $('#chbar').innerHTML = c.items.map(x => `<span style="width:${(x.orders / totO * 100).toFixed(2)}%;background:${col[x.key] || 'var(--hot)'}" title="${esc(x.label)}"></span>`).join('');
+  const procTot = (c.processors || []).reduce((a, x) => a + x.revenue, 0);
+  $('#chlist').innerHTML = c.items.map(x => `<div class="r"><i style="background:${col[x.key] || 'var(--hot)'}"></i><span>${esc(x.label)}</span><span class="m num">${FMT.int(x.orders)} com. · ${Math.round(x.orders / totO * 100)}%</span><span class="num">${FMT.money(x.revenue)}</span></div>`).join('')
+    + (procTot > 0 ? `<div class="proc">Plăți online: ${c.processors.filter(x => x.revenue > 0).map(x => `${esc(x.label)} ${Math.round(x.revenue / procTot * 100)}%`).join(' · ')}</div>` : '');
+}
+
+/* ---------- tab-uri care se rotesc singure (pe TV), pauză după un click ---------- */
+let feedTabs = null, insightTabs = null;
+function rotator(tabs, root, all, ms, onShow) {
+  let cur = all[0], pausedUntil = 0, hover = false;
+  const visible = () => all.filter(v => { const b = root.querySelector(`[data-v="${v}"]`); return b && !b.hidden; });
+  const go = v => { cur = v; tabs.set(v); onShow(v); };
+  root.closest('.card').addEventListener('pointerenter', () => { hover = true; });
+  root.closest('.card').addEventListener('pointerleave', () => { hover = false; });
+  setInterval(() => {
+    if (hover || Date.now() < pausedUntil || RM) return;
+    const vis = visible(); if (vis.length < 2) return;
+    go(vis[(vis.indexOf(cur) + 1) % vis.length]);
+  }, ms);
+  return { go, pause() { pausedUntil = Date.now() + 60000; }, get cur() { return cur; } };
+}
+function updateInsightNote() {
+  const v = S.insight || 'pace';
+  $('#insightNote').innerHTML = v === 'hours' ? esc(S.hoursNote || '') : v === 'channels' ? esc(S.periodLabel ? 'comenzi · ' + S.periodLabel : '') : '';
+}
+function setupTabs() {
+  let rot1, rot2;
+  feedTabs = segment($('#feedsw'), 'live', (v, manual) => {
+    $('#feed').hidden = v !== 'live'; $('#top').hidden = v !== 'top';
+    if (manual) rot1?.pause();
+  });
+  feedTabs.show('top', false);
+  rot1 = rotator(feedTabs, $('#feedsw'), ['live', 'top'], 20000, v => { $('#feed').hidden = v !== 'live'; $('#top').hidden = v !== 'top'; });
+  const showPane = v => { S.insight = v; document.querySelectorAll('#insights .pane').forEach(p => p.classList.toggle('on', p.dataset.pane === v)); updateInsightNote(); };
+  insightTabs = segment($('#insightsw'), 'pace', (v, manual) => { showPane(v); if (manual) rot2?.pause(); });
+  insightTabs.show('hours', false); insightTabs.show('channels', false);
+  rot2 = rotator(insightTabs, $('#insightsw'), ['pace', 'hours', 'channels'], 15000, showPane);
+}
+
+/* ---------- selector de perioadă ---------- */
+function setupPeriod() {
+  const sw = $('#periodsw');
+  if (!C.feedUrl && !DEMO) return;
+  sw.hidden = false;
+  segment(sw, S.period, v => {
+    if (v === S.period) return;
+    S.period = v; try { localStorage.setItem('livedash.period', v); } catch (e) { /* mod privat */ }
+    S.first = true; S.seen.clear(); S.queue.length = 0; S.last = null;
+    document.body.classList.add('loading');
+    if (DEMO) { S.demoRefresh?.(); return; }
+    clearTimeout(S.pollT); poll();
+  });
+}
+
+/* ---------- momente de sărbătorit: praguri rotunde și ziua record (o singură dată fiecare) ---------- */
+const STEPS = { revenue: { today: 10000, '7d': 50000, month: 100000, '48h': 25000 }, tickets: { today: 100, '7d': 500, month: 1000, '48h': 250 } };
+function milestones(f) {
+  const key = f.period?.key || S.period, t = f.totals || {}, prev = S.last;
+  S.last = { key, revenue: t.revenue || 0, tickets: t.tickets || 0, bars: (f.bars?.items || []).map(x => x.value) };
+  if (!prev || prev.key !== key || S.first) return;
+  const when = { today: 'azi', '7d': 'în ultimele 7 zile', month: 'în ' + (S.periodLabel || '').toLowerCase(), '48h': 'în ultimele 48 de ore' }[key] || '';
+  const stepR = (C.milestones?.revenue || {})[key] || STEPS.revenue[key], stepT = (C.milestones?.tickets || {})[key] || STEPS.tickets[key];
+  const cross = (a, b, st) => st && Math.floor(b / st) > Math.floor(a / st) ? Math.floor(b / st) * st : 0;
+  const r = cross(prev.revenue, t.revenue || 0, stepR), tk = cross(prev.tickets, t.tickets || 0, stepT);
+  if (r) celebrate(`ms.${key}.${r}.${new Date().toDateString()}`, 'Prag atins', FMT.money(r), when);
+  else if (tk) celebrate(`ms.t.${key}.${tk}.${new Date().toDateString()}`, 'Prag atins', `${FMT.int(tk)} bilete`, when);
+  if (key === 'month') {   // ziua record a lunii: azi depășește toate zilele de dinainte
+    const items = f.bars?.items || [], i = items.findIndex(x => x.current);
+    if (i > 0) {
+      const best = Math.max(...items.slice(0, i).map(x => x.value || 0)), was = prev.bars[i] || 0, now = items[i].value || 0;
+      if (best > 0 && was <= best && now > best) celebrate(`ms.record.${new Date().toDateString()}`, 'Ziua record', FMT.money(now), 'cea mai bună zi din ' + (S.periodLabel || '').toLowerCase());
+    }
+  }
+}
+let cbT = 0;
+function celebrate(id, kicker, value, sub) {
+  try { if (id && localStorage.getItem('livedash.' + id)) return; if (id) localStorage.setItem('livedash.' + id, '1'); } catch (e) { /* mod privat */ }
+  const el = $('#celebrate'), cb = el.querySelector('.cb');
+  $('#cbK').textContent = kicker; $('#cbV').textContent = value; $('#cbS').textContent = sub || '';
+  el.querySelectorAll('.p').forEach(x => x.remove());
+  if (!RM) for (let i = 0; i < 28; i++) {
+    const a = i / 28 * Math.PI * 2 + Math.random() * .2, d = 120 + Math.random() * 110, sp = document.createElement('i');
+    sp.className = 'p'; sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d * .6 + 'px');
+    sp.style.animationDelay = (Math.random() * .12) + 's'; cb.appendChild(sp);
+  }
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(cbT); cbT = setTimeout(() => el.classList.remove('show'), 4800);
 }
 function renderBars(b) {
   const box = $('#bars'), items = b.items || [];
@@ -781,12 +988,12 @@ function showBarTip(i) {
   box._hover = i; box.classList.add('hovering');
   box.querySelectorAll('.bar').forEach((b, k) => b.classList.toggle('hover', k === i));
   if (it.value == null) { tip.classList.remove('show'); return; }
-  const day = it.date ? new Intl.DateTimeFormat(C.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(it.date + 'T12:00:00Z')) : it.label;
+  const day = it.title ? it.title : it.date ? new Intl.DateTimeFormat(C.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(it.date + 'T12:00:00Z')) : it.label;
   const done = items.filter(x => x.value != null && !x.current), avg = done.length ? done.reduce((a, x) => a + x.value, 0) / done.length : 0;
-  const vs = !it.current && avg > 0 ? (it.value / avg - 1) * 100 : null;
-  tip.innerHTML = `<div class="d">${esc(day)}${it.current ? ' · azi, până acum' : ''}</div><div class="v num">${FMT.money(it.value)}</div>`
+  const vs = !it.current && avg > 0 ? (it.value / avg - 1) * 100 : null, avgLabel = items.length === 24 || items.length === 48 ? 'față de media pe oră' : 'față de media zilnică';
+  tip.innerHTML = `<div class="d">${esc(day)}${it.current ? ' · până acum' : ''}</div><div class="v num">${FMT.money(it.value)}</div>`
     + (it.orders != null ? `<div class="o num">${FMT.int(it.orders)} ${it.orders === 1 ? 'comandă' : 'comenzi'}${it.orders ? ' · ' + FMT.money(it.value / it.orders) + ' medie' : ''}</div>` : '')
-    + (vs != null ? `<div class="o">${changeHTML(vs, 'față de media zilnică')}</div>` : '');
+    + (vs != null ? `<div class="o">${changeHTML(vs, avgLabel)}</div>` : '');
   const w = tip.offsetWidth, bw = box.clientWidth, cx = (i + .5) / items.length * bw;
   tip.style.left = clamp(cx, w / 2, bw - w / 2) + 'px';
   tip.classList.add('show');
@@ -879,8 +1086,9 @@ function apply(f) {
   S.feed = f;
   const evs = (f.events || []).slice().sort((a, b) => a.ts - b.ts);
   if (S.first) {
-    S.first = false; evs.forEach(e => S.seen.add(e.id));
-    renderFeedList(evs.slice().reverse()); renderAggregates(f);
+    evs.forEach(e => S.seen.add(e.id));
+    renderFeedList(evs.slice().reverse()); renderAggregates(f); S.first = false;
+    document.body.classList.remove('loading');
     $('#feedCount').textContent = '';
     return;
   }
@@ -896,17 +1104,20 @@ function setLive(ok) {
   $('#err').classList.toggle('show', !ok);
 }
 async function poll() {
+  const id = ++S.req;
   try {
-    const r = await fetch(C.feedUrl, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    const r = await fetch(feedURL(), { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
     if (r.status === 401) { location.reload(); return; }
     if (!r.ok) {
       // motivul exact (de la server), afișat jos pe ecran ca să se poată repara fără consolă
       const j = await r.json().catch(() => null);
       throw new Error(j ? [j.error, j.status && 'cod ' + j.status, j.message, j.curl].filter(Boolean).join(' · ') : 'HTTP ' + r.status);
     }
-    apply(await r.json()); setLive(true);
+    const data = await r.json();
+    if (id !== S.req) return;
+    apply(data); setLive(true);
   } catch (e) { console.warn('[dashboard] feed', e); $('#err').textContent = 'Nu pot încărca datele (' + e.message + '). Reîncerc…'; setLive(false); }
-  finally { setTimeout(poll, C.pollMs); }
+  finally { if (id === S.req) S.pollT = setTimeout(poll, C.pollMs); }
 }
 
 /* ---------- demo ---------- */
@@ -934,6 +1145,9 @@ function Demo() {
   };
   for (let i = 30; i > 0; i--) events.push(mk(i * 47000 + Math.random() * 30000, Math.random() < .2 ? 'customer' : 'sale'));
   const cum = a => { let s = 0; return a.filter(v => v != null).map(v => (s += v)); };
+  const TOP = [{ name: 'Concert rock · Sala Mare', city: 'București', date: '12 dec' }, { name: 'Festival de iarnă', city: 'Brașov', date: '20 dec' }, { name: 'Stand-up comedy · Turneu', city: 'Cluj-Napoca', date: '5 dec' }, { name: 'Operă · Premieră', city: 'Iași', date: '18 dec' }, { name: 'Spectacol pentru copii', city: 'Timișoara', date: '14 dec' }];
+  const HOURS = { days: ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'], label: 'ultimele 28 de zile',
+    grid: Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => Math.round(Math.max(0, Math.sin((h - 7) / 17 * Math.PI)) * (h > 18 && h < 23 ? 1.6 : 1) * (d >= 4 ? 1.4 : 1) * (20 + Math.random() * 18)))) };
   const snap = () => {
     const revenue = daily.reduce((s, v) => s + (v || 0), 0);
     const prevSame = prevDaily.slice(0, day - 1).reduce((s, v) => s + v, 0) + prevDaily[Math.min(day, dimPrev) - 1] * (now.getHours() + 1) / 24;
@@ -947,10 +1161,17 @@ function Demo() {
       bars: { items: daily.map((v, i) => ({ label: `${i + 1} ${month.slice(0, 3)}`, date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`, value: v, orders: v == null ? null : Math.max(1, Math.round(v / 162)), current: i + 1 === day })), axis: [`1 ${month.slice(0, 3)}`, `${Math.ceil(dim / 2)} ${month.slice(0, 3)}`, `${dim} ${month.slice(0, 3)}`] },
       pace: { current: cum(daily), previous: cum(prevDaily), length: Math.max(dim, dimPrev), pct: (revenue / prevSame - 1) * 100, compareLabel: 'față de ' + prevMonth, nowLabel: cap(month), prevLabel: cap(prevMonth) },
       points: Object.entries(pts).map(([city, count]) => ({ city, count })),
-      events: events.slice(-30)
+      events: events.slice(-30),
+      yoy: { revenue: revenue * .8, pct: 25, label: 'față de ' + month + ' ' + (now.getFullYear() - 1) },
+      topEvents: TOP.map((e, i) => ({ ...e, revenue: Math.round(revenue * [.14, .09, .07, .05, .04][i]), tickets: Math.round(tickets * [.12, .1, .07, .05, .04][i]), orders: Math.round(orders * [.13, .09, .07, .05, .04][i]) })),
+      channels: { items: [{ key: 'online', label: 'Online', revenue: revenue * .82, orders: Math.round(orders * .78) }, { key: 'pos', label: 'POS', revenue: revenue * .18, orders: Math.round(orders * .14) }, { key: 'free', label: 'Gratuit', revenue: 0, orders: Math.round(orders * .06) }, { key: 'invitation', label: 'Invitații', revenue: 0, orders: Math.round(orders * .02) }],
+        processors: [{ label: 'Netopia', revenue: revenue * .64, orders: 1 }, { label: 'Stripe', revenue: revenue * .18, orders: 1 }] },
+      hours: HOURS
     };
   };
   apply(snap());
+  S.demoRefresh = () => apply(snap());
+  if (params.has('celebrate')) setTimeout(() => celebrate(null, 'Prag atins', FMT.money(400000), 'în ' + month), 2500);
   const tick = () => {
     const burst = Math.random() < .15 ? 2 + Math.floor(Math.random() * 2) : 1;
     for (let i = 0; i < burst; i++) {
@@ -992,7 +1213,7 @@ function setupViewSwitch() {
 /* ---------- pornire ---------- */
 let idleT; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3000); });
 addEventListener('dblclick', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); });
-setupStatic(); drawStars(); Globe.init(); setupViewSwitch(); setupBarTip(); clock(); setInterval(clock, 1000);
+setupStatic(); drawStars(); Globe.init(); setupViewSwitch(); setupBarTip(); setupTabs(); setupPeriod(); clock(); setInterval(clock, 1000);
 if (DEMO) Demo(); else poll();
 })();
 </script>
