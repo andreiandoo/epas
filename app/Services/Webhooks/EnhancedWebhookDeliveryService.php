@@ -203,7 +203,8 @@ class EnhancedWebhookDeliveryService
             $headers = array_merge($headers, $customHeaders);
         }
 
-        return $headers;
+        // Guzzle wants string header values (ints are deprecated)
+        return array_map(fn ($v) => is_array($v) ? array_map('strval', $v) : (string) $v, $headers);
     }
 
     /**

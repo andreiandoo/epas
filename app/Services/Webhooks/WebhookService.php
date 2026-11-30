@@ -330,6 +330,9 @@ class WebhookService
                 $headers = array_merge($headers, $customHeaders);
             }
 
+            // Guzzle wants string header values (ints are deprecated)
+            $headers = array_map(fn ($v) => is_array($v) ? array_map('strval', $v) : (string) $v, $headers);
+
             // Send HTTP request
             $request = Http::withHeaders($headers)
                 ->timeout($webhook->timeout);
