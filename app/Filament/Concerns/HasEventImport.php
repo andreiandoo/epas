@@ -157,11 +157,17 @@ trait HasEventImport
 
     public function eventSetupForm(Schema $schema): Schema
     {
-        $fields = $this->getExtraEventFormFields();
-
         return $schema
             ->statePath('eventFormData')
-            ->schema(array_merge($fields, [
+            ->schema($this->eventSetupComponents());
+    }
+
+    /** The setup fields, in their default order; a panel may lay them out differently. */
+    protected function eventSetupComponents(): array
+    {
+        $fields = $this->getExtraEventFormFields();
+
+        return array_merge($fields, [
 
                 // Import existing event toggle
                 Forms\Components\Toggle::make('import_existing')
@@ -483,7 +489,7 @@ trait HasEventImport
                             ->native(false),
                     ]),
                 ]),
-            ]));
+            ]);
     }
 
     public function goToStage2(): void

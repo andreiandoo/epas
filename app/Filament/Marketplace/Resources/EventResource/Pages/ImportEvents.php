@@ -25,7 +25,56 @@ class ImportEvents extends Page implements HasForms
     protected static \BackedEnum|string|null $navigationIcon = 'heroicon-o-arrow-up-tray';
     protected static ?string $navigationLabel = 'Import Events';
 
-    protected string $view = 'filament.pages.import-events';
+    // Own copy of the shared view, so the Admin / Tenant import pages stay as they are.
+    protected string $view = 'filament.marketplace.pages.import-events';
+
+    /**
+     * Same components as the shared form, grouped into cards: source, event, venue & artists,
+     * taxonomies & commission (folded). Anything not recognised is kept, at the end.
+     */
+    public function eventSetupForm(\Filament\Schemas\Schema $schema): \Filament\Schemas\Schema
+    {
+        $source = [];
+        $event = [];
+        $venue = [];
+        $extra = [];
+        $rest = [];
+        $sourceFields = ['marketplace_organizer_id', 'tenant_id', 'import_existing', 'existing_event_id', 'external_platform_name'];
+
+        foreach ($this->eventSetupComponents() as $component) {
+            $name = $component instanceof \Filament\Forms\Components\Field ? $component->getName() : null;
+            $heading = $component instanceof \Filament\Schemas\Components\Section ? (string) $component->getHeading() : null;
+
+            if ($name !== null && in_array($name, $sourceFields, true)) {
+                $source[] = $component;
+            } elseif ($component instanceof \Filament\Schemas\Components\Grid) {
+                $source[] = $component; // import source + event status
+            } elseif ($heading === 'Detalii eveniment') {
+                $event[] = $component;
+            } elseif ($heading === 'Locație și artiști') {
+                $venue[] = $component;
+            } elseif (in_array($heading, ['Taxonomii', 'Comision sursă externă'], true)) {
+                $extra[] = $component;
+            } else {
+                $rest[] = $component;
+            }
+        }
+
+        $card = fn (string $title, array $items, bool $collapsed = false) => \Filament\Schemas\Components\Section::make(__($title))
+            ->schema($items)
+            ->collapsible($collapsed)
+            ->collapsed($collapsed);
+
+        return $schema
+            ->statePath('eventFormData')
+            ->schema(array_values(array_filter([
+                $source ? $card('Sursa', $source) : null,
+                ...$event,
+                ...$venue,
+                $extra ? $card('Taxonomii și comision', $extra, true) : null,
+                ...$rest,
+            ])));
+    }
 
     protected function resolveImportTenantId(): ?int
     {
