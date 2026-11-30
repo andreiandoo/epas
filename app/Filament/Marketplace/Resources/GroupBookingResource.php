@@ -177,9 +177,11 @@ class GroupBookingResource extends Resource
                             ->default('full'),
 
                         Forms\Components\DateTimePicker::make('deadline_at')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Payment Deadline')),
 
                         Forms\Components\DateTimePicker::make('confirmed_at')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Confirmed At'))
                             ->disabled(),
                     ])->columns(4),

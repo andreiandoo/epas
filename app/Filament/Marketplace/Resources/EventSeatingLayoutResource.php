@@ -374,6 +374,7 @@ class EventSeatingLayoutResource extends Resource
                         ->collapsed()
                         ->schema([
                             Forms\Components\DateTimePicker::make('published_at')
+                                ->timezone(\App\Support\MarketplaceTz::tz())
                                 ->label(__('Publicat la'))
                                 ->native(false)
                                 ->helperText(__('Se setează automat când statusul devine "Publicat"'))
@@ -381,6 +382,7 @@ class EventSeatingLayoutResource extends Resource
                                 ->columnSpan(1),
 
                             Forms\Components\DateTimePicker::make('archived_at')
+                                ->timezone(\App\Support\MarketplaceTz::tz())
                                 ->label(__('Arhivat la'))
                                 ->native(false)
                                 ->helperText(__('Se setează automat când statusul devine "Arhivat"'))

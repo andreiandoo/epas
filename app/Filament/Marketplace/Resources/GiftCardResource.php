@@ -168,6 +168,7 @@ class GiftCardResource extends Resource
                             ->default('default'),
 
                         Forms\Components\DateTimePicker::make('expires_at')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Expires At'))
                             ->required()
                             ->default(now()->addYear())

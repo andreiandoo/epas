@@ -796,6 +796,7 @@ class ListPayouts extends ListRecords
                             ->helperText(__('Precompletat cu următorul număr din Setări → Serii documente. Modifică doar dacă vrei un număr diferit — altfel se incrementează automat contorul.')),
 
                         Forms\Components\DateTimePicker::make('created_at_override')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Data creării'))
                             // Default Filament minute step (5) + now() (any
                             // minute) → the popover's hidden minute input fails

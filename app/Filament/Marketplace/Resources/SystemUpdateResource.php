@@ -129,6 +129,7 @@ class SystemUpdateResource extends Resource
                                     ->required()
                                     ->live(),
                                 Forms\Components\DateTimePicker::make('published_at')
+                                    ->timezone(\App\Support\MarketplaceTz::tz())
                                     ->label(__('Data publicării'))
                                     ->native(false)
                                     ->seconds(false)

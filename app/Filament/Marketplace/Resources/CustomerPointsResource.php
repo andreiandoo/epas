@@ -113,6 +113,7 @@ class CustomerPointsResource extends Resource
                             ->disabled(),
 
                         Forms\Components\DateTimePicker::make('tier_updated_at')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Tier Updated'))
                             ->disabled(),
                     ])->columns(3),

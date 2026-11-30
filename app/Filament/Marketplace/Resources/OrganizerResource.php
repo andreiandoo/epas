@@ -1374,6 +1374,7 @@ class OrganizerResource extends Resource
                                 ->visible(fn () => is_array(static::getMarketplaceClient()?->payment_fees ?? null)),
 
                             Forms\Components\DateTimePicker::make('verified_at')
+                                ->timezone(\App\Support\MarketplaceTz::tz())
                                 ->label(__('Verified At')),
                         ])
                         ->columns(1),
@@ -2466,6 +2467,7 @@ class OrganizerResource extends Resource
             ->modalSubmitActionLabel(__('Marchează semnat'))
             ->schema([
                 Forms\Components\DateTimePicker::make('signed_at')
+                    ->timezone(\App\Support\MarketplaceTz::tz())
                     ->label(__('Data semnării'))
                     ->default(now())
                     ->maxDate(now())
