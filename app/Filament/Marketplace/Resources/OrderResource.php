@@ -285,6 +285,11 @@ class OrderResource extends Resource
                         } elseif ($record->source === 'external_import') {
                             $platform = $record->meta['external_platform'] ?? $record->meta['imported_from'] ?? 'Extern';
                             $html .= '<div class="ep-stare" style="margin-top:4px"><span class="ep-pill ep-pill--mute">' . e(__('Import') . ': ' . $platform) . '</span></div>';
+                        } elseif ($record->source === 'pass_redemption') {
+                            $html .= '<div class="ep-stare" style="margin-top:4px"><span class="ep-pill ep-pill--mute">'
+                                . e(__('Abonament') . ' ' . ($record->meta['pass_code'] ?? '')) . '</span>'
+                                . (!empty($record->meta['pass_test']) ? ' <span class="ep-pill ep-pill--warn">TEST</span>' : '')
+                                . '</div>';
                         }
                         return $html;
                     })

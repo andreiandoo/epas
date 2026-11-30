@@ -1058,6 +1058,10 @@ class ViewOrder extends ViewRecord
             $parts[] = e(ucfirst((string) $o->payment_processor));
         }
         $parts[] = e(__('actualizată') . ' ' . \App\Support\MarketplaceTz::fmt($o->updated_at, 'd.m.Y H:i', $client));
+        if ($o->source === 'pass_redemption') {
+            $parts[] = e(__('din abonamentul') . ' ' . ($o->meta['pass_code'] ?? '?'))
+                . (!empty($o->meta['pass_test']) ? ' <span class="ep-ord-pill ep-ord-pill--warn"><i></i>TEST</span>' : '');
+        }
 
         return '<div class="ep-ord-meta">' . implode(' <span class="ep-ord-sep">|</span> ', $parts) . '</div>';
     }

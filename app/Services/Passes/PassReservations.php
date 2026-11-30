@@ -143,6 +143,23 @@ class PassReservations
         return null;
     }
 
+    public const QUOTA_FULL = 'Locurile pentru abonați la acest spectacol s-au epuizat.';
+
+    /** Locuri rămase pentru abonați pe tipul de bilet; null = fără plafon. */
+    public static function quotaLeft(TicketType $type): ?int
+    {
+        $quota = (int) ($type->meta['pass_quota'] ?? 0);
+        if ($quota < 1) {
+            return null;
+        }
+        $taken = Ticket::where('ticket_type_id', $type->id)
+            ->whereIn('status', ['valid', 'used', 'pending'])
+            ->whereNotNull('meta->pass_id')
+            ->count();
+
+        return max(0, $quota - $taken);
+    }
+
     public function entriesLeftForEvent(MarketplacePass $pass, Event $event): int
     {
         $used = (int) MarketplacePassRedemption::where('pass_id', $pass->id)
@@ -344,15 +361,9 @@ class PassReservations
 
         $quantity = (int) $line['quantity'];
 
-        $quota = (int) ($type->meta['pass_quota'] ?? 0);
-        if ($quota > 0) {
-            $taken = Ticket::where('ticket_type_id', $type->id)
-                ->whereIn('status', ['valid', 'used', 'pending'])
-                ->whereNotNull('meta->pass_id')
-                ->count();
-            if ($taken + $quantity > $quota) {
-                throw new \DomainException('Locurile pentru abonați la acest spectacol s-au epuizat.');
-            }
+        $quotaLeft = self::quotaLeft($type);
+        if ($quotaLeft !== null && $quantity > $quotaLeft) {
+            throw new \DomainException(self::QUOTA_FULL);
         }
 
         $seatUids = array_values(array_unique(array_filter((array) ($line['seat_uids'] ?? []))));

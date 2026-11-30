@@ -83,16 +83,30 @@ class PassAccountController extends BaseController
             ->with('product.events')
             ->get()
             ->filter(fn (MarketplacePass $p) => $p->product?->acceptsEvent($event))
-            ->map(fn (MarketplacePass $p) => [
-                'id'                => $p->id,
-                'name'              => $p->name,
-                'category'          => $p->category,
-                'entries_remaining' => $p->entriesRemaining(),
-                'left_here'         => $this->reservations->entriesLeftForEvent($p, $event),
-                'refusal'           => $this->reservations->refusal($p, $event, $tester),
-                'ticket_type_ids'   => $types->filter(fn ($t) => PassReservations::matchesCategory($t, $p->category))
-                    ->pluck('id')->values()->all(),
-            ])
+            ->map(function (MarketplacePass $p) use ($types, $event, $tester) {
+                $own = $types->filter(fn ($t) => PassReservations::matchesCategory($t, $p->category));
+                $left = $this->reservations->entriesLeftForEvent($p, $event);
+                $refusal = $this->reservations->refusal($p, $event, $tester);
+
+                // plafonul pentru abonați, arătat înainte de apăsare
+                $quotas = $own->map(fn ($t) => PassReservations::quotaLeft($t));
+                if ($own->isNotEmpty() && !$quotas->contains(null)) {
+                    $left = min($left, (int) $quotas->sum());
+                    if ($left < 1 && !$refusal) {
+                        $refusal = PassReservations::QUOTA_FULL;
+                    }
+                }
+
+                return [
+                    'id'                => $p->id,
+                    'name'              => $p->name,
+                    'category'          => $p->category,
+                    'entries_remaining' => $p->entriesRemaining(),
+                    'left_here'         => $left,
+                    'refusal'           => $refusal,
+                    'ticket_type_ids'   => $own->pluck('id')->values()->all(),
+                ];
+            })
             ->filter(fn ($p) => $p['ticket_type_ids'] !== [])
             ->values();
 

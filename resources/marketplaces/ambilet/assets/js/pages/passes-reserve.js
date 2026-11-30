@@ -83,7 +83,7 @@
     function card(context, pass, ci) {
         var blocked = pass.refusal || (pass.left_here < 1 ? 'Ai folosit deja intrările permise la acest spectacol.' : '');
         var hint = onCartPage
-            ? 'Se folosesc locurile din coș care sunt în categoria abonamentului.'
+            ? 'Se folosesc locurile din coș care sunt în categoria abonamentului. Pentru ele nu plătești nimic; totalul coșului e doar pentru plata cu cardul.'
             : 'Alege locurile mai sus, ca la un bilet, apoi apasă butonul.';
 
         return '<div class="overflow-hidden bg-white border rounded-2xl border-border">' +
@@ -172,8 +172,20 @@
         });
     }
 
+    // orice altă apăsare (de ex. schimbarea biletelor) anulează confirmarea începută
+    function disarm(except) {
+        boxes.forEach(function (box) {
+            box.querySelectorAll('[data-pass-use][data-confirm]').forEach(function (b) {
+                if (b === except) return;
+                b.removeAttribute('data-confirm');
+                b.textContent = 'Folosește abonamentul';
+            });
+        });
+    }
+
     document.addEventListener('click', function (e) {
         var button = e.target.closest && e.target.closest('[data-pass-use]');
+        if (!busy) disarm(button);
         if (!button || busy) return;
 
         var ref = button.getAttribute('data-pass-use').split(':');
