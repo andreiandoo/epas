@@ -21,7 +21,7 @@ class ActivityLog extends Page
 
     public function getTitle(): string
     {
-        return 'Activity Log';
+        return __('Activity Log');
     }
 
     public function getViewData(): array

@@ -95,12 +95,12 @@ class GiftCardResource extends Resource
 
                         Forms\Components\Select::make('status')
                             ->options([
-                                MarketplaceGiftCard::STATUS_PENDING => 'Pending',
-                                MarketplaceGiftCard::STATUS_ACTIVE => 'Active',
-                                MarketplaceGiftCard::STATUS_USED => 'Fully Used',
-                                MarketplaceGiftCard::STATUS_EXPIRED => 'Expired',
-                                MarketplaceGiftCard::STATUS_CANCELLED => 'Cancelled',
-                                MarketplaceGiftCard::STATUS_REVOKED => 'Revoked',
+                                MarketplaceGiftCard::STATUS_PENDING => __('Pending'),
+                                MarketplaceGiftCard::STATUS_ACTIVE => __('Active'),
+                                MarketplaceGiftCard::STATUS_USED => __('Fully Used'),
+                                MarketplaceGiftCard::STATUS_EXPIRED => __('Expired'),
+                                MarketplaceGiftCard::STATUS_CANCELLED => __('Cancelled'),
+                                MarketplaceGiftCard::STATUS_REVOKED => __('Revoked'),
                             ])
                             ->default(MarketplaceGiftCard::STATUS_PENDING)
                             ->required()
@@ -136,7 +136,7 @@ class GiftCardResource extends Resource
 
                         Forms\Components\Select::make('occasion')
                             ->label(__('Occasion'))
-                            ->options(MarketplaceGiftCard::OCCASIONS),
+                            ->options(array_map(fn ($label) => __($label), MarketplaceGiftCard::OCCASIONS)),
 
                         Forms\Components\Textarea::make('personal_message')
                             ->label(__('Personal Message'))
@@ -375,15 +375,15 @@ class GiftCardResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
                     ->options([
-                        MarketplaceGiftCard::STATUS_PENDING => 'Pending',
-                        MarketplaceGiftCard::STATUS_ACTIVE => 'Active',
-                        MarketplaceGiftCard::STATUS_USED => 'Fully Used',
-                        MarketplaceGiftCard::STATUS_EXPIRED => 'Expired',
-                        MarketplaceGiftCard::STATUS_CANCELLED => 'Cancelled',
-                        MarketplaceGiftCard::STATUS_REVOKED => 'Revoked',
+                        MarketplaceGiftCard::STATUS_PENDING => __('Pending'),
+                        MarketplaceGiftCard::STATUS_ACTIVE => __('Active'),
+                        MarketplaceGiftCard::STATUS_USED => __('Fully Used'),
+                        MarketplaceGiftCard::STATUS_EXPIRED => __('Expired'),
+                        MarketplaceGiftCard::STATUS_CANCELLED => __('Cancelled'),
+                        MarketplaceGiftCard::STATUS_REVOKED => __('Revoked'),
                     ]),
                 Tables\Filters\SelectFilter::make('occasion')
-                    ->options(MarketplaceGiftCard::OCCASIONS),
+                    ->options(array_map(fn ($label) => __($label), MarketplaceGiftCard::OCCASIONS)),
                 Tables\Filters\TernaryFilter::make('is_delivered')
                     ->label(__('Delivered')),
                 Tables\Filters\Filter::make('expiring_soon')
