@@ -316,7 +316,11 @@ class EditTenant extends EditRecord
                 ->label('Reset Owner Password')
                 ->icon('heroicon-o-key')
                 ->color('warning')
-                ->visible(fn () => $this->record->owner !== null)
+                // Super admins for any owner; an admin only for plain tenant owners (never another admin).
+                ->visible(fn () => $this->record->owner !== null && (
+                    auth()->user()?->isSuperAdmin()
+                    || (auth()->user()?->isAdmin() && $this->record->owner->role === 'tenant')
+                ))
                 ->requiresConfirmation()
                 ->form([
                     \Filament\Forms\Components\TextInput::make('new_password')

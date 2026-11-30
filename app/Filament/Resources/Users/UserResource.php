@@ -49,12 +49,25 @@ class UserResource extends Resource
 
             Forms\Components\Select::make('role')
                 ->label('Role')
-                ->options([
-                    'super-admin' => 'Super Admin',
-                    'admin' => 'Admin',
-                    'editor' => 'Editor',
-                    'tenant' => 'Tenant',
-                ])
+                // Only a super admin can hand out Admin / Super Admin (the pages check it again on save).
+                ->options(fn (?\App\Models\User $record) => auth()->user()?->isSuperAdmin()
+                    ? [
+                        'super-admin' => 'Super Admin',
+                        'admin' => 'Admin',
+                        'editor' => 'Editor',
+                        'tenant' => 'Tenant',
+                    ]
+                    : array_merge(
+                        // keep a privileged role that is already there, so the form still saves
+                        $record && in_array($record->role, ['super-admin', 'admin'], true)
+                            ? [$record->role => $record->role === 'admin' ? 'Admin' : 'Super Admin']
+                            : [],
+                        [
+                            'editor' => 'Editor',
+                            'tenant' => 'Tenant',
+                        ]
+                    ))
+                ->disabled(fn (?\App\Models\User $record) => $record !== null && (int) $record->id === (int) auth()->id())
                 ->default('editor')
                 ->required()
                 ->helperText('Super Admin has full access, Admin can manage resources, Editor has limited access, Tenant is organization owner'),

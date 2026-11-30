@@ -169,17 +169,34 @@ class EditTenantTeamMember extends EditRecord
         ];
     }
 
+    /** Name and password of the linked account are this tenant's to change only for its own operators. */
+    protected function ownsLinkedUser(): bool
+    {
+        $user = $this->record->user;
+
+        return $user
+            && $user->role === 'editor'
+            && (int) $user->getRawOriginal('tenant_id') === (int) $this->record->tenant_id;
+    }
+
     protected function mutateFormDataBeforeSave(array $data): array
     {
         // Sync user.name update back to the linked User record.
         $userData = $this->data['user'] ?? [];
         $newName = $userData['name'] ?? null;
-        if ($newName && $this->record->user && $this->record->user->name !== $newName) {
+        if ($newName && $this->ownsLinkedUser() && $this->record->user->name !== $newName) {
             $this->record->user->update(['name' => $newName]);
         }
 
         // Optional password reset.
         $newPassword = $this->data['initial_password'] ?? null;
+        if ($newPassword && $this->record->user && ! $this->ownsLinkedUser()) {
+            \Filament\Notifications\Notification::make()
+                ->warning()
+                ->title(__('Parola acestui cont nu se poate schimba de aici.'))
+                ->send();
+            $newPassword = null;
+        }
         if ($newPassword && $this->record->user) {
             $this->record->user->update(['password' => \Illuminate\Support\Facades\Hash::make($newPassword)]);
         }

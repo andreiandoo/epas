@@ -178,6 +178,9 @@ class TenantResource extends Resource
                                                 ->default('tenant'),
                                         ])
                                         ->createOptionUsing(function (array $data) {
+                                            // A new owner is always a tenant user, whatever the form sent.
+                                            $data['role'] = 'tenant';
+
                                             return \App\Models\User::create($data)->id;
                                         })
                                         ->columnSpanFull(),

@@ -113,8 +113,32 @@ class User extends Authenticatable implements FilamentUser
             return $this->role === 'tenant';
         }
 
+        // Operator panel (leisure staff): unchanged; EnsureTenantTeamMember is the second guard there.
+        if ($panel->getId() === 'operator') {
+            return in_array($this->role, ['super-admin', 'admin', 'editor'], true);
+        }
+
         // Admin panel
-        return in_array($this->role, ['super-admin', 'admin', 'editor']);
+        if (in_array($this->role, ['super-admin', 'admin'], true)) {
+            return true;
+        }
+
+        // "editor" stays only for platform staff. Users created by a tenant, a marketplace or as
+        // operators carry a tenant / marketplace and must not reach /admin.
+        if ($this->role === 'editor') {
+            $platformEditor = empty($this->attributes['tenant_id']) && empty($this->attributes['marketplace_client_id']);
+            if (! $platformEditor && \Illuminate\Support\Facades\Cache::add('admin-panel-refused:' . $this->id, 1, 86400)) {
+                \Illuminate\Support\Facades\Log::warning('Admin panel refused for tenant/marketplace editor', [
+                    'user_id' => $this->id,
+                    'tenant_id' => $this->attributes['tenant_id'] ?? null,
+                    'marketplace_client_id' => $this->attributes['marketplace_client_id'] ?? null,
+                ]);
+            }
+
+            return $platformEditor;
+        }
+
+        return false;
     }
 
     /**

@@ -25,6 +25,20 @@ class CreateTenantTeamMember extends CreateRecord
             throw new \RuntimeException('Email-ul operatorului este obligatoriu.');
         }
 
+        // An existing account can only be added back if it is an operator of this same tenant.
+        // Anything else (another tenant's user, an owner, an admin) is refused: linking it here
+        // would let this tenant set its password.
+        $existing = User::where('email', $email)->first();
+        if ($existing && ! ((int) $existing->getRawOriginal('tenant_id') === (int) $tenantId && $existing->role === 'editor')) {
+            \Filament\Notifications\Notification::make()
+                ->danger()
+                ->title(__('Adresa de email aparține deja altui cont.'))
+                ->body(__('Folosește o altă adresă pentru acest operator.'))
+                ->send();
+
+            $this->halt();
+        }
+
         // Find or create the underlying User record. We deliberately do NOT
         // automatically attach the user to a different tenant if one exists —
         // an operator can belong to one tenant's leisure team only via this

@@ -8707,5 +8707,8 @@
     "Free with code issued": "Kóddal kiadott ingyenes",
     "Remember me": "Emlékezz rám",
     "Sign in": "Bejelentkezés",
-    "Submit": "Küldés"
+    "Submit": "Küldés",
+    "Adresa de email aparține deja altui cont.": "Ez az e-mail-cím már egy másik fiókhoz tartozik.",
+    "Folosește o altă adresă pentru acest operator.": "Használj másik címet ehhez az operátorhoz.",
+    "Parola acestui cont nu se poate schimba de aici.": "Ennek a fióknak a jelszava itt nem módosítható."
 }
