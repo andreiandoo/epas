@@ -180,6 +180,28 @@ class BillingBreakdown extends Page
             return ['marketplace' => null, 'data' => []];
         }
 
+        // Heavy (a sales breakdown per event) and rebuilt on every click of a detail tile:
+        // kept 3 minutes for the current month, 30 for closed months. The open tile stays live.
+        $isCurrent = $this->month === Carbon::now()->format('Y-m');
+        $data = \Illuminate\Support\Facades\Cache::remember(
+            'billing-breakdown:' . $marketplace->id . ':' . $this->month . ':' . app()->getLocale(),
+            $isCurrent ? 180 : 1800,
+            fn () => $this->buildViewData()['data']
+        );
+        $data['active_detail'] = $this->activeDetail;
+
+        // Request-dependent links are rebuilt each time, as before.
+        $monthDate = Carbon::createFromFormat('Y-m', $this->month);
+        $data['prev_url'] = url()->current() . '?month=' . $monthDate->copy()->subMonth()->format('Y-m');
+        $data['next_url'] = $isCurrent ? null : url()->current() . '?month=' . $monthDate->copy()->addMonth()->format('Y-m');
+
+        return ['marketplace' => $marketplace, 'data' => $data];
+    }
+
+    protected function buildViewData(): array
+    {
+        $marketplace = $this->marketplace;
+
         $marketplaceId = $marketplace->id;
         $tz = 'Europe/Bucharest';
         $monthDate = Carbon::createFromFormat('Y-m', $this->month);

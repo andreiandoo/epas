@@ -256,8 +256,13 @@ class TourResource extends Resource
                         ->schema([
                             Forms\Components\Placeholder::make('linked_events_view')
                                 ->label('')
+                                // Heavy (sales breakdown per event) and re-rendered on every form request: kept 2 minutes.
                                 ->content(fn ($record) => new \Illuminate\Support\HtmlString(
-                                    view('filament.marketplace.resources.tours.linked-events', ['tour' => $record])->render()
+                                    \Illuminate\Support\Facades\Cache::remember(
+                                        'tour-linked-events:' . $record->getKey() . ':' . app()->getLocale(),
+                                        120,
+                                        fn () => view('filament.marketplace.resources.tours.linked-events', ['tour' => $record])->render()
+                                    )
                                 ))
                                 ->columnSpanFull(),
                         ]),

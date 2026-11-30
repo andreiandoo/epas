@@ -10,7 +10,9 @@
     $period = $tour->period;
     $totalCapacity = $tour->total_capacity;
     $totalSold = $tour->total_sold;
-    $totalNet = $tour->total_net;
+    // One sales breakdown per event (it is heavy); the row nets and the total reuse it.
+    $breakdowns = $events->mapWithKeys(fn ($e) => [$e->id => \App\Filament\Marketplace\Resources\EventResource::getSalesBreakdown($e)]);
+    $totalNet = round((float) $breakdowns->sum(fn ($b) => (float) ($b['total_net'] ?? 0)), 2);
     $cities = $tour->cities;
     $artists = $tour->distinct_artists;
 
@@ -141,7 +143,7 @@
                                 ->pluck('cnt', 'ticket_type_id');
                         $eventSold = (int) $soldByTypeId->sum();
                         // Net (RON) per event — same source admin Vânzări card uses.
-                        $eventBreakdown = \App\Filament\Marketplace\Resources\EventResource::getSalesBreakdown($event);
+                        $eventBreakdown = $breakdowns[$event->id] ?? [];
                         $eventNet = (float) ($eventBreakdown['total_net'] ?? 0);
                         [$statusLabel, $statusClasses] = $statusBadge($event);
                         $editUrl = '/marketplace/events/' . $event->id . '/edit';
