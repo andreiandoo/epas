@@ -25,8 +25,13 @@ class ListCouponCodes extends ListRecords
     public function mount(): void
     {
         parent::mount();
-        $this->autoExpireAndExhaustCodes();
-        $this->syncOrganizerCodesToCouponCodes();
+
+        // Housekeeping writes, at most once every 2 minutes per marketplace instead of on every open.
+        $marketplaceId = static::getMarketplaceClient()?->id;
+        if ($marketplaceId && \Illuminate\Support\Facades\Cache::add("coupon-codes-housekeeping:{$marketplaceId}", 1, 120)) {
+            $this->autoExpireAndExhaustCodes();
+            $this->syncOrganizerCodesToCouponCodes();
+        }
     }
 
     public function getBreadcrumbs(): array
@@ -52,10 +57,10 @@ class ListCouponCodes extends ListRecords
 
         return [
             'all' => Tab::make(__('Toate'))->badge($count()),
-            'active' => Tab::make(__('Active'))
+            'active' => Tab::make('Active (listă)')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'active'))
                 ->badge($count('active')),
-            'disabled' => Tab::make(__('Inactive'))
+            'disabled' => Tab::make('Inactive (listă)')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'disabled'))
                 ->badge($count('disabled')),
             'exhausted' => Tab::make(__('Epuizate'))

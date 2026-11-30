@@ -1447,7 +1447,7 @@ class OrganizerResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('Stare'))
                     ->html()
-                    ->state(function (MarketplaceOrganizer $record): HtmlString {
+                    ->state(function (MarketplaceOrganizer $record, $livewire): HtmlString {
                         [$label, $tone] = match ($record->status) {
                             'active' => [__('Activ'), 'ok'],
                             'pending' => [__('În așteptare'), 'warn'],
@@ -1462,7 +1462,7 @@ class OrganizerResource extends Resource
                         // Same 3 buckets as the Contract column / filter.
                         [$cLabel, $cTone] = ! $record->isContractSignatureRequired()
                             ? [__('Contract exceptat'), 'mute']
-                            : (self::isContractSigned($record)
+                            : (self::isContractSignedForPage($record, $livewire)
                                 ? [__('Contract semnat'), 'ok']
                                 : [__('Contract nesemnat'), 'bad']);
                         $html .= ' <span class="ep-pill ep-pill--' . $cTone . '">' . e($cLabel) . '</span>';
@@ -1485,9 +1485,9 @@ class OrganizerResource extends Resource
                 Tables\Columns\TextColumn::make('contract_signed_state')
                     ->label(__('Contract'))
                     ->badge()
-                    ->state(fn (MarketplaceOrganizer $r): string =>
+                    ->state(fn (MarketplaceOrganizer $r, $livewire): string =>
                         !$r->isContractSignatureRequired() ? 'exceptat'
-                        : (self::isContractSigned($r) ? 'semnat' : 'nesemnat'))
+                        : (self::isContractSignedForPage($r, $livewire) ? 'semnat' : 'nesemnat'))
                     ->color(fn (string $state): string => match ($state) {
                         'semnat' => 'success',
                         'nesemnat' => 'danger',
@@ -2251,6 +2251,57 @@ class OrganizerResource extends Resource
     public static function isContractSigned(MarketplaceOrganizer $record): bool
     {
         return ! empty(self::latestContractDocument($record->id)?->document_data['signed'] ?? null);
+    }
+
+    /**
+     * Same result as isContractSigned(), but the latest contract document of every
+     * organizer on the current page is loaded with one query (stored on the records).
+     */
+    protected static function contractSignedMap(): \WeakMap
+    {
+        static $map = null;
+
+        return $map ??= new \WeakMap();
+    }
+
+    protected static function isContractSignedForPage(MarketplaceOrganizer $record, $livewire = null): bool
+    {
+        if (self::contractSignedMap()->offsetExists($record)) {
+            return (bool) self::contractSignedMap()[$record];
+        }
+
+        $records = [];
+        try {
+            if ($livewire && method_exists($livewire, 'getTableRecords')) {
+                $records = $livewire->getTableRecords();
+            }
+        } catch (\Throwable $e) {
+            $records = [];
+        }
+
+        $targets = [$record->id => $record];
+        foreach ($records as $r) {
+            if ($r instanceof MarketplaceOrganizer && ! self::contractSignedMap()->offsetExists($r)) {
+                $targets[$r->id] = $r;
+            }
+        }
+
+        $latest = [];
+        $docs = \App\Models\OrganizerDocument::query()
+            ->whereIn('marketplace_organizer_id', array_keys($targets))
+            ->where('document_type', 'organizer_contract')
+            ->orderByRaw('issued_at DESC NULLS LAST')
+            ->orderByDesc('id')
+            ->get(['id', 'marketplace_organizer_id', 'document_data', 'issued_at']);
+        foreach ($docs as $d) {
+            $latest[$d->marketplace_organizer_id] ??= $d;
+        }
+
+        foreach ($targets as $id => $model) {
+            self::contractSignedMap()[$model] = ! empty(($latest[$id] ?? null)?->document_data['signed'] ?? null);
+        }
+
+        return (bool) self::contractSignedMap()[$record];
     }
 
     /** Subquery with the organizers that have a signed contract document (list filter / tabs). */

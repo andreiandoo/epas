@@ -305,6 +305,7 @@ class TourResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('events'))
             ->columns([
                 Tables\Columns\ImageColumn::make('cover_url')
                     ->label('')
@@ -352,7 +353,7 @@ class TourResource extends Resource
                     }),
                 Tables\Columns\TextColumn::make('event_count')
                     ->label(__('Evenimente'))
-                    ->getStateUsing(fn (Tour $r) => $r->events()->count())
+                    ->getStateUsing(fn (Tour $r) => $r->events_count ?? $r->events()->count())
                     ->alignCenter(),
                 Tables\Columns\TextColumn::make('period')
                     ->label(__('Perioadă'))

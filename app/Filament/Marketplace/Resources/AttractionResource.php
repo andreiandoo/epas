@@ -224,7 +224,7 @@ class AttractionResource extends Resource
                     ->weight('bold')
                     ->description(fn (Attraction $r) => is_array($r->subtitle) ? ($r->subtitle[$lang] ?? $r->subtitle['ro'] ?? null) : null)
                     ->getStateUsing(fn (Attraction $r) => is_array($r->name) ? ($r->name[$lang] ?? $r->name['ro'] ?? $r->slug) : $r->name)
-                    ->searchable(query: fn (Builder $query, string $search) => $query->whereRaw("unaccent(LOWER(name->>'ro')) LIKE unaccent(?)", ['%' . mb_strtolower($search) . '%'])),
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereRaw("unaccent(LOWER(name::text)) LIKE unaccent(?)", ['%' . mb_strtolower($search) . '%'])),
                 Tables\Columns\TextColumn::make('tip_label')->label(__('Tip'))
                     ->getStateUsing(fn (Attraction $r) => $r->type && is_array($r->type->name) ? ($r->type->name[$lang] ?? $r->type->name['ro'] ?? '') : ''),
                 Tables\Columns\TextColumn::make('oras_label')->label(__('Oraș'))

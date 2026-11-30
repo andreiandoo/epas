@@ -49,7 +49,7 @@ class ListMarketplaceTodos extends ListRecords
             'all' => Tab::make('Toate')
                 ->badge(fn () => number_format(MarketplaceTodoResource::getEloquentQuery()->count(), 0, ',', '.')),
 
-            'open' => Tab::make('Active')
+            'open' => Tab::make('Active (listă)')
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNotIn('status', $closedStatuses))
                 ->badge(fn () => MarketplaceTodoResource::getEloquentQuery()
                     ->whereNotIn('status', $closedStatuses)

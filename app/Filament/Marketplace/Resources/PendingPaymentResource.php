@@ -164,8 +164,8 @@ class PendingPaymentResource extends Resource
 
                 Tables\Columns\TextColumn::make('sold_de_plata')
                     ->label(__('Sold de plată'))
-                    ->state(function ($record) {
-                        return self::computeBalance($record);
+                    ->state(function ($record, $livewire) {
+                        return self::computeBalanceForPage($record, $livewire);
                     })
                     ->formatStateUsing(fn ($state) => number_format((float) $state, 2) . ' RON')
                     ->color(fn ($state) => ((float) $state) < 0 ? 'danger' : 'success')
@@ -664,6 +664,44 @@ class PendingPaymentResource extends Resource
      * Paid invoices are excluded — they were already netted in a prior
      * settlement. Cancelled too — they no longer represent a real debt.
      */
+    /** @var array<int, float> sume de facturi pe decont, încărcate o dată pe pagină */
+    protected static array $invoiceTotalsCache = [];
+
+    /**
+     * Același sold ca computeBalance, dar facturile pentru toate rândurile
+     * paginii se agregă într-un singur query.
+     */
+    protected static function computeBalanceForPage(MarketplacePayout $payout, $livewire = null): float
+    {
+        if (!array_key_exists($payout->id, self::$invoiceTotalsCache)) {
+            $ids = [$payout->id];
+            try {
+                if ($livewire && method_exists($livewire, 'getTableRecords')) {
+                    foreach ($livewire->getTableRecords() as $r) {
+                        $ids[] = $r->id;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // rămâne doar rândul curent
+            }
+            $ids = array_values(array_unique(array_filter($ids, fn ($id) => !array_key_exists($id, self::$invoiceTotalsCache))));
+
+            $sums = \App\Models\Invoice::query()
+                ->whereIn('marketplace_payout_id', $ids)
+                ->where('meta->is_pos_commission', true)
+                ->whereIn('status', ['outstanding', 'new', 'overdue'])
+                ->groupBy('marketplace_payout_id')
+                ->selectRaw('marketplace_payout_id, SUM(amount) as total')
+                ->pluck('total', 'marketplace_payout_id');
+
+            foreach ($ids as $id) {
+                self::$invoiceTotalsCache[$id] = (float) ($sums[$id] ?? 0);
+            }
+        }
+
+        return round((float) $payout->amount - self::$invoiceTotalsCache[$payout->id], 2);
+    }
+
     public static function computeBalance(MarketplacePayout $payout): float
     {
         $invoiceTotal = (float) \App\Models\Invoice::query()

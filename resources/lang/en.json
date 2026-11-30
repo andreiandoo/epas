@@ -5136,5 +5136,11 @@
     "rânduri detectate": "rows detected",
     "primele": "first",
     "rânduri": "rows",
-    "Se afișează primele 100 din": "Showing the first 100 of"
+    "Se afișează primele 100 din": "Showing the first 100 of",
+    ":p% folosit": ":p% used",
+    "Creat manual": "Created manually",
+    "Fără mesaj": "No message",
+    ":n zile": ":n days",
+    "Încă nu": "Not yet",
+    "Nicio tranzacție încă": "No transactions yet"
 }

@@ -47,7 +47,10 @@ class ActivityLog extends Page
             $tenantIds = array_unique(array_merge($tenantIds ?? [], $pivotTenantIds));
         }
 
-        $activities = Activity::where('log_name', 'tenant')
+        $activities = Activity::query()
+            ->where(function ($outer) use ($marketplace, $tenantIds) {
+            $outer->where(function ($tenantLog) use ($marketplace, $tenantIds) {
+            $tenantLog->where('log_name', 'tenant')
             ->where(function ($query) use ($marketplace, $tenantIds) {
                 if (is_null($tenantIds)) {
                     // Marketplace has access to ALL tenants — show all tenant activities
@@ -70,6 +73,23 @@ class ActivityLog extends Page
                               ->where('marketplace_client_id', $marketplace->id);
                       });
                 });
+            });
+            })
+            // Marketplace's own log (customer status changes, order / ticket transfers).
+            ->orWhere(function ($own) use ($marketplace) {
+                $own->where('log_name', 'marketplace')
+                    ->where(function ($q) use ($marketplace) {
+                        $q->where('properties->marketplace_client_id', (string) $marketplace->id)
+                            ->orWhere(function ($byAdmin) use ($marketplace) {
+                                $byAdmin->where('causer_type', \App\Models\MarketplaceAdmin::class)
+                                    ->whereIn('causer_id', function ($sub) use ($marketplace) {
+                                        $sub->select('id')
+                                            ->from('marketplace_admins')
+                                            ->where('marketplace_client_id', $marketplace->id);
+                                    });
+                            });
+                    });
+            });
             })
             ->orderBy('created_at', 'desc')
             ->limit(100)

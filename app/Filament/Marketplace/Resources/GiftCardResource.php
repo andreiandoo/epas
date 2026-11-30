@@ -185,11 +185,11 @@ class GiftCardResource extends Resource
                     ->schema([
                         Forms\Components\Placeholder::make('code')
                             ->label(__('Code'))
-                            ->content(fn ($record) => new HtmlString('<span class="font-mono text-lg font-bold">' . $record->code . '</span>')),
+                            ->content(fn ($record) => new HtmlString('<span class="font-mono text-lg font-bold">' . e($record->code) . '</span>')),
 
                         Forms\Components\Placeholder::make('pin')
                             ->label(__('PIN'))
-                            ->content(fn ($record) => new HtmlString('<span class="font-mono">' . $record->pin . '</span>')),
+                            ->content(fn ($record) => new HtmlString('<span class="font-mono">' . e($record->pin) . '</span>')),
 
                         Forms\Components\Placeholder::make('status')
                             ->label(__('Status'))
@@ -200,14 +200,14 @@ class GiftCardResource extends Resource
                                 'expired' => 'bg-gray-100 text-gray-700',
                                 'cancelled', 'revoked' => 'bg-danger-100 text-danger-700',
                                 default => 'bg-gray-100 text-gray-700',
-                            } . '">' . $record->status_label . '</span>')),
+                            } . '">' . e(__($record->status_label)) . '</span>')),
 
                         Forms\Components\Placeholder::make('balance_display')
                             ->label(__('Balance'))
                             ->content(fn ($record) => new HtmlString(
                                 '<span class="text-lg font-bold">' . $record->formatted_balance . '</span>' .
                                 ' / ' . number_format($record->initial_amount, 2) . ' ' . $record->currency .
-                                ' <span class="text-sm text-gray-500">(' . $record->usage_percentage . '% used)</span>'
+                                ' <span class="text-sm text-gray-500">(' . e(__(':p% folosit', ['p' => $record->usage_percentage])) . ')</span>'
                             )),
                     ]),
 
@@ -215,7 +215,7 @@ class GiftCardResource extends Resource
                     ->columns(3)
                     ->schema([
                         Forms\Components\Placeholder::make('purchaser_name')
-                            ->content(fn ($record) => $record->purchaser_name ?? 'N/A'),
+                            ->content(fn ($record) => $record->purchaser_name ?? '—'),
 
                         Forms\Components\Placeholder::make('purchaser_email')
                             ->content(fn ($record) => $record->purchaser_email),
@@ -224,24 +224,24 @@ class GiftCardResource extends Resource
                             ->label(__('Order'))
                             ->content(fn ($record) => $record->purchaseOrder
                                 ? '#' . ($record->purchaseOrder->order_number ?? $record->purchase_order_id)
-                                : 'Manual Creation'),
+                                : __('Creat manual')),
                     ]),
 
                 SC\Section::make(__('Recipient'))
                     ->columns(3)
                     ->schema([
                         Forms\Components\Placeholder::make('recipient_name')
-                            ->content(fn ($record) => $record->recipient_name ?? 'N/A'),
+                            ->content(fn ($record) => $record->recipient_name ?? '—'),
 
                         Forms\Components\Placeholder::make('recipient_email')
                             ->content(fn ($record) => $record->recipient_email),
 
                         Forms\Components\Placeholder::make('occasion')
-                            ->content(fn ($record) => $record->occasion_label ?? 'N/A'),
+                            ->content(fn ($record) => $record->occasion_label ? __($record->occasion_label) : '—'),
 
                         Forms\Components\Placeholder::make('personal_message')
                             ->label(__('Message'))
-                            ->content(fn ($record) => $record->personal_message ?? 'No message')
+                            ->content(fn ($record) => $record->personal_message ?? __('Fără mesaj'))
                             ->columnSpanFull(),
                     ]),
 
@@ -254,16 +254,16 @@ class GiftCardResource extends Resource
                         Forms\Components\Placeholder::make('is_delivered')
                             ->label(__('Delivered'))
                             ->content(fn ($record) => $record->is_delivered
-                                ? 'Yes (' . $record->delivered_at?->format('d M Y H:i') . ')'
-                                : ($record->scheduled_delivery_at ? 'Scheduled: ' . $record->scheduled_delivery_at->format('d M Y H:i') : 'Pending')),
+                                ? __('Da') . ' (' . \App\Support\MarketplaceTz::fmt($record->delivered_at, 'd.m.Y H:i', fallback: '') . ')'
+                                : ($record->scheduled_delivery_at ? __('Programat') . ': ' . \App\Support\MarketplaceTz::fmt($record->scheduled_delivery_at, 'd.m.Y H:i', fallback: '') : __('În așteptare'))),
 
                         Forms\Components\Placeholder::make('expires_at')
-                            ->content(fn ($record) => $record->expires_at->format('d M Y') . ' (' . $record->days_until_expiry . ' days)'),
+                            ->content(fn ($record) => $record->expires_at ? $record->expires_at->format('d.m.Y') . ' (' . __(':n zile', ['n' => $record->days_until_expiry]) . ')' : '—'),
 
                         Forms\Components\Placeholder::make('claimed')
                             ->content(fn ($record) => $record->claimed_at
-                                ? 'Yes (' . $record->claimed_at->format('d M Y H:i') . ')'
-                                : 'Not yet'),
+                                ? __('Da') . ' (' . \App\Support\MarketplaceTz::fmt($record->claimed_at, 'd.m.Y H:i', fallback: '') . ')'
+                                : __('Încă nu')),
                     ]),
 
                 SC\Section::make(__('Transaction History'))
@@ -275,23 +275,23 @@ class GiftCardResource extends Resource
                                 $transactions = $record->transactions()->orderBy('created_at', 'desc')->get();
 
                                 if ($transactions->isEmpty()) {
-                                    return 'No transactions yet';
+                                    return __('Nicio tranzacție încă');
                                 }
 
                                 $html = '<div class="space-y-2">';
                                 foreach ($transactions as $tx) {
                                     $color = $tx->isCredit() ? 'text-success-600' : 'text-danger-600';
-                                    $html .= '<div class="flex justify-between items-center p-3 bg-gray-50 rounded">';
+                                    $html .= '<div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-white/5 rounded">';
                                     $html .= '<div>';
-                                    $html .= '<span class="font-medium">' . $tx->type_label . '</span>';
-                                    $html .= '<span class="text-gray-500 text-sm ml-2">' . \App\Support\MarketplaceTz::fmt($tx->created_at, 'd M Y H:i', fallback: '') . '</span>';
+                                    $html .= '<span class="font-medium">' . e(__($tx->type_label)) . '</span>';
+                                    $html .= '<span class="text-gray-500 text-sm ml-2">' . \App\Support\MarketplaceTz::fmt($tx->created_at, 'd.m.Y H:i', fallback: '') . '</span>';
                                     if ($tx->description) {
                                         $html .= '<br><span class="text-sm text-gray-600">' . e($tx->description) . '</span>';
                                     }
                                     $html .= '</div>';
                                     $html .= '<div class="text-right">';
                                     $html .= '<span class="font-medium ' . $color . '">' . $tx->formatted_amount . '</span>';
-                                    $html .= '<br><span class="text-sm text-gray-500">Balance: ' . number_format($tx->balance_after, 2) . '</span>';
+                                    $html .= '<br><span class="text-sm text-gray-500">' . e(__('Sold')) . ': ' . number_format($tx->balance_after, 2) . '</span>';
                                     $html .= '</div>';
                                     $html .= '</div>';
                                 }
@@ -328,7 +328,7 @@ class GiftCardResource extends Resource
                             default => 'mute',
                         };
 
-                        return new HtmlString('<span class="ep-pill ep-pill--' . $tone . '"><span class="ep-dot"></span>' . e($record->status_label) . '</span>');
+                        return new HtmlString('<span class="ep-pill ep-pill--' . $tone . '"><span class="ep-dot"></span>' . e(__($record->status_label)) . '</span>');
                     })
                     ->sortable(),
 

@@ -179,6 +179,6 @@
 </div>
 @endif
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 </div>
 </x-filament-panels::page>

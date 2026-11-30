@@ -1,14 +1,8 @@
 <x-filament-panels::page>
+    {{-- Only what the page shows; the traffic / geo / device data had no widget. --}}
     @php
         $metrics = $this->getMetrics();
-        $salesData = $this->getSalesData();
         $topEvents = $this->getTopEvents();
-        $realtimeData = $this->getRealtimeData();
-        $trafficSources = $this->getTrafficSources();
-        $pageViews = $this->getTopPages();
-        $geoData = $this->getGeographicData();
-        $deviceStats = $this->getDeviceStats();
-        $browserStats = $this->getBrowserStats();
         $currencySymbol = $this->getCurrencySymbol();
         $hasTrackingData = $this->hasTrackingData();
     @endphp
@@ -94,5 +88,4 @@
     </div>
 
     {{-- Chart.js Script --}}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </x-filament-panels::page>

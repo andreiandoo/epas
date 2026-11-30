@@ -888,7 +888,7 @@
     @endif
 
     @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
     <script>
         // jsdelivr fallback — observed transient ERR_SSL_PROTOCOL_ERROR on
         // some networks. cdnjs serves a pinned UMD build of the same major

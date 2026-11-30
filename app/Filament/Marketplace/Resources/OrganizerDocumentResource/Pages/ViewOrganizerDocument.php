@@ -77,7 +77,7 @@ class ViewOrganizerDocument extends ViewRecord
                     $marketplace = $document->marketplaceClient;
                     $event = $document->event;
 
-                    if (!$event) {
+                    if (!$event || !$marketplace) {
                         Notification::make()
                             ->title(__('Error'))
                             ->body(__('Event not found'))

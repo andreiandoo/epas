@@ -61,7 +61,7 @@ class ViewMedia extends ViewRecord
                 })
                 ->extraAttributes([
                     'x-data' => '{}',
-                    'x-on:click' => "navigator.clipboard.writeText('" . ($this->record->url ?? '') . "')",
+                    'x-on:click' => 'navigator.clipboard.writeText(' . json_encode((string) ($this->record->url ?? ''), JSON_UNESCAPED_SLASHES | JSON_HEX_APOS) . ')',
                 ]),
 
             Actions\DeleteAction::make()

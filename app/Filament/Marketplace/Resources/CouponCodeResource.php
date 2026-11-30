@@ -284,6 +284,46 @@ class CouponCodeResource extends Resource
             ]);
     }
 
+    /** @var array<int, string> titlurile evenimentelor, încărcate o dată pe request */
+    protected static array $eventTitleCache = [];
+
+    protected static function eventNamesFor(array $eventIds, $livewire = null): string
+    {
+        $wanted = array_map('intval', $eventIds);
+        $missing = array_diff($wanted, array_keys(self::$eventTitleCache));
+
+        if ($missing) {
+            // încărcăm dintr-o dată evenimentele tuturor rândurilor paginii
+            try {
+                if ($livewire && method_exists($livewire, 'getTableRecords')) {
+                    foreach ($livewire->getTableRecords() as $r) {
+                        foreach (($r->applicable_events ?? []) as $id) {
+                            $missing[] = (int) $id;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // rămân doar id-urile rândului curent
+            }
+            $missing = array_values(array_unique(array_diff($missing, array_keys(self::$eventTitleCache))));
+
+            $found = Event::whereIn('id', $missing)->get()->keyBy('id');
+            foreach ($missing as $id) {
+                $e = $found->get($id);
+                self::$eventTitleCache[$id] = $e
+                    ? (string) (is_array($e->title)
+                        ? ($e->title['ro'] ?? $e->title['en'] ?? reset($e->title) ?: '')
+                        : ($e->title ?? ''))
+                    : '';
+            }
+        }
+
+        // ordinea din get() era cea din baza de date (după id)
+        $ids = array_values(array_unique($wanted));
+        sort($ids);
+        return collect($ids)->map(fn ($id) => self::$eventTitleCache[$id] ?? '')->filter()->implode(', ');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -299,26 +339,18 @@ class CouponCodeResource extends Resource
 
                 Tables\Columns\TextColumn::make('event_name')
                     ->label(__('Eveniment'))
-                    ->getStateUsing(function ($record) {
+                    ->getStateUsing(function ($record, $livewire) {
                         $eventIds = $record->applicable_events ?? [];
                         if (empty($eventIds)) {
                             return 'Toate';
                         }
-                        $events = Event::whereIn('id', array_map('intval', $eventIds))->get();
-                        return $events->map(fn ($e) => is_array($e->title)
-                            ? ($e->title['ro'] ?? $e->title['en'] ?? reset($e->title) ?: '')
-                            : ($e->title ?? '')
-                        )->filter()->implode(', ');
+                        return static::eventNamesFor($eventIds, $livewire);
                     })
                     ->limit(30)
-                    ->tooltip(function ($record) {
+                    ->tooltip(function ($record, $livewire) {
                         $eventIds = $record->applicable_events ?? [];
                         if (empty($eventIds)) return null;
-                        $events = Event::whereIn('id', array_map('intval', $eventIds))->get();
-                        return $events->map(fn ($e) => is_array($e->title)
-                            ? ($e->title['ro'] ?? $e->title['en'] ?? reset($e->title) ?: '')
-                            : ($e->title ?? '')
-                        )->filter()->implode(', ');
+                        return static::eventNamesFor($eventIds, $livewire);
                     })
                     ->placeholder(__('Toate evenimentele')),
 
@@ -449,7 +481,6 @@ class CouponCodeResource extends Resource
                     })
                     ->requiresConfirmation(),
             ])
-            ->toolbarActions([])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),

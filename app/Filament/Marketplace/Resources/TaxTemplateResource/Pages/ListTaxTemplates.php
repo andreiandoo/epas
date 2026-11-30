@@ -58,8 +58,8 @@ class ListTaxTemplates extends ListRecords
 
         $tabs = [
             'all' => Tab::make(__('Toate'))->badge($count()),
-            'active' => Tab::make(__('Active'))->modifyQueryUsing($active)->badge($count($active)),
-            'inactive' => Tab::make(__('Inactive'))->modifyQueryUsing($inactive)->badge($count($inactive)),
+            'active' => Tab::make('Active (listă)')->modifyQueryUsing($active)->badge($count($active)),
+            'inactive' => Tab::make('Inactive (listă)')->modifyQueryUsing($inactive)->badge($count($inactive)),
         ];
         foreach (\App\Models\MarketplaceTaxTemplate::TYPES as $type => $label) {
             $mod = fn (Builder $query) => $query->where('type', $type);

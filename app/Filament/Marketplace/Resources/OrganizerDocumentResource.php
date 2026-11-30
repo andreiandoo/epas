@@ -244,13 +244,13 @@ class OrganizerDocumentResource extends Resource
 
                                 // Invoice info
                                 $invoice = $payout->invoice;
-                                $invoiceHtml = '<span style="color:#dc2626;font-weight:600;">❌ Factură negenerată</span>';
+                                $invoiceHtml = '<span style="color:#dc2626;font-weight:600;">' . e(__('Factură negenerată')) . '</span>';
                                 if ($invoice) {
                                     $invNum = e($invoice->number ?? $invoice->invoice_number ?? '-');
                                     $invDate = $invoice->issued_at?->format('d.m.Y') ?? ($invoice->created_at?->format('d.m.Y') ?? '-');
                                     $invAmount = number_format((float) ($invoice->total ?? $invoice->amount ?? 0), 2, '.', ',');
                                     $invoiceUrl = PayoutResource::getUrl('view', ['record' => $payout]);
-                                    $invoiceHtml = "<span style='color:#059669;font-weight:600;'>✅ {$invNum}</span> — {$invDate} — {$invAmount} {$currency}";
+                                    $invoiceHtml = "<span style='color:#059669;font-weight:600;'>{$invNum}</span> — {$invDate} — {$invAmount} {$currency}";
                                 }
 
                                 // Ticket breakdown
@@ -364,6 +364,7 @@ class OrganizerDocumentResource extends Resource
                                             id='document-preview-iframe'
                                             class='w-full'
                                             style='height: 800px; border: none;'
+                                            sandbox=''
                                             srcdoc='{$htmlContent}'
                                         ></iframe>
                                     </div>
