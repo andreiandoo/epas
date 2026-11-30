@@ -5,3 +5,6 @@
 share-links.json
 rate-limits/
 live-throttle.json
+
+# Server-only secrets (API key, tokens). Never commit.
+secrets.php
