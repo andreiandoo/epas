@@ -303,3 +303,6 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [~] Rapoarte fiscale: filtrele Status și Perioadă se suprapun la viitoare / trecute — lăsat (nu strică nimic, scoaterea ar elimina opțiuni).
 - [x] Sold organizator în moneda marketplace-ului (defalcarea vânzărilor o folosea deja); iconițe în loc de emoji în Media library; formularul de campanie SMS cu text lizibil pe tema deschisă (6c1013143).
 - [x] Editarea turneului: defalcarea vânzărilor se calcula de 2 ori pe eveniment la fiecare cerere — acum o dată, rezumatul ținut 2 minute. Defalcarea facturării Tixello ținută 3 min (luna curentă) / 30 min (lunile închise), panoul deschis rămâne live (40ec697a7).
+
+### Pagini rămase (2026-11-30)
+- Designuri în artefact (versiunea 25, pagina „Pagini rămase”): Setări (meniu lateral pe 5 grupe), Consolă chat (coadă / conversație / context), Import evenimente (pași + carduri; view comun cu Admin/Tenant → copie pentru marketplace), Analytics eveniment (antet unit, indicatori, perechi de carduri). În așteptarea aprobării.
