@@ -299,9 +299,12 @@ class Settings extends Page
         return $form
             ->schema([
                 SC\Tabs::make('Settings')
+                    ->vertical()
+                    ->extraAttributes(['class' => 'ep-settings-tabs'])
                     ->tabs([
-                        SC\Tabs\Tab::make('Business Details')
+                        SC\Tabs\Tab::make('Date firmă')
                             ->icon('heroicon-o-building-office')
+                            ->extraAttributes(['data-ep-group' => __('Firmă')])
                             ->schema([
                                 SC\Section::make(__('Company Information'))
                                     ->schema([
@@ -410,24 +413,11 @@ class Settings extends Page
 
                                     ])->columns(3),
 
-                                SC\Section::make(__('Client general (facturi comision peste preț)'))
-                                    ->collapsible()
-                                    ->collapsed()
-                                    ->description(__('Folosit ca destinatar pe facturile de comision când evenimentul are modul "comision peste preț" (comisionul a fost achitat de clienții finali, nu de organizator).'))
-                                    ->schema([
-                                        Forms\Components\TextInput::make('general_invoice_client_name')
-                                            ->label(__('Denumire'))
-                                            ->maxLength(255)
-                                            ->default('Client general'),
-                                        Forms\Components\TextInput::make('general_invoice_client_cui')
-                                            ->label(__('CUI / CIF'))
-                                            ->maxLength(50),
-                                        Forms\Components\TextInput::make('general_invoice_client_address')
-                                            ->label(__('Adresă'))
-                                            ->maxLength(255)
-                                            ->columnSpanFull(),
-                                    ])->columns(2),
+                            ]),
 
+                        SC\Tabs\Tab::make('Adresă și contact')
+                            ->icon('heroicon-o-map-pin')
+                            ->schema([
                                 SC\Section::make(__('Address'))
                                     ->schema([
                                         Forms\Components\TextInput::make('address')
@@ -472,6 +462,29 @@ class Settings extends Page
                                     ])->columns(2),
                             ]),
 
+                        SC\Tabs\Tab::make('Client general')
+                            ->icon('heroicon-o-identification')
+                            ->schema([
+                                SC\Section::make(__('Client general (facturi comision peste preț)'))
+                                    ->collapsible()
+                                    ->collapsed()
+                                    ->description(__('Folosit ca destinatar pe facturile de comision când evenimentul are modul "comision peste preț" (comisionul a fost achitat de clienții finali, nu de organizator).'))
+                                    ->schema([
+                                        Forms\Components\TextInput::make('general_invoice_client_name')
+                                            ->label(__('Denumire'))
+                                            ->maxLength(255)
+                                            ->default('Client general'),
+                                        Forms\Components\TextInput::make('general_invoice_client_cui')
+                                            ->label(__('CUI / CIF'))
+                                            ->maxLength(50),
+                                        Forms\Components\TextInput::make('general_invoice_client_address')
+                                            ->label(__('Adresă'))
+                                            ->maxLength(255)
+                                            ->columnSpanFull(),
+                                    ])->columns(2),
+
+                            ]),
+
                         // ============================================================
                         // Taxe procesare card — opt-in per marketplace.
                         // Leave the Providers repeater empty (or this tab untouched)
@@ -481,6 +494,7 @@ class Settings extends Page
                         // ============================================================
                         SC\Tabs\Tab::make('Taxe procesare card')
                             ->icon('heroicon-o-credit-card')
+                            ->extraAttributes(['data-ep-group' => __('Bani și documente')])
                             ->schema([
                                 SC\Section::make(__('Procesare plăți online'))
                                     ->description(__('Configurează ratele de comision percepute de procesatorii de plăți (Stripe, Netopia, RoPay) și cine plătește această taxă: clientul final sau marketplace-ul prin comisionul tău. Lasă providers gol pentru a dezactiva complet — comportamentul este identic cu cel actual.'))
@@ -544,250 +558,9 @@ class Settings extends Page
                                     ->columns(1),
                             ]),
 
-                        SC\Tabs\Tab::make('Personalization')
-                            ->icon('heroicon-o-paint-brush')
+                        SC\Tabs\Tab::make('Serii documente')
+                            ->icon('heroicon-o-hashtag')
                             ->schema([
-                                SC\Section::make(__('Branding'))
-                                    ->schema([
-                                        Forms\Components\FileUpload::make('logo')
-                                            ->label(__('Logo'))
-                                            ->image()
-                                            ->directory('tenant-branding')
-                                            ->disk('public')
-                                            ->visibility('public')
-                                            ->maxSize(2048)
-                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Recommended: 200x60px, PNG or SVG'),
-
-                                        Forms\Components\FileUpload::make('favicon')
-                                            ->label(__('Favicon'))
-                                            ->image()
-                                            ->directory('tenant-branding')
-                                            ->disk('public')
-                                            ->visibility('public')
-                                            ->maxSize(512)
-                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Recommended: 32x32px or 64x64px, ICO or PNG'),
-                                    ])->columns(2),
-
-                                SC\Section::make(__('Site Information'))
-                                    ->schema([
-                                        Forms\Components\TextInput::make('site_title')
-                                            ->label(__('Site Title'))
-                                            ->required()
-                                            ->maxLength(255)
-                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'The name of your site displayed in browser tab and header'),
-
-                                        // Language is set in Core Admin (Tenant Edit page)
-                                        // Forms\Components\Select::make('site_language')
-                                        //     ->label(__('Site Language'))
-                                        //     ->options([
-                                        //         'en' => __('English'),
-                                        //         'ro' => __('Romanian (Română)'),
-                                        //     ])
-                                        //     ->default('en')
-                                        //     ->required()
-                                        //     ->hintIcon('heroicon-o-information-circle', tooltip: 'Primary language for your public site'),
-
-                                        Forms\Components\Textarea::make('site_description')
-                                            ->label(__('Site Description'))
-                                            ->rows(3)
-                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Brief description for SEO and social sharing')
-                                            ->maxLength(500),
-
-                                        Forms\Components\TextInput::make('site_tagline')
-                                            ->label(__('Site Tagline'))
-                                            ->maxLength(255)
-                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Short tagline displayed on the site'),
-
-                                        Forms\Components\RichEditor::make('ticket_terms')
-                                            ->label(__('Ticket Terms'))
-                                            ->toolbarButtons([
-                                                'bold',
-                                                'italic',
-                                                'underline',
-                                                'bulletList',
-                                                'orderedList',
-                                                'link',
-                                            ])
-                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Terms displayed on tickets'),
-                                    ]),
-
-                                SC\Section::make(__('Theme & Colors'))
-                                    ->schema([
-                                        Forms\Components\ColorPicker::make('primary_color')
-                                            ->label(__('Primary Color')),
-
-                                        Forms\Components\ColorPicker::make('secondary_color')
-                                            ->label(__('Secondary Color')),
-
-                                        Forms\Components\Select::make('site_template')
-                                            ->label(__('Site Template'))
-                                            ->options([
-                                                'default' => __('Default'),
-                                                'modern' => __('Modern'),
-                                                'sleek' => __('Sleek (Minimalist)'),
-                                                'theater' => __('Theater (Dark)'),
-                                                'pub' => __('Pub (Warm)'),
-                                            ])
-                                            ->default('default'),
-                                    ])->columns(3),
-
-                                // Marketplace-level tracking pixels. When an organizer
-                                // has its own pixel of the same provider configured
-                                // (Marketplace → Organizatori → edit → Bilete & Termeni
-                                // → Pixeli organizator), the organizer's ID takes
-                                // precedence and the marketplace one is skipped for
-                                // that provider. For providers the organizer has NOT
-                                // configured, these marketplace-level pixels fill in
-                                // — so page_view / purchase never stops being tracked
-                                // just because a specific organizer forgot to set
-                                // their TikTok/GA4 up.
-                                SC\Section::make(__('Tracking & Pixels marketplace (fallback)'))
-                                    ->description(__('Aceste pixeluri se declanșează pe toate paginile marketplace-ului. Dacă un organizator are propriul ID setat pentru un provider (GA4, GTM etc.), pixelul organizatorului îl înlocuiește pe cel marketplace pentru paginile lui. Pe paginile fără context de organizator (home, listare, etc.) tot pixelul marketplace se folosește.'))
-                                    ->icon('heroicon-o-chart-bar')
-                                    ->collapsible()
-                                    ->collapsed()
-                                    ->schema([
-                                        SC\Grid::make(2)->schema([
-                                            Forms\Components\Toggle::make('tracking_ga4_enabled')
-                                                ->label(__('Google Analytics 4'))
-                                                ->helperText(__('Enable GA4 tracking'))
-                                                ->live(),
-                                            Forms\Components\TextInput::make('tracking_ga4_id')
-                                                ->label(__('GA4 Measurement ID'))
-                                                ->placeholder(__('G-XXXXXXXXXX'))
-                                                ->maxLength(20)
-                                                ->helperText(__('Format: G-XXXXXXXXXX')),
-
-                                            Forms\Components\Toggle::make('tracking_gtm_enabled')
-                                                ->label(__('Google Tag Manager'))
-                                                ->helperText(__('Enable GTM container')),
-                                            Forms\Components\TextInput::make('tracking_gtm_id')
-                                                ->label(__('GTM Container ID'))
-                                                ->placeholder(__('GTM-XXXXXX'))
-                                                ->maxLength(15)
-                                                ->helperText(__('Format: GTM-XXXXXX')),
-
-                                            Forms\Components\Toggle::make('tracking_meta_enabled')
-                                                ->label(__('Meta Pixel (Facebook)'))
-                                                ->helperText(__('Enable Meta Pixel')),
-                                            Forms\Components\TextInput::make('tracking_meta_id')
-                                                ->label(__('Meta Pixel ID'))
-                                                ->placeholder('1234567890123456')
-                                                ->maxLength(20)
-                                                ->helperText(__('Format: 15-16 digit Pixel ID')),
-
-                                            Forms\Components\Toggle::make('tracking_tiktok_enabled')
-                                                ->label(__('TikTok Pixel'))
-                                                ->helperText(__('Enable TikTok Pixel'))
-                                                ->live(),
-                                            Forms\Components\TextInput::make('tracking_tiktok_id')
-                                                ->label(__('TikTok Pixel ID'))
-                                                ->placeholder(__('CXXXXXXXXXXXXXXXXX'))
-                                                ->maxLength(25)
-                                                ->helperText(__('Format: C followed by 17 characters')),
-
-                                            Forms\Components\Toggle::make('tracking_google_ads_enabled')
-                                                ->label(__('Google Ads'))
-                                                ->helperText(__('Enable Google Ads conversion tracking')),
-                                            Forms\Components\TextInput::make('tracking_google_ads_id')
-                                                ->label(__('Google Ads Conversion ID'))
-                                                ->placeholder(__('AW-XXXXXXXXX'))
-                                                ->maxLength(25)
-                                                ->helperText(__('Format: AW-XXXXXXXXX')),
-                                        ]),
-
-                                        Forms\Components\TextInput::make('tracking_ga4_linker_domains')
-                                            ->label(__('GA4 cross-domain linker (optional)'))
-                                            ->placeholder(__('domain-a.com, subdomain.domain-b.ro'))
-                                            ->helperText(__('Optional CSV of domains for GA4 cross-domain measurement. Leave empty if you only have one domain.'))
-                                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get): bool => (bool) $get('tracking_ga4_enabled')),
-
-                                        // Server-side conversion credentials. When these are set,
-                                        // the marketplace tracking bridge posts events to GA4
-                                        // Measurement Protocol / TikTok Events API in addition
-                                        // to the browser pixel — so tracking survives adblockers,
-                                        // iOS ATT, and cookie deletion. These credentials are
-                                        // encrypted at rest (Laravel Crypt + APP_KEY).
-                                        SC\Section::make(__('Server-side conversion APIs (fallback for organizers without their own credentials)'))
-                                            ->description(__('Optional. Fill only when you want ambilet/bilete.online to send events server-side under YOUR own GA4 property / TikTok pixel when an organizer has not configured their own. Leave empty to disable server-side dispatch for that provider.'))
-                                            ->collapsible()
-                                            ->collapsed()
-                                            ->schema([
-                                                Forms\Components\TextInput::make('tracking_ga4_api_secret')
-                                                    ->label(__('GA4 Measurement Protocol API Secret'))
-                                                    ->password()
-                                                    ->revealable()
-                                                    ->autocomplete('new-password')
-                                                    ->placeholder('••••••••')
-                                                    ->helperText(__('GA4 Admin → Data Streams → your web stream → Measurement Protocol API secrets. Leave empty to keep existing.'))
-                                                    ->dehydrated(fn ($state) => filled($state))
-                                                    ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get): bool => (bool) $get('tracking_ga4_enabled')),
-
-                                                Forms\Components\TextInput::make('tracking_tiktok_access_token')
-                                                    ->label(__('TikTok Events API Access Token'))
-                                                    ->password()
-                                                    ->revealable()
-                                                    ->autocomplete('new-password')
-                                                    ->placeholder('••••••••')
-                                                    ->helperText(__('Events Manager → Settings → Events API → Generate access token. Leave empty to keep existing.'))
-                                                    ->dehydrated(fn ($state) => filled($state))
-                                                    ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get): bool => (bool) $get('tracking_tiktok_enabled')),
-                                            ]),
-                                    ]),
-
-                                // Country geo importer — one-click bootstrap for a
-                                // marketplace's region/county/city catalogue from the
-                                // central per-country curated taxonomies. Idempotent
-                                // and safe to re-run; bilete.online's existing data
-                                // is the production-tested example.
-                                SC\Section::make(__('Geo Catalog Importer'))
-                                    ->description(__('Import macro-regions, counties and the official city catalogue for one country at a time. Existing rows are preserved — re-running just no-ops on what already exists.'))
-                                    ->icon('heroicon-o-globe-europe-africa')
-                                    ->collapsed()
-                                    ->schema([
-                                        Forms\Components\Placeholder::make('current_geo_stats')
-                                            ->label(__('Current state of this marketplace'))
-                                            ->content(function () {
-                                                $client = static::getMarketplaceClient();
-                                                if (!$client) {
-                                                    return new \Illuminate\Support\HtmlString('<em>No marketplace selected.</em>');
-                                                }
-                                                $regions  = \App\Models\MarketplaceRegion::where('marketplace_client_id', $client->id)->count();
-                                                $counties = \App\Models\MarketplaceCounty::where('marketplace_client_id', $client->id)->count();
-                                                $cities   = \App\Models\MarketplaceCity::where('marketplace_client_id', $client->id)->count();
-                                                return new \Illuminate\Support\HtmlString(
-                                                    "<strong>{$regions}</strong> regions · <strong>{$counties}</strong> counties · <strong>{$cities}</strong> cities"
-                                                );
-                                            }),
-
-                                        Forms\Components\Select::make('geo_import_country')
-                                            ->label(__('Country to import'))
-                                            ->options(array_combine(
-                                                \App\Services\Geo\CountryGeoImporter::SUPPORTED_COUNTRIES,
-                                                array_map(
-                                                    fn ($iso) => match ($iso) {
-                                                        'RO' => 'România (8 regions · 42 counties · 319 cities)',
-                                                        default => $iso,
-                                                    },
-                                                    \App\Services\Geo\CountryGeoImporter::SUPPORTED_COUNTRIES
-                                                )
-                                            ))
-                                            ->placeholder(__('Pick a country to import'))
-                                            ->helperText(__('Importing replaces this marketplace\'s region + county lookup tables but does NOT delete existing city rows — only their region_id + county_id are re-linked. Custom descriptions, GYG ids, lat/lng, etc. on each city are preserved.')),
-
-                                        SC\Actions::make([
-                                            \Filament\Actions\Action::make('runGeoImport')
-                                                ->label(__('Run geo import'))
-                                                ->icon('heroicon-o-arrow-down-tray')
-                                                ->color('warning')
-                                                ->requiresConfirmation()
-                                                ->modalHeading(__('Import country geo data?'))
-                                                ->modalDescription(__('This will rebuild the marketplace\'s region + county lookup tables for the chosen country and link existing cities to the new IDs. City rows themselves are not deleted; their custom data is preserved. Safe to re-run.'))
-                                                ->modalSubmitActionLabel(__('Yes, import'))
-                                                ->action(fn () => $this->runGeoImport()),
-                                        ]),
-                                    ]),
-
                                 SC\Section::make(__('Serii documente'))
                                     ->description(__('Configurează prefixele și numerotarea pentru comenzi, facturi și deconturi'))
                                     ->schema([
@@ -857,6 +630,11 @@ class Settings extends Page
                                             ->helperText(__('Următorul număr atribuit când se generează un contract nou. Formatul final e prefix+număr (ex. AMB605).')),
                                     ])->columns(2),
 
+                            ]),
+
+                        SC\Tabs\Tab::make('Facturare (Oblio)')
+                            ->icon('heroicon-o-document-text')
+                            ->schema([
                                 SC\Section::make(__('Emitere facturi (Oblio)'))
                                     ->description(__('Numele + CNP-ul persoanei care apare pe facturile generate prin Oblio. Trimise ca `issuerName` / `issuerCnp` la generare; când sunt goale, Oblio folosește default-ul din contul lor.'))
                                     ->icon('heroicon-o-user-circle')
@@ -873,8 +651,113 @@ class Settings extends Page
                                     ])->columns(2),
                             ]),
 
-                        SC\Tabs\Tab::make('Legal Pages')
-                            ->icon('heroicon-o-document-text')
+                        SC\Tabs\Tab::make('Branding și temă')
+                            ->icon('heroicon-o-paint-brush')
+                            ->extraAttributes(['data-ep-group' => __('Site')])
+                            ->schema([
+                                SC\Section::make(__('Branding'))
+                                    ->schema([
+                                        Forms\Components\FileUpload::make('logo')
+                                            ->label(__('Logo'))
+                                            ->image()
+                                            ->directory('tenant-branding')
+                                            ->disk('public')
+                                            ->visibility('public')
+                                            ->maxSize(2048)
+                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Recommended: 200x60px, PNG or SVG'),
+
+                                        Forms\Components\FileUpload::make('favicon')
+                                            ->label(__('Favicon'))
+                                            ->image()
+                                            ->directory('tenant-branding')
+                                            ->disk('public')
+                                            ->visibility('public')
+                                            ->maxSize(512)
+                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Recommended: 32x32px or 64x64px, ICO or PNG'),
+                                    ])->columns(2),
+
+                                SC\Section::make(__('Theme & Colors'))
+                                    ->schema([
+                                        Forms\Components\ColorPicker::make('primary_color')
+                                            ->label(__('Primary Color')),
+
+                                        Forms\Components\ColorPicker::make('secondary_color')
+                                            ->label(__('Secondary Color')),
+
+                                        Forms\Components\Select::make('site_template')
+                                            ->label(__('Site Template'))
+                                            ->options([
+                                                'default' => __('Default'),
+                                                'modern' => __('Modern'),
+                                                'sleek' => __('Sleek (Minimalist)'),
+                                                'theater' => __('Theater (Dark)'),
+                                                'pub' => __('Pub (Warm)'),
+                                            ])
+                                            ->default('default'),
+                                    ])->columns(3),
+
+                                // Marketplace-level tracking pixels. When an organizer
+                                // has its own pixel of the same provider configured
+                                // (Marketplace → Organizatori → edit → Bilete & Termeni
+                                // → Pixeli organizator), the organizer's ID takes
+                                // precedence and the marketplace one is skipped for
+                                // that provider. For providers the organizer has NOT
+                                // configured, these marketplace-level pixels fill in
+                                // — so page_view / purchase never stops being tracked
+                                // just because a specific organizer forgot to set
+                                // their TikTok/GA4 up.
+                            ]),
+
+                        SC\Tabs\Tab::make('Informații site')
+                            ->icon('heroicon-o-information-circle')
+                            ->schema([
+                                SC\Section::make(__('Site Information'))
+                                    ->schema([
+                                        Forms\Components\TextInput::make('site_title')
+                                            ->label(__('Site Title'))
+                                            ->required()
+                                            ->maxLength(255)
+                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'The name of your site displayed in browser tab and header'),
+
+                                        // Language is set in Core Admin (Tenant Edit page)
+                                        // Forms\Components\Select::make('site_language')
+                                        //     ->label(__('Site Language'))
+                                        //     ->options([
+                                        //         'en' => __('English'),
+                                        //         'ro' => __('Romanian (Română)'),
+                                        //     ])
+                                        //     ->default('en')
+                                        //     ->required()
+                                        //     ->hintIcon('heroicon-o-information-circle', tooltip: 'Primary language for your public site'),
+
+                                        Forms\Components\Textarea::make('site_description')
+                                            ->label(__('Site Description'))
+                                            ->rows(3)
+                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Brief description for SEO and social sharing')
+                                            ->maxLength(500),
+
+                                        Forms\Components\TextInput::make('site_tagline')
+                                            ->label(__('Site Tagline'))
+                                            ->maxLength(255)
+                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Short tagline displayed on the site'),
+
+                                        Forms\Components\RichEditor::make('ticket_terms')
+                                            ->label(__('Ticket Terms'))
+                                            ->toolbarButtons([
+                                                'bold',
+                                                'italic',
+                                                'underline',
+                                                'bulletList',
+                                                'orderedList',
+                                                'link',
+                                            ])
+                                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Terms displayed on tickets'),
+                                    ]),
+
+                            ]),
+
+                        SC\Tabs\Tab::make('Pagini legale')
+                            ->icon('heroicon-o-scale')
                             ->schema([
                                 SC\Section::make(__('Terms & Conditions'))
                                     ->description(__('Content displayed on your Terms & Conditions page'))
@@ -933,7 +816,7 @@ class Settings extends Page
                                     ]),
                             ]),
 
-                        SC\Tabs\Tab::make('Links')
+                        SC\Tabs\Tab::make('Rețele sociale')
                             ->icon('heroicon-o-link')
                             ->schema([
                                 SC\Section::make(__('Social Media Links'))
@@ -977,9 +860,34 @@ class Settings extends Page
                                     ])->columns(2),
                             ]),
 
+                        SC\Tabs\Tab::make('Domenii')
+                            ->icon('heroicon-o-globe-alt')
+                            ->schema([
+                                Forms\Components\Placeholder::make('domains_list')
+                                    ->label('')
+                                    ->content(fn () => new HtmlString(view('filament.marketplace.components.domains-list', ['domains' => $this->domains])->render())),
+                            ]),
 
-                        SC\Tabs\Tab::make('Emails')
+                        SC\Tabs\Tab::make('Meniu panou')
+                            ->icon('heroicon-o-bars-3')
+                            ->schema([
+                                SC\Section::make(__('Ascunde din meniu'))
+                                    ->description(__('Intrările bifate dispar din meniul acestui marketplace, pentru toți administratorii lui, iar paginile lor nu se mai deschid nici din link direct. Celelalte marketplace-uri nu sunt afectate. Panoul principal și pagina Setări rămân mereu vizibile. Ascunderea unei intrări ascunde și intrările de sub ea. Se aplică după ce salvezi.'))
+                                    ->schema([
+                                        Forms\Components\CheckboxList::make('hidden_navigation')
+                                            ->hiddenLabel()
+                                            ->options(fn () => MarketplaceMenu::options(static::getMarketplaceClient()))
+                                            ->columns(2)
+                                            ->searchable()
+                                            ->bulkToggleable(),
+                                    ]),
+                            ]),
+
+                        SC\Tabs\Tab::make('Emailuri și SMTP')
                             ->icon('heroicon-o-envelope')
+                            ->extraAttributes(['data-ep-group' => __('Comunicare')])
+                            ->badge(fn () => $this->transactionalNeedsAttention() ? __('de verificat') : null)
+                            ->badgeColor('warning')
                             ->schema([
                                 SC\Section::make(__('Routare mailuri tranzacționale'))
                                     ->description(__('Alege prin ce provider pleacă toate mailurile tranzacționale (bilete, facturi, resetare parolă, alerte stoc, refunds, etc.). Pentru testarea comparativă Brevo vs SMTP propriu.'))
@@ -1189,6 +1097,11 @@ class Settings extends Page
                                         ->columnSpanFull(),
                                     ])->columns(2),
 
+                            ]),
+
+                        SC\Tabs\Tab::make('Alerte și notificări')
+                            ->icon('heroicon-o-bell')
+                            ->schema([
                                 SC\Section::make(__('Alerte stoc bilete'))
                                     ->description(__('Primește notificări automate când stocul unui tip de bilet scade sub un anumit prag.'))
                                     ->icon('heroicon-o-bell-alert')
@@ -1223,32 +1136,178 @@ class Settings extends Page
                                     ])->columns(2),
                             ]),
 
-                        SC\Tabs\Tab::make('Meniu')
-                            ->icon('heroicon-o-bars-3')
+                        SC\Tabs\Tab::make('Tracking și pixeli')
+                            ->icon('heroicon-o-chart-bar')
+                            ->extraAttributes(['data-ep-group' => __('Marketing și date')])
                             ->schema([
-                                SC\Section::make(__('Ascunde din meniu'))
-                                    ->description(__('Intrările bifate dispar din meniul acestui marketplace, pentru toți administratorii lui, iar paginile lor nu se mai deschid nici din link direct. Celelalte marketplace-uri nu sunt afectate. Panoul principal și pagina Setări rămân mereu vizibile. Ascunderea unei intrări ascunde și intrările de sub ea. Se aplică după ce salvezi.'))
+                                SC\Section::make(__('Tracking & Pixels marketplace (fallback)'))
+                                    ->description(__('Aceste pixeluri se declanșează pe toate paginile marketplace-ului. Dacă un organizator are propriul ID setat pentru un provider (GA4, GTM etc.), pixelul organizatorului îl înlocuiește pe cel marketplace pentru paginile lui. Pe paginile fără context de organizator (home, listare, etc.) tot pixelul marketplace se folosește.'))
+                                    ->icon('heroicon-o-chart-bar')
+                                    ->collapsible()
+                                    ->collapsed()
                                     ->schema([
-                                        Forms\Components\CheckboxList::make('hidden_navigation')
-                                            ->hiddenLabel()
-                                            ->options(fn () => MarketplaceMenu::options(static::getMarketplaceClient()))
-                                            ->columns(2)
-                                            ->searchable()
-                                            ->bulkToggleable(),
+                                        SC\Grid::make(2)->schema([
+                                            Forms\Components\Toggle::make('tracking_ga4_enabled')
+                                                ->label(__('Google Analytics 4'))
+                                                ->helperText(__('Enable GA4 tracking'))
+                                                ->live(),
+                                            Forms\Components\TextInput::make('tracking_ga4_id')
+                                                ->label(__('GA4 Measurement ID'))
+                                                ->placeholder(__('G-XXXXXXXXXX'))
+                                                ->maxLength(20)
+                                                ->helperText(__('Format: G-XXXXXXXXXX')),
+
+                                            Forms\Components\Toggle::make('tracking_gtm_enabled')
+                                                ->label(__('Google Tag Manager'))
+                                                ->helperText(__('Enable GTM container')),
+                                            Forms\Components\TextInput::make('tracking_gtm_id')
+                                                ->label(__('GTM Container ID'))
+                                                ->placeholder(__('GTM-XXXXXX'))
+                                                ->maxLength(15)
+                                                ->helperText(__('Format: GTM-XXXXXX')),
+
+                                            Forms\Components\Toggle::make('tracking_meta_enabled')
+                                                ->label(__('Meta Pixel (Facebook)'))
+                                                ->helperText(__('Enable Meta Pixel')),
+                                            Forms\Components\TextInput::make('tracking_meta_id')
+                                                ->label(__('Meta Pixel ID'))
+                                                ->placeholder('1234567890123456')
+                                                ->maxLength(20)
+                                                ->helperText(__('Format: 15-16 digit Pixel ID')),
+
+                                            Forms\Components\Toggle::make('tracking_tiktok_enabled')
+                                                ->label(__('TikTok Pixel'))
+                                                ->helperText(__('Enable TikTok Pixel'))
+                                                ->live(),
+                                            Forms\Components\TextInput::make('tracking_tiktok_id')
+                                                ->label(__('TikTok Pixel ID'))
+                                                ->placeholder(__('CXXXXXXXXXXXXXXXXX'))
+                                                ->maxLength(25)
+                                                ->helperText(__('Format: C followed by 17 characters')),
+
+                                            Forms\Components\Toggle::make('tracking_google_ads_enabled')
+                                                ->label(__('Google Ads'))
+                                                ->helperText(__('Enable Google Ads conversion tracking')),
+                                            Forms\Components\TextInput::make('tracking_google_ads_id')
+                                                ->label(__('Google Ads Conversion ID'))
+                                                ->placeholder(__('AW-XXXXXXXXX'))
+                                                ->maxLength(25)
+                                                ->helperText(__('Format: AW-XXXXXXXXX')),
+                                        ]),
+
+                                        Forms\Components\TextInput::make('tracking_ga4_linker_domains')
+                                            ->label(__('GA4 cross-domain linker (optional)'))
+                                            ->placeholder(__('domain-a.com, subdomain.domain-b.ro'))
+                                            ->helperText(__('Optional CSV of domains for GA4 cross-domain measurement. Leave empty if you only have one domain.'))
+                                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get): bool => (bool) $get('tracking_ga4_enabled')),
+
+                                        // Server-side conversion credentials. When these are set,
+                                        // the marketplace tracking bridge posts events to GA4
+                                        // Measurement Protocol / TikTok Events API in addition
+                                        // to the browser pixel — so tracking survives adblockers,
+                                        // iOS ATT, and cookie deletion. These credentials are
+                                        // encrypted at rest (Laravel Crypt + APP_KEY).
+                                        SC\Section::make(__('Server-side conversion APIs (fallback for organizers without their own credentials)'))
+                                            ->description(__('Optional. Fill only when you want ambilet/bilete.online to send events server-side under YOUR own GA4 property / TikTok pixel when an organizer has not configured their own. Leave empty to disable server-side dispatch for that provider.'))
+                                            ->collapsible()
+                                            ->collapsed()
+                                            ->schema([
+                                                Forms\Components\TextInput::make('tracking_ga4_api_secret')
+                                                    ->label(__('GA4 Measurement Protocol API Secret'))
+                                                    ->password()
+                                                    ->revealable()
+                                                    ->autocomplete('new-password')
+                                                    ->placeholder('••••••••')
+                                                    ->helperText(__('GA4 Admin → Data Streams → your web stream → Measurement Protocol API secrets. Leave empty to keep existing.'))
+                                                    ->dehydrated(fn ($state) => filled($state))
+                                                    ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get): bool => (bool) $get('tracking_ga4_enabled')),
+
+                                                Forms\Components\TextInput::make('tracking_tiktok_access_token')
+                                                    ->label(__('TikTok Events API Access Token'))
+                                                    ->password()
+                                                    ->revealable()
+                                                    ->autocomplete('new-password')
+                                                    ->placeholder('••••••••')
+                                                    ->helperText(__('Events Manager → Settings → Events API → Generate access token. Leave empty to keep existing.'))
+                                                    ->dehydrated(fn ($state) => filled($state))
+                                                    ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get): bool => (bool) $get('tracking_tiktok_enabled')),
+                                            ]),
                                     ]),
+
+                                // Country geo importer — one-click bootstrap for a
+                                // marketplace's region/county/city catalogue from the
+                                // central per-country curated taxonomies. Idempotent
+                                // and safe to re-run; bilete.online's existing data
+                                // is the production-tested example.
                             ]),
 
-                        SC\Tabs\Tab::make('Domains')
-                            ->icon('heroicon-o-globe-alt')
+                        SC\Tabs\Tab::make('Import catalog geo')
+                            ->icon('heroicon-o-map')
                             ->schema([
-                                Forms\Components\Placeholder::make('domains_list')
-                                    ->label('')
-                                    ->content(fn () => new HtmlString(view('filament.marketplace.components.domains-list', ['domains' => $this->domains])->render())),
+                                SC\Section::make(__('Geo Catalog Importer'))
+                                    ->description(__('Import macro-regions, counties and the official city catalogue for one country at a time. Existing rows are preserved — re-running just no-ops on what already exists.'))
+                                    ->icon('heroicon-o-globe-europe-africa')
+                                    ->collapsed()
+                                    ->schema([
+                                        Forms\Components\Placeholder::make('current_geo_stats')
+                                            ->label(__('Current state of this marketplace'))
+                                            ->content(function () {
+                                                $client = static::getMarketplaceClient();
+                                                if (!$client) {
+                                                    return new \Illuminate\Support\HtmlString('<em>No marketplace selected.</em>');
+                                                }
+                                                $regions  = \App\Models\MarketplaceRegion::where('marketplace_client_id', $client->id)->count();
+                                                $counties = \App\Models\MarketplaceCounty::where('marketplace_client_id', $client->id)->count();
+                                                $cities   = \App\Models\MarketplaceCity::where('marketplace_client_id', $client->id)->count();
+                                                return new \Illuminate\Support\HtmlString(
+                                                    "<strong>{$regions}</strong> regions · <strong>{$counties}</strong> counties · <strong>{$cities}</strong> cities"
+                                                );
+                                            }),
+
+                                        Forms\Components\Select::make('geo_import_country')
+                                            ->label(__('Country to import'))
+                                            ->options(array_combine(
+                                                \App\Services\Geo\CountryGeoImporter::SUPPORTED_COUNTRIES,
+                                                array_map(
+                                                    fn ($iso) => match ($iso) {
+                                                        'RO' => 'România (8 regions · 42 counties · 319 cities)',
+                                                        default => $iso,
+                                                    },
+                                                    \App\Services\Geo\CountryGeoImporter::SUPPORTED_COUNTRIES
+                                                )
+                                            ))
+                                            ->placeholder(__('Pick a country to import'))
+                                            ->helperText(__('Importing replaces this marketplace\'s region + county lookup tables but does NOT delete existing city rows — only their region_id + county_id are re-linked. Custom descriptions, GYG ids, lat/lng, etc. on each city are preserved.')),
+
+                                        SC\Actions::make([
+                                            \Filament\Actions\Action::make('runGeoImport')
+                                                ->label(__('Run geo import'))
+                                                ->icon('heroicon-o-arrow-down-tray')
+                                                ->color('warning')
+                                                ->requiresConfirmation()
+                                                ->modalHeading(__('Import country geo data?'))
+                                                ->modalDescription(__('This will rebuild the marketplace\'s region + county lookup tables for the chosen country and link existing cities to the new IDs. City rows themselves are not deleted; their custom data is preserved. Safe to re-run.'))
+                                                ->modalSubmitActionLabel(__('Yes, import'))
+                                                ->action(fn () => $this->runGeoImport()),
+                                        ]),
+                                    ]),
+
                             ]),
                     ])
                     ->columnSpanFull(),
             ])
             ->statePath('data');
+    }
+
+    /** "Forced own SMTP" with no provider set: transactional mails have nothing to go out through. */
+    public function transactionalNeedsAttention(): bool
+    {
+        $marketplace = static::getMarketplaceClient();
+        if (! $marketplace || $marketplace->transactional_mode !== 'transactional_only') {
+            return false;
+        }
+
+        return blank($marketplace->transactional_smtp_settings['driver'] ?? null);
     }
 
     public function save(): void
@@ -1493,6 +1552,34 @@ class Settings extends Page
     public function getTitle(): string
     {
         return 'Settings';
+    }
+
+    public function getSubheading(): ?string
+    {
+        $marketplace = static::getMarketplaceClient();
+        if (! $marketplace) {
+            return null;
+        }
+
+        $saved = $marketplace->updated_at
+            ? \App\Support\MarketplaceTz::fmt($marketplace->updated_at, 'd.m.Y H:i', fallback: '')
+            : null;
+
+        return $marketplace->name . ($saved ? ' · ' . __('ultima salvare :date', ['date' => $saved]) : '');
+    }
+
+    /** Save stays reachable from the top; the button under the form is kept too. */
+    protected function getHeaderActions(): array
+    {
+        return [
+            \Filament\Actions\Action::make('discard')
+                ->label(__('Renunță'))
+                ->color('gray')
+                ->url(fn () => static::getUrl()),
+            \Filament\Actions\Action::make('saveTop')
+                ->label(__('Salvează'))
+                ->action(fn () => $this->save()),
+        ];
     }
 
     /**
