@@ -4,6 +4,7 @@ namespace App\Filament\Marketplace\Resources\OrganizerDocumentResource\Pages;
 
 use App\Filament\Marketplace\Resources\OrganizerDocumentResource;
 use App\Models\MarketplaceTaxTemplate;
+use App\Models\OrganizerDocument;
 use App\Models\MarketplaceTaxRegistry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Actions;
@@ -13,9 +14,44 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class ViewOrganizerDocument extends ViewRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = OrganizerDocumentResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record->title ?: __('Document'));
+    }
+
+    protected function recordChromePills(): array
+    {
+        $type = (string) $this->record->document_type;
+        $tone = match ($type) {
+            'cerere_avizare', 'cerere_avizare_inregistrat', 'organizer_contract' => 'info',
+            'declaratie_impozite', 'declaratie_impozite_inregistrat' => 'ok',
+            'decont', 'decont_ontop', 'decont_inclus' => 'warn',
+            'pv_distrugere', 'pv_distrugere_inregistrat' => 'bad',
+            default => 'mute',
+        };
+
+        return [[(string) (OrganizerDocument::TYPES[$type] ?? $type), $tone]];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $r->organizer?->company_name ?: $r->organizer?->name,
+            $r->issued_at ? $r->issued_at->format('d.m.Y') : null,
+            $r->file_path ? $r->formatted_file_size : null,
+        ];
+    }
+
+    public function getPageClasses(): array
+    {
+        return [...parent::getPageClasses(), 'ep-doc'];
+    }
 
     protected function getHeaderActions(): array
     {

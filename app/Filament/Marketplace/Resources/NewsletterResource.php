@@ -238,284 +238,304 @@ class NewsletterResource extends Resource
                 ])->columns(2),
 
             SC\Section::make(__('Recipients'))
-                ->description(__('Send to contact lists, tag-filtered customers, or ticket buyers of specific events. Recipients are dedup-ed by email across all sources.'))
+                ->description(__('Alege audiența, apoi restrânge-o. Fiecare adresă primește un singur email.'))
                 ->schema([
-                    // Oraș filter — purely a UI helper to narrow the events
-                    // list below by city. Not persisted (dehydrated false) —
-                    // the actual recipient targeting still goes through
-                    // target_event_ids, which dedups customer emails across
-                    // any number of selected events in the buildRecipientList
-                    // resolver.
-                    Forms\Components\Select::make('target_city_ids')
-                        ->label(__('Oraș — filtrează evenimente / organizatori'))
-                        ->multiple()
-                        ->searchable()
-                        ->live(onBlur: true)
-                        // Static dropdown content — shown when the admin
-                        // opens the picker before typing. Loads every
-                        // visible city for the marketplace.
-                        ->options(fn () => static::buildCityOptions($marketplace))
-                        // Typed search uses a PHP-side filter on
-                        // diacritic-stripped, lowercased names so
-                        // "timisoara" matches "Timișoara" (and vice
-                        // versa). Postgres ilike on a JSON column does
-                        // case-insensitive but NOT accent-insensitive
-                        // matching, hence the in-app filter instead of
-                        // a raw whereLike.
-                        ->getSearchResultsUsing(function (string $search) use ($marketplace) {
-                            $needle = static::normalizeSearch($search);
-                            return collect(static::buildCityOptions($marketplace))
-                                ->filter(function ($label) use ($needle) {
-                                    return $needle === '' || str_contains(static::normalizeSearch($label), $needle);
+                    SC\Fieldset::make(__('Liste și etichete'))
+                        ->schema([
+                            // Contact lists. Labels include subscriber counts and
+                            // the (Manual / Dynamic) type tag — Ambilet has
+                            // historically held BOTH a "Clienți" (Manual, ~70k)
+                            // and a "Clienti" (Dynamic, ~59k) row, which look
+                            // alike in a vanilla dropdown but mean very different
+                            // cohorts. Showing the count + type avoids the
+                            // "which one did I pick?" trap.
+                            Forms\Components\Select::make('target_lists')
+                                ->label(__('Contact Lists'))
+                                ->multiple()
+                                ->live(onBlur: true)
+                                ->options(function () use ($marketplace) {
+                                    if (!$marketplace) return [];
+                                    return MarketplaceContactList::where('marketplace_client_id', $marketplace->id)
+                                        ->where('is_active', true)
+                                        ->orderBy('name')
+                                        ->get()
+                                        ->mapWithKeys(function ($list) {
+                                            $type = ucfirst($list->list_type ?? '—');
+                                            $count = number_format((int) ($list->subscriber_count ?? 0), 0, '.', '.');
+                                            return [$list->id => "{$list->name} — {$type} ({$count})"];
+                                        })
+                                        ->toArray();
                                 })
-                                ->toArray();
-                        })
-                        ->getOptionLabelsUsing(function (array $values) {
-                            return MarketplaceCity::whereIn('id', $values)
-                                ->get()
-                                ->mapWithKeys(function ($city) {
-                                    $name = $city->getTranslation('name', 'ro')
-                                        ?? $city->getTranslation('name', 'en')
-                                        ?? '—';
-                                    return [$city->id => $name];
+                                ->helperText(__('Audiența de bază.'))
+                                ->hintIcon('heroicon-m-information-circle', tooltip: __('Listele sunt sursa de bază (audiența). Combinate cu organizator/eveniment, rezultatul e INTERSECȚIA: doar membrii listei care au cumpărat la scopul ales.')),
+                            Forms\Components\Select::make('target_tags')
+                                ->label(__('Contact Tags'))
+                                ->multiple()
+                                ->live(onBlur: true)
+                                ->options(function () use ($marketplace) {
+                                    return MarketplaceContactTag::where('marketplace_client_id', $marketplace?->id)
+                                        ->pluck('name', 'id');
                                 })
-                                ->toArray();
-                        })
-                        ->afterStateUpdated(function (SSet $set) {
-                            // Reset event + organizer picks when city
-                            // filter changes — they're pre-filtered by
-                            // city and any stale rows from a different
-                            // city would be confusing.
-                            $set('target_event_ids', []);
-                            $set('target_organizer_ids', []);
-                        })
-                        ->helperText(__('Selectează unul sau mai multe orașe pentru a vedea doar evenimentele/organizatorii de acolo. Caută cu sau fără diacritice. Lasă gol pentru toate.'))
+                                ->helperText(__('Filtrează contactele după tag-uri')),
+                        ])
+                        ->columns(2)
                         ->columnSpanFull(),
 
-                    // Resident-city target — distinct from target_city_ids
-                    // above which filters EVENTS by city. This one targets
-                    // CUSTOMERS by where they live, matching against
-                    // settings.detected_location.determined_city_id
-                    // (auto-detected from order history) OR the manual
-                    // address.city text column (case + accent insensitive).
-                    Forms\Components\Select::make('target_resident_cities')
-                        ->label(__('Orașe — unde locuiesc clienții (auto-detectat + adresa lor)'))
-                        ->multiple()
-                        ->searchable()
-                        // Trigger the recipient-count placeholder rebuild
-                        // when the admin commits a pick (blur, not keystroke,
-                        // so the dropdown stays open while selecting multiple
-                        // pills). Without this, the new resident-cities filter
-                        // doesn't reflect in Statistici email until another
-                        // live-enabled field changes.
-                        ->live(onBlur: true)
-                        ->options(fn () => static::buildCityOptions($marketplace))
-                        ->getSearchResultsUsing(function (string $search) use ($marketplace) {
-                            $needle = static::normalizeSearch($search);
-                            return collect(static::buildCityOptions($marketplace))
-                                ->filter(fn ($label) => $needle === '' || str_contains(static::normalizeSearch($label), $needle))
-                                ->toArray();
-                        })
-                        ->getOptionLabelsUsing(function (array $values) {
-                            return MarketplaceCity::whereIn('id', $values)
-                                ->get()
-                                ->mapWithKeys(function ($city) {
-                                    $name = $city->getTranslation('name', 'ro')
-                                        ?? $city->getTranslation('name', 'en')
-                                        ?? '—';
-                                    return [$city->id => $name];
+                    SC\Fieldset::make(__('Cumpărători'))
+                        ->schema([
+                            // Oraș filter — purely a UI helper to narrow the events
+                            // list below by city. Not persisted (dehydrated false) —
+                            // the actual recipient targeting still goes through
+                            // target_event_ids, which dedups customer emails across
+                            // any number of selected events in the buildRecipientList
+                            // resolver.
+                            Forms\Components\Select::make('target_city_ids')
+                                ->label(__('Orașul evenimentului'))
+                                ->multiple()
+                                ->searchable()
+                                ->live(onBlur: true)
+                                // Static dropdown content — shown when the admin
+                                // opens the picker before typing. Loads every
+                                // visible city for the marketplace.
+                                ->options(fn () => static::buildCityOptions($marketplace))
+                                // Typed search uses a PHP-side filter on
+                                // diacritic-stripped, lowercased names so
+                                // "timisoara" matches "Timișoara" (and vice
+                                // versa). Postgres ilike on a JSON column does
+                                // case-insensitive but NOT accent-insensitive
+                                // matching, hence the in-app filter instead of
+                                // a raw whereLike.
+                                ->getSearchResultsUsing(function (string $search) use ($marketplace) {
+                                    $needle = static::normalizeSearch($search);
+                                    return collect(static::buildCityOptions($marketplace))
+                                        ->filter(function ($label) use ($needle) {
+                                            return $needle === '' || str_contains(static::normalizeSearch($label), $needle);
+                                        })
+                                        ->toArray();
                                 })
-                                ->toArray();
-                        })
-                        ->helperText(__('Sursa: orașul determinat din comenzi (rulează customers:detect-cities) + câmpul Adresă completat manual de client. Match case + accent insensitive. Combinat cu alte filtre (Contact Lists / Evenimente) → intersecție (doar cei care sunt și în restul filtrelor ȘI locuiesc aici). Singur → toți cei care locuiesc în orașele alese.'))
+                                ->getOptionLabelsUsing(function (array $values) {
+                                    return MarketplaceCity::whereIn('id', $values)
+                                        ->get()
+                                        ->mapWithKeys(function ($city) {
+                                            $name = $city->getTranslation('name', 'ro')
+                                                ?? $city->getTranslation('name', 'en')
+                                                ?? '—';
+                                            return [$city->id => $name];
+                                        })
+                                        ->toArray();
+                                })
+                                ->afterStateUpdated(function (SSet $set) {
+                                    // Reset event + organizer picks when city
+                                    // filter changes — they're pre-filtered by
+                                    // city and any stale rows from a different
+                                    // city would be confusing.
+                                    $set('target_event_ids', []);
+                                    $set('target_organizer_ids', []);
+                                })
+                                ->helperText(__('Doar ajută la alegerea evenimentelor și organizatorilor. Lasă gol pentru toate.'))
+                                ->hintIcon('heroicon-m-information-circle', tooltip: __('Selectează unul sau mai multe orașe pentru a vedea doar evenimentele/organizatorii de acolo. Caută cu sau fără diacritice. Lasă gol pentru toate.'))
+                                ->columnSpanFull(),
+
+                            // Organizer pre-filter. Two purposes:
+                            //   1. Narrows the events dropdown below to only
+                            //      events owned by these organizers (combined
+                            //      with the city pre-filter above).
+                            //   2. When the events dropdown is left empty, the
+                            //      newsletter targets ALL customers who bought
+                            //      a valid ticket at ANY event of these
+                            //      organizers (optionally narrowed by city) —
+                            //      "send a campaign to all buyers of organizer X
+                            //      in Bucharest". See
+                            //      MarketplaceNewsletter::buildRecipientList.
+                            Forms\Components\Select::make('target_organizer_ids')
+                                ->label(__('Organizatori'))
+                                ->multiple()
+                                ->searchable()
+                                ->live(onBlur: true)
+                                ->options(function (SGet $get) use ($marketplace) {
+                                    $cityIds = $get('target_city_ids') ?? [];
+                                    return static::organizerOptionsFor($marketplace?->id, $cityIds);
+                                })
+                                ->getSearchResultsUsing(function (string $search, SGet $get) use ($marketplace) {
+                                    $cityIds = $get('target_city_ids') ?? [];
+                                    return static::organizerOptionsFor($marketplace?->id, $cityIds, $search);
+                                })
+                                ->getOptionLabelsUsing(function (array $values) use ($marketplace) {
+                                    return MarketplaceOrganizer::where('marketplace_client_id', $marketplace?->id)
+                                        ->whereIn('id', $values)
+                                        ->pluck('name', 'id')
+                                        ->toArray();
+                                })
+                                ->afterStateUpdated(function (SSet $set) {
+                                    $set('target_event_ids', []);
+                                })
+                                ->helperText(__('Fără evenimente alese: toți cumpărătorii organizatorului.'))
+                                ->hintIcon('heroicon-m-information-circle', tooltip: __('Dacă selectezi organizator + nu alegi evenimente: trimite la TOȚI cumpărătorii lui (eventual narrow pe oraș). Dacă alegi și evenimente: organizatorul filtrează doar dropdown-ul.'))
+                                ->columnSpanFull(),
+
+                            Forms\Components\Select::make('target_event_ids')
+                                ->label(__('Evenimente'))
+                                ->multiple()
+                                ->searchable()
+                                // No ->live() here on purpose. Each pill selection
+                                // in a multi-select with live() triggers a Livewire
+                                // form re-render that destroys the dropdown DOM and
+                                // closes it, forcing the admin to click "select" and
+                                // retype the search every time. Nothing observes
+                                // target_event_ids reactively (the recipient-count
+                                // placeholder picks the value up at action time),
+                                // so we drop live() and the dropdown stays open
+                                // between selections.
+                                // Initial dropdown content reacts to the city
+                                // filter — selecting cities pre-fills the events
+                                // dropdown without requiring the admin to type
+                                // anything. When no city is selected, returns an
+                                // empty list so the dropdown stays clean (admin
+                                // can still search by typing — see below).
+                                ->options(function (SGet $get) use ($marketplace) {
+                                    $cityIds = $get('target_city_ids') ?? [];
+                                    $orgIds = $get('target_organizer_ids') ?? [];
+                                    $catIds = $get('target_category_ids') ?? [];
+                                    $artistIds = $get('target_artist_ids') ?? [];
+                                    if (empty($cityIds) && empty($orgIds) && empty($catIds) && empty($artistIds)) return [];
+                                    return static::eventOptionsFor($marketplace?->id, $cityIds, $orgIds, '', $catIds, $artistIds);
+                                })
+                                ->getSearchResultsUsing(function (string $search, SGet $get) use ($marketplace) {
+                                    $cityIds = $get('target_city_ids') ?? [];
+                                    $orgIds = $get('target_organizer_ids') ?? [];
+                                    $catIds = $get('target_category_ids') ?? [];
+                                    $artistIds = $get('target_artist_ids') ?? [];
+                                    return static::eventOptionsFor($marketplace?->id, $cityIds, $orgIds, $search, $catIds, $artistIds);
+                                })
+                                ->getOptionLabelsUsing(function (array $values) {
+                                    return Event::whereIn('id', $values)
+                                        ->get()
+                                        ->mapWithKeys(fn ($e) => [
+                                            $e->id => static::formatEventOption($e),
+                                        ])
+                                        ->toArray();
+                                })
+                                ->helperText(__('Cumpărătorii cu bilete valide; fiecare primește un singur email.'))
+                                ->hintIcon('heroicon-m-information-circle', tooltip: __('Selectează orașul mai sus → evenimentele se preîncărc automat. Newsletter ajunge la toți cumpărătorii cu bilete valide; un client care a cumpărat la mai multe evenimente primește un singur email.'))
+                                ->columnSpanFull(),
+                        ])
+                        ->columns(1)
                         ->columnSpanFull(),
 
-                    // Organizer pre-filter. Two purposes:
-                    //   1. Narrows the events dropdown below to only
-                    //      events owned by these organizers (combined
-                    //      with the city pre-filter above).
-                    //   2. When the events dropdown is left empty, the
-                    //      newsletter targets ALL customers who bought
-                    //      a valid ticket at ANY event of these
-                    //      organizers (optionally narrowed by city) —
-                    //      "send a campaign to all buyers of organizer X
-                    //      in Bucharest". See
-                    //      MarketplaceNewsletter::buildRecipientList.
-                    Forms\Components\Select::make('target_organizer_ids')
-                        ->label(__('Organizatori — filtru / target direct'))
-                        ->multiple()
-                        ->searchable()
-                        ->live(onBlur: true)
-                        ->options(function (SGet $get) use ($marketplace) {
-                            $cityIds = $get('target_city_ids') ?? [];
-                            return static::organizerOptionsFor($marketplace?->id, $cityIds);
-                        })
-                        ->getSearchResultsUsing(function (string $search, SGet $get) use ($marketplace) {
-                            $cityIds = $get('target_city_ids') ?? [];
-                            return static::organizerOptionsFor($marketplace?->id, $cityIds, $search);
-                        })
-                        ->getOptionLabelsUsing(function (array $values) use ($marketplace) {
-                            return MarketplaceOrganizer::where('marketplace_client_id', $marketplace?->id)
-                                ->whereIn('id', $values)
-                                ->pluck('name', 'id')
-                                ->toArray();
-                        })
-                        ->afterStateUpdated(function (SSet $set) {
-                            $set('target_event_ids', []);
-                        })
-                        ->helperText(__('Dacă selectezi organizator + nu alegi evenimente: trimite la TOȚI cumpărătorii lui (eventual narrow pe oraș). Dacă alegi și evenimente: organizatorul filtrează doar dropdown-ul.'))
-                        ->columnSpanFull(),
-
-                    // Category intersect filter. AND'd with city / organizer
-                    // / artist when present. "Concerte" + "Qfeel Events" +
-                    // "Bucharest" → buyers of Qfeel concerts in Bucharest.
-                    // marketplace_event_categories.name is a translatable
-                    // jsonb column — Postgres can't ORDER BY jsonb directly
-                    // ("could not identify an ordering operator for type
-                    // jsonb") and ->pluck('name', 'id') returns arrays as
-                    // labels that Filament can't render. Both fixed by
-                    // ordering on `name->>'ro'` and extracting the locale
-                    // value via mapWithKeys.
-                    Forms\Components\Select::make('target_category_ids')
-                        ->label(__('Categorie eveniment — filtru intersecție'))
-                        ->multiple()
-                        ->searchable()
-                        ->live(onBlur: true)
-                        ->options(function () use ($marketplace) {
-                            if (!$marketplace) return [];
-                            return MarketplaceEventCategory::where('marketplace_client_id', $marketplace->id)
-                                ->orderByRaw("LOWER(COALESCE(name->>'ro', name->>'en', name::text))")
-                                ->get(['id', 'name'])
-                                ->mapWithKeys(function ($c) {
-                                    $name = is_array($c->name)
-                                        ? ($c->name['ro'] ?? $c->name['en'] ?? reset($c->name) ?? '—')
-                                        : (string) $c->name;
-                                    return [$c->id => $name ?: '—'];
+                    SC\Fieldset::make(__('Restrânge la cei care îndeplinesc și'))
+                        ->schema([
+                            // Category intersect filter. AND'd with city / organizer
+                            // / artist when present. "Concerte" + "Qfeel Events" +
+                            // "Bucharest" → buyers of Qfeel concerts in Bucharest.
+                            // marketplace_event_categories.name is a translatable
+                            // jsonb column — Postgres can't ORDER BY jsonb directly
+                            // ("could not identify an ordering operator for type
+                            // jsonb") and ->pluck('name', 'id') returns arrays as
+                            // labels that Filament can't render. Both fixed by
+                            // ordering on `name->>'ro'` and extracting the locale
+                            // value via mapWithKeys.
+                            Forms\Components\Select::make('target_category_ids')
+                                ->label(__('Categorie eveniment'))
+                                ->multiple()
+                                ->searchable()
+                                ->live(onBlur: true)
+                                ->options(function () use ($marketplace) {
+                                    if (!$marketplace) return [];
+                                    return MarketplaceEventCategory::where('marketplace_client_id', $marketplace->id)
+                                        ->orderByRaw("LOWER(COALESCE(name->>'ro', name->>'en', name::text))")
+                                        ->get(['id', 'name'])
+                                        ->mapWithKeys(function ($c) {
+                                            $name = is_array($c->name)
+                                                ? ($c->name['ro'] ?? $c->name['en'] ?? reset($c->name) ?? '—')
+                                                : (string) $c->name;
+                                            return [$c->id => $name ?: '—'];
+                                        })
+                                        ->toArray();
                                 })
-                                ->toArray();
-                        })
-                        ->afterStateUpdated(function (SSet $set) {
-                            $set('target_event_ids', []);
-                        })
-                        ->helperText(__('Restrânge cumpărătorii doar la cei care au luat bilete la evenimente din categoriile alese.'))
-                        ->columnSpanFull(),
-
-                    // Artist intersect filter. Looks up via the event_artist
-                    // pivot — admin picks artists, the filter expands to
-                    // every event that features one of them.
-                    Forms\Components\Select::make('target_artist_ids')
-                        ->label(__('Artist în eveniment — filtru intersecție'))
-                        ->multiple()
-                        ->searchable()
-                        ->live(onBlur: true)
-                        ->getSearchResultsUsing(function (string $search) use ($marketplace) {
-                            if (!$marketplace) return [];
-                            $needle = '%' . trim($search) . '%';
-                            return Artist::query()
-                                ->whereRaw('LOWER(unaccent(name::text)) LIKE LOWER(unaccent(?))', [$needle])
-                                ->orderBy('name')
-                                ->limit(50)
-                                ->get(['id', 'name'])
-                                ->mapWithKeys(function ($a) {
-                                    $name = is_array($a->name) ? ($a->name['ro'] ?? $a->name['en'] ?? reset($a->name) ?? '—') : ($a->name ?? '—');
-                                    return [$a->id => $name];
+                                ->afterStateUpdated(function (SSet $set) {
+                                    $set('target_event_ids', []);
                                 })
-                                ->toArray();
-                        })
-                        ->getOptionLabelsUsing(function (array $values) {
-                            return Artist::whereIn('id', $values)
-                                ->get(['id', 'name'])
-                                ->mapWithKeys(function ($a) {
-                                    $name = is_array($a->name) ? ($a->name['ro'] ?? $a->name['en'] ?? reset($a->name) ?? '—') : ($a->name ?? '—');
-                                    return [$a->id => $name];
-                                })
-                                ->toArray();
-                        })
-                        ->afterStateUpdated(function (SSet $set) {
-                            $set('target_event_ids', []);
-                        })
-                        ->helperText(__('Restrânge la cumpărătorii care au luat bilet la cel puțin un eveniment care îi includea pe artiștii aleși.'))
-                        ->columnSpanFull(),
+                                ->helperText(__('Restrânge cumpărătorii doar la cei care au luat bilete la evenimente din categoriile alese.'))
+                                ->columnSpanFull(),
 
-                    Forms\Components\Select::make('target_event_ids')
-                        ->label(__('Evenimente — către cumpărătorii biletelor'))
-                        ->multiple()
-                        ->searchable()
-                        // No ->live() here on purpose. Each pill selection
-                        // in a multi-select with live() triggers a Livewire
-                        // form re-render that destroys the dropdown DOM and
-                        // closes it, forcing the admin to click "select" and
-                        // retype the search every time. Nothing observes
-                        // target_event_ids reactively (the recipient-count
-                        // placeholder picks the value up at action time),
-                        // so we drop live() and the dropdown stays open
-                        // between selections.
-                        // Initial dropdown content reacts to the city
-                        // filter — selecting cities pre-fills the events
-                        // dropdown without requiring the admin to type
-                        // anything. When no city is selected, returns an
-                        // empty list so the dropdown stays clean (admin
-                        // can still search by typing — see below).
-                        ->options(function (SGet $get) use ($marketplace) {
-                            $cityIds = $get('target_city_ids') ?? [];
-                            $orgIds = $get('target_organizer_ids') ?? [];
-                            $catIds = $get('target_category_ids') ?? [];
-                            $artistIds = $get('target_artist_ids') ?? [];
-                            if (empty($cityIds) && empty($orgIds) && empty($catIds) && empty($artistIds)) return [];
-                            return static::eventOptionsFor($marketplace?->id, $cityIds, $orgIds, '', $catIds, $artistIds);
-                        })
-                        ->getSearchResultsUsing(function (string $search, SGet $get) use ($marketplace) {
-                            $cityIds = $get('target_city_ids') ?? [];
-                            $orgIds = $get('target_organizer_ids') ?? [];
-                            $catIds = $get('target_category_ids') ?? [];
-                            $artistIds = $get('target_artist_ids') ?? [];
-                            return static::eventOptionsFor($marketplace?->id, $cityIds, $orgIds, $search, $catIds, $artistIds);
-                        })
-                        ->getOptionLabelsUsing(function (array $values) {
-                            return Event::whereIn('id', $values)
-                                ->get()
-                                ->mapWithKeys(fn ($e) => [
-                                    $e->id => static::formatEventOption($e),
-                                ])
-                                ->toArray();
-                        })
-                        ->helperText(__('Selectează orașul mai sus → evenimentele se preîncărc automat. Newsletter ajunge la toți cumpărătorii cu bilete valide; un client care a cumpărat la mai multe evenimente primește un singur email.'))
-                        ->columnSpanFull(),
-
-                    // Contact lists. Labels include subscriber counts and
-                    // the (Manual / Dynamic) type tag — Ambilet has
-                    // historically held BOTH a "Clienți" (Manual, ~70k)
-                    // and a "Clienti" (Dynamic, ~59k) row, which look
-                    // alike in a vanilla dropdown but mean very different
-                    // cohorts. Showing the count + type avoids the
-                    // "which one did I pick?" trap.
-                    Forms\Components\Select::make('target_lists')
-                        ->label(__('Contact Lists'))
-                        ->multiple()
-                        ->live(onBlur: true)
-                        ->options(function () use ($marketplace) {
-                            if (!$marketplace) return [];
-                            return MarketplaceContactList::where('marketplace_client_id', $marketplace->id)
-                                ->where('is_active', true)
-                                ->orderBy('name')
-                                ->get()
-                                ->mapWithKeys(function ($list) {
-                                    $type = ucfirst($list->list_type ?? '—');
-                                    $count = number_format((int) ($list->subscriber_count ?? 0), 0, '.', '.');
-                                    return [$list->id => "{$list->name} — {$type} ({$count})"];
+                            // Artist intersect filter. Looks up via the event_artist
+                            // pivot — admin picks artists, the filter expands to
+                            // every event that features one of them.
+                            Forms\Components\Select::make('target_artist_ids')
+                                ->label(__('Artist în eveniment'))
+                                ->multiple()
+                                ->searchable()
+                                ->live(onBlur: true)
+                                ->getSearchResultsUsing(function (string $search) use ($marketplace) {
+                                    if (!$marketplace) return [];
+                                    $needle = '%' . trim($search) . '%';
+                                    return Artist::query()
+                                        ->whereRaw('LOWER(unaccent(name::text)) LIKE LOWER(unaccent(?))', [$needle])
+                                        ->orderBy('name')
+                                        ->limit(50)
+                                        ->get(['id', 'name'])
+                                        ->mapWithKeys(function ($a) {
+                                            $name = is_array($a->name) ? ($a->name['ro'] ?? $a->name['en'] ?? reset($a->name) ?? '—') : ($a->name ?? '—');
+                                            return [$a->id => $name];
+                                        })
+                                        ->toArray();
                                 })
-                                ->toArray();
-                        })
-                        ->helperText(__('Listele sunt sursa de bază (audiența). Combinate cu organizator/eveniment, rezultatul e INTERSECȚIA: doar membrii listei care au cumpărat la scopul ales.')),
-                    Forms\Components\Select::make('target_tags')
-                        ->label(__('Contact Tags'))
-                        ->multiple()
-                        ->live(onBlur: true)
-                        ->options(function () use ($marketplace) {
-                            return MarketplaceContactTag::where('marketplace_client_id', $marketplace?->id)
-                                ->pluck('name', 'id');
-                        })
-                        ->helperText(__('Filtrează contactele după tag-uri')),
+                                ->getOptionLabelsUsing(function (array $values) {
+                                    return Artist::whereIn('id', $values)
+                                        ->get(['id', 'name'])
+                                        ->mapWithKeys(function ($a) {
+                                            $name = is_array($a->name) ? ($a->name['ro'] ?? $a->name['en'] ?? reset($a->name) ?? '—') : ($a->name ?? '—');
+                                            return [$a->id => $name];
+                                        })
+                                        ->toArray();
+                                })
+                                ->afterStateUpdated(function (SSet $set) {
+                                    $set('target_event_ids', []);
+                                })
+                                ->helperText(__('Restrânge la cumpărătorii care au luat bilet la cel puțin un eveniment care îi includea pe artiștii aleși.'))
+                                ->columnSpanFull(),
+
+                            // Resident-city target — distinct from target_city_ids
+                            // above which filters EVENTS by city. This one targets
+                            // CUSTOMERS by where they live, matching against
+                            // settings.detected_location.determined_city_id
+                            // (auto-detected from order history) OR the manual
+                            // address.city text column (case + accent insensitive).
+                            Forms\Components\Select::make('target_resident_cities')
+                                ->label(__('Orașul clientului'))
+                                ->multiple()
+                                ->searchable()
+                                // Trigger the recipient-count placeholder rebuild
+                                // when the admin commits a pick (blur, not keystroke,
+                                // so the dropdown stays open while selecting multiple
+                                // pills). Without this, the new resident-cities filter
+                                // doesn't reflect in Statistici email until another
+                                // live-enabled field changes.
+                                ->live(onBlur: true)
+                                ->options(fn () => static::buildCityOptions($marketplace))
+                                ->getSearchResultsUsing(function (string $search) use ($marketplace) {
+                                    $needle = static::normalizeSearch($search);
+                                    return collect(static::buildCityOptions($marketplace))
+                                        ->filter(fn ($label) => $needle === '' || str_contains(static::normalizeSearch($label), $needle))
+                                        ->toArray();
+                                })
+                                ->getOptionLabelsUsing(function (array $values) {
+                                    return MarketplaceCity::whereIn('id', $values)
+                                        ->get()
+                                        ->mapWithKeys(function ($city) {
+                                            $name = $city->getTranslation('name', 'ro')
+                                                ?? $city->getTranslation('name', 'en')
+                                                ?? '—';
+                                            return [$city->id => $name];
+                                        })
+                                        ->toArray();
+                                })
+                                ->helperText(__('Clienții care locuiesc în orașele alese.'))
+                                ->hintIcon('heroicon-m-information-circle', tooltip: __('Sursa: orașul determinat din comenzi (rulează customers:detect-cities) + câmpul Adresă completat manual de client. Match case + accent insensitive. Combinat cu alte filtre (Contact Lists / Evenimente) → intersecție (doar cei care sunt și în restul filtrelor ȘI locuiesc aici). Singur → toți cei care locuiesc în orașele alese.'))
+                                ->columnSpanFull(),
+                        ])
+                        ->columns(1)
+                        ->columnSpanFull(),
                 ])->columns(2),
 
             SC\Section::make(__('Email Content'))
@@ -563,12 +583,10 @@ class NewsletterResource extends Resource
 
                         Forms\Components\TextInput::make('subject')
                             ->required()
-                            ->maxLength(255)
-                            ->columnSpanFull(),
+                            ->maxLength(255),
                         Forms\Components\TextInput::make('preview_text')
                             ->maxLength(255)
-                            ->helperText(__('Preview text shown in email client (optional)'))
-                            ->columnSpanFull(),
+                            ->helperText(__('Preview text shown in email client (optional)')),
 
                         Forms\Components\Repeater::make('body_sections')
                             ->label(__('Secțiuni Email'))
@@ -865,21 +883,19 @@ class NewsletterResource extends Resource
                             ->addActionLabel(__('Adaugă secțiune'))
                             ->columnSpanFull(),
 
-                        Forms\Components\Textarea::make('body_text')
-                            ->label(__('Plain Text Version'))
-                            ->rows(5)
-                            ->columnSpanFull()
-                            ->helperText(__('Versiune text simplu (opțional). Se generează automat dacă lipsește.')),
-                    ]),
+                        SC\Section::make(__('Plain Text Version'))
+                            ->description(__('Versiune text simplu (opțional). Se generează automat dacă lipsește.'))
+                            ->schema([
+                                Forms\Components\Textarea::make('body_text')
+                                    ->hiddenLabel()
+                                    ->rows(5),
+                            ])
+                            ->collapsed()
+                            ->compact()
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
 
-            SC\Section::make(__('Scheduling'))
-                ->schema([
-                    Forms\Components\DateTimePicker::make('scheduled_at')
-                        ->label(__('Send At'))
-                        ->helperText(__('Leave empty to send immediately when you click "Send Newsletter"'))
-                        ->minDate(now()),
-                ])
-                ->visible(fn ($record) => !in_array($record?->status, ['sending', 'sent'])),
         ];
     }
 
@@ -889,6 +905,15 @@ class NewsletterResource extends Resource
     protected static function sidebarSchema($marketplace): array
     {
         return [
+            SC\Section::make(__('Scheduling'))
+                ->schema([
+                    Forms\Components\DateTimePicker::make('scheduled_at')
+                        ->label(__('Send At'))
+                        ->helperText(__('Leave empty to send immediately when you click "Send Newsletter"'))
+                        ->minDate(now()),
+                ])
+                ->visible(fn ($record) => !in_array($record?->status, ['sending', 'sent'])),
+
             SC\Section::make(__('Sender Information'))
                 ->schema([
                     Forms\Components\TextInput::make('from_name')
@@ -1085,7 +1110,8 @@ class NewsletterResource extends Resource
 
                     Forms\Components\Toggle::make('exclude_recent_recipients')
                         ->label(__('Exclude destinatarii care au primit newsletter recent'))
-                        ->helperText(__('Când e activ, email-urile care au primit deja un newsletter de la acest marketplace în fereastra de mai jos sunt sărite din trimiterea curentă.'))
+                        ->helperText(__('Sare peste cei care au primit recent un newsletter.'))
+                        ->hintIcon('heroicon-m-information-circle', tooltip: __('Când e activ, email-urile care au primit deja un newsletter de la acest marketplace în fereastra de mai jos sunt sărite din trimiterea curentă.'))
                         ->default(false)
                         ->live(),
 
@@ -1102,7 +1128,8 @@ class NewsletterResource extends Resource
 
                     Forms\Components\Toggle::make('exclude_stale_no_opens')
                         ->label(__('Exclude destinatari "stale" (nicio deschidere)'))
-                        ->helperText(__('Sare peste cei care au primit cel puțin un newsletter mai vechi decât fereastra de mai jos și nu au deschis niciodată vreun mail trimis prin acest marketplace.'))
+                        ->helperText(__('Sare peste cei care n-au deschis niciodată un email.'))
+                        ->hintIcon('heroicon-m-information-circle', tooltip: __('Sare peste cei care au primit cel puțin un newsletter mai vechi decât fereastra de mai jos și nu au deschis niciodată vreun mail trimis prin acest marketplace.'))
                         ->default(false)
                         ->live(),
 
@@ -1119,7 +1146,8 @@ class NewsletterResource extends Resource
 
                     Forms\Components\Toggle::make('exclude_stale_no_clicks')
                         ->label(__('Exclude destinatari "no-click" (nicio apăsare link)'))
-                        ->helperText(__('Sare peste cei care au primit cel puțin un newsletter mai vechi decât fereastra de mai jos și nu au apăsat niciodată un link trimis prin acest marketplace.'))
+                        ->helperText(__('Sare peste cei care n-au apăsat niciodată un link.'))
+                        ->hintIcon('heroicon-m-information-circle', tooltip: __('Sare peste cei care au primit cel puțin un newsletter mai vechi decât fereastra de mai jos și nu au apăsat niciodată un link trimis prin acest marketplace.'))
                         ->default(false)
                         ->live(),
 

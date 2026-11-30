@@ -52,6 +52,8 @@ class OrganizerDocumentResource extends Resource
     {
         return $schema
             ->components([
+                \Filament\Schemas\Components\View::make('filament.marketplace.documents.view-styles'),
+
                 // ── Document Header ──
                 Section::make(__('Informații Document'))
                     ->icon('heroicon-o-document')
@@ -61,47 +63,22 @@ class OrganizerDocumentResource extends Resource
                             ->content(function ($record) {
                                 if (!$record) return '-';
 
-                                $type = OrganizerDocument::TYPES[$record->document_type] ?? $record->document_type;
-                                $typeColor = match ($record->document_type) {
-                                    'decont' => '#c0392b',
-                                    'cerere_avizare' => '#2563eb',
-                                    'declaratie_impozite' => '#059669',
-                                    'organizer_contract' => '#7c3aed',
-                                    default => '#6b7280',
-                                };
+                                $type = e((string) (OrganizerDocument::TYPES[$record->document_type] ?? $record->document_type));
                                 $issuedAt = $record->issued_at?->format('d.m.Y H:i') ?? '-';
                                 $createdAt = \App\Support\MarketplaceTz::fmt($record->created_at, 'd.m.Y H:i', fallback: '-');
-                                $fileSize = $record->formatted_file_size ?? '-';
+                                $fileSize = e((string) ($record->formatted_file_size ?? '-'));
                                 $templateName = e($record->taxTemplate?->name ?? '-');
                                 $title = e($record->title ?? '-');
+                                $cell = fn (string $k, string $v) => '<div><div class="ep-doc-k">' . e(__($k)) . '</div><div class="ep-doc-v">' . $v . '</div></div>';
 
-                                $html = "
-                                <div style='display:grid; grid-template-columns:1fr 1fr; gap:12px;'>
-                                    <div>
-                                        <div style='font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;'>Titlu</div>
-                                        <div style='font-size:14px;font-weight:600;'>{$title}</div>
-                                    </div>
-                                    <div>
-                                        <div style='font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;'>Tip Document</div>
-                                        <div><span style='display:inline-block;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;color:#fff;background:{$typeColor};'>{$type}</span></div>
-                                    </div>
-                                    <div>
-                                        <div style='font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;'>Data emitere</div>
-                                        <div style='font-size:13px;'>{$issuedAt}</div>
-                                    </div>
-                                    <div>
-                                        <div style='font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;'>Creat la</div>
-                                        <div style='font-size:13px;'>{$createdAt}</div>
-                                    </div>
-                                    <div>
-                                        <div style='font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;'>Template folosit</div>
-                                        <div style='font-size:13px;'>{$templateName}</div>
-                                    </div>
-                                    <div>
-                                        <div style='font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px;'>Dimensiune fișier</div>
-                                        <div style='font-size:13px;'>{$fileSize}</div>
-                                    </div>
-                                </div>";
+                                $html = '<div class="ep-doc-grid">'
+                                    . $cell('Titlu', '<strong>' . $title . '</strong>')
+                                    . $cell('Tip Document', $type)
+                                    . $cell('Template folosit', $templateName)
+                                    . $cell('Data emitere', e($issuedAt))
+                                    . $cell('Creat la', e($createdAt))
+                                    . $cell('Dimensiune fișier', $fileSize)
+                                    . '</div>';
 
                                 return new HtmlString($html);
                             }),
@@ -151,18 +128,12 @@ class OrganizerDocumentResource extends Resource
                             ->content(function ($record) {
                                 if (!$record) return '-';
 
+                                $row = fn (string $k, string $v) => '<dt>' . e(__($k)) . '</dt><dd>' . $v . '</dd>';
+
                                 // Organizer
                                 $org = $record->organizer;
-                                $orgHtml = '<div style="color:#888;font-style:italic;">Organizator nesetat</div>';
+                                $orgHtml = '<div class="ep-doc-empty">' . e(__('Organizator nesetat')) . '</div>';
                                 if ($org) {
-                                    $orgName = e($org->name ?? '-');
-                                    $orgCompany = e($org->company_name ?? '-');
-                                    $orgEmail = e($org->email ?? '-');
-                                    $orgPhone = e($org->phone ?? '-');
-                                    $orgTax = e($org->company_tax_id ?? '-');
-                                    $orgReg = e($org->company_registration ?? '-');
-                                    $orgAddr = e($org->company_address ?? '-');
-                                    $orgCity = e($org->city ?? '-');
                                     // Prefer primary bank_account (source of truth) over the
                                     // legacy $org->iban / .bank_name — these fall out of sync
                                     // once an organizer touches the bank-accounts UI.
@@ -174,57 +145,47 @@ class OrganizerDocumentResource extends Resource
                                     $orgIban = e(($primaryBank->iban ?? null) ?: ($org->iban ?? '-'));
                                     $orgBank = e(($primaryBank->bank_name ?? null) ?: ($org->bank_name ?? '-'));
 
-                                    $orgHtml = "
-                                    <div style='font-weight:700;font-size:14px;color:#1a4a7a;margin-bottom:6px;'>{$orgCompany}</div>
-                                    <div style='font-size:12px;color:#555;line-height:1.8;'>
-                                        <div><strong>Contact:</strong> {$orgName}</div>
-                                        <div><strong>Email:</strong> {$orgEmail}</div>
-                                        <div><strong>Telefon:</strong> {$orgPhone}</div>
-                                        <div><strong>CUI/CIF:</strong> {$orgTax}</div>
-                                        <div><strong>Nr. înreg.:</strong> {$orgReg}</div>
-                                        <div><strong>Adresă:</strong> {$orgAddr}, {$orgCity}</div>
-                                        <div><strong>IBAN:</strong> {$orgIban}</div>
-                                        <div><strong>Bancă:</strong> {$orgBank}</div>
-                                    </div>";
+                                    $orgHtml = '<dl>'
+                                        . $row('Companie', '<strong>' . e($org->company_name ?? '-') . '</strong>')
+                                        . $row('Contact', e($org->name ?? '-'))
+                                        . $row('Email', e($org->email ?? '-'))
+                                        . $row('Telefon', e($org->phone ?? '-'))
+                                        . $row('CUI/CIF', e($org->company_tax_id ?? '-'))
+                                        . $row('Nr. înreg.', e($org->company_registration ?? '-'))
+                                        . $row('Adresă', e(($org->company_address ?? '-') . ', ' . ($org->city ?? '-')))
+                                        . $row('IBAN', $orgIban)
+                                        . $row('Bancă', $orgBank)
+                                        . '</dl>';
                                 }
 
                                 // Event
                                 $event = $record->event;
-                                $eventHtml = '<div style="color:#888;font-style:italic;">Eveniment nesetat</div>';
+                                $eventHtml = '<div class="ep-doc-empty">' . e(__('Eveniment nesetat')) . '</div>';
                                 if ($event) {
                                     $eventName = is_array($event->title)
                                         ? ($event->title['ro'] ?? $event->title['en'] ?? reset($event->title) ?: '-')
                                         : ($event->title ?? '-');
-                                    $eventName = e((string) $eventName);
                                     $eventDate = $event->event_date?->format('d.m.Y') ?? '-';
                                     if ($event->start_time) $eventDate .= ' ' . $event->start_time;
 
                                     $venue = $event->venue;
-                                    $venueName = $venue ? e($venue->getTranslation('name', 'ro') ?? '-') : '-';
-                                    $venueAddr = e($venue?->address ?? '-');
-                                    $venueCity = e($venue?->city ?? '-');
+                                    $venueName = $venue ? ($venue->getTranslation('name', 'ro') ?? '-') : '-';
 
-                                    $eventHtml = "
-                                    <div style='font-weight:700;font-size:14px;color:#1a4a7a;margin-bottom:6px;'>{$eventName}</div>
-                                    <div style='font-size:12px;color:#555;line-height:1.8;'>
-                                        <div><strong>Data:</strong> {$eventDate}</div>
-                                        <div><strong>Locație:</strong> {$venueName}</div>
-                                        <div><strong>Adresă:</strong> {$venueAddr}</div>
-                                        <div><strong>Oraș:</strong> {$venueCity}</div>
-                                    </div>";
+                                    $eventHtml = '<dl>'
+                                        . $row('Eveniment', '<strong>' . e((string) $eventName) . '</strong>')
+                                        . $row('Data', e($eventDate))
+                                        . $row('Locație', e((string) $venueName))
+                                        . $row('Adresă', e((string) ($venue?->address ?? '-')))
+                                        . $row('Oraș', e((string) ($venue?->city ?? '-')))
+                                        . '</dl>';
                                 }
 
-                                return new HtmlString("
-                                <div style='display:grid; grid-template-columns:1fr 1fr; gap:24px;'>
-                                    <div style='padding:12px;border:1px solid #e5e7eb;border-radius:8px;background:#fafbfc;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;border-bottom:2px solid #c0392b;padding-bottom:4px;'>Organizator</div>
-                                        {$orgHtml}
-                                    </div>
-                                    <div style='padding:12px;border:1px solid #e5e7eb;border-radius:8px;background:#fafbfc;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;border-bottom:2px solid #2563eb;padding-bottom:4px;'>Eveniment</div>
-                                        {$eventHtml}
-                                    </div>
-                                </div>");
+                                return new HtmlString(
+                                    '<div class="ep-doc-two">'
+                                    . '<div class="ep-doc-card"><h3>' . e(__('Organizator')) . '</h3>' . $orgHtml . '</div>'
+                                    . '<div class="ep-doc-card"><h3>' . e(__('Eveniment')) . '</h3>' . $eventHtml . '</div>'
+                                    . '</div>'
+                                );
                             }),
                     ]),
 
@@ -420,21 +381,31 @@ class OrganizerDocumentResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('title')
                     ->label(__('Document'))
+                    ->description(function ($record) {
+                        $title = $record->event?->title;
+                        $name = is_array($title) ? ($title['ro'] ?? $title['en'] ?? (reset($title) ?: null)) : $title;
+
+                        return $name ? \Illuminate\Support\Str::limit((string) $name, 60) : null;
+                    })
                     ->searchable()
                     ->sortable()
                     ->wrap(),
 
                 Tables\Columns\TextColumn::make('document_type')
                     ->label(__('Type'))
-                    ->badge()
-                    ->formatStateUsing(fn ($state) => OrganizerDocument::TYPES[$state] ?? $state)
-                    ->color(fn ($state) => match ($state) {
-                        'cerere_avizare' => 'info',
-                        'declaratie_impozite' => 'success',
-                        'organizer_contract' => 'primary',
-                        'decont', 'decont_ontop', 'decont_inclus' => 'warning',
-                        'pv_distrugere' => 'danger',
-                        default => 'gray',
+                    ->html()
+                    ->state(function ($record) {
+                        $tone = match ($record->document_type) {
+                            'cerere_avizare', 'cerere_avizare_inregistrat' => 'info',
+                            'declaratie_impozite', 'declaratie_impozite_inregistrat' => 'ok',
+                            'organizer_contract' => 'info',
+                            'decont', 'decont_ontop', 'decont_inclus' => 'warn',
+                            'pv_distrugere', 'pv_distrugere_inregistrat' => 'bad',
+                            default => 'mute',
+                        };
+                        $label = OrganizerDocument::TYPES[$record->document_type] ?? $record->document_type;
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e((string) $label) . '</span>';
                     }),
 
                 Tables\Columns\TextColumn::make('organizer.company_name')
@@ -457,16 +428,18 @@ class OrganizerDocumentResource extends Resource
                             return $title['ro'] ?? $title['en'] ?? reset($title) ?: null;
                         }
                         return $title;
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('issued_at')
                     ->label(__('Issued'))
-                    ->dateTime('d.m.Y H:i')
+                    ->dateTime('d.m.Y', timezone: \App\Support\MarketplaceTz::tz())
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('file_size')
                     ->label(__('Size'))
-                    ->formatStateUsing(fn ($record) => $record->formatted_file_size),
+                    ->formatStateUsing(fn ($record) => $record->formatted_file_size)
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('issued_at', 'desc')
             ->filters([
@@ -486,11 +459,13 @@ class OrganizerDocumentResource extends Resource
                     ->label('')
                     ->icon('heroicon-o-eye')
                     ->color('gray')
+                    ->tooltip(__('Vezi'))
                     ->url(fn ($record) => static::getUrl('view', ['record' => $record])),
                 Action::make('download')
                     ->label('')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('primary')
+                    ->tooltip(__('Descarcă PDF'))
                     ->url(fn ($record) => $record->download_url)
                     ->openUrlInNewTab()
                     ->visible(fn ($record) => $record->file_path),

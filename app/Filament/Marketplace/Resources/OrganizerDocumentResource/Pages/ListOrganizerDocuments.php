@@ -13,6 +13,8 @@ use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Database\Eloquent\Builder;
 use Filament\Schemas\Components\Utilities\Get as SGet;
 use Filament\Schemas\Components\Utilities\Set as SSet;
 use Illuminate\Support\Facades\Storage;
@@ -21,8 +23,43 @@ use Illuminate\Support\HtmlString;
 class ListOrganizerDocuments extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = OrganizerDocumentResource::class;
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function getHeading(): string|\Illuminate\Contracts\Support\Htmlable
+    {
+        return $this->listHeading(__('Documente organizatori'));
+    }
+
+    /** Vederi rapide pe tip de document; aceleasi tipuri ca filtrul din tabel. */
+    public function getTabs(): array
+    {
+        $group = fn (array $types) => [
+            fn (Builder $query) => $query->whereIn('document_type', $types),
+            fn () => number_format(static::getResource()::getEloquentQuery()->whereIn('document_type', $types)->count(), 0, ',', '.'),
+        ];
+        $tab = function (string $label, array $types) use ($group) {
+            [$modify, $badge] = $group($types);
+
+            return Tab::make($label)->modifyQueryUsing($modify)->badge($badge);
+        };
+
+        return [
+            'all' => Tab::make(__('Toate'))
+                ->badge(fn () => number_format(static::getResource()::getEloquentQuery()->count(), 0, ',', '.')),
+            'decont' => $tab('Deconturi', ['decont', 'decont_ontop', 'decont_inclus']),
+            'avizare' => $tab('Cereri avizare', ['cerere_avizare', 'cerere_avizare_inregistrat']),
+            'impozit' => $tab('Impozit spectacole', ['declaratie_impozite', 'declaratie_impozite_inregistrat']),
+            'contract' => $tab('Contracte', ['organizer_contract']),
+            'pv' => $tab('PV distrugere', ['pv_distrugere', 'pv_distrugere_inregistrat']),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

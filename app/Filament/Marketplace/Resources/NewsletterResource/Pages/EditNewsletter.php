@@ -14,21 +14,57 @@ use Illuminate\Support\HtmlString;
 
 class EditNewsletter extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     use HasMarketplaceContext;
 
     protected static string $resource = NewsletterResource::class;
 
-    /**
-     * Override the default "Edit Marketplace Newsletter" with a more
-     * useful "Edit Newsletter - {campaign name}" so the browser tab +
-     * page header identify the specific campaign at a glance.
-     */
-    public function getTitle(): string|\Illuminate\Contracts\Support\Htmlable
+    public function boot(): void
+    {
+        \Filament\Support\Facades\FilamentView::registerRenderHook(
+            \Filament\View\PanelsRenderHook::PAGE_START,
+            fn (): string => view('filament.marketplace.comms.newsletter-edit-styles')->render(),
+            scopes: static::class,
+        );
+    }
+
+    protected function recordChromeTitle(): string
     {
         $name = trim((string) ($this->record->name ?? ''));
-        return $name !== '' ? "Edit Newsletter - {$name}" : 'Edit Newsletter';
+
+        return $name !== '' ? $name : __('Newsletter');
+    }
+
+    protected function recordChromePills(): array
+    {
+        $status = (string) $this->record->status;
+        $tone = match ($status) {
+            'sent' => 'ok',
+            'scheduled' => 'warn',
+            'sending' => 'info',
+            'cancelled' => 'bad',
+            default => 'mute',
+        };
+
+        return [[NewsletterResource::statusOptions()[$status] ?? $status, $tone]];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+        $at = fn ($date) => $date ? $date->copy()->setTimezone(\App\Support\MarketplaceTz::tz())->format('d.m.Y H:i') : null;
+
+        return [
+            match ((string) $r->status) {
+                'scheduled' => $r->scheduled_at ? __('Programat pentru :date', ['date' => $at($r->scheduled_at)]) : null,
+                'sending' => __('În trimitere: :sent din :total', ['sent' => (int) $r->sent_count, 'total' => (int) $r->total_recipients]),
+                'sent' => ($done = $at($r->completed_at ?? $r->started_at)) ? __('Trimis la :date', ['date' => $done]) : null,
+                default => $r->created_at ? __('Creat la :date', ['date' => $at($r->created_at)]) : null,
+            },
+            filled($r->subject) ? __('Subiect') . ': ' . \Illuminate\Support\Str::limit((string) $r->subject, 80) : null,
+        ];
     }
 
     protected function getHeaderWidgets(): array
@@ -41,7 +77,32 @@ class EditNewsletter extends EditRecord
         return parent::getFormSchema();
     }
 
+    /** Meta line, then the campaign results once something was sent. */
     public function getSubheading(): \Illuminate\Contracts\Support\Htmlable|string|null
+    {
+        $meta = $this->recordChromeSubheading();
+        $kpis = $this->resultTiles();
+
+        if ($meta === null && $kpis === null) {
+            return null;
+        }
+
+        return new HtmlString(($meta?->toHtml() ?? '') . ($kpis?->toHtml() ?? ''));
+    }
+
+    protected function recordChromeSubheading(): ?HtmlString
+    {
+        $parts = [];
+        foreach ($this->recordChromeMeta() as $part) {
+            if ($part !== null && $part !== '') {
+                $parts[] = e($part);
+            }
+        }
+
+        return $parts ? new HtmlString('<span class="ep-rec-meta">' . implode(' <span class="ep-rec-sep">|</span> ', $parts) . '</span>') : null;
+    }
+
+    protected function resultTiles(): ?HtmlString
     {
         $r = $this->record;
         if (!$r) return null;
@@ -114,10 +175,10 @@ class EditNewsletter extends EditRecord
         $currency = $r->marketplaceClient?->currency ?? 'RON';
         $revenue = number_format($revenueCents / 100, 2, ',', '.') . ' ' . $currency;
 
-        $cell = fn ($label, $value, $sub = null) => '<div style="flex:1;min-width:130px;padding:10px 12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;">'
-            . '<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:#6b7280;">' . e($label) . '</div>'
-            . '<div style="font-size:20px;font-weight:700;color:#111827;margin-top:2px;">' . e((string) $value) . '</div>'
-            . ($sub ? '<div style="font-size:11px;color:#6b7280;margin-top:2px;">' . e($sub) . '</div>' : '')
+        $cell = fn ($label, $value, $sub = null) => '<div>'
+            . '<div class="ep-nl-k">' . e(__($label)) . '</div>'
+            . '<div class="ep-nl-v">' . e((string) $value) . '</div>'
+            . ($sub ? '<div class="ep-nl-s">' . e($sub) . '</div>' : '')
             . '</div>';
 
         $openSub = "{$openRate}% open rate"
@@ -139,7 +200,7 @@ class EditNewsletter extends EditRecord
             $revenueSub .= ' · 100% prin email-match (URL tracking ratat)';
         }
 
-        $html = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0 0;">'
+        $html = '<div class="ep-nl-kpis">'
             . $cell('Trimise', $sent)
             . $cell('Deschideri', $uniqueOpens, $openSub)
             . $cell('Click-uri', $uniqueClicks, $clickSub)
@@ -157,7 +218,7 @@ class EditNewsletter extends EditRecord
             Actions\Action::make('preview')
                 ->label(__('Previzualizare'))
                 ->icon('heroicon-o-eye')
-                ->color('info')
+                ->color('gray')
                 ->modalContent(function () {
                     $newsletter = $this->record;
 
@@ -186,8 +247,8 @@ class EditNewsletter extends EditRecord
 
             Actions\Action::make('sendTest')
                 ->label(__('Trimite test'))
-                ->icon('heroicon-o-paper-airplane')
-                ->color('warning')
+                ->icon('heroicon-o-beaker')
+                ->color('gray')
                 ->form([
                     Forms\Components\TextInput::make('test_email')
                         ->label(__('Email de test'))
@@ -243,41 +304,6 @@ class EditNewsletter extends EditRecord
                     } catch (\Throwable $e) {
                         Notification::make()->title(__('Trimiterea a eșuat'))->body($e->getMessage())->danger()->send();
                     }
-                }),
-
-            // Duplicate — clone settings only (sections, targeting, sender
-            // fields). Stats / lifecycle timestamps are zeroed so the copy
-            // is a clean draft. Recipients are a separate table and don't
-            // get replicated.
-            Actions\Action::make('duplicate')
-                ->label(__('Duplică'))
-                ->icon('heroicon-o-document-duplicate')
-                ->color('gray')
-                ->requiresConfirmation()
-                ->modalHeading(__('Duplică newsletter'))
-                ->modalDescription(__('Setările (subiect, secțiuni, target, expeditor) se copiază. Statisticile nu se copiază.'))
-                ->modalSubmitActionLabel(__('Duplică'))
-                ->action(function () {
-                    $new = $this->record->replicate();
-                    $new->name = 'DUPLICAT - ' . $this->record->name;
-                    $new->status = 'draft';
-                    $new->scheduled_at = null;
-                    $new->started_at = null;
-                    $new->completed_at = null;
-                    $new->total_recipients = 0;
-                    $new->sent_count = 0;
-                    $new->failed_count = 0;
-                    $new->opened_count = 0;
-                    $new->clicked_count = 0;
-                    $new->unsubscribed_count = 0;
-                    $new->purchase_count = 0;
-                    $new->purchase_amount_cents = 0;
-                    $new->created_by = auth()->id();
-                    $new->save();
-
-                    Notification::make()->title(__('Duplicat creat'))->success()->send();
-
-                    return redirect(NewsletterResource::getUrl('edit', ['record' => $new]));
                 }),
 
             // Real send — same logic as the list-view recordAction so users
@@ -419,28 +445,70 @@ class EditNewsletter extends EditRecord
                         ->success()->send();
                 }),
 
-            Actions\Action::make('cancel')
-                ->label(__('Anulează programare'))
-                ->icon('heroicon-o-x-mark')
-                ->color('danger')
-                ->requiresConfirmation()
-                ->visible(function () {
-                    // Only show for pure future-scheduled drafts that
-                    // never started sending — the Stop action above
-                    // handles the case where some have already been sent.
-                    if ($this->record->status !== 'scheduled') return false;
-                    return ! \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
-                        ->where('newsletter_id', $this->record->id)
-                        ->where('status', 'sent')
-                        ->exists();
-                })
-                ->action(function () {
-                    $this->record->cancel();
-                    Notification::make()->title(__('Anulat'))->success()->send();
-                }),
+            // Rare actions under "Mai multe".
+            Actions\ActionGroup::make([
+                // Duplicate — clone settings only (sections, targeting, sender
+                // fields). Stats / lifecycle timestamps are zeroed so the copy
+                // is a clean draft. Recipients are a separate table and don't
+                // get replicated.
+                Actions\Action::make('duplicate')
+                    ->label(__('Duplică'))
+                    ->icon('heroicon-o-document-duplicate')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalHeading(__('Duplică newsletter'))
+                    ->modalDescription(__('Setările (subiect, secțiuni, target, expeditor) se copiază. Statisticile nu se copiază.'))
+                    ->modalSubmitActionLabel(__('Duplică'))
+                    ->action(function () {
+                        $new = $this->record->replicate();
+                        $new->name = 'DUPLICAT - ' . $this->record->name;
+                        $new->status = 'draft';
+                        $new->scheduled_at = null;
+                        $new->started_at = null;
+                        $new->completed_at = null;
+                        $new->total_recipients = 0;
+                        $new->sent_count = 0;
+                        $new->failed_count = 0;
+                        $new->opened_count = 0;
+                        $new->clicked_count = 0;
+                        $new->unsubscribed_count = 0;
+                        $new->purchase_count = 0;
+                        $new->purchase_amount_cents = 0;
+                        $new->created_by = auth()->id();
+                        $new->save();
 
-            Actions\DeleteAction::make()
-                ->visible(fn () => $this->record->status === 'draft'),
+                        Notification::make()->title(__('Duplicat creat'))->success()->send();
+
+                        return redirect(NewsletterResource::getUrl('edit', ['record' => $new]));
+                    }),
+
+                Actions\Action::make('cancel')
+                    ->label(__('Anulează programare'))
+                    ->icon('heroicon-o-x-mark')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->visible(function () {
+                        // Only show for pure future-scheduled drafts that
+                        // never started sending — the Stop action above
+                        // handles the case where some have already been sent.
+                        if ($this->record->status !== 'scheduled') return false;
+                        return ! \Illuminate\Support\Facades\DB::table('marketplace_newsletter_recipients')
+                            ->where('newsletter_id', $this->record->id)
+                            ->where('status', 'sent')
+                            ->exists();
+                    })
+                    ->action(function () {
+                        $this->record->cancel();
+                        Notification::make()->title(__('Anulat'))->success()->send();
+                    }),
+
+                Actions\DeleteAction::make()
+                    ->visible(fn () => $this->record->status === 'draft'),
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-vertical')
+                ->color('gray')
+                ->button(),
         ];
     }
 

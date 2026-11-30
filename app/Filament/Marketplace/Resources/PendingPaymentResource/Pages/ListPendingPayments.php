@@ -4,13 +4,13 @@ namespace App\Filament\Marketplace\Resources\PendingPaymentResource\Pages;
 
 use App\Filament\Marketplace\Resources\PendingPaymentResource;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListPendingPayments extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = PendingPaymentResource::class;
 
@@ -19,35 +19,19 @@ class ListPendingPayments extends ListRecords
         return 'De plătit';
     }
 
-    public function getHeading(): string
+    public function getHeading(): string|\Illuminate\Contracts\Support\Htmlable
     {
-        return 'De plătit';
+        return $this->listHeading(__('De plătit'));
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
     }
 
     public function getSubheading(): ?string
     {
         return 'Deconturile care necesită transfer către organizatori. Comută între tab-urile de status pentru a filtra rapid.';
-    }
-
-    /**
-     * Push the tabs nav into the table toolbar so the status pills sit
-     * directly above the rows, alongside the search/filter controls —
-     * same trick PayoutResource uses.
-     */
-    public function getTabsContentComponent(): Component
-    {
-        return parent::getTabsContentComponent()
-            ->extraAttributes([
-                'x-data' => '{}',
-                'x-init' => "\$nextTick(() => {
-                    const toolbar = document.querySelector('.fi-ta-header-toolbar');
-                    if (!toolbar) return;
-                    const nav = \$el.querySelector('.fi-tabs');
-                    if (!nav) return;
-                    nav.style.order = '-1';
-                    toolbar.prepend(nav);
-                })",
-            ]);
     }
 
     /**

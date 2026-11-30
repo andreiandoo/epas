@@ -180,23 +180,22 @@ class PendingPaymentResource extends Resource
 
                 Tables\Columns\TextColumn::make('payment_status')
                     ->label(__('Status'))
-                    ->badge()
-                    ->state(fn ($record) => match ($record->status) {
-                        'pending', 'approved', 'processing' => 'În așteptare',
-                        'completed' => 'Achitat',
-                        'rejected' => 'Respins',
-                        default => $record->status,
-                    })
-                    ->color(fn ($state) => match ($state) {
-                        'În așteptare' => 'warning',
-                        'Achitat' => 'success',
-                        'Respins' => 'danger',
-                        default => 'gray',
+                    ->html()
+                    ->state(function ($record) {
+                        [$label, $tone] = match ($record->status) {
+                            'pending', 'approved', 'processing' => [__('În așteptare'), 'warn'],
+                            'completed' => [__('Achitat'), 'ok'],
+                            'rejected' => [__('Respins'), 'bad'],
+                            default => [(string) $record->status, 'mute'],
+                        };
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e($label) . '</span>';
                     }),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label(__('Data decont'))
-                    ->date('d.m.Y'),
+                    ->date('d.m.Y')
+                    ->sortable(),
             ])
             ->filters([
                 // Status filtering is handled by the toolbar tabs (În așteptare /
@@ -227,8 +226,17 @@ class PendingPaymentResource extends Resource
         return $infolist
             ->components([
                 \Filament\Schemas\Components\Grid::make(4)->schema([
-                    // MAIN (3/4): Cont bancar → Sold → Organizator → Eveniment → status info → Alte deconturi
+                    // MAIN (3/4): Sold → Cont bancar → Organizator → Eveniment → status info → Alte deconturi
                     \Filament\Schemas\Components\Group::make()->columnSpan(3)->schema([
+
+                        Section::make(__('Sold de plată'))
+                            ->icon('heroicon-o-calculator')
+                            ->schema([
+                                Infolists\Components\TextEntry::make('balance_breakdown')
+                                    ->hiddenLabel()
+                                    ->state(fn ($record) => new HtmlString(static::renderBalanceBreakdown($record)))
+                                    ->columnSpanFull(),
+                            ]),
 
                         Section::make(__('Cont bancar'))
                             ->icon('heroicon-o-building-library')
@@ -252,15 +260,6 @@ class PendingPaymentResource extends Resource
                                         . '⚠ Organizatorul nu are setat un cont bancar primar — cere-i să-l configureze înainte de transfer.'
                                         . '</div>'
                                     ))
-                                    ->columnSpanFull(),
-                            ]),
-
-                        Section::make(__('Sold de plată'))
-                            ->icon('heroicon-o-calculator')
-                            ->schema([
-                                Infolists\Components\TextEntry::make('balance_breakdown')
-                                    ->hiddenLabel()
-                                    ->state(fn ($record) => new HtmlString(static::renderBalanceBreakdown($record)))
                                     ->columnSpanFull(),
                             ]),
 
