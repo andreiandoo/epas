@@ -342,6 +342,7 @@ class MarketplacePanelProvider extends PanelProvider
 
             // Sticky / floating save button for long forms
             ->renderHook('panels::body.end', fn (): string => view('filament.sticky-actions')->render())
+            ->renderHook('panels::body.end', fn (): string => view('filament.components.select-diacritics')->render())
 
             // Secondary sidebar for Tools / Microservices / Communications / Gamification navigation
             ->renderHook('panels::body.end', fn (): string => view('filament.components.marketplace-secondary-sidebar')->render())

@@ -108,6 +108,7 @@ class AdminPanelProvider extends PanelProvider
 
             // Sticky / floating save button for long forms
             ->renderHook('panels::body.end', fn (): string => view('filament.sticky-actions')->render())
+            ->renderHook('panels::body.end', fn (): string => view('filament.components.select-diacritics')->render())
 
             // Secondary sidebar for Marketplace / Tenants / Settings / Taxonomies navigation
             ->renderHook('panels::body.end', fn (): string => view('filament.components.admin-secondary-sidebar')->render())

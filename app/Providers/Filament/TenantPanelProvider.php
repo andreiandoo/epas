@@ -149,6 +149,7 @@ class TenantPanelProvider extends PanelProvider
 
             // Sticky / floating save button for long forms (same as Marketplace)
             ->renderHook('panels::body.end', fn (): string => view('filament.sticky-actions')->render())
+            ->renderHook('panels::body.end', fn (): string => view('filament.components.select-diacritics')->render())
 
             // Inline CSS: hide default topbar + compact repeaters (same as Marketplace)
             ->renderHook('panels::styles.after', fn () => <<<'HTML'
