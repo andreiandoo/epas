@@ -74,6 +74,14 @@ main{display:grid;grid-template-columns:minmax(300px,30%) 1fr minmax(280px,23%);
 .bar.cur{background:linear-gradient(to top, color-mix(in srgb,var(--accent) 75%,transparent), color-mix(in srgb,var(--accent) 55%,#fff));box-shadow:0 0 18px color-mix(in srgb,var(--accent) 55%,transparent)}
 .bar.future{background:rgba(255,255,255,.06);height:3px!important}
 .bars .peak{position:absolute;top:-4px;transform:translate(-50%,-100%);font-size:11px;color:var(--text);white-space:nowrap;background:color-mix(in srgb,var(--panel-bg) 88%,transparent);border:1px solid var(--panel-b);border-radius:8px;padding:3px 7px;transition:left .7s var(--ease-io)}
+.bars{cursor:crosshair}
+.bar.hover{filter:brightness(1.45)}
+.bars .btip{position:absolute;bottom:calc(100% + 8px);left:0;transform:translateX(-50%) scale(.96);transform-origin:bottom center;opacity:0;pointer-events:none;z-index:3;min-width:150px;padding:9px 11px;border-radius:12px;background:color-mix(in srgb,var(--panel-bg) 96%,transparent);border:1px solid var(--panel-b);box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:12px;line-height:1.45;white-space:nowrap;transition:opacity .12s ease-in,transform .12s ease-in}
+.bars .btip.show{opacity:1;transform:translateX(-50%) scale(1);transition:opacity .16s var(--ease-out),transform .16s var(--ease-out),left .12s var(--ease-io)}
+.bars .btip .d{color:var(--muted)}
+.bars .btip .v{font-size:16px;font-weight:600;color:var(--text)}
+.bars .btip .o{color:var(--muted)}
+.bars.hovering .peak{opacity:0!important}
 .axis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:6px}
 
 .pace svg{width:100%;height:clamp(60px,8vh,110px);display:block;margin-top:10px;overflow:visible}
@@ -747,15 +755,16 @@ function renderAggregates(f) {
 }
 function renderBars(b) {
   const box = $('#bars'), items = b.items || [];
-  if (box.children.length - (box.querySelector('.peak') ? 1 : 0) !== items.length) {
-    box.innerHTML = items.map(() => '<div class="bar"></div>').join('') + '<div class="peak"></div>';
+  if (box.querySelectorAll('.bar').length !== items.length) {
+    box.innerHTML = items.map(() => '<div class="bar"></div>').join('') + '<div class="peak"></div><div class="btip" role="tooltip"></div>';
   }
+  box._items = items;
+  if (box._hover != null) showBarTip(box._hover);
   const max = Math.max(1, ...items.map(i => i.value || 0));
   let peakI = -1, peakV = -1;
   [...box.querySelectorAll('.bar')].forEach((el, i) => {
     const it = items[i]; el.classList.toggle('future', it.value == null); el.classList.toggle('cur', !!it.current);
     if (it.value != null) { el.style.height = Math.max(2, it.value / max * 100) + '%'; if (it.value > peakV) { peakV = it.value; peakI = i; } }
-    el.title = `${it.label}: ${FMT.money(it.value || 0)}`;
   });
   const pk = box.querySelector('.peak');
   if (peakI >= 0 && peakV > 0) {
@@ -764,6 +773,37 @@ function renderBars(b) {
   } else pk.style.opacity = 0;
   const ax = b.axis || (items.length ? [items[0].label, items[Math.floor(items.length / 2)].label, items[items.length - 1].label] : []);
   $('#axis').innerHTML = ax.map(a => `<span>${esc(a)}</span>`).join('');
+}
+/* tooltip pe bare: ziua, suma, comenzile și comparația cu media zilelor încheiate */
+function showBarTip(i) {
+  const box = $('#bars'), items = box._items || [], it = items[i], tip = box.querySelector('.btip');
+  if (!it || !tip) return;
+  box._hover = i; box.classList.add('hovering');
+  box.querySelectorAll('.bar').forEach((b, k) => b.classList.toggle('hover', k === i));
+  if (it.value == null) { tip.classList.remove('show'); return; }
+  const day = it.date ? new Intl.DateTimeFormat(C.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(it.date + 'T12:00:00Z')) : it.label;
+  const done = items.filter(x => x.value != null && !x.current), avg = done.length ? done.reduce((a, x) => a + x.value, 0) / done.length : 0;
+  const vs = !it.current && avg > 0 ? (it.value / avg - 1) * 100 : null;
+  tip.innerHTML = `<div class="d">${esc(day)}${it.current ? ' · azi, până acum' : ''}</div><div class="v num">${FMT.money(it.value)}</div>`
+    + (it.orders != null ? `<div class="o num">${FMT.int(it.orders)} ${it.orders === 1 ? 'comandă' : 'comenzi'}${it.orders ? ' · ' + FMT.money(it.value / it.orders) + ' medie' : ''}</div>` : '')
+    + (vs != null ? `<div class="o">${changeHTML(vs, 'față de media zilnică')}</div>` : '');
+  const w = tip.offsetWidth, bw = box.clientWidth, cx = (i + .5) / items.length * bw;
+  tip.style.left = clamp(cx, w / 2, bw - w / 2) + 'px';
+  tip.classList.add('show');
+}
+function hideBarTip() {
+  const box = $('#bars'); box._hover = null; box.classList.remove('hovering');
+  box.querySelectorAll('.bar.hover').forEach(b => b.classList.remove('hover'));
+  box.querySelector('.btip')?.classList.remove('show');
+}
+function setupBarTip() {
+  const box = $('#bars');
+  box.addEventListener('pointermove', e => {
+    const n = (box._items || []).length; if (!n) return;
+    const r = box.getBoundingClientRect(), i = clamp(Math.floor((e.clientX - r.left) / r.width * n), 0, n - 1);
+    if (i !== box._hover || !box.querySelector('.btip.show')) showBarTip(i);
+  });
+  box.addEventListener('pointerleave', hideBarTip);
 }
 function renderPace(p) {
   const cur = p.current || [], prev = p.previous || [], len = Math.max(p.length || 0, cur.length, prev.length, 2);
@@ -904,7 +944,7 @@ function Demo() {
       totals: { revenue, orders, tickets, newCustomers, aov: revenue / Math.max(orders, 1) },
       compare: { pct: (revenue / prevSame - 1) * 100, label: 'față de ' + prevMonth },
       highlight: { label: 'Azi', revenue: daily[day - 1], pct: (daily[day - 1] / lastWeekSame - 1) * 100, compareLabel: 'față de aceeași zi, săpt. trecută' },
-      bars: { items: daily.map((v, i) => ({ label: `${i + 1} ${month.slice(0, 3)}`, value: v, current: i + 1 === day })), axis: [`1 ${month.slice(0, 3)}`, `${Math.ceil(dim / 2)} ${month.slice(0, 3)}`, `${dim} ${month.slice(0, 3)}`] },
+      bars: { items: daily.map((v, i) => ({ label: `${i + 1} ${month.slice(0, 3)}`, date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`, value: v, orders: v == null ? null : Math.max(1, Math.round(v / 162)), current: i + 1 === day })), axis: [`1 ${month.slice(0, 3)}`, `${Math.ceil(dim / 2)} ${month.slice(0, 3)}`, `${dim} ${month.slice(0, 3)}`] },
       pace: { current: cum(daily), previous: cum(prevDaily), length: Math.max(dim, dimPrev), pct: (revenue / prevSame - 1) * 100, compareLabel: 'față de ' + prevMonth, nowLabel: cap(month), prevLabel: cap(prevMonth) },
       points: Object.entries(pts).map(([city, count]) => ({ city, count })),
       events: events.slice(-30)
@@ -952,7 +992,7 @@ function setupViewSwitch() {
 /* ---------- pornire ---------- */
 let idleT; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3000); });
 addEventListener('dblclick', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); });
-setupStatic(); drawStars(); Globe.init(); setupViewSwitch(); clock(); setInterval(clock, 1000);
+setupStatic(); drawStars(); Globe.init(); setupViewSwitch(); setupBarTip(); clock(); setInterval(clock, 1000);
 if (DEMO) Demo(); else poll();
 })();
 </script>

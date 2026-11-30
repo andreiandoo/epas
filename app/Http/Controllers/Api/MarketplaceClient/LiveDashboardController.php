@@ -61,10 +61,11 @@ class LiveDashboardController extends BaseController
         return (float) $this->orders($clientId)->whereBetween('orders.paid_at', [$from->utc(), $to->utc()])->sum('orders.total');
     }
 
-    /** Sum of totals per bucket; $edges are bucket limits (n+1 values) in local time. */
-    private function buckets(int $clientId, array $edges): array
+    /** Sum of totals per bucket; $edges are bucket limits (n+1 values) in local time. $counts gets the orders per bucket. */
+    private function buckets(int $clientId, array $edges, ?array &$counts = null): array
     {
         $out = array_fill(0, count($edges) - 1, 0.0);
+        $counts = array_fill(0, count($edges) - 1, 0);
         $limits = array_map(fn ($e) => $e->getTimestamp(), $edges);
         $rows = $this->orders($clientId)
             ->whereBetween('orders.paid_at', [$edges[0]->utc(), end($edges)->utc()])
@@ -77,6 +78,7 @@ class LiveDashboardController extends BaseController
                 $i++;
             }
             $out[$i] += (float) $r->total;
+            $counts[$i]++;
         }
 
         return $out;
@@ -134,10 +136,11 @@ class LiveDashboardController extends BaseController
 
         // per day, this month and last month
         $edges = []; for ($d = 0; $d <= $dim; $d++) { $edges[] = $start->addDays($d); }
-        $vals = $this->buckets($clientId, $edges);
+        $vals = $this->buckets($clientId, $edges, $dayOrders);
         $items = [];
         foreach ($vals as $i => $v) {
-            $items[] = ['label' => ($i + 1)." $mAbbr", 'value' => $i + 1 <= $day ? round($v, 2) : null, 'current' => $i + 1 === $day];
+            $items[] = ['label' => ($i + 1)." $mAbbr", 'date' => $edges[$i]->toDateString(),
+                'value' => $i + 1 <= $day ? round($v, 2) : null, 'orders' => $i + 1 <= $day ? $dayOrders[$i] : null, 'current' => $i + 1 === $day];
         }
         $pEdges = []; for ($d = 0; $d <= $pdim; $d++) { $pEdges[] = $prevStart->addDays($d); }
 
