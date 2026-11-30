@@ -39,6 +39,8 @@ class ChatConsole extends Page
     // Which list dropdown is open (queue/offline/mine/all). Kept as Livewire
     // state so the 3s poll re-render doesn't collapse an open picker.
     public ?string $openPanel = null;
+    // Which list the left column shows (queue/offline/mine/all); stays put when a conversation is picked.
+    public string $listTab = 'queue';
     // Search term for the active visitor's purchase history (event / order / ticket).
     public string $historySearch = '';
 
