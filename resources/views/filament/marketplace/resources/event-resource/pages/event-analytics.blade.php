@@ -18,6 +18,31 @@
         .leaflet-overlay-pane { z-index: 2 !important; }
         .leaflet-marker-pane { z-index: 3 !important; }
         .leaflet-popup-pane { z-index: 4 !important; }
+
+        /* Redesign: flat cards, one strip of indicators, forecast in a plain card. Layout only. */
+        .ep-an .rounded-2xl.shadow-sm { border-radius: 12px; box-shadow: none; }
+        .ep-an-kpis { border-radius: 12px; border: 1px solid rgb(229 231 235); background: #fff; overflow: hidden; }
+        .dark .ep-an-kpis { border-color: rgb(255 255 255 / .1); background: rgb(17 24 39); }
+        .ep-an-kpis > .ep-an-kpi { border-left: 1px solid rgb(229 231 235); }
+        .dark .ep-an-kpis > .ep-an-kpi { border-left-color: rgb(255 255 255 / .08); }
+        .ep-an-kpis > .ep-an-kpi:first-child { border-left: 0; }
+        @media (max-width: 1023px) { .ep-an-kpis > .ep-an-kpi { border-left: 0; border-top: 1px solid rgb(229 231 235); } .dark .ep-an-kpis > .ep-an-kpi { border-top-color: rgb(255 255 255 / .08); } .ep-an-kpis > .ep-an-kpi:first-child { border-top: 0; } }
+        .ep-an-kpi .ep-an-v { color: rgb(17 24 39); font-variant-numeric: tabular-nums; }
+        .dark .ep-an-kpi .ep-an-v { color: #fff; }
+        .ep-an-kpi .ep-an-track { background: rgb(229 231 235); }
+        .dark .ep-an-kpi .ep-an-track { background: rgb(55 65 81); }
+        .ep-an-forecast { background: #fff; border: 1px solid rgb(229 231 235); color: rgb(17 24 39); }
+        .dark .ep-an-forecast { background: rgb(31 41 55); border-color: rgb(55 65 81); color: #fff; }
+        .ep-an-forecast .ep-an-box { background: rgb(249 250 251); border: 1px solid rgb(243 244 246); }
+        .dark .ep-an-forecast .ep-an-box { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .06); }
+        .ep-an-forecast .ep-an-muted { color: rgb(107 114 128); }
+        .dark .ep-an-forecast .ep-an-muted { color: rgb(255 255 255 / .55); }
+        .ep-an-forecast .ep-an-icon { background: rgb(238 242 255); color: rgb(79 70 229); }
+        .dark .ep-an-forecast .ep-an-icon { background: rgb(255 255 255 / .1); color: #fff; }
+        .ep-an-forecast .ep-an-good { color: rgb(5 150 105); }
+        .dark .ep-an-forecast .ep-an-good { color: rgb(110 231 183); }
+        .ep-an-live { background: rgb(236 253 245); border-color: rgb(167 243 208); color: rgb(4 120 87); }
+        .dark .ep-an-live { background: rgb(16 185 129 / .12); border-color: rgb(16 185 129 / .3); color: rgb(110 231 183); }
     </style>
     @endpush
 
@@ -47,7 +72,7 @@
         'liveVisitors' => $liveData['count'] ?? 0,
         'liveActivity' => $liveData['activity'] ?? [],
         'globeData' => $globeData,
-    ]))" x-init="init()" @milestones-updated.window="milestones = $event.detail.milestones; $nextTick(() => initCharts())">
+    ]))" class="ep-an" x-init="init()" @milestones-updated.window="milestones = $event.detail.milestones; $nextTick(() => initCharts())">
 
         {{-- Top Navigation Bar --}}
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
@@ -79,13 +104,13 @@
 
                     <div class="flex items-center gap-3">
                         {{-- Live indicator --}}
-                        <button x-show="eventMode === 'live'" @click="openGlobeModal()" class="flex items-center gap-2 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 rounded-xl border border-emerald-200 transition-colors cursor-pointer">
+                        <button x-show="eventMode === 'live'" @click="openGlobeModal()" class="ep-an-live flex items-center gap-2 px-3 py-2 rounded-xl border transition-colors cursor-pointer">
                             <span class="relative flex h-2.5 w-2.5">
                                 <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                 <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                             </span>
-                            <span class="text-sm font-medium text-emerald-700" x-text="liveVisitors + ' online'"></span>
-                            <x-heroicon-o-globe-alt class="w-4 h-4 text-emerald-600" />
+                            <span class="text-sm font-medium" x-text="liveVisitors + ' online'"></span>
+                            <x-heroicon-o-globe-alt class="w-4 h-4" />
                         </button>
                     </div>
                 </div>
@@ -93,9 +118,9 @@
         </div>
 
         {{-- Stats Cards --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+        <div class="ep-an-kpis grid grid-cols-1 lg:grid-cols-5 mb-6">
             {{-- Revenue --}}
-            <div class="stat-card rounded-2xl p-5 border border-gray-700 shadow-sm">
+            <div class="ep-an-kpi p-5">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center">
                         <x-heroicon-o-currency-dollar class="w-5 h-5 text-white" />
@@ -104,10 +129,10 @@
                         <span x-text="(overview.revenue?.change >= 0 ? '+' : '') + overview.revenue?.change + '%'"></span>
                     </span>
                 </div>
-                <div class="text-2xl font-bold text-white" x-text="formatCurrency(overview.revenue?.total || 0)"></div>
+                <div class="ep-an-v text-2xl font-bold" x-text="formatCurrency(overview.revenue?.total || 0)"></div>
                 <div class="text-xs text-gray-400 mt-1">{{ __('Total Revenue') }}</div>
                 <div class="mt-3 flex items-center gap-2">
-                    <div class="flex-1 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                    <div class="ep-an-track flex-1 h-1.5 rounded-full overflow-hidden">
                         <div class="h-full bg-gradient-to-r from-emerald-400 to-emerald-500 rounded-full" :style="'width:' + Math.min(overview.revenue?.progress || 0, 100) + '%'"></div>
                     </div>
                     <span class="text-[10px] text-gray-400" x-text="(overview.revenue?.progress || 0) + '%'"></span>
@@ -115,17 +140,17 @@
             </div>
 
             {{-- Tickets Sold --}}
-            <div class="stat-card rounded-2xl p-5 border border-gray-700 shadow-sm">
+            <div class="ep-an-kpi p-5">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
                         <x-heroicon-o-ticket class="w-5 h-5 text-white" />
                     </div>
                     <span x-show="eventMode === 'live' && overview.tickets?.today" class="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-blue-400" x-text="'+' + overview.tickets?.today + ' today'"></span>
                 </div>
-                <div class="text-2xl font-bold text-white" x-text="(overview.tickets?.sold || 0).toLocaleString()"></div>
+                <div class="ep-an-v text-2xl font-bold" x-text="(overview.tickets?.sold || 0).toLocaleString()"></div>
                 <div class="text-xs text-gray-400 mt-1">{{ __('Tickets Sold') }}</div>
                 <div class="mt-3 flex items-center gap-2">
-                    <div class="flex-1 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                    <div class="ep-an-track flex-1 h-1.5 rounded-full overflow-hidden">
                         <div class="h-full bg-gradient-to-r from-blue-400 to-blue-500 rounded-full" :style="'width:' + (overview.tickets?.progress || 0) + '%'"></div>
                     </div>
                     <span class="text-[10px] text-gray-400" x-text="(overview.tickets?.progress || 0) + '%'"></span>
@@ -133,38 +158,38 @@
             </div>
 
             {{-- Total Visits --}}
-            <div class="stat-card rounded-2xl p-5 border border-gray-700 shadow-sm">
+            <div class="ep-an-kpi p-5">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center">
                         <x-heroicon-o-eye class="w-5 h-5 text-white" />
                     </div>
                 </div>
-                <div class="text-2xl font-bold text-white" x-text="(overview.visits?.total || 0).toLocaleString()"></div>
+                <div class="ep-an-v text-2xl font-bold" x-text="(overview.visits?.total || 0).toLocaleString()"></div>
                 <div class="text-xs text-gray-400 mt-1">{{ __('Total Visits') }}</div>
                 <div class="mt-3 text-[11px] text-gray-500" x-text="(overview.visits?.unique || 0).toLocaleString() + ' unique'"></div>
             </div>
 
             {{-- Conversion Rate --}}
-            <div class="stat-card rounded-2xl p-5 border border-gray-700 shadow-sm">
+            <div class="ep-an-kpi p-5">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center">
                         <x-heroicon-o-chart-bar class="w-5 h-5 text-white" />
                     </div>
                 </div>
-                <div class="text-2xl font-bold text-white" x-text="(overview.conversion?.rate || 0) + '%'"></div>
+                <div class="ep-an-v text-2xl font-bold" x-text="(overview.conversion?.rate || 0) + '%'"></div>
                 <div class="text-xs text-gray-400 mt-1">{{ __('Conversion Rate') }}</div>
                 <div class="mt-3 text-[11px] text-gray-500">Visits -> Purchases</div>
             </div>
 
             {{-- Days Until / Status --}}
-            <div class="stat-card rounded-2xl p-5 border border-gray-700 shadow-sm">
+            <div class="ep-an-kpi p-5">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center">
                         <x-heroicon-o-calendar class="w-5 h-5 text-white" />
                     </div>
                     <span class="text-xs font-medium px-2 py-1 rounded-full" :class="eventMode === 'live' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-gray-700 text-gray-400'" x-text="overview.event?.status || 'On Sale'"></span>
                 </div>
-                <div class="text-2xl font-bold text-white" x-text="eventMode === 'live' ? (overview.event?.days_until || 0) : '—'"></div>
+                <div class="ep-an-v text-2xl font-bold" x-text="eventMode === 'live' ? (overview.event?.days_until || 0) : '—'"></div>
                 <div class="text-xs text-gray-400 mt-1" x-text="eventMode === 'live' ? 'Days Until Event' : 'Event Ended'"></div>
                 <div class="mt-3 text-[11px] text-gray-500" x-text="overview.event?.date || ''"></div>
             </div>
@@ -191,57 +216,57 @@
             </div>
 
             {{-- AI Forecast (Live Mode) --}}
-            <div x-show="eventMode === 'live'" class="rounded-2xl p-6 text-white" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);">
+            <div x-show="eventMode === 'live'" class="ep-an-forecast rounded-2xl p-6">
                 <div class="flex items-center gap-3 mb-5">
-                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-                        <x-heroicon-o-arrow-trending-up class="w-5 h-5 text-white" />
+                    <div class="ep-an-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                        <x-heroicon-o-arrow-trending-up class="w-5 h-5" />
                     </div>
                     <div>
                         <h2 class="text-lg font-semibold">{{ __('AI Forecast') }}</h2>
-                        <p class="text-xs text-white/60">{{ __('Predictions based on trends') }}</p>
+                        <p class="ep-an-muted text-xs">{{ __('Predictions based on trends') }}</p>
                     </div>
                 </div>
 
                 {{-- Next 3 Days --}}
-                <div class="bg-white/10 rounded-xl p-4 mb-4">
+                <div class="ep-an-box rounded-xl p-4 mb-4">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-sm font-medium text-white/80">{{ __('Next 3 Days') }}</span>
-                        <span class="text-xs px-2 py-0.5 bg-emerald-500/30 text-emerald-300 rounded-full" x-text="getForecastConfidence(3) + '%'"></span>
+                        <span class="text-sm font-medium">{{ __('Next 3 Days') }}</span>
+                        <span class="text-xs px-2 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/30 dark:text-emerald-300 rounded-full" x-text="getForecastConfidence(3) + '%'"></span>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <div class="text-xl font-bold" x-text="formatCurrency(getForecastRevenue(3))"></div>
-                            <div class="text-xs text-white/50">{{ __('Revenue') }}</div>
+                            <div class="ep-an-muted text-xs">{{ __('Revenue') }}</div>
                         </div>
                         <div>
                             <div class="text-xl font-bold" x-text="'+' + getForecastTickets(3)"></div>
-                            <div class="text-xs text-white/50">{{ __('Tickets') }}</div>
+                            <div class="ep-an-muted text-xs">{{ __('Tickets') }}</div>
                         </div>
                     </div>
                 </div>
 
                 {{-- Next 7 Days --}}
-                <div class="bg-white/10 rounded-xl p-4 mb-4">
+                <div class="ep-an-box rounded-xl p-4 mb-4">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-sm font-medium text-white/80">{{ __('Next 7 Days') }}</span>
-                        <span class="text-xs px-2 py-0.5 bg-amber-500/30 text-amber-300 rounded-full" x-text="getForecastConfidence(7) + '%'"></span>
+                        <span class="text-sm font-medium">{{ __('Next 7 Days') }}</span>
+                        <span class="text-xs px-2 py-0.5 bg-amber-100 text-amber-700 dark:bg-amber-500/30 dark:text-amber-300 rounded-full" x-text="getForecastConfidence(7) + '%'"></span>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <div class="text-xl font-bold" x-text="formatCurrency(getForecastRevenue(7))"></div>
-                            <div class="text-xs text-white/50">{{ __('Revenue') }}</div>
+                            <div class="ep-an-muted text-xs">{{ __('Revenue') }}</div>
                         </div>
                         <div>
                             <div class="text-xl font-bold" x-text="'+' + getForecastTickets(7)"></div>
-                            <div class="text-xs text-white/50">{{ __('Tickets') }}</div>
+                            <div class="ep-an-muted text-xs">{{ __('Tickets') }}</div>
                         </div>
                     </div>
                 </div>
 
                 {{-- Summary --}}
-                <div class="bg-white/5 rounded-xl p-3 text-center">
-                    <div class="text-xs text-white/50 mb-1">{{ __('Projected by event date') }}</div>
-                    <div class="text-lg font-bold text-emerald-300" x-text="Math.min(100, Math.round((overview.tickets?.progress || 0) + getForecastTickets(30) / (overview.tickets?.capacity || 1) * 100)) + '% capacity'"></div>
+                <div class="ep-an-box rounded-xl p-3 text-center">
+                    <div class="ep-an-muted text-xs mb-1">{{ __('Projected by event date') }}</div>
+                    <div class="ep-an-good text-lg font-bold" x-text="Math.min(100, Math.round((overview.tickets?.progress || 0) + getForecastTickets(30) / (overview.tickets?.capacity || 1) * 100)) + '% capacity'"></div>
                 </div>
             </div>
 

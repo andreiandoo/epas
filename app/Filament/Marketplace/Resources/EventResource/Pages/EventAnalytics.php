@@ -188,7 +188,29 @@ class EventAnalytics extends Page implements HasForms
 
     protected function getHeaderActions(): array
     {
+        // Same actions as before: frequent ones visible, the "add" ones under "Mai multe".
+        $actions = $this->analyticsHeaderActions();
+
         return [
+            $actions['back_to_edit'],
+            $actions['refreshData'],
+            $actions['exportReport'],
+            \Filament\Actions\ActionGroup::make([
+                $actions['addGoal'],
+                $actions['addMilestone'],
+                $actions['scheduleReports'],
+            ])
+                ->label(__('Mai multe'))
+                ->icon('heroicon-m-ellipsis-vertical')
+                ->color('gray')
+                ->button(),
+        ];
+    }
+
+    /** @return array<string, Action> */
+    protected function analyticsHeaderActions(): array
+    {
+        $list = [
             Action::make('addGoal')
                 ->label(__('Add Goal'))
                 ->icon('heroicon-o-flag')
@@ -251,8 +273,16 @@ class EventAnalytics extends Page implements HasForms
             Action::make('back_to_edit')
                 ->label(__('Back to Edit'))
                 ->icon('heroicon-o-arrow-left')
+                ->color('gray')
                 ->url(EventResource::getUrl('edit', ['record' => $this->record])),
         ];
+
+        $byName = [];
+        foreach ($list as $action) {
+            $byName[$action->getName()] = $action;
+        }
+
+        return $byName;
     }
 
     public function loadDashboardData(): void
