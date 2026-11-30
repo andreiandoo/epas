@@ -194,6 +194,30 @@ class OrderResource extends Resource
                     ->schema([
                         Forms\Components\TextInput::make('order_number')
                             ->disabled(),
+                        Forms\Components\Select::make('status')
+                            // Refunded statuses are set only by the refund flow; a record already there keeps its value.
+                            ->options(fn ($record): array => collect([
+                                'pending' => 'În așteptare',
+                                'paid' => 'Plătit',
+                                'confirmed' => 'Confirmat',
+                                'completed' => 'Finalizat',
+                                'cancelled' => 'Anulat',
+                                'refunded' => 'Rambursat',
+                                'partially_refunded' => 'Rambursat parțial',
+                                'failed' => 'Eșuat',
+                                'expired' => 'Expirat',
+                            ])->reject(fn (string $label, string $status): bool => in_array($status, ['refunded', 'partially_refunded'], true)
+                                && $status !== $record?->status)->all())
+                            ->native(false)
+                            ->required(),
+                        Forms\Components\TextInput::make('total')
+                            ->numeric()
+                            ->prefix(fn ($record) => $record?->currency ?? 'RON')
+                            ->disabled(),
+                    ])->columns(3),
+
+                SC\Section::make(__('Client'))
+                    ->schema([
                         Forms\Components\Select::make('marketplace_customer_id')
                             ->label(__('Client'))
                             ->relationship(
@@ -215,6 +239,7 @@ class OrderResource extends Resource
                             })
                             ->searchable(['email', 'first_name', 'last_name', 'phone'])
                             ->preload()
+                            ->columnSpanFull()
                             ->helperText(__('Caută după email, nume sau telefon. Lista include doar clienții acestui marketplace.')),
                         Forms\Components\TextInput::make('customer_email')
                             ->label(__('Email comandă'))
@@ -228,29 +253,14 @@ class OrderResource extends Resource
                             ->label(__('Telefon comandă'))
                             ->tel()
                             ->maxLength(50),
-                        Forms\Components\Select::make('status')
-                            // Refunded statuses are set only by the refund flow; a record already there keeps its value.
-                            ->options(fn ($record): array => collect([
-                                'pending' => 'În așteptare',
-                                'paid' => 'Plătit',
-                                'confirmed' => 'Confirmat',
-                                'completed' => 'Finalizat',
-                                'cancelled' => 'Anulat',
-                                'refunded' => 'Rambursat',
-                                'partially_refunded' => 'Rambursat parțial',
-                                'failed' => 'Eșuat',
-                                'expired' => 'Expirat',
-                            ])->reject(fn (string $label, string $status): bool => in_array($status, ['refunded', 'partially_refunded'], true)
-                                && $status !== $record?->status)->all())
-                            ->native(false)
-                            ->required(),
-                        Forms\Components\TextInput::make('total')
-                            ->numeric()
-                            ->prefix(fn ($record) => $record?->currency ?? 'RON')
-                            ->disabled(),
+                    ])->columns(3),
+
+                SC\Section::make(__('Notițe'))
+                    ->schema([
                         Forms\Components\Textarea::make('notes')
+                            ->hiddenLabel()
                             ->rows(3),
-                    ])->columns(2),
+                    ])->collapsible(),
             ]);
     }
 

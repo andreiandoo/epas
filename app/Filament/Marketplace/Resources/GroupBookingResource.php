@@ -19,6 +19,7 @@ use Filament\Actions\ViewAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use App\Filament\Marketplace\Concerns\HasMarketplaceContext;
 
 class GroupBookingResource extends Resource
@@ -111,7 +112,7 @@ class GroupBookingResource extends Resource
                             })
                             ->searchable()
                             ->preload()
-                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Contact person for this group'),
+                            ->hintIcon('heroicon-o-information-circle', tooltip: __('Persoana de contact a grupului')),
                     ])->columns(2),
 
                 SC\Section::make(__('Tickets & Pricing'))
@@ -122,7 +123,7 @@ class GroupBookingResource extends Resource
                             ->required()
                             ->minValue(2)
                             ->live()
-                            ->hintIcon('heroicon-o-information-circle', tooltip: 'Minimum 2 tickets for group booking'),
+                            ->hintIcon('heroicon-o-information-circle', tooltip: __('Minimum 2 bilete pentru o rezervare de grup')),
 
                         Forms\Components\TextInput::make('total_amount')
                             ->label(__('Total Amount'))
@@ -201,24 +202,36 @@ class GroupBookingResource extends Resource
                     ->label(__('Group'))
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->description(fn ($record) => $record->organizer?->full_name),
 
                 Tables\Columns\TextColumn::make('event.title')
                     ->label(__('Event'))
                     ->searchable()
                     ->sortable()
-                    ->limit(25),
+                    ->limit(30),
 
-                Tables\Columns\BadgeColumn::make('group_type')
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->html()
+                    ->state(function ($record): HtmlString {
+                        [$label, $tone] = match ($record->status) {
+                            'draft' => [__('Draft'), 'mute'],
+                            'pending' => [__('Pending'), 'warn'],
+                            'confirmed' => [__('Confirmed'), 'info'],
+                            'paid' => [__('Paid'), 'ok'],
+                            'cancelled' => [__('Cancelled'), 'bad'],
+                            default => [ucfirst((string) $record->status), 'mute'],
+                        };
+
+                        return new HtmlString('<span class="ep-pill ep-pill--' . $tone . '"><span class="ep-dot"></span>' . e($label) . '</span>');
+                    })
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('group_type')
                     ->label(__('Type'))
-                    ->colors([
-                        'primary' => 'corporate',
-                        'success' => 'school',
-                        'warning' => 'family',
-                        'info' => 'club',
-                        'gray' => fn ($state) => in_array($state, ['tour', 'other']),
-                    ])
-                    ->formatStateUsing(fn ($state) => ucfirst($state)),
+                    ->formatStateUsing(fn ($state) => ucfirst((string) $state))
+                    ->toggleable(),
 
                 Tables\Columns\TextColumn::make('total_tickets')
                     ->label(__('Tickets'))
@@ -230,28 +243,19 @@ class GroupBookingResource extends Resource
                     ->getStateUsing(fn ($record) => '€' . number_format($record->getFinalAmount(), 2))
                     ->sortable(query: fn ($query, $direction) => $query->orderByRaw('(total_amount - discount_amount) ' . $direction)),
 
-                Tables\Columns\BadgeColumn::make('status')
-                    ->colors([
-                        'gray' => 'draft',
-                        'warning' => 'pending',
-                        'info' => 'confirmed',
-                        'success' => 'paid',
-                        'danger' => 'cancelled',
-                    ]),
-
                 Tables\Columns\TextColumn::make('organizer.full_name')
                     ->label(__('Organizer'))
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('deadline_at')
                     ->label(__('Deadline'))
-                    ->dateTime('M d, Y')
+                    ->dateTime('d.m.Y')
                     ->sortable()
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label(__('Created'))
-                    ->dateTime('M d, Y')
+                    ->dateTime('d.m.Y')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -280,11 +284,12 @@ class GroupBookingResource extends Resource
                     ->preload(),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->iconButton()->tooltip(__('Vezi')),
                 Actions\Action::make('confirm')
                     ->label(__('Confirm'))
                     ->icon('heroicon-o-check-circle')
+                    ->iconButton()
+                    ->tooltip(__('Confirm'))
                     ->color('success')
                     ->visible(fn ($record) => in_array($record->status, ['draft', 'pending']))
                     ->action(function ($record) {
@@ -297,10 +302,15 @@ class GroupBookingResource extends Resource
                 Actions\Action::make('mark_paid')
                     ->label(__('Mark Paid'))
                     ->icon('heroicon-o-banknotes')
+                    ->iconButton()
+                    ->tooltip(__('Mark Paid'))
                     ->color('success')
                     ->visible(fn ($record) => $record->status === 'confirmed')
                     ->action(fn ($record) => $record->update(['status' => 'paid']))
                     ->requiresConfirmation(),
+                Actions\ActionGroup::make([
+                    EditAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -8,9 +8,19 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditGiftCard extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = GiftCardResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record?->code ?: parent::getTitle());
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        return [$this->record?->recipient_email];
+    }
 
     protected function getHeaderActions(): array
     {

@@ -105,7 +105,7 @@ class GiftCardResource extends Resource
                             ->default(MarketplaceGiftCard::STATUS_PENDING)
                             ->required()
                             ->visible(fn ($record) => $record !== null),
-                    ])->columns(2),
+                    ])->columns(4),
 
                 SC\Section::make(__('Purchaser Information'))
                     ->schema([
@@ -143,9 +143,9 @@ class GiftCardResource extends Resource
                             ->rows(3)
                             ->maxLength(500)
                             ->columnSpanFull(),
-                    ])->columns(2),
+                    ])->columns(3),
 
-                SC\Section::make(__('Delivery'))
+                SC\Section::make(__('Delivery & Validity'))
                     ->schema([
                         Forms\Components\Select::make('delivery_method')
                             ->options([
@@ -166,16 +166,13 @@ class GiftCardResource extends Resource
                                 ->active()
                                 ->pluck('name', 'slug'))
                             ->default('default'),
-                    ])->columns(3),
 
-                SC\Section::make(__('Validity'))
-                    ->schema([
                         Forms\Components\DateTimePicker::make('expires_at')
                             ->label(__('Expires At'))
                             ->required()
                             ->default(now()->addYear())
                             ->minDate(now()),
-                    ]),
+                    ])->columns(4),
             ]);
     }
 
@@ -316,7 +313,24 @@ class GiftCardResource extends Resource
                     ->sortable()
                     ->weight('bold')
                     ->copyable()
-                    ->fontFamily('mono'),
+                    ->fontFamily('mono')
+                    ->description(fn ($record) => $record->purchaser_name ?: $record->purchaser_email),
+
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->html()
+                    ->state(function ($record): HtmlString {
+                        $tone = match ($record->status) {
+                            MarketplaceGiftCard::STATUS_PENDING => 'warn',
+                            MarketplaceGiftCard::STATUS_ACTIVE => 'ok',
+                            MarketplaceGiftCard::STATUS_USED => 'info',
+                            MarketplaceGiftCard::STATUS_CANCELLED, MarketplaceGiftCard::STATUS_REVOKED => 'bad',
+                            default => 'mute',
+                        };
+
+                        return new HtmlString('<span class="ep-pill ep-pill--' . $tone . '"><span class="ep-dot"></span>' . e($record->status_label) . '</span>');
+                    })
+                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('initial_amount')
                     ->label(__('Amount'))
@@ -329,33 +343,31 @@ class GiftCardResource extends Resource
                     ->sortable()
                     ->color(fn ($record) => $record->balance > 0 ? 'success' : 'gray'),
 
-                Tables\Columns\TextColumn::make('status')
-                    ->badge()
-                    ->color(fn ($record) => $record->status_color),
-
                 Tables\Columns\TextColumn::make('recipient_email')
                     ->label(__('Recipient'))
                     ->searchable()
-                    ->limit(25),
+                    ->limit(30)
+                    ->description(fn ($record) => $record->recipient_name),
 
                 Tables\Columns\TextColumn::make('occasion')
                     ->label(__('Occasion'))
                     ->formatStateUsing(fn ($state) => MarketplaceGiftCard::OCCASIONS[$state] ?? $state)
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\IconColumn::make('is_delivered')
                     ->label(__('Delivered'))
-                    ->boolean(),
+                    ->boolean()
+                    ->toggleable(),
 
                 Tables\Columns\TextColumn::make('expires_at')
                     ->label(__('Expires'))
-                    ->date()
+                    ->date('d.m.Y')
                     ->sortable()
                     ->color(fn ($record) => $record->isExpiringSoon() ? 'warning' : null),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label(__('Created'))
-                    ->dateTime()
+                    ->dateTime('d.m.Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -379,7 +391,7 @@ class GiftCardResource extends Resource
                     ->query(fn (Builder $query) => $query->where('expires_at', '<=', now()->addDays(30))->where('expires_at', '>', now())),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->iconButton()->tooltip(__('Vezi')),
                 ActionGroup::make([
                     Action::make('send_email')
                         ->label(__('Send/Resend Email'))
