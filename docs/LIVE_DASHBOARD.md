@@ -54,7 +54,7 @@ Dashboard-ul din panou se recalculează o dată la ~10 minute, ecranul live la 1
 
 - **Perioada** (sus): Azi / 7 zile / Luna / 48 h (`?period=`). Totalurile, graficul (pe ore sau pe zile), ritmul, top-ul, canalele și harta urmează perioada.
 - **Comparații:** sub total apar două: cu perioada anterioară (luna trecută până în același moment, ziua din săptămâna trecută etc.) și cu aceeași perioadă de anul trecut.
-- **Top evenimente:** primele 5 după încasări, cu bilete și comenzi. E tab în panoul din dreapta și alternează singur cu „Comenzi live” la 20 s; după un click, rotația stă o minut.
+- **Top evenimente:** primele 5 după încasări, cu bilete și comenzi. E tab în panoul din dreapta și alternează singur cu „Comenzi live” la 20 s; după un click, rotația stă un minut.
 - **Pe ore:** grilă zi × oră cu comenzile din ultimele 28 de zile; ora curentă e încadrată, iar vârful e scris deasupra.
 - **Canale:** Online / POS / Gratuit / Invitații, cu procesatorii de plăți ai vânzărilor online. Tab-urile Ritm / Pe ore / Canale se rotesc la 15 s.
 - **Tooltip pe bare:** ziua sau ora, suma, comenzile, valoarea medie și comparația cu media.
