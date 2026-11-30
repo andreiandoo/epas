@@ -28,11 +28,19 @@ curl_setopt_array($ch, [
 ]);
 $body = curl_exec($ch);
 $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$curlError = curl_error($ch);
 curl_close($ch);
 
 if ($body === false || $code !== 200) {
-    http_response_code(502);
-    echo json_encode(['error' => 'core', 'status' => $code]);
+    // 503, nu 502: Cloudflare înlocuiește răspunsurile 502 cu pagina lui și se pierde motivul
+    $msg = is_string($body) ? (json_decode($body, true)['message'] ?? null) : null;
+    http_response_code(503);
+    echo json_encode([
+        'error' => 'core',
+        'status' => $code,
+        'message' => $msg !== null ? mb_substr((string) $msg, 0, 200) : null,
+        'curl' => $curlError !== '' ? $curlError : null,
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 }
 echo $body;
