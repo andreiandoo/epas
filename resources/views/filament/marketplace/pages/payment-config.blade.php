@@ -153,7 +153,7 @@
                                                                     >
                                                                         <option value="">{{ __('Select...') }}</option>
                                                                         @foreach($field['options'] ?? [] as $option)
-                                                                            <option value="{{ $option }}">{{ ucfirst($option) }}</option>
+                                                                            <option value="{{ $option }}">{{ __(ucfirst($option)) }}</option>
                                                                         @endforeach
                                                                     </select>
                                                                 @elseif(($field['type'] ?? 'text') === 'number')

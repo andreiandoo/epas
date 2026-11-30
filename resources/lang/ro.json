@@ -5200,5 +5200,20 @@
     "Activation": "Activare",
     "Adjustment": "Ajustare",
     "Expiry": "Expirare",
-    "Revocation": "Revocare"
+    "Revocation": "Revocare",
+    "Enable Google Analytics 4 tracking": "Activează urmărirea Google Analytics 4",
+    "Your GA4 Measurement ID from Google Analytics": "ID-ul tău de măsurare GA4 din Google Analytics",
+    "Your GTM Container ID": "ID-ul containerului tău GTM",
+    "Enable Facebook/Meta Pixel tracking": "Activează urmărirea Facebook/Meta Pixel",
+    "Your Meta Pixel ID from Facebook Business Manager": "ID-ul tău Meta Pixel din Facebook Business Manager",
+    "Enable TikTok Pixel tracking": "Activează urmărirea TikTok Pixel",
+    "Your TikTok Pixel ID from TikTok Ads Manager": "ID-ul tău TikTok Pixel din TikTok Ads Manager",
+    "Important:": "Important:",
+    "All tracking pixels are GDPR-compliant with opt-in consent.": "Toți pixelii de urmărire respectă GDPR, cu consimțământ opt-in.",
+    "Requires \"Analytics\" consent": "Necesită consimțământ „Analytics”",
+    "Requires \"Marketing\" consent": "Necesită consimțământ „Marketing”",
+    "No tracking occurs without explicit user consent via your cookie consent banner.": "Nu se face nicio urmărire fără consimțământul explicit al utilizatorului prin bannerul de cookie-uri.",
+    "Online": "Online",
+    "Offline": "Offline",
+    "Tax Report: :event": "Raport fiscal: :event"
 }

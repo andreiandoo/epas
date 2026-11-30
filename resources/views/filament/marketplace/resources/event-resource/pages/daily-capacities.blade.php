@@ -79,7 +79,7 @@
                                             {{ $sold }}/{{ $capacity }}
                                         </div>
                                         @if($priceOverride)
-                                            <div class="text-[10px] text-purple-600">{{ number_format($priceOverride, 0) }}₽</div>
+                                            <div class="text-[10px] text-purple-600">{{ number_format($priceOverride, 0) }} {{ $tt->currency ?? 'RON' }}</div>
                                         @endif
                                         @if(!$day['is_past'])
                                             <div class="flex gap-0.5 justify-center mt-0.5">

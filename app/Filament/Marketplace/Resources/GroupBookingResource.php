@@ -128,7 +128,7 @@ class GroupBookingResource extends Resource
                         Forms\Components\TextInput::make('total_amount')
                             ->label(__('Total Amount'))
                             ->numeric()
-                            ->prefix('€')
+                            ->suffix(static::getMarketplaceClient()?->currency ?? 'RON')
                             ->required(),
 
                         Forms\Components\TextInput::make('discount_percentage')
@@ -150,7 +150,7 @@ class GroupBookingResource extends Resource
                         Forms\Components\TextInput::make('discount_amount')
                             ->label(__('Discount Amount'))
                             ->numeric()
-                            ->prefix('€')
+                            ->suffix(static::getMarketplaceClient()?->currency ?? 'RON')
                             ->default(0),
                     ])->columns(4),
 
@@ -240,7 +240,7 @@ class GroupBookingResource extends Resource
 
                 Tables\Columns\TextColumn::make('final_amount')
                     ->label(__('Amount'))
-                    ->getStateUsing(fn ($record) => '€' . number_format($record->getFinalAmount(), 2))
+                    ->getStateUsing(fn ($record) => number_format($record->getFinalAmount(), 2) . ' ' . ($record->marketplaceClient?->currency ?? 'RON'))
                     ->sortable(query: fn ($query, $direction) => $query->orderByRaw('(total_amount - discount_amount) ' . $direction)),
 
                 Tables\Columns\TextColumn::make('organizer.full_name')

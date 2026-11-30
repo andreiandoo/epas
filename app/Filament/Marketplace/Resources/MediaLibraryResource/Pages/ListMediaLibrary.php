@@ -167,7 +167,7 @@ class ListMediaLibrary extends ListRecords
                     if ($uploaded > 0) {
                         Notification::make()
                             ->title(__('Fișiere Încărcate'))
-                            ->body("S-au încărcat cu succes {$uploaded} fișier(e) în biblioteca media.")
+                            ->body(__('S-au încărcat cu succes :count fișier(e) în biblioteca media.', ['count' => $uploaded]))
                             ->success()
                             ->send();
                     }
@@ -253,7 +253,7 @@ class ListMediaLibrary extends ListRecords
 
                     Notification::make()
                         ->title(__('Curățare Completă'))
-                        ->body("S-au eliminat {$deleted} înregistrări orfane.")
+                        ->body(__('S-au eliminat :count înregistrări orfane.', ['count' => $deleted]))
                         ->success()
                         ->send();
                 }),
@@ -308,7 +308,7 @@ class ListMediaLibrary extends ListRecords
 
         Notification::make()
             ->title(__('Compresie Completă'))
-            ->body("Procesate: {$stats['successful']}/{$stats['total_processed']}. Spațiu salvat: {$stats['total_saved_human']} ({$stats['total_saved_percentage']}%)")
+            ->body(__('Procesate: :ok/:total. Spațiu salvat: :saved (:percent%)', ['ok' => $stats['successful'], 'total' => $stats['total_processed'], 'saved' => $stats['total_saved_human'], 'percent' => $stats['total_saved_percentage']]))
             ->success()
             ->send();
     }
@@ -409,11 +409,11 @@ class ListMediaLibrary extends ListRecords
             }
         }
 
-        $message = "S-au adăugat {$added} fișier(e) noi.";
+        $message = __('S-au adăugat :count fișier(e) noi.', ['count' => $added]);
         if ($claimed > 0) {
-            $message .= " S-au revendicat {$claimed} fișier(e) orfane.";
+            $message .= ' ' . __('S-au revendicat :count fișier(e) orfane.', ['count' => $claimed]);
         }
-        $message .= " S-au ignorat {$skipped} fișier(e) existente.";
+        $message .= ' ' . __('S-au ignorat :count fișier(e) existente.', ['count' => $skipped]);
 
         Notification::make()
             ->title(__('Scanare Completă'))

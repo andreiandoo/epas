@@ -20,7 +20,8 @@
 
         $occupancy = $totalCapacity > 0 ? round(($totalTicketsSold / $totalCapacity) * 100, 1) : 0;
         $totalViews = $pageAnalytics['total_views'] ?? 0;
-        $commissionModeLabel = $commissionMode === 'included' ? 'inclus în preț' : 'peste preț';
+        $commissionModeLabel = $commissionMode === 'included' ? __('inclus în preț') : __('peste preț');
+        $statsCurrency = collect($ticketTypesData)->pluck('currency')->filter()->first() ?? 'RON';
     @endphp
 
     @include('filament.marketplace.event-pages.styles')
@@ -73,19 +74,19 @@
         <div class="ep-ev-kpis">
             <div class="ep-ev-kpi">
                 <div class="ep-ev-kpi-l">{{ __('Încasări clienți') }}</div>
-                <div class="ep-ev-kpi-v">{{ number_format($customerPaymentTotal, 2) }} RON</div>
+                <div class="ep-ev-kpi-v">{{ number_format($customerPaymentTotal, 2) }} {{ $statsCurrency }}</div>
                 @if($commissionMode === 'added_on_top')
                     <div class="ep-ev-kpi-n">{{ __('include comision') }} {{ number_format($commissionRate, 1) }}%</div>
                 @endif
             </div>
             <div class="ep-ev-kpi">
                 <div class="ep-ev-kpi-l">{{ __('Comisioane') }}</div>
-                <div class="ep-ev-kpi-v">{{ number_format($totalCommissions, 2) }} RON</div>
+                <div class="ep-ev-kpi-v">{{ number_format($totalCommissions, 2) }} {{ $statsCurrency }}</div>
                 <div class="ep-ev-kpi-n">{{ number_format($commissionRate, 1) }}% ({{ $commissionMode === 'included' ? __('inclus în preț') : __('peste preț') }})</div>
             </div>
             <div class="ep-ev-kpi">
                 <div class="ep-ev-kpi-l">{{ __('Net organizator') }}</div>
-                <div class="ep-ev-kpi-v">{{ number_format($netOrganizerRevenue, 2) }} RON</div>
+                <div class="ep-ev-kpi-v">{{ number_format($netOrganizerRevenue, 2) }} {{ $statsCurrency }}</div>
             </div>
             <div class="ep-ev-kpi">
                 <div class="ep-ev-kpi-l">{{ __('Vizualizări') }}</div>
@@ -285,7 +286,7 @@
     </div>
 
     @push('scripts')
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 const ctx = document.getElementById('salesChart');

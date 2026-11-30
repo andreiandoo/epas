@@ -1,18 +1,18 @@
 <x-filament-panels::page>
     @php
         $presenceMeta = [
-            'online'  => ['Online', 'bg-green-500'],
-            'away'    => ['Away', 'bg-amber-500'],
-            'offline' => ['Offline', 'bg-gray-400'],
+            'online'  => [__('Online'), 'bg-green-500'],
+            'away'    => [__('Away'), 'bg-amber-500'],
+            'offline' => [__('Offline'), 'bg-gray-400'],
         ];
         [$presenceLabel, $presenceDot] = $presenceMeta[$presence] ?? $presenceMeta['offline'];
 
         $statusMeta = [
-            'queued'          => ['În așteptare', 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'],
-            'active'          => ['Activ', 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'],
-            'offline_message' => ['Offline', 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'],
-            'resolved'        => ['Rezolvat', 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'],
-            'closed'          => ['Închis', 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'],
+            'queued'          => [__('În așteptare'), 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'],
+            'active'          => [__('Activ'), 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'],
+            'offline_message' => [__('Offline'), 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'],
+            'resolved'        => [__('Rezolvat'), 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'],
+            'closed'          => [__('Închis'), 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'],
         ];
     @endphp
 
@@ -283,8 +283,8 @@
                         @if($active->isClosed())
                             @php
                                 $closedReason = $active->status === 'resolved'
-                                    ? 'Marcată ca rezolvată de operator.'
-                                    : 'Închisă automat din inactivitate.';
+                                    ? __('Marcată ca rezolvată de operator.')
+                                    : __('Închisă automat din inactivitate.');
                                 $closedAt = $active->closed_at ?? $active->resolved_at;
                             @endphp
                             <div class="border-t border-gray-100 dark:border-gray-800 p-3 text-center">

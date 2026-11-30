@@ -193,11 +193,11 @@
                                                 'failed' => 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200',
                                             ];
                                             $statusLabels = [
-                                                'queued' => 'În așteptare',
-                                                'sent' => 'Trimis',
-                                                'delivered' => 'Livrat',
-                                                'undelivered' => 'Nelivrat',
-                                                'failed' => 'Eșuat',
+                                                'queued' => __('În așteptare'),
+                                                'sent' => __('Trimis'),
+                                                'delivered' => __('Livrat'),
+                                                'undelivered' => __('Nelivrat'),
+                                                'failed' => __('Eșuat'),
                                             ];
                                         @endphp
                                         <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ $statusColors[$log->status] ?? $statusColors['queued'] }}">

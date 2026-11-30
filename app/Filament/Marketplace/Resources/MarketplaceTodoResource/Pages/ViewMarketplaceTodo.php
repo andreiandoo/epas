@@ -59,7 +59,7 @@ class ViewMarketplaceTodo extends Page
         };
 
         return [
-            [MarketplaceTodo::STATUS_LABELS[$r->status] ?? (string) $r->status, $status],
+            [__(MarketplaceTodo::STATUS_LABELS[$r->status] ?? (string) $r->status), $status],
             [MarketplaceTodo::PRIORITY_LABELS[$r->priority] ?? (string) $r->priority, $priority],
         ];
     }
@@ -162,13 +162,13 @@ class ViewMarketplaceTodo extends Page
                 ->action(fn (array $data) => $this->setPriority($data)),
 
             Action::make('status')
-                ->label('Status: ' . (MarketplaceTodo::STATUS_LABELS[$this->record->status] ?? $this->record->status))
+                ->label('Status: ' . __(MarketplaceTodo::STATUS_LABELS[$this->record->status] ?? $this->record->status))
                 ->icon('heroicon-o-arrow-path-rounded-square')
                 ->color('gray')
                 ->modalHeading(__('Schimbă status'))
                 ->form([
                     Forms\Components\Select::make('status')
-                        ->options(MarketplaceTodo::STATUS_LABELS)
+                        ->options(array_map(fn ($l) => __($l), MarketplaceTodo::STATUS_LABELS))
                         ->required()
                         ->default($this->record->status),
                 ])
@@ -312,8 +312,8 @@ class ViewMarketplaceTodo extends Page
         }
         $this->record->save();
 
-        $oldLabel = MarketplaceTodo::STATUS_LABELS[$old] ?? $old;
-        $newLabel = MarketplaceTodo::STATUS_LABELS[$new] ?? $new;
+        $oldLabel = __(MarketplaceTodo::STATUS_LABELS[$old] ?? $old);
+        $newLabel = __(MarketplaceTodo::STATUS_LABELS[$new] ?? $new);
         $this->logTimelineEvent(
             MarketplaceTodoComment::EVENT_STATUS_CHANGED,
             "Status: {$oldLabel} → {$newLabel}"

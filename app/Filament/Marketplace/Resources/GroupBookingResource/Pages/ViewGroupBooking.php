@@ -40,7 +40,7 @@ class ViewGroupBooking extends ViewRecord
         return [
             $eventTitle,
             $r->total_tickets ? $r->total_tickets . ' ' . __('bilete') : null,
-            '€' . number_format($r->getFinalAmount(), 2),
+            number_format($r->getFinalAmount(), 2) . ' ' . ($r->marketplaceClient?->currency ?? 'RON'),
         ];
     }
 

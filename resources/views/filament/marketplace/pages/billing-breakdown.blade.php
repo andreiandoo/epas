@@ -35,7 +35,7 @@
                 <p class="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400">{{ number_format($d['grand_total'], 2) }} {{ $d['currency'] }}</p>
             </div>
             <div class="p-4 bg-white border border-gray-200 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
-                <p class="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">Comision ticketing ({{ $d['commission_rate'] }}%)</p>
+                <p class="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ __('Comision ticketing (:rate%)', ['rate' => $d['commission_rate']]) }}</p>
                 <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($d['ticketing_total'], 2) }} {{ $d['currency'] }}</p>
             </div>
             <div class="p-4 bg-white border border-gray-200 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
@@ -52,10 +52,10 @@
         <div class="p-5 mb-5 bg-white border border-gray-200 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
             <div class="flex items-center gap-2 mb-1">
                 <x-heroicon-o-chart-bar-square class="w-5 h-5 text-indigo-500" />
-                <h3 class="text-sm font-semibold tracking-wide text-gray-900 uppercase dark:text-white">Breakdown încasări &amp; bilete</h3>
+                <h3 class="text-sm font-semibold tracking-wide text-gray-900 uppercase dark:text-white">{{ __('Breakdown încasări & bilete') }}</h3>
             </div>
             <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('Split pe modul de comisionare al biletelor:') }} <strong>{{ __('comision inclus în preț') }}</strong> vs <strong>{{ __('comision peste preț') }}</strong>. Baza pentru cei {{ $d['commission_rate'] }}% Tixello se ia din valoarea biletelor (regula: inclus → preț integral cu tot cu comision; peste → doar valoarea nominală a biletului, fără comisionul de deasupra).
+                {{ __('Split pe modul de comisionare al biletelor:') }} <strong>{{ __('comision inclus în preț') }}</strong> {{ __('vs') }} <strong>{{ __('comision peste preț') }}</strong>. {{ __('Baza pentru cei :rate% Tixello se ia din valoarea biletelor (regula: inclus → preț integral cu tot cu comision; peste → doar valoarea nominală a biletului, fără comisionul de deasupra).', ['rate' => $d['commission_rate']]) }}
             </p>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -70,20 +70,20 @@
                         {{ number_format($d['online_revenue'], 2) }} {{ $d['currency'] }}
                     </p>
                     <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        {{ number_format($d['online_orders']) }} {{ $d['online_orders'] === 1 ? 'comandă' : 'comenzi' }}
+                        {{ number_format($d['online_orders']) }} {{ $d['online_orders'] === 1 ? __('comandă') : __('comenzi') }}
                     </p>
                     <div class="pt-2 mt-2 space-y-0.5 border-t border-gray-200 dark:border-gray-700 text-xs">
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
-                            <span>{{ __('Bilete cu comision') }} <em>inclus</em></span>
+                            <span>{{ __('Bilete cu comision') }} <em>{{ __('inclus') }}</em></span>
                             <span class="font-medium">{{ number_format($d['online_sold']['included_value'], 2) }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
-                            <span>{{ __('Bilete cu comision') }} <em>peste</em></span>
+                            <span>{{ __('Bilete cu comision') }} <em>{{ __('peste') }}</em></span>
                             <span class="font-medium">{{ number_format($d['online_sold']['on_top_value'], 2) }}</span>
                         </div>
                     </div>
                     <p class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-700 text-[11px] italic leading-snug text-gray-500 dark:text-gray-400">
-                        Include comisioanele organizator (peste preț) + fees checkout. Baza pentru cei {{ $d['commission_rate'] }}% Tixello se ia doar din valoarea biletului — vezi cardul "Bilete vândute".
+                        {{ __('Include comisioanele organizator (peste preț) + fees checkout. Baza pentru cei :rate% Tixello se ia doar din valoarea biletului — vezi cardul „Bilete vândute”.', ['rate' => $d['commission_rate']]) }}
                     </p>
                 </div>
 
@@ -97,20 +97,20 @@
                         {{ number_format($d['pos_revenue'], 2) }} {{ $d['currency'] }}
                     </p>
                     <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        {{ number_format($d['pos_orders']) }} {{ $d['pos_orders'] === 1 ? 'comandă' : 'comenzi' }}
+                        {{ number_format($d['pos_orders']) }} {{ $d['pos_orders'] === 1 ? __('comandă') : __('comenzi') }}
                     </p>
                     <div class="pt-2 mt-2 space-y-0.5 border-t border-gray-200 dark:border-gray-700 text-xs">
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
-                            <span>{{ __('Bilete cu comision') }} <em>inclus</em></span>
+                            <span>{{ __('Bilete cu comision') }} <em>{{ __('inclus') }}</em></span>
                             <span class="font-medium">{{ number_format($d['pos_sold']['included_value'], 2) }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600 dark:text-gray-300">
-                            <span>{{ __('Bilete cu comision') }} <em>peste</em></span>
+                            <span>{{ __('Bilete cu comision') }} <em>{{ __('peste') }}</em></span>
                             <span class="font-medium">{{ number_format($d['pos_sold']['on_top_value'], 2) }}</span>
                         </div>
                     </div>
                     <p class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-700 text-[11px] italic leading-snug text-gray-500 dark:text-gray-400">
-                        Include comisioanele organizator (peste preț) + fees checkout. Baza pentru cei {{ $d['commission_rate'] }}% Tixello se ia doar din valoarea biletului.
+                        {{ __('Include comisioanele organizator (peste preț) + fees checkout. Baza pentru cei :rate% Tixello se ia doar din valoarea biletului.', ['rate' => $d['commission_rate']]) }}
                     </p>
                 </div>
 
@@ -221,7 +221,7 @@
                 @php
                     $panelIsInvitations = $d['active_detail'] === 'invitations';
                     $panelRows = $panelIsInvitations ? $d['invitation_rows'] : $d['free_ticket_rows'];
-                    $panelTitle = $panelIsInvitations ? 'Invitații emise per eveniment' : 'Bilete cu valoare 0 vândute per eveniment';
+                    $panelTitle = $panelIsInvitations ? __('Invitații emise per eveniment') : __('Bilete cu valoare 0 vândute per eveniment');
                     $panelTotal = $panelIsInvitations ? $invitations : $freeSold;
                     $panelBg = $panelIsInvitations ? 'bg-violet-50/50 dark:bg-violet-900/10 border-violet-200 dark:border-violet-800' : 'bg-amber-50/50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800';
                     $panelAccent = $panelIsInvitations ? 'text-violet-700 dark:text-violet-300' : 'text-amber-700 dark:text-amber-300';
@@ -244,7 +244,7 @@
                                         <th class="px-3 py-2 text-xs font-medium text-left text-gray-500 dark:text-gray-400">{{ __('Data') }}</th>
                                         <th class="px-3 py-2 text-xs font-medium text-left text-gray-500 dark:text-gray-400">{{ __('Locație') }}</th>
                                         <th class="px-3 py-2 text-xs font-medium text-right text-gray-500 dark:text-gray-400">
-                                            {{ $panelIsInvitations ? 'Invitații' : 'Bilete 0 RON' }}
+                                            {{ $panelIsInvitations ? __('Invitații') : __('Bilete cu valoare 0') }}
                                         </th>
                                         <th class="px-3 py-2 text-xs font-medium text-right text-gray-500 dark:text-gray-400">{{ __('% din total') }}</th>
                                     </tr>
@@ -285,24 +285,24 @@
             <div class="px-5">
                 <div class="flex items-center gap-2 mb-1">
                     <x-heroicon-o-calculator class="w-5 h-5 text-rose-500" />
-                    <h3 class="text-sm font-semibold tracking-wide text-rose-800 uppercase dark:text-rose-200">Derivare comision Tixello ({{ $d['commission_rate'] }}%)</h3>
+                    <h3 class="text-sm font-semibold tracking-wide text-rose-800 uppercase dark:text-rose-200">{{ __('Derivare comision Tixello (:rate%)', ['rate' => $d['commission_rate']]) }}</h3>
                 </div>
                 <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">
-                    Baza de calcul = suma valorilor de bilet (sold + returnat, incluse și cele returnate, per regula marketplace). Se aplică {{ $d['commission_rate'] }}% pe fiecare bucket și se însumează. Exclude: comenzi test, importuri externe și importuri legacy.
+                    {{ __('Baza de calcul = suma valorilor de bilet (sold + returnat, incluse și cele returnate, per regula marketplace). Se aplică :rate% pe fiecare bucket și se însumează. Exclude: comenzi test, importuri externe și importuri legacy.', ['rate' => $d['commission_rate']]) }}
                 </p>
             </div>
 
             @php
                 $cb = $d['commission_by_bucket'];
                 $rows = [
-                    ['Online — vândute — comision inclus',   $d['online_sold']['included_value'],    $cb['online_sold_included']],
-                    ['Online — vândute — comision peste',    $d['online_sold']['on_top_value'],      $cb['online_sold_on_top']],
-                    ['POS — vândute — comision inclus',      $d['pos_sold']['included_value'],       $cb['pos_sold_included']],
-                    ['POS — vândute — comision peste',       $d['pos_sold']['on_top_value'],         $cb['pos_sold_on_top']],
-                    ['Online — returnate — comision inclus', $d['online_refunded']['included_value'],$cb['online_refunded_included']],
-                    ['Online — returnate — comision peste',  $d['online_refunded']['on_top_value'],  $cb['online_refunded_on_top']],
-                    ['POS — returnate — comision inclus',    $d['pos_refunded']['included_value'],   $cb['pos_refunded_included']],
-                    ['POS — returnate — comision peste',     $d['pos_refunded']['on_top_value'],     $cb['pos_refunded_on_top']],
+                    [__('Online — vândute — comision inclus'),   $d['online_sold']['included_value'],    $cb['online_sold_included']],
+                    [__('Online — vândute — comision peste'),    $d['online_sold']['on_top_value'],      $cb['online_sold_on_top']],
+                    [__('POS — vândute — comision inclus'),      $d['pos_sold']['included_value'],       $cb['pos_sold_included']],
+                    [__('POS — vândute — comision peste'),       $d['pos_sold']['on_top_value'],         $cb['pos_sold_on_top']],
+                    [__('Online — returnate — comision inclus'), $d['online_refunded']['included_value'],$cb['online_refunded_included']],
+                    [__('Online — returnate — comision peste'),  $d['online_refunded']['on_top_value'],  $cb['online_refunded_on_top']],
+                    [__('POS — returnate — comision inclus'),    $d['pos_refunded']['included_value'],   $cb['pos_refunded_included']],
+                    [__('POS — returnate — comision peste'),     $d['pos_refunded']['on_top_value'],     $cb['pos_refunded_on_top']],
                 ];
             @endphp
 
@@ -311,7 +311,7 @@
                     <thead>
                         <tr class="border-b border-gray-200 dark:border-gray-700">
                             <th class="px-3 py-2 text-xs font-medium text-left text-gray-500 dark:text-gray-400">{{ __('Bucket') }}</th>
-                            <th class="px-3 py-2 text-xs font-medium text-right text-gray-500 dark:text-gray-400">Bază ({{ $d['currency'] }})</th>
+                            <th class="px-3 py-2 text-xs font-medium text-right text-gray-500 dark:text-gray-400">{{ __('Bază') }} ({{ $d['currency'] }})</th>
                             <th class="px-3 py-2 text-xs font-medium text-right text-gray-500 dark:text-gray-400">× {{ $d['commission_rate'] }}%</th>
                         </tr>
                     </thead>
@@ -340,7 +340,7 @@
             <div class="px-5">
                 <div class="flex items-center gap-2 mb-4">
                     <x-heroicon-o-ticket class="w-5 h-5 text-indigo-500" />
-                    <h3 class="text-sm font-semibold tracking-wide text-gray-900 uppercase dark:text-white">Comision ticketing per eveniment ({{ $d['commission_rate'] }}% din încasări)</h3>
+                    <h3 class="text-sm font-semibold tracking-wide text-gray-900 uppercase dark:text-white">{{ __('Comision ticketing per eveniment (:rate% din încasări)', ['rate' => $d['commission_rate']]) }}</h3>
                 </div>
             </div>
 
@@ -383,7 +383,7 @@
                             <td class="px-3 py-2.5 text-right text-gray-600 dark:text-gray-300">{{ number_format($event['ticket_count']) }}</td>
                             <td class="px-3 py-2.5 text-right font-medium text-gray-900 dark:text-white whitespace-nowrap">{{ number_format($event['revenue'], 2) }} {{ $d['currency'] }}</td>
                             <td class="px-3 py-2.5 text-right text-amber-600 dark:text-amber-400 whitespace-nowrap">{{ number_format($event['marketplace_commission'], 2) }} {{ $d['currency'] }}</td>
-                            <td class="px-3 py-2.5 text-right font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap">{{ number_format($event['tixello_commission'], 2) }} {{ $d['currency'] }}@if(($event['marketplace_commission'] ?? 0) != 0)<span class="inline-flex align-middle ml-1 text-gray-400 dark:text-gray-500 cursor-help" title="{{ number_format($event['tixello_commission'] / $event['marketplace_commission'] * 100, 1) }}% din comision marketplace"><x-heroicon-m-information-circle class="w-4 h-4" /></span>@endif</td>
+                            <td class="px-3 py-2.5 text-right font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap">{{ number_format($event['tixello_commission'], 2) }} {{ $d['currency'] }}@if(($event['marketplace_commission'] ?? 0) != 0)<span class="inline-flex align-middle ml-1 text-gray-400 dark:text-gray-500 cursor-help" title="{{ number_format($event['tixello_commission'] / $event['marketplace_commission'] * 100, 1) }}% {{ __('din comision marketplace') }}"><x-heroicon-m-information-circle class="w-4 h-4" /></span>@endif</td>
                         </tr>
                         @endforeach
                     </tbody>

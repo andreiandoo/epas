@@ -85,32 +85,32 @@ class BulkPasswordReset extends Page
         $actions = [];
 
         $segments = [
-            ['type' => 'customer', 'label' => 'clienți', 'icon' => 'heroicon-o-users', 'color' => 'danger', 'count' => $this->customerCount, 'campaign' => $this->customerCampaign],
-            ['type' => 'guest', 'label' => 'guests', 'icon' => 'heroicon-o-user', 'color' => 'gray', 'count' => $this->guestCount, 'campaign' => $this->guestCampaign],
-            ['type' => 'wp_user', 'label' => 'useri WP', 'icon' => 'heroicon-o-arrow-path', 'color' => 'warning', 'count' => $this->wpUserCount, 'campaign' => $this->wpUserCampaign],
-            ['type' => 'organizer', 'label' => 'organizatori', 'icon' => 'heroicon-o-building-office', 'color' => 'info', 'count' => $this->organizerCount, 'campaign' => $this->organizerCampaign],
+            ['type' => 'customer', 'label' => __('clienți'), 'icon' => 'heroicon-o-users', 'color' => 'danger', 'count' => $this->customerCount, 'campaign' => $this->customerCampaign],
+            ['type' => 'guest', 'label' => __('vizitatori fără cont'), 'icon' => 'heroicon-o-user', 'color' => 'gray', 'count' => $this->guestCount, 'campaign' => $this->guestCampaign],
+            ['type' => 'wp_user', 'label' => __('utilizatori WordPress'), 'icon' => 'heroicon-o-arrow-path', 'color' => 'warning', 'count' => $this->wpUserCount, 'campaign' => $this->wpUserCampaign],
+            ['type' => 'organizer', 'label' => __('organizatori'), 'icon' => 'heroicon-o-building-office', 'color' => 'info', 'count' => $this->organizerCount, 'campaign' => $this->organizerCampaign],
         ];
 
         foreach ($segments as $seg) {
             $actions[] = Action::make("start_{$seg['type']}_campaign")
-                ->label("Pornește campanie {$seg['label']}")
+                ->label(__('Pornește campanie :segment', ['segment' => $seg['label']]))
                 ->icon($seg['icon'])
                 ->color($seg['color'])
                 ->requiresConfirmation()
-                ->modalHeading("Trimite email de setare parolă la {$seg['label']}?")
-                ->modalDescription("Se vor trimite {$seg['count']} emailuri în batch-uri de 200 cu 10s delay.")
+                ->modalHeading(__('Trimite email de setare parolă la :segment?', ['segment' => $seg['label']]))
+                ->modalDescription(__('Se vor trimite :count emailuri în batch-uri de 200 cu 10s delay.', ['count' => $seg['count']]))
                 ->visible(fn () => $seg['count'] > 0 && (!$seg['campaign'] || in_array($seg['campaign']->status, ['completed', 'failed', 'draft'])))
                 ->action(fn () => $this->startCampaign($seg['type']));
 
             $actions[] = Action::make("pause_{$seg['type']}")
-                ->label("Pauză {$seg['label']}")
+                ->label(__('Pauză :segment', ['segment' => $seg['label']]))
                 ->icon('heroicon-o-pause')
                 ->color('warning')
                 ->visible(fn () => $seg['campaign']?->status === 'sending')
                 ->action(fn () => $this->pauseCampaign($seg['type']));
 
             $actions[] = Action::make("resume_{$seg['type']}")
-                ->label("Continuă {$seg['label']}")
+                ->label(__('Continuă :segment', ['segment' => $seg['label']]))
                 ->icon('heroicon-o-play')
                 ->color('success')
                 ->visible(fn () => $seg['campaign']?->status === 'paused')
@@ -154,7 +154,14 @@ class BulkPasswordReset extends Page
 
         SendBulkPasswordResetJob::dispatch($id);
 
-        Notification::make()->title(__('Campanie pornită!'))->body("Trimitere email de resetare parolă către {$total} " . ($type === 'customer' ? 'clienți' : 'organizatori'))->success()->send();
+        $segmentLabel = match ($type) {
+            'guest' => __('vizitatori fără cont'),
+            'wp_user' => __('utilizatori WordPress'),
+            'organizer' => __('organizatori'),
+            default => __('clienți'),
+        };
+
+        Notification::make()->title(__('Campanie pornită!'))->body(__('Trimitere email de resetare parolă către :total :segment', ['total' => $total, 'segment' => $segmentLabel]))->success()->send();
 
         $this->loadCampaigns();
     }
@@ -197,7 +204,7 @@ class BulkPasswordReset extends Page
 
     public function getTitle(): string
     {
-        return 'Resetare parolă în masă';
+        return __('Resetare parolă în masă');
     }
 
     public function getPollingInterval(): ?string
@@ -205,6 +212,8 @@ class BulkPasswordReset extends Page
         // Auto-refresh every 10s when a campaign is active
         if (
             ($this->customerCampaign?->status === 'sending') ||
+            ($this->guestCampaign?->status === 'sending') ||
+            ($this->wpUserCampaign?->status === 'sending') ||
             ($this->organizerCampaign?->status === 'sending')
         ) {
             return '10s';

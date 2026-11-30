@@ -40,7 +40,7 @@
                     {{ number_format($d['sales_total'], 2) }} {{ $d['currency'] }}
                 </p>
                 <p class="mt-0.5 text-xs text-primary-700/70 dark:text-primary-300/70">
-                    Online + POS &middot; {{ number_format($d['online_order_count'] + $d['pos_order_count']) }} comenzi &middot; {{ number_format($d['online_ticket_count'] + $d['pos_ticket_count']) }} bilete
+                    Online + POS &middot; {{ number_format($d['online_order_count'] + $d['pos_order_count']) }} {{ __('comenzi') }} &middot; {{ number_format($d['online_ticket_count'] + $d['pos_ticket_count']) }} {{ __('bilete') }}
                 </p>
             </div>
             <div class="p-4 bg-white border border-gray-200 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
@@ -49,12 +49,12 @@
                     {{ number_format($d['online_total'], 2) }} {{ $d['currency'] }}
                 </p>
                 <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                    {{ number_format($d['online_order_count']) }} comenzi &middot; {{ number_format($d['online_ticket_count']) }} bilete
+                    {{ number_format($d['online_order_count']) }} {{ __('comenzi') }} &middot; {{ number_format($d['online_ticket_count']) }} {{ __('bilete') }}
                 </p>
                 @if($d['refunded_orders_count'] > 0)
                     <p class="pt-2 mt-2 text-[11px] leading-tight text-gray-500 border-t border-gray-100 dark:text-gray-400 dark:border-gray-700">
-                        <span class="font-semibold">+ {{ number_format($d['refunded_orders_count']) }} comenzi refund-ate complet ({{ number_format($d['refunded_orders_total'], 2) }} {{ $d['currency'] }})</span>
-                        {{ __('au fost inițial captate prin procesator. Le vezi în dashboard-ul Netopia la') }} <em>{{ __('Tranzacții acceptate') }}</em>{{ __(', dar nu apar aici pentru că banii au plecat înapoi. Total') }} <em>acceptate</em> comparabil: <strong>{{ number_format($d['processor_accepted_total'], 2) }} {{ $d['currency'] }}</strong>.
+                        <span class="font-semibold">+ {{ __(':count comenzi refund-ate complet', ['count' => number_format($d['refunded_orders_count'])]) }} ({{ number_format($d['refunded_orders_total'], 2) }} {{ $d['currency'] }})</span>
+                        {{ __('au fost inițial captate prin procesator. Le vezi în dashboard-ul Netopia la') }} <em>{{ __('Tranzacții acceptate') }}</em>{{ __(', dar nu apar aici pentru că banii au plecat înapoi. Total') }} <em>{{ __('acceptate') }}</em> {{ __('comparabil:') }} <strong>{{ number_format($d['processor_accepted_total'], 2) }} {{ $d['currency'] }}</strong>.
                     </p>
                 @endif
             </div>
@@ -64,7 +64,7 @@
                     {{ number_format($d['refund_total'], 2) }} {{ $d['currency'] }}
                 </p>
                 <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                    {{ number_format($d['refund_order_count']) }} comenzi &middot; {{ number_format($d['refund_ticket_count']) }} bilete
+                    {{ number_format($d['refund_order_count']) }} {{ __('comenzi') }} &middot; {{ number_format($d['refund_ticket_count']) }} {{ __('bilete') }}
                 </p>
             </div>
             <div class="p-4 bg-white border border-gray-200 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
@@ -73,7 +73,7 @@
                     {{ number_format($d['pos_total'], 2) }} {{ $d['currency'] }}
                 </p>
                 <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                    {{ number_format($d['pos_order_count']) }} comenzi &middot; {{ number_format($d['pos_ticket_count']) }} bilete
+                    {{ number_format($d['pos_order_count']) }} {{ __('comenzi') }} &middot; {{ number_format($d['pos_ticket_count']) }} {{ __('bilete') }}
                 </p>
             </div>
         </div>
@@ -91,7 +91,7 @@
                         <span class="tabular-nums">{{ number_format($inc['gross'], 2) }} {{ $d['currency'] }}</span>
                     </div>
                     <p class="mt-0.5 mb-3 text-[11px] leading-tight text-gray-500 dark:text-gray-400">
-                        comision {{ number_format($inc['commission'], 2) }} &middot; servicii {{ number_format($inc['services'], 2) }} &middot; taxe retur/card cultural {{ number_format($inc['fees'], 2) }} &middot; TVA colectat {{ number_format($inc['vat'], 2) }}
+                        {{ __('comision') }} {{ number_format($inc['commission'], 2) }} &middot; {{ __('servicii') }} {{ number_format($inc['services'], 2) }} &middot; {{ __('taxe retur/card cultural') }} {{ number_format($inc['fees'], 2) }} &middot; {{ __('TVA colectat') }} {{ number_format($inc['vat'], 2) }}
                     </p>
                     <div class="divide-y divide-gray-100 dark:divide-gray-700">
                         @foreach($inc['deductions'] as $row)
@@ -312,7 +312,7 @@
             </button>
             <div x-show="open" x-cloak class="mt-4">
             <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('Comenzi cu') }} <em>source</em> = <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">pos_app</code> {{ __('(aplicația mobilă Tixello),') }} <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">venue_owner_pos</code> {{ __('(POS operator locație) sau') }} <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">pos</code> (leisure &mdash; Sf. Ana). Split cash/card citit din <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">meta.payment_method</code>{{ __('. Comenzile create înainte de patch nu au acest câmp și apar la') }} <em>{{ __('metodă neînregistrată') }}</em>.
+                {{ __('Comenzi cu') }} <em>source</em> = <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">pos_app</code> {{ __('(aplicația mobilă Tixello),') }} <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">venue_owner_pos</code> {{ __('(POS operator locație) sau') }} <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">pos</code> {{ __('(leisure — Sf. Ana). Split cash/card citit din') }} <code class="px-1 rounded bg-gray-100 dark:bg-gray-900">meta.payment_method</code>{{ __('. Comenzile create înainte de patch nu au acest câmp și apar la') }} <em>{{ __('metodă neînregistrată') }}</em>.
             </p>
 
             {{-- POS payment-method summary tiles — fixed 3-col layout --}}

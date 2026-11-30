@@ -7,17 +7,17 @@
             $total = (float) $summary['total_sales'];
             $negative = $summary['available'] < -0.004;
             $parts = [
-                ['key' => 'paid', 'label' => 'Plătit de AmBilet', 'value' => $summary['paid'], 'color' => '#3b82f6', 'text' => 'text-blue-600 dark:text-blue-400',
-                 'hint' => 'Deconturi marcate finalizate + avansuri.'],
-                ['key' => 'pos', 'label' => 'Încasat direct (POS)', 'value' => $summary['pos'], 'color' => '#8b5cf6', 'text' => 'text-gray-900 dark:text-white',
-                 'hint' => 'Vândut la ușă: banii sunt deja la organizator. Comisionul POS se facturează separat.'],
-                ['key' => 'pending', 'label' => 'În procesare', 'value' => $summary['pending'], 'color' => '#f59e0b', 'text' => 'text-yellow-600 dark:text-yellow-400',
-                 'hint' => 'Deconturi aprobate, încă nemarcate finalizate. Marchează-le din Lista deconturi după plată.'],
-                ['key' => 'available', 'label' => 'Sold disponibil', 'value' => $summary['available'], 'color' => $negative ? '#ef4444' : '#10b981',
+                ['key' => 'paid', 'label' => __('Plătit de AmBilet'), 'value' => $summary['paid'], 'color' => '#3b82f6', 'text' => 'text-blue-600 dark:text-blue-400',
+                 'hint' => __('Deconturi marcate finalizate + avansuri.')],
+                ['key' => 'pos', 'label' => __('Încasat direct (POS)'), 'value' => $summary['pos'], 'color' => '#8b5cf6', 'text' => 'text-gray-900 dark:text-white',
+                 'hint' => __('Vândut la ușă: banii sunt deja la organizator. Comisionul POS se facturează separat.')],
+                ['key' => 'pending', 'label' => __('În procesare'), 'value' => $summary['pending'], 'color' => '#f59e0b', 'text' => 'text-yellow-600 dark:text-yellow-400',
+                 'hint' => __('Deconturi aprobate, încă nemarcate finalizate. Marchează-le din Lista deconturi după plată.')],
+                ['key' => 'available', 'label' => __('Sold disponibil'), 'value' => $summary['available'], 'color' => $negative ? '#ef4444' : '#10b981',
                  'text' => $negative ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400',
                  'hint' => $negative
-                    ? 'Negativ: s-a plătit mai mult decât vânzările — diferența se recuperează din vânzările următoare.'
-                    : 'Vânzări pentru care nu s-a emis încă decont.'],
+                    ? __('Negativ: s-a plătit mai mult decât vânzările — diferența se recuperează din vânzările următoare.')
+                    : __('Vânzări pentru care nu s-a emis încă decont.')],
             ];
             $barBase = collect($parts)->sum(fn ($p) => max(0, (float) $p['value']));
         @endphp
@@ -27,7 +27,7 @@
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Total vânzări (net)') }}</p>
                     <p class="text-2xl font-bold text-gray-900 dark:text-white tabular-nums">{{ $fmt($total) }} RON</p>
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Calculat la {{ $summary['computed_at'] }} · se actualizează la 5 minute sau din „Reîmprospătează".</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Calculat la :time · se actualizează la 5 minute sau din „Reîmprospătează”.', ['time' => $summary['computed_at']]) }}</p>
             </div>
 
             @if($barBase > 0.004)
@@ -55,7 +55,7 @@
             </dl>
 
             <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">
-                Plătit {{ $fmt($summary['paid']) }} + POS {{ $fmt($summary['pos']) }} + în procesare {{ $fmt($summary['pending']) }} + sold {{ $fmt($summary['available']) }} = <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $fmt($summary['paid'] + $summary['pos'] + $summary['pending'] + $summary['available']) }} RON</span> {{ __('(total vânzări)') }}
+                {{ __('Plătit') }} {{ $fmt($summary['paid']) }} + POS {{ $fmt($summary['pos']) }} + {{ __('în procesare') }} {{ $fmt($summary['pending']) }} + {{ __('sold') }} {{ $fmt($summary['available']) }} = <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $fmt($summary['paid'] + $summary['pos'] + $summary['pending'] + $summary['available']) }} RON</span> {{ __('(total vânzări)') }}
             </p>
         </section>
 
@@ -70,14 +70,14 @@
                     </h3>
                     <span class="flex items-center gap-3">
                         <span class="text-sm {{ $advanceOpen > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-gray-500 dark:text-gray-400' }}">
-                            Avans nedecontat: {{ number_format($advanceOpen, 2, ',', '.') }} RON
+                            {{ __('Avans nedecontat:') }} {{ number_format($advanceOpen, 2, ',', '.') }} RON
                         </span>
                         <x-heroicon-o-chevron-down class="w-5 h-5 text-gray-400 flex-shrink-0 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
                     </span>
                 </button>
                 <div x-show="open" x-cloak>
                 <p class="px-6 pt-3 text-xs text-gray-500 dark:text-gray-400">
-                    Avansul se scade din sold la înregistrare. Deconturile pe eveniment aprobate după aceea se compensează automat din el, cel mai vechi avans întâi; la plată se transferă doar restul.
+                    {{ __('Avansul se scade din sold la înregistrare. Deconturile pe eveniment aprobate după aceea se compensează automat din el, cel mai vechi avans întâi; la plată se transferă doar restul.') }}
                 </p>
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 mt-3">
                     <thead class="ep-ob-thead">
@@ -96,7 +96,7 @@
                                 <td class="px-6 py-3 text-sm font-mono">
                                     <a href="{{ url('/marketplace/payouts/' . $advance->id) }}" class="text-primary-600 hover:text-primary-500 dark:text-primary-400 hover:underline">{{ $advance->reference }}</a>
                                     @if($advance->payment_reference)
-                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-sans">Ref: {{ $advance->payment_reference }}</div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-sans">{{ __('Ref:') }} {{ $advance->payment_reference }}</div>
                                     @endif
                                 </td>
                                 <td class="px-6 py-3 text-sm text-gray-600 dark:text-gray-300">{{ \App\Support\MarketplaceTz::fmt($advance->completed_at ?? $advance->created_at, 'd.m.Y', fallback: '') }}</td>
@@ -126,22 +126,31 @@
             </div>
         @endif
 
-        {{-- Bank Info --}}
-        @if($organizer->bank_name || $organizer->iban)
+        {{-- Bank Info: same source as the advance form (bank accounts table, then the old columns) --}}
+        @php
+            $primaryBank = \DB::table('marketplace_organizer_bank_accounts')
+                ->where('marketplace_organizer_id', $organizer->id)
+                ->orderByDesc('is_primary')
+                ->orderByDesc('id')
+                ->first();
+            $bankName = $primaryBank->bank_name ?? $organizer->bank_name;
+            $bankIban = $primaryBank->iban ?? $organizer->iban;
+        @endphp
+        @if($bankName || $bankIban)
             <div class="ep-ob-card p-4">
                 <div class="flex items-center gap-3">
                     <x-heroicon-o-building-library class="w-5 h-5 text-gray-400" />
                     <div class="flex gap-6 text-sm">
-                        @if($organizer->bank_name)
+                        @if($bankName)
                             <div>
                                 <span class="text-gray-500 dark:text-gray-400">{{ __('Bancă:') }}</span>
-                                <span class="font-medium text-gray-900 dark:text-white">{{ $organizer->bank_name }}</span>
+                                <span class="font-medium text-gray-900 dark:text-white">{{ $bankName }}</span>
                             </div>
                         @endif
-                        @if($organizer->iban)
+                        @if($bankIban)
                             <div>
                                 <span class="text-gray-500 dark:text-gray-400">{{ __('IBAN:') }}</span>
-                                <span class="font-mono font-medium text-gray-900 dark:text-white">{{ $organizer->iban }}</span>
+                                <span class="font-mono font-medium text-gray-900 dark:text-white">{{ $bankIban }}</span>
                             </div>
                         @endif
                     </div>
@@ -163,7 +172,7 @@
                         {{ __('Sold pe eveniment') }}
                         <span class="text-sm font-normal text-gray-500 dark:text-gray-400">({{ $eventRows->count() }})</span>
                     </h3>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Brut − comision − reduceri − taxe peste preț (asigurare, card cultural) = net. Net − plătit − în procesare = sold. Comisionul inclus facturat separat nu se scade: organizatorul îl primește în transfer și îl plătește pe factură.@if($hasPos) Vânzările POS le-a încasat organizatorul la ușă: nu intră în net și nici în sold.@endif</p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('Brut − comision − reduceri − taxe peste preț (asigurare, card cultural) = net. Net − plătit − în procesare = sold. Comisionul inclus facturat separat nu se scade: organizatorul îl primește în transfer și îl plătește pe factură.') }}@if($hasPos) {{ __('Vânzările POS le-a încasat organizatorul la ușă: nu intră în net și nici în sold.') }}@endif</p>
                 </div>
                 <x-heroicon-o-chevron-down class="w-5 h-5 text-gray-400 flex-shrink-0 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
             </button>
@@ -206,7 +215,7 @@
                                 <td class="{{ $td }} text-red-600 dark:text-red-400">
                                     {{ $row['commission'] > 0 ? '−' : '' }}{{ number_format((float) $row['commission'], 2, ',', '.') }}
                                     @if(($row['commission_invoiced'] ?? 0) > 0.004)
-                                        <div class="text-[11px] font-normal text-gray-500 dark:text-gray-400">{{ number_format((float) $row['commission_invoiced'], 2, ',', '.') }} facturat separat</div>
+                                        <div class="text-[11px] font-normal text-gray-500 dark:text-gray-400">{{ number_format((float) $row['commission_invoiced'], 2, ',', '.') }} {{ __('facturat separat') }}</div>
                                     @endif
                                 </td>
                                 <td class="{{ $td }} text-red-600 dark:text-red-400">{{ $row['discount'] > 0 ? '−' : '' }}{{ number_format((float) $row['discount'], 2, ',', '.') }}</td>
@@ -332,7 +341,7 @@
                                 <td class="px-4 py-3 text-sm">
                                     @if($ev)
                                         <a href="{{ url('/marketplace/events/' . $ev->id . '/edit') }}" class="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400 dark:hover:text-primary-300 hover:underline">
-                                            {{ $evTitle ?? ('Eveniment #' . $ev->id) }}
+                                            {{ $evTitle ?? (__('Eveniment') . ' #' . $ev->id) }}
                                         </a>
                                         @if(!empty($evMeta))
                                             <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $evMeta }}</div>
@@ -365,7 +374,7 @@
                                         $color = $statusColors[$payout->status] ?? $statusColors['cancelled'];
                                     @endphp
                                     <div class="mt-1"><span class="inline-block px-2 py-0.5 text-xs font-sans font-semibold rounded-full {{ $color }}">
-                                        {{ ['pending' => 'În așteptare', 'approved' => 'Aprobat', 'processing' => 'În procesare', 'completed' => 'Finalizat', 'rejected' => 'Respins', 'cancelled' => 'Anulat'][$payout->status] ?? ucfirst($payout->status) }}
+                                        {{ __(['pending' => 'În așteptare', 'approved' => 'Aprobat', 'processing' => 'În procesare', 'completed' => 'Finalizat', 'rejected' => 'Respins', 'cancelled' => 'Anulat'][$payout->status] ?? ucfirst($payout->status)) }}
                                     </span></div>
                                 </td>
                                 <td class="px-4 py-3 text-sm text-right font-medium text-gray-900 dark:text-white whitespace-nowrap">
@@ -375,8 +384,8 @@
                                     @endphp
                                     {{ number_format($shownAmount, 2, ',', '.') }} {{ $payout->currency ?? 'RON' }}
                                     @if((float) ($payout->advance_covered ?? 0) > 0)
-                                        <div class="text-xs font-normal text-amber-600 dark:text-amber-400 mt-0.5">din avans: −{{ number_format((float) $payout->advance_covered, 2, ',', '.') }}</div>
-                                        <div class="text-xs font-normal text-gray-500 dark:text-gray-400">de plată: {{ number_format(max(0, $shownAmount - (float) $payout->advance_covered), 2, ',', '.') }}</div>
+                                        <div class="text-xs font-normal text-amber-600 dark:text-amber-400 mt-0.5">{{ __('din avans:') }} −{{ number_format((float) $payout->advance_covered, 2, ',', '.') }}</div>
+                                        <div class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ __('de plată:') }} {{ number_format(max(0, $shownAmount - (float) $payout->advance_covered), 2, ',', '.') }}</div>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
@@ -406,14 +415,14 @@
                                                     wire:target="quickComplete({{ $payout->id }})"
                                                     title="{{ __('Marchează plătit') }}"
                                                     class="ep-quick-btn">
-                                                <span wire:loading.remove wire:target="quickComplete({{ $payout->id }})">Finalizează</span>
+                                                <span wire:loading.remove wire:target="quickComplete({{ $payout->id }})">{{ __('Finalizează') }}</span>
                                                 <span wire:loading wire:target="quickComplete({{ $payout->id }})">…</span>
                                             </button>
                                         </div>
                                     @elseif($payout->isCompleted())
                                         {{ ($this->editPaymentReferenceAction)(['payout' => $payout->id]) }}
                                     @elseif($payout->isPending())
-                                        <a href="{{ url('/marketplace/payouts/' . $payout->id) }}" class="text-xs text-gray-500 hover:underline dark:text-gray-400" title="{{ __('Decontul trebuie aprobat înainte de a fi finalizat') }}">Aprobă întâi</a>
+                                        <a href="{{ url('/marketplace/payouts/' . $payout->id) }}" class="text-xs text-gray-500 hover:underline dark:text-gray-400" title="{{ __('Decontul trebuie aprobat înainte de a fi finalizat') }}">{{ __('Aprobă întâi') }}</a>
                                     @endif
                                 </td>
                             </tr>

@@ -39,7 +39,7 @@ class EventTaxReport extends Page
 
     public function getTitle(): string
     {
-        return 'Tax Report: ' . ($this->event?->getTranslation('title', 'ro') ?: $this->event?->getTranslation('title', 'en') ?: 'Event');
+        return __('Tax Report: :event', ['event' => $this->event?->getTranslation('title', 'ro') ?: $this->event?->getTranslation('title', 'en') ?: __('Event')]);
     }
 
     public static function getSlug(?Panel $panel = null): string
@@ -55,7 +55,7 @@ class EventTaxReport extends Page
     public function getBreadcrumbs(): array
     {
         return [
-            url('/marketplace/tax-reports') => 'Tax Reports',
+            url('/marketplace/tax-reports') => __('Tax Reports'),
             '#' => $this->getTitle(),
         ];
     }

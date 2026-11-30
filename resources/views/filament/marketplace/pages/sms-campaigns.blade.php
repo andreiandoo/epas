@@ -49,12 +49,12 @@
                                                 'cancelled' => 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400',
                                             ];
                                             $statusLabels = [
-                                                'draft' => 'Ciornă',
-                                                'scheduled' => 'Programat',
-                                                'sending' => 'Se trimite...',
-                                                'sent' => 'Trimis',
-                                                'failed' => 'Eșuat',
-                                                'cancelled' => 'Anulat',
+                                                'draft' => __('Ciornă'),
+                                                'scheduled' => __('Programat'),
+                                                'sending' => __('Se trimite...'),
+                                                'sent' => __('Trimis'),
+                                                'failed' => __('Eșuat'),
+                                                'cancelled' => __('Anulat'),
                                             ];
                                         @endphp
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $statusColors[$campaign->status] ?? $statusColors['draft'] }}">

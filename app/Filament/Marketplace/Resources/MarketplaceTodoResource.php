@@ -98,7 +98,7 @@ class MarketplaceTodoResource extends Resource
 
                     Forms\Components\Select::make('status')
                         ->label(__('Status'))
-                        ->options(MarketplaceTodo::STATUS_LABELS)
+                        ->options(array_map(fn ($l) => __($l), MarketplaceTodo::STATUS_LABELS))
                         ->required()
                         ->default('open')
                         ->visibleOn('edit'),
@@ -190,7 +190,7 @@ class MarketplaceTodoResource extends Resource
                             default => 'mute',
                         };
 
-                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e(MarketplaceTodo::STATUS_LABELS[$state] ?? $state) . '</span>';
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e(__(MarketplaceTodo::STATUS_LABELS[$state] ?? $state)) . '</span>';
                     }),
 
                 Tables\Columns\TextColumn::make('opened_at')
@@ -222,7 +222,7 @@ class MarketplaceTodoResource extends Resource
                         ->all()),
 
                 Tables\Filters\SelectFilter::make('status')
-                    ->options(MarketplaceTodo::STATUS_LABELS),
+                    ->options(array_map(fn ($l) => __($l), MarketplaceTodo::STATUS_LABELS)),
 
                 Tables\Filters\SelectFilter::make('priority')
                     ->label(__('Prioritate'))

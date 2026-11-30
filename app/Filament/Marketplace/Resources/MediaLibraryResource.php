@@ -258,7 +258,7 @@ class MediaLibraryResource extends Resource
                                         return new HtmlString("
                                             <div style='color: #64748b; text-align: center; padding: 12px;'>
                                                 <span style='font-size: 24px;'>📂</span>
-                                                <p style='margin-top: 8px;'>Acest fișier nu este utilizat nicăieri.</p>
+                                                <p style='margin-top: 8px;'>" . e(__('Acest fișier nu este utilizat nicăieri.')) . "</p>
                                             </div>
                                         ");
                                     }
@@ -275,7 +275,7 @@ class MediaLibraryResource extends Resource
 
                                     return new HtmlString("
                                         <div>
-                                            <div style='color: #64748b; font-size: 12px; margin-bottom: 8px;'>Utilizat în " . count($usages) . " loc(uri):</div>
+                                            <div style='color: #64748b; font-size: 12px; margin-bottom: 8px;'>" . e(__('Utilizat în :count loc(uri):', ['count' => count($usages)])) . "</div>
                                             {$usageHtml}
                                         </div>
                                     ");
@@ -300,7 +300,7 @@ class MediaLibraryResource extends Resource
                                         if (!$record->is_image) {
                                             return new HtmlString("
                                                 <div style='color: #64748b; text-align: center; padding: 12px;'>
-                                                    <p>Compresia este disponibilă doar pentru imagini.</p>
+                                                    <p>" . e(__('Compresia este disponibilă doar pentru imagini.')) . "</p>
                                                 </div>
                                             ");
                                         }
@@ -308,7 +308,7 @@ class MediaLibraryResource extends Resource
                                         return new HtmlString("
                                             <div style='color: #f59e0b; text-align: center; padding: 12px;'>
                                                 <span style='font-size: 24px;'>⚡</span>
-                                                <p style='margin-top: 8px;'>Această imagine nu a fost compresată.</p>
+                                                <p style='margin-top: 8px;'>" . e(__('Această imagine nu a fost compresată.')) . "</p>
                                             </div>
                                         ");
                                     }
@@ -321,15 +321,15 @@ class MediaLibraryResource extends Resource
                                     return new HtmlString("
                                         <div>
                                             <div style='display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
-                                                <span style='color: #64748b;'>Compresată La</span>
+                                                <span style='color: #64748b;'>" . e(__('Compresată La')) . "</span>
                                                 <span style='color: #10b981;'>{$compressedAt}</span>
                                             </div>
                                             <div style='display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
-                                                <span style='color: #64748b;'>Mărime Originală</span>
+                                                <span style='color: #64748b;'>" . e(__('Mărime Originală')) . "</span>
                                                 <span style='color: #e2e8f0;'>{$originalSize}</span>
                                             </div>
                                             <div style='display: flex; justify-content: space-between; padding: 8px 0;'>
-                                                <span style='color: #64748b;'>Spațiu Salvat</span>
+                                                <span style='color: #64748b;'>" . e(__('Spațiu Salvat')) . "</span>
                                                 <span style='color: #10b981;'>{$savedBytes} ({$savedPct}%)</span>
                                             </div>
                                         </div>
@@ -361,7 +361,7 @@ class MediaLibraryResource extends Resource
                     ->orWhere('portrait_url', $path);
             })->count();
             if ($artistCount > 0) {
-                $usages[] = ['model' => 'Artiști', 'field' => 'imagine', 'count' => $artistCount];
+                $usages[] = ['model' => __('Artiști'), 'field' => __('imagine'), 'count' => $artistCount];
             }
         }
 
@@ -374,7 +374,7 @@ class MediaLibraryResource extends Resource
                     ->orWhere('hero_image_url', $path);
             })->count();
             if ($eventCount > 0) {
-                $usages[] = ['model' => 'Evenimente', 'field' => 'imagine', 'count' => $eventCount];
+                $usages[] = ['model' => __('Evenimente'), 'field' => __('imagine'), 'count' => $eventCount];
             }
         }
 
@@ -384,7 +384,7 @@ class MediaLibraryResource extends Resource
                 ->orWhere('image_url', $path)
                 ->count();
             if ($venueCount > 0) {
-                $usages[] = ['model' => 'Locații', 'field' => 'imagine', 'count' => $venueCount];
+                $usages[] = ['model' => __('Locații'), 'field' => __('imagine'), 'count' => $venueCount];
             }
         }
 
@@ -438,14 +438,14 @@ class MediaLibraryResource extends Resource
                         default => 'primary',
                     })
                     ->formatStateUsing(fn ($state) => match ($state) {
-                        'artists' => 'Artiști',
-                        'events' => 'Evenimente',
-                        'products' => 'Produse',
-                        'venues' => 'Locații',
-                        'blog' => 'Blog',
-                        'shop' => 'Magazin',
-                        'gallery' => 'Galerie',
-                        'documents' => 'Documente',
+                        'artists' => __('Artiști'),
+                        'events' => __('Evenimente'),
+                        'products' => __('Produse'),
+                        'venues' => __('Locații'),
+                        'blog' => __('Blog'),
+                        'shop' => __('Magazin'),
+                        'gallery' => __('Galerie'),
+                        'documents' => __('Documente'),
                         default => $state,
                     })
                     ->sortable()
@@ -456,7 +456,7 @@ class MediaLibraryResource extends Resource
                     ->badge()
                     ->color('gray')
                     ->formatStateUsing(fn ($state) => match (true) {
-                        str_starts_with($state ?? '', 'image/') => 'Imagine',
+                        str_starts_with($state ?? '', 'image/') => __('Imagine'),
                         str_starts_with($state ?? '', 'video/') => 'Video',
                         str_contains($state ?? '', 'pdf') => 'PDF',
                         str_contains($state ?? '', 'word') => 'Word',
@@ -640,7 +640,7 @@ class MediaLibraryResource extends Resource
                         if ($result->success && !$result->skipped) {
                             Notification::make()
                                 ->title(__('Imagine Comprimată'))
-                                ->body("Salvat {$result->getSavedHuman()} ({$result->savedPercentage}% reducere)")
+                                ->body(__('Salvat :saved (:percent% reducere)', ['saved' => $result->getSavedHuman(), 'percent' => $result->savedPercentage]))
                                 ->success()
                                 ->send();
                         } elseif ($result->skipped) {
@@ -691,7 +691,7 @@ class MediaLibraryResource extends Resource
 
                             Notification::make()
                                 ->title(__('Compresie în Masă Completă'))
-                                ->body("Procesate: {$stats['successful']}/{$stats['total_processed']}. Salvat: {$stats['total_saved_human']}")
+                                ->body(__('Procesate: :ok/:total. Salvat: :saved', ['ok' => $stats['successful'], 'total' => $stats['total_processed'], 'saved' => $stats['total_saved_human']]))
                                 ->success()
                                 ->send();
                         }),
@@ -721,7 +721,7 @@ class MediaLibraryResource extends Resource
 
                             Notification::make()
                                 ->title(__('Colecție Actualizată'))
-                                ->body("S-au actualizat {$records->count()} fișier(e)")
+                                ->body(__('S-au actualizat :count fișier(e)', ['count' => $records->count()]))
                                 ->success()
                                 ->send();
                         }),
@@ -731,7 +731,7 @@ class MediaLibraryResource extends Resource
                         ->action(function (Collection $records) {
                             Notification::make()
                                 ->title(__('URL-uri Exportate'))
-                                ->body("S-au exportat {$records->count()} URL-uri")
+                                ->body(__('S-au exportat :count URL-uri', ['count' => $records->count()]))
                                 ->success()
                                 ->send();
                         }),

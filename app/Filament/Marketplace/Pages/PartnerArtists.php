@@ -128,6 +128,9 @@ class PartnerArtists extends Page implements HasForms, HasTable
                         'artist_name' => static::getArtistName($record) . ($record->city ? ' - ' . $record->city : ''),
                     ])
                     ->action(function (Artist $record, array $data) use ($marketplace) {
+                        if (!$marketplace) {
+                            return;
+                        }
                         $artistName = static::getArtistName($record);
                         $record->marketplaceClients()->attach($marketplace->id, [
                             'is_partner' => true,
@@ -136,7 +139,7 @@ class PartnerArtists extends Page implements HasForms, HasTable
 
                         Notification::make()
                             ->title(__('Artist adăugat'))
-                            ->body('"' . $artistName . '" a fost adăugat ca partener.')
+                            ->body(__('":name" a fost adăugat ca partener.', ['name' => $artistName]))
                             ->success()
                             ->send();
                     }),
@@ -152,12 +155,15 @@ class PartnerArtists extends Page implements HasForms, HasTable
                     ->modalHeading(__('Elimină artistul din parteneri'))
                     ->modalDescription(__('Această acțiune va elimina artistul din lista de parteneri.'))
                     ->action(function (Artist $record) use ($marketplace) {
+                        if (!$marketplace) {
+                            return;
+                        }
                         $artistName = static::getArtistName($record);
                         $record->marketplaceClients()->detach($marketplace->id);
 
                         Notification::make()
                             ->title(__('Artist eliminat'))
-                            ->body('"' . $artistName . '" a fost eliminat din lista de parteneri.')
+                            ->body(__('":name" a fost eliminat din lista de parteneri.', ['name' => $artistName]))
                             ->success()
                             ->send();
                     }),
@@ -188,6 +194,9 @@ class PartnerArtists extends Page implements HasForms, HasTable
                         ];
                     })
                     ->action(function (Artist $record, array $data) use ($marketplace) {
+                        if (!$marketplace) {
+                            return;
+                        }
                         $record->marketplaceClients()->updateExistingPivot($marketplace->id, [
                             'partner_notes' => $data['partner_notes'],
                         ]);
@@ -205,6 +214,9 @@ class PartnerArtists extends Page implements HasForms, HasTable
                     ->color('success')
                     ->requiresConfirmation()
                     ->action(function ($records) use ($marketplace) {
+                        if (!$marketplace) {
+                            return;
+                        }
                         $count = 0;
                         foreach ($records as $record) {
                             if (!$record->marketplaceClients->contains('id', $marketplace?->id)) {
@@ -216,7 +228,7 @@ class PartnerArtists extends Page implements HasForms, HasTable
                         }
 
                         Notification::make()
-                            ->title($count . ' artiști adăugați')
+                            ->title(__(':count artiști adăugați', ['count' => $count]))
                             ->success()
                             ->send();
                     })

@@ -24,9 +24,9 @@
 
         @if($current)
             <p class="ep-rp-meta">
-                <span>{{ count((array) $current->columns) }} coloane alese</span>
-                @if($current->created_by_name)<span>creat de {{ $current->created_by_name }}</span>@endif
-                <span>modificat {{ \App\Support\MarketplaceTz::fmt($current->updated_at, 'd.m.Y H:i', fallback: '') }}</span>
+                <span>{{ __(':count coloane alese', ['count' => count((array) $current->columns)]) }}</span>
+                @if($current->created_by_name)<span>{{ __('creat de :name', ['name' => $current->created_by_name]) }}</span>@endif
+                <span>{{ __('modificat :date', ['date' => \App\Support\MarketplaceTz::fmt($current->updated_at, 'd.m.Y H:i', fallback: '')]) }}</span>
             </p>
         @endif
 
