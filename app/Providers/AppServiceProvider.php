@@ -558,9 +558,40 @@ class AppServiceProvider extends ServiceProvider
                 'exception_class' => $exception instanceof \Throwable ? $exception::class : null,
                 'exception_file' => $exception instanceof \Throwable ? $exception->getFile() : null,
                 'exception_line' => $exception instanceof \Throwable ? $exception->getLine() : null,
-                'stack_trace' => $exception instanceof \Throwable ? $exception->getTraceAsString() : null,
+                'stack_trace' => $exception instanceof \Throwable
+                    ? $exception->getTraceAsString()
+                    : self::callerTrace(),
             ]);
         });
+    }
+
+    /**
+     * Trace for log records without an exception (deprecations, plain
+     * warnings), so we can see who triggered them. Logger frames are skipped.
+     */
+    protected static function callerTrace(): ?string
+    {
+        try {
+            $frames = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 80);
+            $skip = ['/Illuminate/Log/', '/Illuminate/Events/', '/monolog/', 'AppServiceProvider.php'];
+            $lines = [];
+            $i = 0;
+            foreach ($frames as $f) {
+                $file = $f['file'] ?? '';
+                if ($file !== '' && \Illuminate\Support\Str::contains(str_replace('\\', '/', $file), $skip)) {
+                    continue;
+                }
+                $call = ($f['class'] ?? '') . ($f['type'] ?? '') . ($f['function'] ?? '');
+                $lines[] = '#' . $i++ . ' ' . ($file !== '' ? $file . '(' . ($f['line'] ?? '?') . ')' : '[internal]') . ': ' . $call . '()';
+                if ($i >= 50) {
+                    break;
+                }
+            }
+
+            return $lines ? implode("\n", $lines) : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
