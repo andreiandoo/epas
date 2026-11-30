@@ -113,10 +113,10 @@ class OrganizerEventAnalytics extends Page implements HasForms
     public function mount(?int $event = null): void
     {
         // Old page: its view moved to the event's own analytics page (/events/{id}/analytics).
-        // Thrown so the missing view is never rendered.
-        throw new \Illuminate\Http\Exceptions\HttpResponseException(
-            redirect()->route('filament.marketplace.resources.events.index')
-        );
+        // Livewire skips rendering after a redirect from mount, so the missing view is never needed.
+        $this->redirect(route('filament.marketplace.resources.events.index'));
+
+        return;
 
         $this->eventId = $event ?? request()->query('event');
 
