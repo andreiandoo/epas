@@ -1,4 +1,6 @@
 <x-filament-panels::page>
+@include('filament.marketplace.reports.styles')
+<div class="ep-rpt">
     {{-- Collapsible filters wrapper. Generate sets $filtersOpen=false so
          the result is in the viewport without manual scrolling; the
          "Modifică filtrele" button or the section header re-opens the
@@ -280,4 +282,5 @@
             </div>
         @endif
     </div>
+</div>
 </x-filament-panels::page>

@@ -1,4 +1,6 @@
 <x-filament-panels::page>
+@include('filament.marketplace.reports.styles')
+<div class="ep-rpt">
 @if(!$marketplace)
     <div class="p-6 text-center border border-yellow-200 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800">
         <p class="text-yellow-800 dark:text-yellow-200">{{ __('No marketplace account found.') }}</p>
@@ -11,15 +13,15 @@
 @else
 <div class="space-y-5" x-data="{ activeTab: @entangle('activeTab') }">
     {{-- Header --}}
-    <div class="p-5 text-white shadow-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 rounded-2xl">
+    <div class="p-5 bg-white border border-gray-200 dark:bg-gray-800 rounded-xl dark:border-gray-700">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 class="text-2xl font-bold">{{ __('Sales Analysis') }}</h2>
-                <p class="mt-1 text-sm text-indigo-200">{{ __('In-depth marketplace performance intelligence') }}</p>
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ __('Sales Analysis') }}</h2>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('In-depth marketplace performance intelligence') }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 {{-- Date Range --}}
-                <select wire:model.live="dateRange" class="px-3 py-1.5 text-sm bg-white/20 backdrop-blur border-0 rounded-lg text-white focus:ring-2 focus:ring-white/50 [&>option]:text-gray-900">
+                <select wire:model.live="dateRange" class="text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="30d">{{ __('30 zile') }}</option>
                     <option value="90d">{{ __('90 zile') }}</option>
                     <option value="6m">{{ __('6 luni') }}</option>
@@ -27,14 +29,14 @@
                     <option value="all">{{ __('Tot') }}</option>
                 </select>
                 {{-- Category --}}
-                <select wire:model.live="categoryFilter" class="px-3 py-1.5 text-sm bg-white/20 backdrop-blur border-0 rounded-lg text-white focus:ring-2 focus:ring-white/50 [&>option]:text-gray-900">
+                <select wire:model.live="categoryFilter" class="text-sm border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">{{ __('Toate categoriile') }}</option>
                     @foreach($categories as $id => $name)
                         <option value="{{ $id }}">{{ $name }}</option>
                     @endforeach
                 </select>
                 {{-- Export CSV --}}
-                <button wire:click="exportCsv" class="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white/20 backdrop-blur rounded-lg text-white hover:bg-white/30 transition-colors">
+                <button wire:click="exportCsv" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
                     <x-heroicon-o-arrow-down-tray class="w-4 h-4" />
                     {{ __('Export') }}
                 </button>
@@ -178,4 +180,5 @@
 @endif
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</div>
 </x-filament-panels::page>

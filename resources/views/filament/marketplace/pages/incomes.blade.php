@@ -1,4 +1,6 @@
 <x-filament-panels::page>
+@include('filament.marketplace.reports.styles')
+<div class="ep-rpt">
     @if(!$marketplace)
         <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6 text-center">
             <p class="text-yellow-800 dark:text-yellow-200">{{ __('No marketplace account found. Please contact support.') }}</p>
@@ -532,4 +534,5 @@
     @endpush
 
     @endif
+</div>
 </x-filament-panels::page>

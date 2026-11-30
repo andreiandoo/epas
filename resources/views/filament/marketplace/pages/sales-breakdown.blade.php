@@ -1,4 +1,6 @@
 <x-filament-panels::page>
+@include('filament.marketplace.reports.styles')
+<div class="ep-rpt">
     @if(!$marketplace)
         <div class="p-6 text-center border border-yellow-200 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800">
             <p class="text-yellow-800 dark:text-yellow-200">{{ __('No marketplace account found.') }}</p>
@@ -419,4 +421,5 @@
              preventing a brief flash of the expanded state on first paint. --}}
         <style>[x-cloak]{display:none!important;}</style>
     @endif
+</div>
 </x-filament-panels::page>
