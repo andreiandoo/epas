@@ -546,6 +546,15 @@ class AppServiceProvider extends ServiceProvider
             $exception = $context['exception'] ?? null;
             unset($context['exception']);
 
+            $trace = $exception instanceof \Throwable ? $exception->getTraceAsString() : self::callerTrace();
+
+            // Reverb's websocket lib (ratchet/rfc6455) sends the version header as an
+            // int on 426 replies; harmless vendor deprecation we can't fix here.
+            if (!$exception && str_contains((string) $event->message, 'guzzlehttp/psr7')
+                && $trace && str_contains(str_replace('\\', '/', $trace), 'ratchet/rfc6455')) {
+                return;
+            }
+
             /** @var \App\Logging\SystemErrorRecorder $recorder */
             $recorder = app(\App\Logging\SystemErrorRecorder::class);
             $recorder->record([
@@ -558,9 +567,7 @@ class AppServiceProvider extends ServiceProvider
                 'exception_class' => $exception instanceof \Throwable ? $exception::class : null,
                 'exception_file' => $exception instanceof \Throwable ? $exception->getFile() : null,
                 'exception_line' => $exception instanceof \Throwable ? $exception->getLine() : null,
-                'stack_trace' => $exception instanceof \Throwable
-                    ? $exception->getTraceAsString()
-                    : self::callerTrace(),
+                'stack_trace' => $trace,
             ]);
         });
     }
