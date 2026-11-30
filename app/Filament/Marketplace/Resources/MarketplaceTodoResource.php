@@ -143,6 +143,10 @@ class MarketplaceTodoResource extends Resource
                 Tables\Columns\TextColumn::make('title')
                     ->label(__('Titlu'))
                     ->searchable()
+                    ->weight('semibold')
+                    ->description(fn ($record) => $record->creator?->name
+                        ? __('Creat de') . ' ' . $record->creator->name
+                        : null)
                     ->limit(60),
 
                 Tables\Columns\TextColumn::make('category.name')
@@ -153,7 +157,7 @@ class MarketplaceTodoResource extends Resource
 
                 Tables\Columns\TextColumn::make('creator.name')
                     ->label(__('Creat de'))
-                    ->toggleable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->placeholder('—'),
 
                 Tables\Columns\TextColumn::make('assignee.name')
@@ -163,32 +167,35 @@ class MarketplaceTodoResource extends Resource
 
                 Tables\Columns\TextColumn::make('priority')
                     ->label(__('Prioritate'))
-                    ->badge()
-                    ->color(fn (string $state) => match ($state) {
-                        'urgent' => 'danger',
-                        'high' => 'warning',
-                        'normal' => 'gray',
-                        'low' => 'info',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state) => MarketplaceTodo::PRIORITY_LABELS[$state] ?? $state),
+                    ->html()
+                    ->formatStateUsing(function (string $state) {
+                        $tone = match ($state) {
+                            'urgent' => 'bad',
+                            'high' => 'warn',
+                            'low' => 'info',
+                            default => 'mute',
+                        };
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e(MarketplaceTodo::PRIORITY_LABELS[$state] ?? $state) . '</span>';
+                    }),
 
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('Status'))
-                    ->badge()
-                    ->color(fn (string $state) => match ($state) {
-                        'open' => 'info',
-                        'in_progress' => 'warning',
-                        'awaiting_response' => 'success',
-                        'resolved' => 'success',
-                        'closed' => 'gray',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state) => MarketplaceTodo::STATUS_LABELS[$state] ?? $state),
+                    ->html()
+                    ->formatStateUsing(function (string $state) {
+                        $tone = match ($state) {
+                            'open' => 'info',
+                            'in_progress' => 'warn',
+                            'awaiting_response', 'resolved' => 'ok',
+                            default => 'mute',
+                        };
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e(MarketplaceTodo::STATUS_LABELS[$state] ?? $state) . '</span>';
+                    }),
 
                 Tables\Columns\TextColumn::make('opened_at')
                     ->label(__('Deschis'))
-                    ->dateTime('d M Y, H:i')
+                    ->dateTime('d.m.Y, H:i')
                     ->sortable()
                     ->toggleable(),
 
@@ -232,7 +239,7 @@ class MarketplaceTodoResource extends Resource
             ])
             ->recordUrl(fn (MarketplaceTodo $record) => static::getUrl('view', ['record' => $record]))
             ->recordActions([
-                \Filament\Actions\ViewAction::make(),
+                \Filament\Actions\ViewAction::make()->iconButton()->color('gray')->tooltip(__('Vezi')),
             ])
             ->toolbarActions([
                 \Filament\Actions\BulkActionGroup::make([

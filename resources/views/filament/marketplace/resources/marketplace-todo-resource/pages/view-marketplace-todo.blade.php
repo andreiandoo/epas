@@ -37,30 +37,13 @@
 
             {{-- Header card --}}
             <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-5">
-                <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
-                    <span class="font-mono text-gray-500">{{ $todo->todo_number ?: ('#' . $todo->id) }}</span>
-                    <x-filament::badge :color="$statusBadge['color']">{{ $statusBadge['label'] }}</x-filament::badge>
-                    <x-filament::badge :color="$priorityBadge['color']">{{ $priorityBadge['label'] }}</x-filament::badge>
-                    @if ($todo->category)
-                        <span class="text-gray-400">·</span>
-                        <span class="text-gray-600 dark:text-gray-300">
-                            {{ $todo->category->name }}
-                        </span>
-                    @endif
-                </div>
-                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $todo->title }}</h2>
-                <p class="mt-1 text-xs text-gray-500">
-                    {{ __('Deschis pe') }} <strong>{{ \App\Support\MarketplaceTz::fmt($todo->opened_at, 'd M Y, H:i', fallback: '') }}</strong>
-                    @if ($todo->creator)
-                        de <strong>{{ $todo->creator->name }}</strong>
-                    @endif
-                </p>
-
                 {{-- Description (rich text) --}}
                 @if ($todo->description)
                     <div class="mt-4 prose prose-sm dark:prose-invert max-w-none text-gray-800 dark:text-gray-200">
                         {!! $todo->description !!}
                     </div>
+                @elseif (empty($todo->attachments))
+                    <p class="text-sm text-gray-500">{{ __('Fără descriere.') }}</p>
                 @endif
 
                 {{-- Attachments thumbnails --}}

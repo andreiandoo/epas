@@ -10,9 +10,44 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditOrganizerLead extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = OrganizerLeadResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) ($this->record->location_name ?: $this->record->contact_name);
+    }
+
+    protected function recordChromePills(): array
+    {
+        $r = $this->record;
+        $tone = match ($r->status) {
+            OrganizerLead::STATUS_NEW => 'warn',
+            OrganizerLead::STATUS_CONTACTED,
+            OrganizerLead::STATUS_IN_NEGOTIATION,
+            OrganizerLead::STATUS_DEMO_SCHEDULED => 'info',
+            OrganizerLead::STATUS_ACCEPTED => 'ok',
+            OrganizerLead::STATUS_REJECTED => 'bad',
+            default => 'mute',
+        };
+
+        return [[OrganizerLead::STATUSES[$r->status] ?? (string) $r->status, $tone]];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $r->city,
+            $r->contact_name,
+            $r->email,
+            $r->phone,
+            $r->submitted_at ? $r->submitted_at->format('d.m.Y H:i') : null,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

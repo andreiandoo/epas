@@ -293,6 +293,8 @@ class CouponCodeResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
+                    ->fontFamily('mono')
+                    ->description(fn ($record) => $record->source === 'organizer' ? __('Organizator') : null)
                     ->copyable(),
 
                 Tables\Columns\TextColumn::make('event_name')
@@ -354,12 +356,21 @@ class CouponCodeResource extends Resource
                         return 'Free Shipping';
                     }),
 
-                Tables\Columns\BadgeColumn::make('status')
-                    ->colors([
-                        'success' => 'active',
-                        'gray' => 'disabled',
-                        'danger' => fn ($state) => in_array($state, ['exhausted', 'expired']),
-                    ]),
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->sortable()
+                    ->html()
+                    ->formatStateUsing(function ($state) {
+                        $map = [
+                            'active' => ['ok', __('Activ')],
+                            'disabled' => ['mute', __('Inactiv')],
+                            'exhausted' => ['warn', __('Epuizat')],
+                            'expired' => ['bad', __('Expirat')],
+                        ];
+                        [$tone, $label] = $map[$state] ?? ['mute', (string) $state];
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e($label) . '</span>';
+                    }),
 
                 Tables\Columns\TextColumn::make('usage')
                     ->label(__('Usage'))
@@ -370,7 +381,7 @@ class CouponCodeResource extends Resource
 
                 Tables\Columns\TextColumn::make('expires_at')
                     ->label(__('Expires'))
-                    ->dateTime('d M Y')
+                    ->date('d.m.Y')
                     ->sortable()
                     ->placeholder(__('Never')),
 
@@ -423,9 +434,11 @@ class CouponCodeResource extends Resource
                     ]),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->iconButton()->color('gray')->tooltip(__('Vezi')),
+                EditAction::make()->iconButton()->color('gray')->tooltip(__('Editează')),
                 Actions\Action::make('toggle_status')
+                    ->iconButton()
+                    ->tooltip(fn ($record) => $record->status === 'active' ? __('Dezactivează') : __('Activează'))
                     ->label(fn ($record) => $record->status === 'active' ? 'Deactivate' : 'Activate')
                     ->icon(fn ($record) => $record->status === 'active' ? 'heroicon-o-x-circle' : 'heroicon-o-check-circle')
                     ->color(fn ($record) => $record->status === 'active' ? 'danger' : 'success')

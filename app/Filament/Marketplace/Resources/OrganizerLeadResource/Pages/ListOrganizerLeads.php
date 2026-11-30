@@ -7,13 +7,25 @@ use App\Models\Marketplace\OrganizerLead;
 use Filament\Actions\CreateAction;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListOrganizerLeads extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = OrganizerLeadResource::class;
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return $this->listHeading(__('Leads organizatori'));
+    }
 
     protected function getHeaderActions(): array
     {

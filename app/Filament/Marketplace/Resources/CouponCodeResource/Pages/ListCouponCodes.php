@@ -8,6 +8,9 @@ use App\Models\Coupon\CouponCode;
 use App\Models\MarketplaceOrganizerPromoCode;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 
 class ListCouponCodes extends ListRecords
@@ -15,6 +18,7 @@ class ListCouponCodes extends ListRecords
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
 
     use HasMarketplaceContext;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = CouponCodeResource::class;
 
@@ -23,6 +27,44 @@ class ListCouponCodes extends ListRecords
         parent::mount();
         $this->autoExpireAndExhaustCodes();
         $this->syncOrganizerCodesToCouponCodes();
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return $this->listHeading(__('Coduri cupon'));
+    }
+
+    public function getTabs(): array
+    {
+        $count = fn (?string $status = null) => function () use ($status) {
+            $query = static::getResource()::getEloquentQuery();
+            if ($status !== null) {
+                $query->where('status', $status);
+            }
+
+            return number_format($query->count(), 0, ',', '.');
+        };
+
+        return [
+            'all' => Tab::make(__('Toate'))->badge($count()),
+            'active' => Tab::make(__('Active'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'active'))
+                ->badge($count('active')),
+            'disabled' => Tab::make(__('Inactive'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'disabled'))
+                ->badge($count('disabled')),
+            'exhausted' => Tab::make(__('Epuizate'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'exhausted'))
+                ->badge($count('exhausted')),
+            'expired' => Tab::make(__('Expirate'))
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'expired'))
+                ->badge($count('expired')),
+        ];
     }
 
     protected function getHeaderActions(): array

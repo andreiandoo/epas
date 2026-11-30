@@ -281,6 +281,8 @@ class OrganizerPromoCodeResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->copyable()
+                    ->fontFamily('mono')
+                    ->description(fn ($record) => $record->name)
                     ->weight('bold'),
 
                 Tables\Columns\TextColumn::make('organizer.name')
@@ -291,15 +293,17 @@ class OrganizerPromoCodeResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Name'))
                     ->searchable()
-                    ->limit(30),
+                    ->limit(30)
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('type')
                     ->label(__('Type'))
                     ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->formatStateUsing(fn ($state) => $state === 'percentage' ? 'Percent' : 'Fixed'),
 
                 Tables\Columns\TextColumn::make('value')
-                    ->label(__('Value'))
+                    ->label(__('Discount'))
                     ->formatStateUsing(fn ($state, $record) =>
                         $record->type === 'percentage' ? "{$state}%" : number_format($state, 2) . ' RON'
                     ),
@@ -307,6 +311,7 @@ class OrganizerPromoCodeResource extends Resource
                 Tables\Columns\TextColumn::make('applies_to')
                     ->label(__('Applies To'))
                     ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->color(fn ($state) => match ($state) {
                         'all_events' => 'success',
                         'specific_event' => 'warning',
@@ -326,17 +331,26 @@ class OrganizerPromoCodeResource extends Resource
                         $record->usage_limit ? "{$state}/{$record->usage_limit}" : $state
                     ),
 
-                Tables\Columns\BadgeColumn::make('status')
-                    ->colors([
-                        'gray' => 'draft',
-                        'success' => 'active',
-                        'warning' => 'inactive',
-                        'danger' => ['expired', 'exhausted'],
-                    ]),
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->sortable()
+                    ->html()
+                    ->formatStateUsing(function ($state) {
+                        $map = [
+                            'draft' => ['mute', __('Ciornă')],
+                            'active' => ['ok', __('Activ')],
+                            'inactive' => ['warn', __('Inactiv')],
+                            'expired' => ['bad', __('Expirat')],
+                            'exhausted' => ['bad', __('Epuizat')],
+                        ];
+                        [$tone, $label] = $map[$state] ?? ['mute', (string) $state];
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e($label) . '</span>';
+                    }),
 
                 Tables\Columns\TextColumn::make('expires_at')
                     ->label(__('Expires'))
-                    ->dateTime('M d, Y')
+                    ->date('d.m.Y')
                     ->sortable(),
             ])
             ->filters([
@@ -366,10 +380,12 @@ class OrganizerPromoCodeResource extends Resource
                     ->label(__('Public')),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->iconButton()->color('gray')->tooltip(__('Vezi')),
+                EditAction::make()->iconButton()->color('gray')->tooltip(__('Editează')),
 
                 Actions\Action::make('activate')
+                    ->iconButton()
+                    ->tooltip(__('Activate'))
                     ->label(__('Activate'))
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
@@ -384,6 +400,8 @@ class OrganizerPromoCodeResource extends Resource
                     }),
 
                 Actions\Action::make('deactivate')
+                    ->iconButton()
+                    ->tooltip(__('Deactivate'))
                     ->label(__('Deactivate'))
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')

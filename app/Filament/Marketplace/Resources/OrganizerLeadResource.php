@@ -352,34 +352,34 @@ HTML);
                     ->description(fn (OrganizerLead $r) => $r->city),
                 Tables\Columns\TextColumn::make('contact_name')->label(__('Contact'))->searchable()
                     ->description(fn (OrganizerLead $r) => $r->email),
-                Tables\Columns\TextColumn::make('activity_type_label')->label(__('Tip activitate'))->wrap(),
+                Tables\Columns\TextColumn::make('activity_type_label')->label(__('Tip activitate'))->wrap()->toggleable(),
 
                 // Filament 4: TextColumn::make()->badge()->color(fn) — there's
                 // no separate BadgeColumn class. Color callback uses match()
                 // to return one Tailwind-equivalent color name per status.
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('Status'))
-                    ->badge()
-                    ->formatStateUsing(fn ($state) => OrganizerLead::STATUSES[$state] ?? $state)
-                    ->color(fn (string $state): string => match ($state) {
-                        OrganizerLead::STATUS_NEW            => 'warning',
-                        OrganizerLead::STATUS_CONTACTED      => 'info',
-                        OrganizerLead::STATUS_IN_NEGOTIATION => 'primary',
-                        OrganizerLead::STATUS_DEMO_SCHEDULED => 'primary',
-                        OrganizerLead::STATUS_ACCEPTED       => 'success',
-                        OrganizerLead::STATUS_REJECTED       => 'danger',
-                        OrganizerLead::STATUS_GHOSTED,
-                        OrganizerLead::STATUS_ARCHIVED       => 'gray',
-                        default                              => 'gray',
-                    }),
+                    ->html()
+                    ->formatStateUsing(function ($state) {
+                        $tone = match ($state) {
+                            OrganizerLead::STATUS_NEW => 'warn',
+                            OrganizerLead::STATUS_CONTACTED => 'info',
+                            OrganizerLead::STATUS_IN_NEGOTIATION,
+                            OrganizerLead::STATUS_DEMO_SCHEDULED => 'info',
+                            OrganizerLead::STATUS_ACCEPTED => 'ok',
+                            OrganizerLead::STATUS_REJECTED => 'bad',
+                            default => 'mute',
+                        };
 
-                Tables\Columns\TextColumn::make('landing_views')->label(__('LP'))->numeric()->alignCenter()
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e(OrganizerLead::STATUSES[$state] ?? $state) . '</span>';
+                    }),
+                Tables\Columns\TextColumn::make('landing_views')->label(__('LP'))->numeric()->alignCenter()->toggleable(isToggledHiddenByDefault: true)
                     ->tooltip(__('Câte vizite a făcut pe paginile pentru parteneri (/parteneri, /devino-partener)')),
-                Tables\Columns\TextColumn::make('onboarding_views')->label(__('OB'))->numeric()->alignCenter()
+                Tables\Columns\TextColumn::make('onboarding_views')->label(__('OB'))->numeric()->alignCenter()->toggleable(isToggledHiddenByDefault: true)
                     ->tooltip(__('Câte vizite a făcut pe /inregistrare-locatie')),
                 Tables\Columns\TextColumn::make('assignedTo.name')->label(__('Asignat'))->placeholder('—')->toggleable(),
-                Tables\Columns\TextColumn::make('next_action_at')->label(__('Next action'))->dateTime('d M Y H:i')->toggleable(),
-                Tables\Columns\TextColumn::make('submitted_at')->label(__('Trimis'))->dateTime('d M Y H:i')->sortable(),
+                Tables\Columns\TextColumn::make('next_action_at')->label(__('Next action'))->dateTime('d.m.Y H:i')->toggleable(),
+                Tables\Columns\TextColumn::make('submitted_at')->label(__('Trimis'))->dateTime('d.m.Y H:i')->sortable(),
                 Tables\Columns\TextColumn::make('utm_source')->label(__('UTM src'))->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('utm_campaign')->label(__('Campanie'))->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -404,9 +404,11 @@ HTML);
             ])
             // Filament 4 — record-level actions
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->iconButton()->color('gray')->tooltip(__('Vezi')),
+                EditAction::make()->iconButton()->color('gray')->tooltip(__('Editează')),
                 Action::make('contacted')
+                    ->iconButton()
+                    ->tooltip(__('Marchează contactat'))
                     ->label(__('Marchează contactat'))
                     ->icon('heroicon-o-phone')
                     ->color('info')

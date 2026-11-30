@@ -6,14 +6,15 @@ use App\Filament\Marketplace\Resources\MarketplaceTodoResource;
 use App\Models\MarketplaceTodo;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
 class ListMarketplaceTodos extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = MarketplaceTodoResource::class;
 
@@ -26,20 +27,14 @@ class ListMarketplaceTodos extends ListRecords
         ];
     }
 
-    public function getTabsContentComponent(): Component
+    public function getBreadcrumbs(): array
     {
-        return parent::getTabsContentComponent()
-            ->extraAttributes([
-                'x-data' => '{}',
-                'x-init' => "\$nextTick(() => {
-                    const toolbar = document.querySelector('.fi-ta-header-toolbar');
-                    if (!toolbar) return;
-                    const nav = \$el.querySelector('.fi-tabs');
-                    if (!nav) return;
-                    nav.style.order = '-1';
-                    toolbar.prepend(nav);
-                })",
-            ]);
+        return [];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return $this->listHeading(__('Task-uri'));
     }
 
     public function getTabs(): array
@@ -51,7 +46,8 @@ class ListMarketplaceTodos extends ListRecords
         ];
 
         return [
-            'all' => Tab::make('Toate'),
+            'all' => Tab::make('Toate')
+                ->badge(fn () => number_format(MarketplaceTodoResource::getEloquentQuery()->count(), 0, ',', '.')),
 
             'open' => Tab::make('Active')
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNotIn('status', $closedStatuses))
@@ -81,7 +77,10 @@ class ListMarketplaceTodos extends ListRecords
                 ->badgeColor('info'),
 
             'closed' => Tab::make('Închise')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', $closedStatuses)),
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('status', $closedStatuses))
+                ->badge(fn () => MarketplaceTodoResource::getEloquentQuery()
+                    ->whereIn('status', $closedStatuses)
+                    ->count() ?: null),
         ];
     }
 }

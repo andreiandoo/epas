@@ -85,17 +85,14 @@ class CouponCampaignResource extends Resource
                             ->required(),
                     ])->columns(1),
 
-                SC\Section::make(__('Schedule'))
+                SC\Section::make(__('Perioadă și limite'))
                     ->schema([
                         Forms\Components\DateTimePicker::make('starts_at')
                             ->label(__('Start Date')),
 
                         Forms\Components\DateTimePicker::make('ends_at')
                             ->label(__('End Date')),
-                    ])->columns(2),
 
-                SC\Section::make(__('Limits'))
-                    ->schema([
                         Forms\Components\TextInput::make('budget_limit')
                             ->label(__('Budget Limit'))
                             ->numeric()
@@ -122,13 +119,22 @@ class CouponCampaignResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                Tables\Columns\BadgeColumn::make('status')
-                    ->colors([
-                        'gray' => 'draft',
-                        'success' => 'active',
-                        'warning' => 'paused',
-                        'danger' => fn ($state) => in_array($state, ['expired', 'archived']),
-                    ]),
+                Tables\Columns\TextColumn::make('status')
+                    ->label(__('Status'))
+                    ->sortable()
+                    ->html()
+                    ->formatStateUsing(function ($state) {
+                        $map = [
+                            'draft' => ['mute', __('Ciornă')],
+                            'active' => ['ok', __('Activă')],
+                            'paused' => ['warn', __('În pauză')],
+                            'expired' => ['bad', __('Expirată')],
+                            'archived' => ['mute', __('Arhivată')],
+                        ];
+                        [$tone, $label] = $map[$state] ?? ['mute', (string) $state];
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . e($label) . '</span>';
+                    }),
 
                 Tables\Columns\TextColumn::make('codes_count')
                     ->label(__('Codes'))
@@ -139,12 +145,12 @@ class CouponCampaignResource extends Resource
 
                 Tables\Columns\TextColumn::make('starts_at')
                     ->label(__('Starts'))
-                    ->dateTime('M d, Y')
+                    ->date('d.m.Y')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('ends_at')
                     ->label(__('Ends'))
-                    ->dateTime('M d, Y')
+                    ->date('d.m.Y')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('created_at')
@@ -163,8 +169,10 @@ class CouponCampaignResource extends Resource
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->color('gray')->tooltip(__('Editează')),
                 Actions\Action::make('generate_codes')
+                    ->iconButton()
+                    ->tooltip(__('Generate Codes'))
                     ->label(__('Generate Codes'))
                     ->icon('heroicon-o-plus-circle')
                     ->color('success')

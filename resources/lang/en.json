@@ -5087,5 +5087,15 @@
     "Adresă (factură)": "Address (invoice)",
     "Adresă (profil)": "Address (profile)",
     "Organizator negăsit": "Organizer not found",
-    "Sold organizator": "Organizer balance"
+    "Sold organizator": "Organizer balance",
+    "Coduri cupon": "Coupon codes",
+    "Campanii cupoane": "Coupon campaigns",
+    "Coduri promo organizatori": "Organizer promo codes",
+    "Task-uri": "Tasks",
+    "Leads organizatori": "Organizer leads",
+    "În pauză": "Paused",
+    "Epuizat": "Exhausted",
+    "Arhivată": "Archived",
+    "Perioadă și limite": "Period and limits",
+    "Fără descriere.": "No description."
 }

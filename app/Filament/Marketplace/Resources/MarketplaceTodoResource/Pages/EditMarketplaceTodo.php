@@ -8,7 +8,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditMarketplaceTodo extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = MarketplaceTodoResource::class;
 
@@ -18,6 +19,16 @@ class EditMarketplaceTodo extends EditRecord
             Actions\ViewAction::make(),
             Actions\DeleteAction::make(),
         ];
+    }
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) $this->record->title;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        return [$this->recordChromeCode($this->record->todo_number ?: ('#' . $this->record->id))];
     }
 
     protected function getRedirectUrl(): string

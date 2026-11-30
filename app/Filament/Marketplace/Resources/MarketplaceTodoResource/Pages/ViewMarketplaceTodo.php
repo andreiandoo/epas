@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Storage;
 
 class ViewMarketplaceTodo extends Page
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome {
+        \App\Filament\Marketplace\Concerns\HasRecordChrome::getBreadcrumbs insteadof InteractsWithRecord;
+    }
 
     use InteractsWithRecord;
 
@@ -34,14 +37,44 @@ class ViewMarketplaceTodo extends Page
         }
     }
 
-    public function getTitle(): string
+    protected function recordChromeTitle(): string
     {
-        return $this->record->todo_number ?: ('#' . $this->record->id);
+        return (string) $this->record->title;
     }
 
-    public function getSubheading(): ?string
+    protected function recordChromePills(): array
     {
-        return $this->record->title;
+        $r = $this->record;
+        $status = match ($r->status) {
+            'open' => 'info',
+            'in_progress' => 'warn',
+            'awaiting_response', 'resolved' => 'ok',
+            default => 'mute',
+        };
+        $priority = match ($r->priority) {
+            'urgent' => 'bad',
+            'high' => 'warn',
+            'low' => 'info',
+            default => 'mute',
+        };
+
+        return [
+            [MarketplaceTodo::STATUS_LABELS[$r->status] ?? (string) $r->status, $status],
+            [MarketplaceTodo::PRIORITY_LABELS[$r->priority] ?? (string) $r->priority, $priority],
+        ];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $this->recordChromeCode($r->todo_number ?: ('#' . $r->id)),
+            $r->category?->name,
+            $r->assignee?->name ? __('Asignat') . ': ' . $r->assignee->name : null,
+            $r->creator?->name ? __('Creat de') . ' ' . $r->creator->name : null,
+            $r->opened_at ? \App\Support\MarketplaceTz::fmt($r->opened_at, 'd.m.Y, H:i', fallback: '') : null,
+        ];
     }
 
     /**
