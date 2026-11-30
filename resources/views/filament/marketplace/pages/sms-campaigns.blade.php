@@ -5,7 +5,7 @@
         {{-- Campaign List --}}
         <div class="space-y-4">
             <div class="flex justify-between items-center">
-                <h2 class="text-lg font-semibold text-white ep-c4-h">{{ __('Campaniile tale SMS') }}</h2>
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white ep-c4-h">{{ __('Campaniile tale SMS') }}</h2>
                 <x-filament::button wire:click="switchToCreate" icon="heroicon-o-plus">
                     {{ __('Campanie nouă') }}
                 </x-filament::button>
@@ -127,26 +127,26 @@
         }" class="space-y-6">
 
             <div class="flex items-center gap-4">
-                <button wire:click="switchToList" class="text-gray-400 hover:text-white transition">
+                <button wire:click="switchToList" class="text-gray-400 hover:text-gray-900 dark:hover:text-white transition">
                     <x-heroicon-o-arrow-left class="w-5 h-5" />
                 </button>
-                <h2 class="text-lg font-semibold text-white">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
                     {{ $editingCampaignId ? 'Editează campania' : 'Campanie SMS nouă' }}
                 </h2>
             </div>
 
             {{-- Campaign Name --}}
             <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 p-6">
-                <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{{ __('Detalii campanie') }}</h3>
+                <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider mb-4">{{ __('Detalii campanie') }}</h3>
 
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Nume campanie *') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Nume campanie *') }}</label>
                         <input type="text" wire:model="campaignName" class="block w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm px-3 py-2" placeholder="{{ __('ex: Promo festival vara 2026') }}">
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Mesaj SMS *') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Mesaj SMS *') }}</label>
                         <textarea x-model="msg" rows="4" class="block w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm px-3 py-2" placeholder="{{ __('Scrie mesajul SMS...') }}"></textarea>
 
                         <div class="mt-2 flex items-center justify-between text-xs">
@@ -169,7 +169,7 @@
 
             {{-- Audience Filters --}}
             <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 p-6">
-                <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{{ __('Filtre audiență') }}</h3>
+                <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider mb-4">{{ __('Filtre audiență') }}</h3>
                 <p class="text-xs text-gray-500 mb-4">{{ __('Filtrele se aplică cumulativ (intersecție). Lasă gol pentru toți clienții activi.') }}</p>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -186,7 +186,7 @@
                         pick(id) { this.selected = id; this.open = false; this.search = ''; },
                         clear() { this.selected = ''; this.open = false; this.search = ''; },
                     }" @click.outside="open = false" class="relative">
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Organizator') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Organizator') }}</label>
                         <button @click="open = !open" type="button" class="flex items-center justify-between w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm text-sm px-3 py-2 text-left">
                             <span x-text="selectedLabel || '— Toți organizatorii —'" :class="!selected && 'text-gray-400'"></span>
                             <div class="flex items-center gap-1">
@@ -224,7 +224,7 @@
                         remove(id) { this.selected = this.selected.filter(x => x !== id); },
                         clearAll() { this.selected = []; },
                     }" @click.outside="open = false" class="relative">
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Evenimente') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Evenimente') }}</label>
                         <button @click="if (options.length > 0) open = !open" type="button" class="flex items-center justify-between w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm text-sm px-3 py-2 text-left min-h-[38px]" :class="options.length === 0 && 'opacity-60 cursor-not-allowed'">
                             <div class="flex flex-wrap gap-1 flex-1">
                                 <template x-if="selected.length === 0 && options.length === 0">
@@ -277,7 +277,7 @@
                         remove(id) { this.selected = this.selected.filter(x => x !== id); },
                         clearAll() { this.selected = []; },
                     }" @click.outside="open = false" class="relative">
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Orașe') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Orașe') }}</label>
                         <button @click="open = !open" type="button" class="flex items-center justify-between w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm text-sm px-3 py-2 text-left min-h-[38px]">
                             <div class="flex flex-wrap gap-1 flex-1">
                                 <template x-if="selected.length === 0">
@@ -327,7 +327,7 @@
                         remove(id) { this.selected = this.selected.filter(x => x !== id); },
                         clearAll() { this.selected = []; },
                     }" @click.outside="open = false" class="relative">
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Artiști') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Artiști') }}</label>
                         <button @click="open = !open" type="button" class="flex items-center justify-between w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm text-sm px-3 py-2 text-left min-h-[38px]">
                             <div class="flex flex-wrap gap-1 flex-1">
                                 <template x-if="selected.length === 0">
@@ -376,7 +376,7 @@
                         remove(id) { this.selected = this.selected.filter(x => x !== id); },
                         clearAll() { this.selected = []; },
                     }" @click.outside="open = false" class="relative">
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Genuri muzicale') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Genuri muzicale') }}</label>
                         <button @click="open = !open" type="button" class="flex items-center justify-between w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm text-sm px-3 py-2 text-left min-h-[38px]">
                             <div class="flex flex-wrap gap-1 flex-1">
                                 <template x-if="selected.length === 0">
@@ -425,7 +425,7 @@
                         remove(id) { this.selected = this.selected.filter(x => x !== id); },
                         clearAll() { this.selected = []; },
                     }" @click.outside="open = false" class="relative">
-                        <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Locații') }}</label>
+                        <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Locații') }}</label>
                         <button @click="open = !open" type="button" class="flex items-center justify-between w-full rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm text-sm px-3 py-2 text-left min-h-[38px]">
                             <div class="flex flex-wrap gap-1 flex-1">
                                 <template x-if="selected.length === 0">
@@ -482,21 +482,21 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {{-- Audience Stats --}}
                 <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 p-6">
-                    <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-3">{{ __('Audiență estimată') }}</h3>
+                    <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider mb-3">{{ __('Audiență estimată') }}</h3>
                     <div class="space-y-2">
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('Total clienți potriviți:') }}</span>
-                            <span class="font-semibold text-white">{{ number_format($totalAudience) }}</span>
+                            <span class="font-semibold text-gray-900 dark:text-white">{{ number_format($totalAudience) }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('Cu nr. de telefon:') }}</span>
-                            <span class="font-semibold text-white">{{ number_format($audienceWithPhone) }}</span>
+                            <span class="font-semibold text-gray-900 dark:text-white">{{ number_format($audienceWithPhone) }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('SMS / destinatar:') }}</span>
-                            <span class="font-semibold text-white" x-text="smsCount">{{ $smsPerRecipient }}</span>
+                            <span class="font-semibold text-gray-900 dark:text-white" x-text="smsCount">{{ $smsPerRecipient }}</span>
                         </div>
-                        <hr class="border-gray-700">
+                        <hr class="border-gray-200 dark:border-gray-700">
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('Total SMS necesare:') }}</span>
                             <span class="font-bold text-lg {{ $hasEnoughCredits ? 'text-green-400' : 'text-red-400' }}">
@@ -508,31 +508,31 @@
 
                 {{-- Credits Check --}}
                 <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 p-6">
-                    <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-3">{{ __('Credite promoționale') }}</h3>
+                    <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider mb-3">{{ __('Credite promoționale') }}</h3>
                     <div class="space-y-2">
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('Credite disponibile:') }}</span>
-                            <span class="font-semibold text-white">{{ number_format($promotionalCredits) }}</span>
+                            <span class="font-semibold text-gray-900 dark:text-white">{{ number_format($promotionalCredits) }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('Credite necesare:') }}</span>
-                            <span class="font-semibold {{ $hasEnoughCredits ? 'text-white' : 'text-red-400' }}">
+                            <span class="font-semibold {{ $hasEnoughCredits ? 'text-gray-900 dark:text-white' : 'text-red-400' }}">
                                 <span x-text="{{ $audienceWithPhone }} * smsCount">{{ $totalSmsNeeded }}</span>
                             </span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('Preț / SMS:') }}</span>
-                            <span class="text-white">
+                            <span class="text-gray-900 dark:text-white">
                                 {{ number_format($promotionalPrice, 5) }} EUR
                                 @if ($clientCurrency === 'RON' && $eurToRon)
                                     <span class="text-gray-500">({{ number_format($promotionalPrice * $eurToRon, 4) }} RON)</span>
                                 @endif
                             </span>
                         </div>
-                        <hr class="border-gray-700">
+                        <hr class="border-gray-200 dark:border-gray-700">
                         <div class="flex justify-between">
                             <span class="text-gray-400">{{ __('Cost estimat:') }}</span>
-                            <span class="font-bold text-white">
+                            <span class="font-bold text-gray-900 dark:text-white">
                                 <span x-text="({{ $audienceWithPhone }} * smsCount * {{ $promotionalPrice }}).toFixed(2)">{{ number_format($costEur, 2) }}</span> EUR
                                 @if ($clientCurrency === 'RON' && $eurToRon)
                                     <span class="text-gray-500">
@@ -565,9 +565,9 @@
 
             {{-- Schedule --}}
             <div class="fi-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 p-6">
-                <h3 class="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">{{ __('Programare') }}</h3>
+                <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider mb-4">{{ __('Programare') }}</h3>
                 <div>
-                    <label class="block text-sm font-medium text-gray-300 mb-1">{{ __('Data și ora trimiterii (opțional)') }}</label>
+                    <label class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{{ __('Data și ora trimiterii (opțional)') }}</label>
                     <input type="datetime-local" wire:model="scheduledAt" class="block w-full max-w-xs rounded-lg border border-gray-300 bg-white dark:bg-white text-slate-800 dark:text-slate-800 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm px-3 py-2">
                     <p class="text-xs text-gray-500 mt-1">{{ __('Lasă gol dacă vrei să trimiți manual sau să salvezi ca ciornă.') }}</p>
                 </div>

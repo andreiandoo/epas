@@ -4,6 +4,8 @@
         {{-- Rezumat sold: total vânzări și din ce se compune (plătit + POS + în procesare + sold) --}}
         @php
             $fmt = fn ($v) => number_format((float) $v, 2, ',', '.');
+            // Currency of the marketplace (all balances are in it).
+            $cur = $organizer->marketplaceClient?->currency ?? 'RON';
             $total = (float) $summary['total_sales'];
             $negative = $summary['available'] < -0.004;
             $parts = [
@@ -25,17 +27,17 @@
             <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <div>
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Total vânzări (net)') }}</p>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-white tabular-nums">{{ $fmt($total) }} RON</p>
+                    <p class="text-2xl font-bold text-gray-900 dark:text-white tabular-nums">{{ $fmt($total) }} {{ $cur }}</p>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('Calculat la :time · se actualizează la 5 minute sau din „Reîmprospătează”.', ['time' => $summary['computed_at']]) }}</p>
             </div>
 
             @if($barBase > 0.004)
                 <div class="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img"
-                     aria-label="{{ collect($parts)->map(fn ($p) => $p['label'] . ' ' . $fmt($p['value']) . ' RON')->implode(', ') }}">
+                     aria-label="{{ collect($parts)->map(fn ($p) => $p['label'] . ' ' . $fmt($p['value']) . ' ' . $cur)->implode(', ') }}">
                     @foreach($parts as $p)
                         @if((float) $p['value'] > 0.004)
-                            <div style="width: {{ round(max(0, (float) $p['value']) / $barBase * 100, 3) }}%; background: {{ $p['color'] }};" title="{{ $p['label'] }}: {{ $fmt($p['value']) }} RON"></div>
+                            <div style="width: {{ round(max(0, (float) $p['value']) / $barBase * 100, 3) }}%; background: {{ $p['color'] }};" title="{{ $p['label'] }}: {{ $fmt($p['value']) }} {{ $cur }}"></div>
                         @endif
                     @endforeach
                 </div>
@@ -48,14 +50,14 @@
                             <span class="ep-ob-dot" style="background: {{ $p['color'] }};" aria-hidden="true"></span>
                             {{ $p['label'] }}
                         </dt>
-                        <dd class="ep-ob-tile-v {{ $p['text'] }}">{{ $fmt($p['value']) }} RON</dd>
+                        <dd class="ep-ob-tile-v {{ $p['text'] }}">{{ $fmt($p['value']) }} {{ $cur }}</dd>
                         <dd class="ep-ob-tile-h">{{ $p['hint'] }}</dd>
                     </div>
                 @endforeach
             </dl>
 
             <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('Plătit') }} {{ $fmt($summary['paid']) }} + POS {{ $fmt($summary['pos']) }} + {{ __('în procesare') }} {{ $fmt($summary['pending']) }} + {{ __('sold') }} {{ $fmt($summary['available']) }} = <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $fmt($summary['paid'] + $summary['pos'] + $summary['pending'] + $summary['available']) }} RON</span> {{ __('(total vânzări)') }}
+                {{ __('Plătit') }} {{ $fmt($summary['paid']) }} + POS {{ $fmt($summary['pos']) }} + {{ __('în procesare') }} {{ $fmt($summary['pending']) }} + {{ __('sold') }} {{ $fmt($summary['available']) }} = <span class="font-semibold text-gray-700 dark:text-gray-200">{{ $fmt($summary['paid'] + $summary['pos'] + $summary['pending'] + $summary['available']) }} {{ $cur }}</span> {{ __('(total vânzări)') }}
             </p>
         </section>
 
@@ -70,7 +72,7 @@
                     </h3>
                     <span class="flex items-center gap-3">
                         <span class="text-sm {{ $advanceOpen > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-gray-500 dark:text-gray-400' }}">
-                            {{ __('Avans nedecontat:') }} {{ number_format($advanceOpen, 2, ',', '.') }} RON
+                            {{ __('Avans nedecontat:') }} {{ number_format($advanceOpen, 2, ',', '.') }} {{ $cur }}
                         </span>
                         <x-heroicon-o-chevron-down class="w-5 h-5 text-gray-400 flex-shrink-0 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
                     </span>
@@ -100,9 +102,9 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-3 text-sm text-gray-600 dark:text-gray-300">{{ \App\Support\MarketplaceTz::fmt($advance->completed_at ?? $advance->created_at, 'd.m.Y', fallback: '') }}</td>
-                                <td class="px-6 py-3 text-sm text-right font-medium text-gray-900 dark:text-white">{{ number_format((float) $advance->amount, 2, ',', '.') }} RON</td>
-                                <td class="px-6 py-3 text-sm text-right text-gray-600 dark:text-gray-300">{{ number_format((float) $advance->advance_used, 2, ',', '.') }} RON</td>
-                                <td class="px-6 py-3 text-sm text-right font-semibold {{ $advance->advance_remaining > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400' }}">{{ number_format((float) $advance->advance_remaining, 2, ',', '.') }} RON</td>
+                                <td class="px-6 py-3 text-sm text-right font-medium text-gray-900 dark:text-white">{{ number_format((float) $advance->amount, 2, ',', '.') }} {{ $cur }}</td>
+                                <td class="px-6 py-3 text-sm text-right text-gray-600 dark:text-gray-300">{{ number_format((float) $advance->advance_used, 2, ',', '.') }} {{ $cur }}</td>
+                                <td class="px-6 py-3 text-sm text-right font-semibold {{ $advance->advance_remaining > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-400' }}">{{ number_format((float) $advance->advance_remaining, 2, ',', '.') }} {{ $cur }}</td>
                                 <td class="px-6 py-3 text-xs text-gray-600 dark:text-gray-300">
                                     @forelse($advance->allocationsFromAdvance as $alloc)
                                         @php
@@ -112,7 +114,7 @@
                                         <div>
                                             <a href="{{ url('/marketplace/payouts/' . $alloc->payout_id) }}" class="font-mono text-primary-600 dark:text-primary-400 hover:underline">{{ $alloc->payout?->decont_series ?? $alloc->payout?->reference ?? ('#' . $alloc->payout_id) }}</a>
                                             @if($allocTitle) · {{ $allocTitle }} @endif
-                                            · {{ number_format((float) $alloc->amount, 2, ',', '.') }} RON
+                                            · {{ number_format((float) $alloc->amount, 2, ',', '.') }} {{ $cur }}
                                         </div>
                                     @empty
                                         <span class="text-gray-400">{{ __('Încă necompensat') }}</span>

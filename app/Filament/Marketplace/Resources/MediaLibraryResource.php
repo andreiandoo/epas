@@ -257,7 +257,7 @@ class MediaLibraryResource extends Resource
                                     if (empty($usages)) {
                                         return new HtmlString("
                                             <div style='color: #64748b; text-align: center; padding: 12px;'>
-                                                <span style='font-size: 24px;'>📂</span>
+                                                <span style='display:inline-flex;width:24px;height:24px;'>" . svg('heroicon-o-folder-open', 'w-6 h-6')->toHtml() . "</span>
                                                 <p style='margin-top: 8px;'>" . e(__('Acest fișier nu este utilizat nicăieri.')) . "</p>
                                             </div>
                                         ");
@@ -307,7 +307,7 @@ class MediaLibraryResource extends Resource
 
                                         return new HtmlString("
                                             <div style='color: #f59e0b; text-align: center; padding: 12px;'>
-                                                <span style='font-size: 24px;'>⚡</span>
+                                                <span style='display:inline-flex;width:24px;height:24px;'>" . svg('heroicon-o-bolt', 'w-6 h-6')->toHtml() . "</span>
                                                 <p style='margin-top: 8px;'>" . e(__('Această imagine nu a fost compresată.')) . "</p>
                                             </div>
                                         ");
