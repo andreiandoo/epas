@@ -283,3 +283,22 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - Formularul de campanie SMS a fost scris doar pentru tema închisă (corectat parțial din CSS).
 - `PartnerArtists`: `$marketplace->id` fără `?->` la atașare. `BulkPasswordReset`: polling-ul ignoră campaniile guest / wp_user; notificarea spune „clienți” pentru orice tip.
 - `TaxReports`: filtrele Status și Perioadă se suprapun.
+
+### Reparate 2026-11-30 (după verificarea pe live)
+- Verificare live: ~130 de pagini (liste, tab-uri, înregistrări reale, editări) — fără erori de server; editarea unui turneu durează ~17–22 s (din formular, exista dinainte).
+- [x] N+1: plăți în așteptare (sold agregat pe pagină), tururi (`withCount`), coduri cupon (evenimente pe pagină), organizatori (pastila de contract).
+- [x] Coduri cupon: curățenia de la deschiderea listei rulează cel mult o dată la 2 minute per marketplace.
+- [x] Carduri cadou: tab-urile Active / Expirate țin cont de `expires_at`; cod / PIN / stare cu escape (numele erau deja text, nu era XSS); texte și date traduse.
+- [x] Tab-uri „Active” / „Inactive” noi trecute pe cheile `(listă)` (coduri cupon, șabloane fiscale, task-uri, carduri cadou).
+- [x] `/organizer-event-analytics` (view mutat în ianuarie la `/events/{id}/analytics`) trimite la lista de evenimente.
+- [x] Jurnal activitate: include și jurnalul `marketplace` (stări clienți, transferuri) al marketplace-ului.
+- [x] Documente: fără emoji, previzualizarea în iframe izolat (`sandbox`), regenerarea verifică marketplace-ul.
+- [x] Media library: „Copiază URL” cu URL escapat; texte traduse.
+- [x] Chart.js fixat pe 4.4.6 (dashboard, încasări, analiză vânzări, statistici eveniment); analytics nu mai calculează date neafișate.
+- [x] Atracții: căutarea în toate limbile numelui.
+- [x] Monede: capacități zilnice, statistici eveniment, rezervări de grup.
+- [x] Traduceri: defalcări, SMS / chat, resetare parole (+ polling pentru toate segmentele, eticheta corectă a segmentului), artiști parteneri (+ fără marketplace nu mai crapă), Tracking, raport TVA, stările task-urilor, sold organizator, plăți, rapoarte configurabile.
+- [x] Sold organizator: banca / IBAN din aceeași sursă ca avansul (conturile bancare, apoi coloanele vechi).
+- [x] Breadcrumb cu majusculă pe paginile cu antet nou.
+- [~] Rapoarte fiscale: filtrele Status și Perioadă se suprapun la viitoare / trecute — lăsat (nu strică nimic, scoaterea ar elimina opțiuni).
+- [~] Rămase: „RON” fix în soldul organizatorului și în defalcarea vânzărilor; emoji în Media library (📂, ⚡); formularul de campanie SMS pe tema deschisă (corectat parțial).
