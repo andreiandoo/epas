@@ -75,6 +75,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Upload calls aimed at a Livewire component without file fields (e.g.
+        // Filament's notifications) are crafted requests, not real use. Answer
+        // 400 and keep them out of the logs.
+        $exceptions->dontReport(\Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException::class);
+        $exceptions->render(fn (\Livewire\Features\SupportFileUploads\MissingFileUploadsTraitException $e) => response('', 400));
+
         // Mirror unhandled exceptions into system_errors so the admin error
         // dashboard sees them alongside Log:: entries. Returning null lets
         // Laravel proceed with its normal report+render pipeline; we just
