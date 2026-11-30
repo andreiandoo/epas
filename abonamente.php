@@ -11,7 +11,7 @@
 require_once 'includes/config.php';
 require_once 'includes/api.php';
 
-$pageTitle = 'Abonamente — ' . SITE_NAME;
+$pageTitle = 'Abonamente';
 $pageDescription = 'Abonamente cu intrări la mai multe spectacole.';
 $transparentHeader = false;
 
@@ -158,7 +158,7 @@ $cssBundle = 'static';
             <?php endforeach; ?>
             <p class="mt-4 text-sm text-muted">Acesta nu este un bilet de intrare. Locurile la spectacole se rezervă din abonament.</p>
             <a href="/cont/abonamente" class="inline-block px-6 py-3 mt-4 font-semibold text-white rounded-xl bg-primary">Vezi abonamentul în cont</a>
-            <p class="mt-2 text-xs text-muted">Prima dată pe AmBilet? Setează-ți parola din „Am uitat parola”, cu adresa de email din comandă.</p>
+            <p class="mt-2 text-xs text-muted" data-pass-guest>Prima dată pe AmBilet? Setează-ți parola din „Am uitat parola”, cu adresa de email din comandă.</p>
         <?php elseif ($orderInfo && $orderInfo['status'] === 'pending'): ?>
             <h1 class="mb-2 text-3xl font-extrabold">Așteptăm confirmarea plății</h1>
             <p class="text-muted">Pagina se actualizează singură. Dacă ai închis plata fără să o finalizezi, poți relua comanda.</p>
@@ -216,8 +216,8 @@ $cssBundle = 'static';
                 <?php endif; ?>
 
                 <details class="mt-5" <?= $isOld || count($passes) === 1 ? 'open' : '' ?>>
-                    <summary class="inline-block px-6 py-3 font-semibold text-white cursor-pointer rounded-xl bg-primary">Cumpără</summary>
-                    <form method="POST" class="mt-5 space-y-4">
+                    <summary class="inline-block px-6 py-3 font-semibold text-white cursor-pointer rounded-xl bg-primary" data-pass-buy>Cumpără</summary>
+                    <form method="POST" class="mt-5 space-y-4" data-pass-form>
                         <fieldset class="space-y-2">
                             <legend class="mb-2 font-semibold">Categoria</legend>
                             <?php foreach ($pass['variants'] as $i => $variant): ?>
@@ -259,7 +259,7 @@ $cssBundle = 'static';
                                 <span><strong>Simulează plata</strong> (fără card). Debifează ca să testezi plata reală.</span>
                             </label>
                         <?php endif; ?>
-                        <button type="submit" class="w-full px-6 py-4 font-semibold text-white rounded-xl bg-primary">Plătește cu cardul</button>
+                        <button type="submit" class="w-full px-6 py-4 font-semibold text-white rounded-xl bg-primary" data-pass-submit><?= $isTester ? 'Simulează plata' : 'Plătește cu cardul' ?></button>
                     </form>
                 </details>
             </section>
@@ -269,5 +269,37 @@ $cssBundle = 'static';
 
     <?php include 'includes/footer.php'; ?>
     <?php include 'includes/scripts.php'; ?>
+    <style>details[open] > summary[data-pass-buy] { display: none; }</style>
+    <script>
+    (function () {
+        var data = null;
+        try {
+            if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) data = AmbiletAuth.getCustomerData() || {};
+        } catch (e) {}
+
+        if (data) {
+            document.querySelectorAll('[data-pass-guest]').forEach(function (el) { el.hidden = true; });
+        }
+
+        document.querySelectorAll('[data-pass-form]').forEach(function (form) {
+            // datele din cont, doar în câmpurile goale
+            if (data) {
+                [['first_name', data.first_name], ['last_name', data.last_name], ['email', data.email], ['phone', data.phone]]
+                    .forEach(function (pair) {
+                        var input = form.querySelector('[name="' + pair[0] + '"]');
+                        if (input && !input.value && pair[1]) input.value = pair[1];
+                    });
+            }
+
+            var simulate = form.querySelector('[name="simulate"]');
+            var submit = form.querySelector('[data-pass-submit]');
+            if (simulate && submit) {
+                simulate.addEventListener('change', function () {
+                    submit.textContent = simulate.checked ? 'Simulează plata' : 'Plătește cu cardul';
+                });
+            }
+        });
+    })();
+    </script>
 </body>
 </html>
