@@ -1,19 +1,18 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
-        <div class="bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl p-6 text-white shadow-xl">
-            <div class="flex items-center gap-4">
-                <div class="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center">
-                    <x-heroicon-o-chat-bubble-left-right class="w-8 h-8" />
-                </div>
+    @include('filament.marketplace.comms.c4-styles')
+    <div class="space-y-6 ep-c4">
+        <div class="ep-c4-head">
+            <div class="flex items-center gap-3">
+                <span class="ep-c4-head__ico"><x-heroicon-o-chat-bubble-left-right /></span>
                 <div>
-                    <h2 class="text-2xl font-bold">{{ __('WhatsApp Notifications') }}</h2>
-                    <p class="text-green-100 text-sm">{{ __('Send order confirmations, reminders, and updates via WhatsApp') }}</p>
+                    <h2>{{ __('WhatsApp Notifications') }}</h2>
+                    <p>{{ __('Send order confirmations, reminders, and updates via WhatsApp') }}</p>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
+            <div class="ep-c4-card p-6">
                 <h3 class="font-semibold text-gray-900 dark:text-white mb-4">{{ __('Quick Actions') }}</h3>
                 <div class="space-y-3">
                     <a href="/marketplace/microservices/whatsapp-notifications/settings"
@@ -32,7 +31,7 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
+            <div class="ep-c4-card p-6">
                 <h3 class="font-semibold text-gray-900 dark:text-white mb-4">{{ __('Features') }}</h3>
                 <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
                     <li class="flex items-center gap-2">

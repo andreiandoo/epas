@@ -411,6 +411,8 @@ class Settings extends Page
                                     ])->columns(3),
 
                                 SC\Section::make(__('Client general (facturi comision peste preț)'))
+                                    ->collapsible()
+                                    ->collapsed()
                                     ->description(__('Folosit ca destinatar pe facturile de comision când evenimentul are modul "comision peste preț" (comisionul a fost achitat de clienții finali, nu de organizator).'))
                                     ->schema([
                                         Forms\Components\TextInput::make('general_invoice_client_name')

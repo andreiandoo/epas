@@ -132,7 +132,7 @@ class TicketInsuranceSettings extends Page
                             ->helperText(__('Link către termenii și condițiile pentru protecția returnare (opțional)')),
                     ]),
 
-                SC\Section::make(__('Preț'))
+                SC\Section::make(__('Preț și aplicare'))
                     ->visible(fn (Get $get) => $get('is_enabled'))
                     ->schema([
                         Forms\Components\Radio::make('price_type')
@@ -143,7 +143,8 @@ class TicketInsuranceSettings extends Page
                             ])
                             ->default('fixed')
                             ->live()
-                            ->inline(),
+                            ->inline()
+                            ->columnSpanFull(),
 
                         Forms\Components\TextInput::make('price')
                             ->label(__('Preț fix'))
@@ -167,11 +168,7 @@ class TicketInsuranceSettings extends Page
                             ->required()
                             ->visible(fn (Get $get) => $get('price_type') === 'percentage')
                             ->helperText(__('Procentul din valoarea totală a comenzii')),
-                    ])->columns(2),
 
-                SC\Section::make(__('Aplicare'))
-                    ->visible(fn (Get $get) => $get('is_enabled'))
-                    ->schema([
                         Forms\Components\Radio::make('apply_to')
                             ->label(__('Aplică pentru'))
                             ->options([
@@ -179,8 +176,10 @@ class TicketInsuranceSettings extends Page
                                 'refundable_only' => __('Doar bilete returnabile (cu opțiunea "Returnabil" activată)'),
                             ])
                             ->default('all')
-                            ->helperText(__('Selectați la ce tipuri de bilete se aplică opțiunea de protecție')),
-                    ]),
+                            ->helperText(__('Selectați la ce tipuri de bilete se aplică opțiunea de protecție'))
+                            ->columnSpanFull(),
+                    ])->columns(2),
+
             ])
             ->statePath('data');
     }

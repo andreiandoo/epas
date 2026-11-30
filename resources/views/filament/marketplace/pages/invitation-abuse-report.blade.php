@@ -1,4 +1,6 @@
 <x-filament-panels::page>
+    @include('filament.marketplace.comms.c4-styles')
+    <div class="ep-c4">
     @if(!$marketplace || !$invitationAbuse)
         <div class="p-6 text-center border border-yellow-200 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800">
             <p class="text-yellow-800 dark:text-yellow-200">{{ __('No marketplace account found.') }}</p>
@@ -15,21 +17,21 @@
         @endphp
 
         {{-- Header + refresh --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 p-4 mb-5 overflow-hidden bg-blue-800 dark:bg-blue-900 rounded-xl shadow-sm">
-            <div class="flex items-center gap-2">
-                <x-heroicon-o-exclamation-triangle class="w-6 h-6 text-blue-100" />
+        <div class="ep-c4-head mb-5">
+            <div class="flex items-center gap-3">
+                <span class="ep-c4-head__ico"><x-heroicon-o-exclamation-triangle /></span>
                 <div>
-                    <h1 class="text-lg font-semibold text-white">{{ __('Comision pierdut prin invitații gratuite') }}</h1>
-                    <p class="text-xs text-blue-100">{{ __('Raport complet cu breakdown pe evenimente trecute vs. viitoare.') }}</p>
+                    <h1>{{ __('Comision pierdut prin invitații gratuite') }}</h1>
+                    <p>{{ __('Raport complet cu breakdown pe evenimente trecute vs. viitoare.') }}</p>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('filament.marketplace.pages.dashboard') }}" class="inline-flex items-center gap-1 text-xs font-medium text-blue-100 hover:text-white hover:underline">
-                    <x-heroicon-o-arrow-left class="w-3.5 h-3.5" />
+            <div class="ep-c4-links">
+                <a href="{{ route('filament.marketplace.pages.dashboard') }}">
+                    <x-heroicon-o-arrow-left />
                     {{ __('Dashboard') }}
                 </a>
-                <a href="{{ request()->fullUrlWithQuery(['refresh_invite_abuse' => 1]) }}" class="inline-flex items-center gap-1 text-xs font-medium text-white hover:underline">
-                    <x-heroicon-o-arrow-path class="w-3.5 h-3.5" />
+                <a href="{{ request()->fullUrlWithQuery(['refresh_invite_abuse' => 1]) }}">
+                    <x-heroicon-o-arrow-path />
                     {{ __('Actualizează cache') }}
                 </a>
             </div>
@@ -62,7 +64,7 @@
         </div>
 
         {{-- Explanatory note --}}
-        <div class="p-4 mb-5 text-xs italic text-gray-600 bg-gray-50 dark:bg-gray-900/40 dark:text-gray-400 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div class="mb-5 ep-c4-note">
             {{ __('Pentru fiecare eveniment se calculează media comisionului pe bilet vândut, apoi se proiectează pe numărul de invitații emise. Sunt afișate DOAR evenimentele unde proiecția de comision pierdut depășește comisionul efectiv câștigat. Include: invitații standalone (fără comandă) + bilete cu valoare 0 emise prin comandă (promo 100%, bulk admin, etc). Cache 30 min.') }}
         </div>
 
@@ -96,8 +98,8 @@
         {{-- Top organizers leaderboard --}}
         @if(count($orgsAll) > 0)
         <div class="mb-5 overflow-hidden bg-white border border-gray-200 shadow-sm dark:bg-gray-800 rounded-xl dark:border-gray-700">
-            <div class="px-4 py-3 bg-blue-800 dark:bg-blue-900">
-                <h3 class="text-sm font-semibold text-white">{{ __('Top organizatori (după comision total pierdut, toate perioadele)') }}</h3>
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Top organizatori (după comision total pierdut, toate perioadele)') }}</h3>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -132,4 +134,5 @@
         </div>
         @endif
     @endif
+    </div>
 </x-filament-panels::page>

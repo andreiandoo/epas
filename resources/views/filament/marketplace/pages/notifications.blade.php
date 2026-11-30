@@ -1,5 +1,6 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    @include('filament.marketplace.comms.c4-styles')
+    <div class="space-y-6 ep-c4">
         {{-- Stats Cards --}}
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
             <x-filament::section>
@@ -9,7 +10,7 @@
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Ultimele 3 zile') }}</p>
-                        <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($totalCount) }}</p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white ep-c4-num">{{ number_format($totalCount) }}</p>
                     </div>
                 </div>
             </x-filament::section>
@@ -21,7 +22,7 @@
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('De văzut (cer acțiune)') }}</p>
-                        <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($unreadCount) }}</p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white ep-c4-num">{{ number_format($unreadCount) }}</p>
                     </div>
                 </div>
             </x-filament::section>
@@ -33,7 +34,7 @@
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Astazi') }}</p>
-                        <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($todayCount) }}</p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white ep-c4-num">{{ number_format($todayCount) }}</p>
                     </div>
                 </div>
             </x-filament::section>

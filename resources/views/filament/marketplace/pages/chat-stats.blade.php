@@ -44,13 +44,14 @@
         ];
     @endphp
 
-    <div class="space-y-6">
+    @include('filament.marketplace.comms.c4-styles')
+    <div class="space-y-6 ep-c4">
         {{-- Overall stat cards --}}
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
             @foreach($cards as $card)
-                <div class="border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 bg-white dark:bg-gray-900">
+                <div class="ep-c4-card px-3 py-2">
                     <div class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">{{ $card['label'] }}</div>
-                    <div class="text-xl font-bold text-gray-800 dark:text-gray-100 mt-0.5">{{ $card['value'] }}</div>
+                    <div class="text-xl font-bold text-gray-800 dark:text-gray-100 mt-0.5 ep-c4-num">{{ $card['value'] }}</div>
                 </div>
             @endforeach
         </div>
@@ -58,7 +59,7 @@
         {{-- Per-operator statistics --}}
         <div>
             <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">{{ __('Statistici per operator') }}</h2>
-            <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+            <div class="overflow-x-auto ep-c4-card">
                 <table class="min-w-full text-sm">
                     <thead class="bg-gray-50 dark:bg-gray-800/60">
                         <tr class="text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -105,7 +106,7 @@
         {{-- All conversations --}}
         <div>
             <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">{{ __('Toate conversațiile') }}</h2>
-            <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+            <div class="overflow-x-auto ep-c4-card">
                 <table class="min-w-full text-sm">
                     <thead class="bg-gray-50 dark:bg-gray-800/60">
                         <tr class="text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -130,7 +131,7 @@
                             <tr class="ep-stats-row">
                                 <td class="px-3 py-2 font-medium text-gray-800 dark:text-gray-100">{{ $c->openerName() }}</td>
                                 <td class="px-3 py-2">
-                                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded {{ $sclass }}">{{ $slabel }}</span>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full {{ $sclass }}">{{ $slabel }}</span>
                                 </td>
                                 <td class="px-3 py-2 text-gray-700 dark:text-gray-200">{{ $c->assignee?->name ?? '—' }}</td>
                                 <td class="px-3 py-2 text-right">

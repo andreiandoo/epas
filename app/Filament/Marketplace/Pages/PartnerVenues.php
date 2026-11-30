@@ -76,15 +76,14 @@ class PartnerVenues extends Page implements HasForms, HasTable
                     ->sortable(),
                 Tables\Columns\TextColumn::make('capacity_total')
                     ->label(__('Capacitate'))
-                    ->numeric(),
-                Tables\Columns\IconColumn::make('is_partner_status')
+                    ->numeric()
+                    ->extraAttributes(['class' => 'c6-num']),
+                Tables\Columns\TextColumn::make('is_partner_status')
                     ->label(__('Partener'))
-                    ->state(fn ($record) => $record->isInMarketplace($marketplace?->id ?? 0))
-                    ->boolean()
-                    ->trueIcon('heroicon-o-check-badge')
-                    ->falseIcon('heroicon-o-x-mark')
-                    ->trueColor('success')
-                    ->falseColor('gray'),
+                    ->html()
+                    ->state(fn ($record) => $record->isInMarketplace($marketplace?->id ?? 0)
+                        ? '<span class="c6-pill c6-pill--ok"><i></i>' . e(__('Partener')) . '</span>'
+                        : '<span class="c6-pill c6-pill--mute">' . e(__('Disponibilă')) . '</span>'),
             ])
             ->filters([
                 Tables\Filters\TernaryFilter::make('partner_status')
@@ -117,6 +116,8 @@ class PartnerVenues extends Page implements HasForms, HasTable
                 Actions\Action::make('add_partner')
                     ->label(__('Adaugă partener'))
                     ->icon('heroicon-o-plus-circle')
+                    ->iconButton()
+                    ->tooltip(__('Adaugă partener'))
                     ->color('success')
                     ->visible(fn (Venue $record): bool => !$record->isInMarketplace($marketplace?->id ?? 0))
                     ->modalHeading(__('Adaugă locație ca partener'))
@@ -154,6 +155,8 @@ class PartnerVenues extends Page implements HasForms, HasTable
                 Actions\Action::make('remove_partner')
                     ->label(__('Elimină'))
                     ->icon('heroicon-o-x-circle')
+                    ->iconButton()
+                    ->tooltip(__('Elimină'))
                     ->color('danger')
                     ->visible(fn (Venue $record): bool => $record->isInMarketplace($marketplace?->id ?? 0))
                     ->requiresConfirmation()
@@ -174,6 +177,9 @@ class PartnerVenues extends Page implements HasForms, HasTable
                 Actions\Action::make('edit_notes')
                     ->label(__('Note'))
                     ->icon('heroicon-o-pencil-square')
+                    ->iconButton()
+                    ->color('gray')
+                    ->tooltip(__('Note'))
                     ->visible(fn (Venue $record): bool => $record->isInMarketplace($marketplace?->id ?? 0))
                     ->modalHeading(__('Editează notele'))
                     ->form([

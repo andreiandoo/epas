@@ -1,53 +1,38 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    @include('filament.marketplace.settings.page-styles')
+    <div class="ep-cfg space-y-4">
         {{-- Header --}}
-        <div class="bg-gradient-to-r from-gray-700 to-gray-800 rounded-2xl p-6 text-white shadow-xl">
-            <div class="flex items-center gap-4">
-                @if($microservice->icon_image)
-                    <img src="{{ Storage::url($microservice->icon_image) }}"
-                         alt="{{ $microservice->getTranslation('name', app()->getLocale()) }}"
-                         class="w-16 h-16 rounded-xl object-cover bg-white/10">
-                @else
-                    <div class="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center">
-                        <x-heroicon-o-cog-6-tooth class="w-8 h-8" />
+        <div class="ep-card">
+            <div class="ep-row">
+                <div class="ep-row-l">
+                    @if($microservice->icon_image)
+                        <div class="ep-ico" style="width:56px;height:56px"><img src="{{ Storage::url($microservice->icon_image) }}" alt="{{ $microservice->getTranslation('name', app()->getLocale()) }}"></div>
+                    @else
+                        <div class="ep-ico" style="width:56px;height:56px"><x-heroicon-o-cog-6-tooth /></div>
+                    @endif
+                    <div style="min-width:0">
+                        <div class="ep-pills">
+                            <h2 class="ep-card-title" style="font-size:18px">{{ $microservice->getTranslation('name', app()->getLocale()) }}</h2>
+                            <span class="ep-pill ep-pill--ok"><span class="ep-dot"></span>{{ __('Active') }}</span>
+                        </div>
+                        <p class="ep-card-sub">{{ $microservice->getTranslation('short_description', app()->getLocale()) }}</p>
                     </div>
-                @endif
-                <div>
-                    <h2 class="text-2xl font-bold">{{ $microservice->getTranslation('name', app()->getLocale()) }}</h2>
-                    <p class="text-gray-300 text-sm">{{ $microservice->getTranslation('short_description', app()->getLocale()) }}</p>
                 </div>
             </div>
         </div>
 
         {{-- Info Card --}}
-        <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-6">
-            <div class="flex gap-4">
-                <div class="flex-shrink-0">
-                    <x-heroicon-o-information-circle class="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                </div>
+        <div class="ep-card">
+            <div class="ep-row-l" style="align-items:flex-start">
+                <div class="ep-ico" style="background:var(--c-info-bg);color:var(--c-info)"><x-heroicon-o-information-circle /></div>
                 <div>
-                    <h3 class="font-semibold text-blue-900 dark:text-blue-100 mb-2">{{ __('Settings Managed by Platform') }}</h3>
-                    <p class="text-blue-700 dark:text-blue-300 text-sm">
-                        {{ $message }}
-                    </p>
-                    <p class="text-blue-600 dark:text-blue-400 text-sm mt-2">
+                    <h3 class="ep-card-title">{{ __('Settings Managed by Platform') }}</h3>
+                    <p class="ep-card-sub">{{ $message }}</p>
+                    <p class="ep-card-sub">
                         {{ __('This microservice is active for your marketplace. Core configuration is managed at the platform level to ensure consistency and security.') }}
                     </p>
+                    <p class="ep-card-sub" style="font-size:12px">{{ __('This microservice is enabled for your marketplace') }}</p>
                 </div>
-            </div>
-        </div>
-
-        {{-- Status Card --}}
-        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-4">{{ __('Status') }}</h3>
-            <div class="flex items-center gap-3">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300">
-                    <span class="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
-                    {{ __('Active') }}
-                </span>
-                <span class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ __('This microservice is enabled for your marketplace') }}
-                </span>
             </div>
         </div>
 
@@ -80,16 +65,15 @@
         @endphp
 
         @if(count($quickLinks) > 0)
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
-                <h3 class="font-semibold text-gray-900 dark:text-white mb-4">{{ __('Quick Actions') }}</h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="ep-card">
+                <h3 class="ep-card-title" style="margin-bottom:12px">{{ __('Quick Actions') }}</h3>
+                <div class="ep-grid ep-grid--2">
                     @foreach($quickLinks as $link)
-                        <a href="{{ $link['url'] }}"
-                           class="flex items-center gap-3 p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
-                            <div class="w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-900/50 flex items-center justify-center">
-                                <x-dynamic-component :component="$link['icon']" class="w-5 h-5 text-primary-600 dark:text-primary-400" />
+                        <a href="{{ $link['url'] }}" class="ep-link">
+                            <div class="ep-ico">
+                                <x-dynamic-component :component="$link['icon']" />
                             </div>
-                            <span class="font-medium text-gray-900 dark:text-white">{{ $link['label'] }}</span>
+                            <span>{{ $link['label'] }}</span>
                         </a>
                     @endforeach
                 </div>

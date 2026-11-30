@@ -107,7 +107,9 @@ class Profile extends Page
                             ->revealable()
                             ->requiredWith('new_password'),
                     ])
-                    ->columns(1),
+                    ->columns(3)
+                    ->collapsible()
+                    ->collapsed(),
             ])
             ->statePath('data');
     }

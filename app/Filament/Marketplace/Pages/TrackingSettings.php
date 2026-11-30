@@ -136,11 +136,12 @@ class TrackingSettings extends Page
                         Forms\Components\TextInput::make('ga4_linker_domains')
                             ->label(__('Cross-Domain Linker (optional)'))
                             ->placeholder(__('ambilet.ro, tics.ro, partner-site.com'))
-                            ->helperText(__('Comma-separated list of OTHER domains where this same GA4 session should follow the visitor. GA4 will append _gl=… to outbound links pointing at these domains so the client ID survives the navigation. Inbound _gl from another domain is consumed automatically — no config needed for that direction.'))
+                            ->hintIcon('heroicon-o-information-circle', tooltip: __('Comma-separated list of OTHER domains where this same GA4 session should follow the visitor. GA4 will append _gl=… to outbound links pointing at these domains so the client ID survives the navigation. Inbound _gl from another domain is consumed automatically — no config needed for that direction.'))
+                            ->columnSpanFull()
                             ->maxLength(500)
                             ->visible(fn ($get) => $get('ga4_enabled')),
 
-                        SC\Grid::make(2)->schema([
+                        SC\Grid::make(2)->columnSpanFull()->schema([
                             Forms\Components\Select::make('ga4_inject_at')
                                 ->label(__('Inject Location'))
                                 ->options([
@@ -160,6 +161,7 @@ class TrackingSettings extends Page
                                 ->visible(fn ($get) => $get('ga4_enabled')),
                         ]),
                     ])
+                    ->columns(2)
                     ->collapsible(),
 
                 SC\Section::make(__('Google Tag Manager (GTM)'))
@@ -178,7 +180,7 @@ class TrackingSettings extends Page
                             ->maxLength(15)
                             ->visible(fn ($get) => $get('gtm_enabled')),
 
-                        SC\Grid::make(2)->schema([
+                        SC\Grid::make(2)->columnSpanFull()->schema([
                             Forms\Components\Select::make('gtm_inject_at')
                                 ->label(__('Inject Location'))
                                 ->options([
@@ -198,6 +200,7 @@ class TrackingSettings extends Page
                                 ->visible(fn ($get) => $get('gtm_enabled')),
                         ]),
                     ])
+                    ->columns(2)
                     ->collapsible()
                     ->collapsed(),
 
@@ -217,7 +220,7 @@ class TrackingSettings extends Page
                             ->maxLength(20)
                             ->visible(fn ($get) => $get('meta_enabled')),
 
-                        SC\Grid::make(2)->schema([
+                        SC\Grid::make(2)->columnSpanFull()->schema([
                             Forms\Components\Select::make('meta_inject_at')
                                 ->label(__('Inject Location'))
                                 ->options([
@@ -237,6 +240,7 @@ class TrackingSettings extends Page
                                 ->visible(fn ($get) => $get('meta_enabled')),
                         ]),
                     ])
+                    ->columns(2)
                     ->collapsible()
                     ->collapsed(),
 
@@ -256,7 +260,7 @@ class TrackingSettings extends Page
                             ->maxLength(25)
                             ->visible(fn ($get) => $get('tiktok_enabled')),
 
-                        SC\Grid::make(2)->schema([
+                        SC\Grid::make(2)->columnSpanFull()->schema([
                             Forms\Components\Select::make('tiktok_inject_at')
                                 ->label(__('Inject Location'))
                                 ->options([
@@ -276,6 +280,7 @@ class TrackingSettings extends Page
                                 ->visible(fn ($get) => $get('tiktok_enabled')),
                         ]),
                     ])
+                    ->columns(2)
                     ->collapsible()
                     ->collapsed(),
 

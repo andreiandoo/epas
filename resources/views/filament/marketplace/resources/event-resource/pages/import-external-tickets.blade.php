@@ -1,5 +1,7 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    @include('filament.marketplace.event-pages.styles')
+
+    <div class="ep-ev space-y-4">
         {{-- Existing external tickets count --}}
         @php
             $existingCount = \App\Models\ExternalTicket::where('event_id', $this->record->id)->count();
@@ -7,20 +9,18 @@
         @endphp
 
         @if($existingCount > 0)
-        <div class="p-4 rounded-lg bg-primary-50 dark:bg-primary-950 border border-primary-200 dark:border-primary-800">
-            <div class="flex items-center gap-4">
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-primary-600 dark:text-primary-400">{{ $existingCount }}</div>
-                    <div class="text-xs text-gray-500">{{ __('Bilete externe') }}</div>
-                </div>
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-success-600 dark:text-success-400">{{ $checkedInCount }}</div>
-                    <div class="text-xs text-gray-500">{{ __('Scanate') }}</div>
-                </div>
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-warning-600 dark:text-warning-400">{{ $existingCount - $checkedInCount }}</div>
-                    <div class="text-xs text-gray-500">{{ __('Rămase') }}</div>
-                </div>
+        <div class="ep-ev-kpis ep-ev-kpis--3">
+            <div class="ep-ev-kpi">
+                <div class="ep-ev-kpi-l">{{ __('Bilete externe') }}</div>
+                <div class="ep-ev-kpi-v">{{ $existingCount }}</div>
+            </div>
+            <div class="ep-ev-kpi">
+                <div class="ep-ev-kpi-l">{{ __('Scanate') }}</div>
+                <div class="ep-ev-kpi-v ep-ev-ok">{{ $checkedInCount }}</div>
+            </div>
+            <div class="ep-ev-kpi">
+                <div class="ep-ev-kpi-l">{{ __('Rămase') }}</div>
+                <div class="ep-ev-kpi-v">{{ $existingCount - $checkedInCount }}</div>
             </div>
         </div>
         @endif
@@ -30,7 +30,7 @@
             <x-slot name="heading">{{ __('1. Încarcă fișier CSV') }}</x-slot>
             <x-slot name="description">{{ __('Selectează fișierul CSV cu biletele de la operatorul extern. Separatorul (virgulă sau punct-virgulă) este detectat automat.') }}</x-slot>
 
-            <div class="mb-4 p-3 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <div class="mb-4 p-3 rounded-lg" style="background:var(--ev-fill)">
                 <div class="flex items-center gap-3">
                     <div class="text-sm text-gray-600 dark:text-gray-400">
                         {{ __('Nu știi cum să formatezi fișierul? Descarcă modelul CSV cu coloanele recunoscute automat.') }}
@@ -68,7 +68,7 @@
         {{-- Step 2: Map columns --}}
         @if(!empty($this->csvHeaders))
         <x-filament::section>
-            <x-slot name="heading">2. Mapare coloane ({{ $this->csvTotalRows }} rânduri detectate)</x-slot>
+            <x-slot name="heading">{{ __("2. Mapare coloane") }} ({{ $this->csvTotalRows }} {{ __("rânduri detectate") }})</x-slot>
             <x-slot name="description">{{ __('Verifică și ajustează maparea coloanelor. Barcode este obligatoriu.') }}</x-slot>
 
             <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -137,9 +137,9 @@
             {{-- Preview table --}}
             @if(!empty($this->csvPreview))
             <div class="mt-4">
-                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Preview (primele {{ count($this->csvPreview) }} rânduri):</h4>
+                <h4 class="ep-ev-label">{{ __('Previzualizare') }} ({{ __('primele') }} {{ count($this->csvPreview) }} {{ __('rânduri') }})</h4>
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-xs">
+                    <table class="ep-ev-table">
                         <thead>
                             <tr class="bg-gray-50 dark:bg-gray-800">
                                 @foreach($this->csvHeaders as $header)
@@ -163,7 +163,7 @@
 
             <div class="mt-4">
                 <x-filament::button wire:click="runImport" color="success" wire:loading.attr="disabled">
-                    <span wire:loading.remove wire:target="runImport">Importă {{ $this->csvTotalRows }} bilete</span>
+                    <span wire:loading.remove wire:target="runImport">{{ __("Importă") }} {{ $this->csvTotalRows }} {{ __("bilete") }}</span>
                     <span wire:loading wire:target="runImport">{{ __('Se importă...') }}</span>
                 </x-filament::button>
             </div>
@@ -192,7 +192,7 @@
             @endphp
 
             <div class="overflow-x-auto">
-                <table class="min-w-full text-sm">
+                <table class="ep-ev-table">
                     <thead>
                         <tr class="bg-gray-50 dark:bg-gray-800">
                             <th class="px-3 py-2 text-left font-medium text-gray-500">{{ __('Barcode') }}</th>
@@ -214,11 +214,11 @@
                             <td class="px-3 py-2 text-gray-500 text-xs">{{ $ticket->source_name ?? '-' }}</td>
                             <td class="px-3 py-2">
                                 @if($ticket->status === 'valid')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-success-100 text-success-800 dark:bg-success-900 dark:text-success-200">{{ __('Valid') }}</span>
+                                    <span class="ep-ev-pill ep-ev-pill--ok"><i></i>{{ __('Valid') }}</span>
                                 @elseif($ticket->status === 'used')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-info-100 text-info-800 dark:bg-info-900 dark:text-info-200">{{ __('Folosit') }}</span>
+                                    <span class="ep-ev-pill ep-ev-pill--info"><i></i>{{ __('Folosit') }}</span>
                                 @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger-100 text-danger-800 dark:bg-danger-900 dark:text-danger-200">{{ ucfirst($ticket->status) }}</span>
+                                    <span class="ep-ev-pill ep-ev-pill--bad"><i></i>{{ ucfirst($ticket->status) }}</span>
                                 @endif
                             </td>
                             <td class="px-3 py-2 text-xs text-gray-500">
@@ -236,7 +236,7 @@
             </div>
 
             @if($existingCount > 100)
-                <p class="mt-2 text-xs text-gray-400">Se afișează primele 100 din {{ $existingCount }} bilete.</p>
+                <p class="mt-2 text-xs ep-ev-mute">{{ __("Se afișează primele 100 din") }} {{ $existingCount }} {{ __("bilete") }}.</p>
             @endif
         </x-filament::section>
         @endif

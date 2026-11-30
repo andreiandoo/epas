@@ -1,10 +1,12 @@
 <x-filament-panels::page>
+    @include('filament.marketplace.comms.c4-styles')
+    <div class="ep-c4">
     {{-- Header with Workflow Guide --}}
     <div class="mb-6">
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
             <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center flex-shrink-0">
-                    <x-heroicon-o-envelope class="w-6 h-6 text-white" />
+                <div class="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 flex items-center justify-center flex-shrink-0">
+                    <x-heroicon-o-envelope class="w-6 h-6 text-gray-600 dark:text-gray-300" />
                 </div>
                 <div class="flex-1">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
@@ -252,7 +254,7 @@
                                     <span>{{ $batch->getEmailedPercentage() }}% emailed</span>
                                 </div>
                                 <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                                    <div class="bg-gradient-to-r from-indigo-500 to-purple-600 h-2 rounded-full transition-all duration-300"
+                                    <div class="bg-indigo-500 h-2 rounded-full transition-all duration-300"
                                          style="width: {{ $batch->getEmailedPercentage() }}%"></div>
                                 </div>
                             </div>
@@ -350,8 +352,8 @@
     @if($showCreateModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="$set('showCreateModal', false)">
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden border border-gray-200 dark:border-gray-700">
-                <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 border-b border-gray-200 dark:border-gray-700">
-                    <h3 class="text-lg font-semibold text-white">{{ __('Create Invitation Batch') }}</h3>
+                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ __('Create Invitation Batch') }}</h3>
                     <p class="text-sm text-indigo-100 mt-1">{{ __('Create a new batch for your event invitations') }}</p>
                 </div>
 
@@ -450,8 +452,8 @@
     @if($showImportModal && $selectedBatchId)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="$set('showImportModal', false)">
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden border border-gray-200 dark:border-gray-700">
-                <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 border-b border-gray-200 dark:border-gray-700">
-                    <h3 class="text-lg font-semibold text-white">{{ __('Import Recipients') }}</h3>
+                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ __('Import Recipients') }}</h3>
                     <p class="text-sm text-purple-100 mt-1">{{ __('Upload a CSV file with recipient data') }}</p>
                 </div>
 
@@ -522,8 +524,8 @@
     @if($showManualModal && $manualBatchId)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" wire:click.self="closeManualModal">
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden border border-gray-200 dark:border-gray-700">
-                <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 border-b border-gray-200 dark:border-gray-700">
-                    <h3 class="text-lg font-semibold text-white">{{ __('Add Recipient') }}</h3>
+                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ __('Add Recipient') }}</h3>
                     <p class="text-sm text-blue-100 mt-1">{{ __('Enter recipient details manually') }}</p>
                 </div>
 
@@ -583,4 +585,5 @@
             </div>
         </div>
     @endif
+    </div>
 </x-filament-panels::page>

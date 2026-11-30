@@ -1,5 +1,6 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    @include('filament.marketplace.comms.c4-styles')
+    <div class="space-y-6 ep-c4">
 
         @if($this->successMessage)
             <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4">
@@ -8,7 +9,7 @@
         @endif
 
         {{-- Settings --}}
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div class="ep-c4-card p-6">
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{{ __('Setări notificări SMS') }}</h3>
 
             <div class="space-y-4">
@@ -42,7 +43,7 @@
 
         {{-- Credits Overview --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <div class="ep-c4-card p-6">
                 <div class="flex items-center justify-between mb-2">
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Credite SMS Tranzacționale') }}</p>
                     <x-heroicon-o-chat-bubble-bottom-center-text class="h-5 w-5 text-primary-500" />
@@ -55,7 +56,7 @@
                     @endif
                 </p>
             </div>
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <div class="ep-c4-card p-6">
                 <div class="flex items-center justify-between mb-2">
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('Credite SMS Promoționale') }}</p>
                     <x-heroicon-o-megaphone class="h-5 w-5 text-yellow-500" />
@@ -72,7 +73,7 @@
 
         {{-- Purchase Credits --}}
         @if($this->transactionalEnabled || $this->promotionalEnabled)
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <div class="ep-c4-card p-6">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">{{ __('Achiziționează credite SMS') }}</h3>
 
                 <div class="space-y-6">
@@ -155,7 +156,7 @@
 
         {{-- Recent SMS Logs --}}
         @if(count($recentLogs) > 0)
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="ep-c4-card overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ __('Ultimele SMS-uri trimise') }}</h3>
                 </div>

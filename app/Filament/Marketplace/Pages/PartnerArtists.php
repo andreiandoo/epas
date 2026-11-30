@@ -76,14 +76,12 @@ class PartnerArtists extends Page implements HasForms, HasTable
                     ->label(__('Tip'))
                     ->badge()
                     ->separator(','),
-                Tables\Columns\IconColumn::make('is_partner_status')
+                Tables\Columns\TextColumn::make('is_partner_status')
                     ->label(__('Status'))
-                    ->state(fn ($record) => $record->marketplaceClients->contains('id', $marketplace?->id))
-                    ->boolean()
-                    ->trueIcon('heroicon-o-check-badge')
-                    ->falseIcon('heroicon-o-x-mark')
-                    ->trueColor('success')
-                    ->falseColor('gray'),
+                    ->html()
+                    ->state(fn ($record) => $record->marketplaceClients->contains('id', $marketplace?->id)
+                        ? '<span class="c6-pill c6-pill--ok"><i></i>' . e(__('Partener')) . '</span>'
+                        : '<span class="c6-pill c6-pill--mute">' . e(__('Disponibil')) . '</span>'),
             ])
             ->filters([
                 Tables\Filters\TernaryFilter::make('partner_status')
@@ -110,6 +108,8 @@ class PartnerArtists extends Page implements HasForms, HasTable
                 Actions\Action::make('add_partner')
                     ->label(__('Adaugă partener'))
                     ->icon('heroicon-o-plus-circle')
+                    ->iconButton()
+                    ->tooltip(__('Adaugă partener'))
                     ->color('success')
                     ->visible(fn (Artist $record): bool => !$record->marketplaceClients->contains('id', $marketplace?->id))
                     ->modalHeading(__('Adaugă artist ca partener'))
@@ -144,6 +144,8 @@ class PartnerArtists extends Page implements HasForms, HasTable
                 Actions\Action::make('remove_partner')
                     ->label(__('Elimină'))
                     ->icon('heroicon-o-x-circle')
+                    ->iconButton()
+                    ->tooltip(__('Elimină'))
                     ->color('danger')
                     ->visible(fn (Artist $record): bool => $record->marketplaceClients->contains('id', $marketplace?->id))
                     ->requiresConfirmation()
@@ -163,6 +165,9 @@ class PartnerArtists extends Page implements HasForms, HasTable
                 Actions\Action::make('edit_notes')
                     ->label(__('Note'))
                     ->icon('heroicon-o-pencil-square')
+                    ->iconButton()
+                    ->color('gray')
+                    ->tooltip(__('Note'))
                     ->visible(fn (Artist $record): bool => $record->marketplaceClients->contains('id', $marketplace?->id))
                     ->modalHeading(__('Editează notele'))
                     ->form([

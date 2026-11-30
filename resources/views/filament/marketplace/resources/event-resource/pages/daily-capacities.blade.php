@@ -1,26 +1,28 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    @include('filament.marketplace.event-pages.styles')
+
+    <div class="ep-ev space-y-4">
         {{-- Month navigation --}}
-        <div class="flex items-center justify-between">
+        <div class="ep-ev-card flex items-center justify-between gap-3">
             <x-filament::button wire:click="previousMonth" color="gray" icon="heroicon-o-chevron-left" size="sm">
                 {{ __('Luna anterioară') }}
             </x-filament::button>
-            <h2 class="text-lg font-bold">{{ $monthLabel }}</h2>
+            <h2 class="ep-ev-card-t text-center">{{ $monthLabel }}</h2>
             <x-filament::button wire:click="nextMonth" color="gray" icon="heroicon-o-chevron-right" icon-position="after" size="sm">
                 {{ __('Luna următoare') }}
             </x-filament::button>
         </div>
 
         {{-- Legend --}}
-        <div class="flex items-center gap-4 text-xs">
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-green-100 border border-green-300"></span> {{ __('Disponibil') }}</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-300"></span> Limitat (&lt;30%)</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-red-100 border border-red-300"></span> {{ __('Sold out') }}</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-gray-200 border border-gray-300"></span> {{ __('Închis') }}</span>
+        <div class="ep-ev-legend">
+            <span><b class="bg-green-100 border-green-300 dark:bg-green-900/40 dark:border-green-700"></b> {{ __('Disponibil') }}</span>
+            <span><b class="bg-amber-100 border-amber-300 dark:bg-amber-900/40 dark:border-amber-700"></b> {{ __('Limitat (<30%)') }}</span>
+            <span><b class="bg-red-100 border-red-300 dark:bg-red-900/40 dark:border-red-700"></b> {{ __('Sold out') }}</span>
+            <span><b class="bg-gray-200 border-gray-300 dark:bg-gray-700 dark:border-gray-600"></b> {{ __('Închis') }}</span>
         </div>
 
         {{-- Capacity grid --}}
-        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+        <div class="ep-ev-card ep-ev-card--flush overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="bg-gray-50 dark:bg-gray-800">
@@ -38,7 +40,7 @@
                         <tr class="border-t border-gray-100 dark:border-gray-700">
                             <td class="px-3 py-2 font-medium text-gray-700 dark:text-gray-200 sticky left-0 bg-white dark:bg-gray-900 z-10">
                                 {{ $tt->name }}
-                                <div class="text-xs text-gray-400">{{ number_format($tt->price, 2) }} {{ $tt->currency ?? 'RON' }} | Cap: {{ $tt->daily_capacity }}</div>
+                                <div class="text-xs text-gray-400">{{ number_format($tt->price, 2) }} {{ $tt->currency ?? 'RON' }} | {{ __("Cap") }}: {{ $tt->daily_capacity }}</div>
                             </td>
                             @foreach($days as $day)
                                 @php
@@ -66,7 +68,7 @@
                                         <div class="text-xs text-gray-400">
                                             @if($isClosed)
                                                 <button wire:click="toggleClosed('{{ $day['date'] }}', {{ $tt->id }})" class="hover:text-blue-500" title="{{ __('Click pentru a deschide') }}">
-                                                    Închis
+                                                    {{ __('Închis') }}
                                                 </button>
                                             @else
                                                 —
@@ -94,9 +96,9 @@
         </div>
 
         {{-- Totals row --}}
-        <div class="text-sm text-gray-500">
+        <div class="ep-ev-card text-sm ep-ev-mute">
             <strong>{{ __('Total bilete vândute luna aceasta:') }}</strong>
-            {{ collect($days)->flatMap(fn($d) => collect($d['ticket_types'])->pluck('sold'))->sum() }}
+            <span class="font-semibold" style="color:var(--ev-text)">{{ collect($days)->flatMap(fn($d) => collect($d['ticket_types'])->pluck('sold'))->sum() }}</span>
         </div>
     </div>
 </x-filament-panels::page>

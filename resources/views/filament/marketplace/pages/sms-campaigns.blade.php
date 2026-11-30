@@ -1,9 +1,11 @@
 <x-filament-panels::page>
+    @include('filament.marketplace.comms.c4-styles')
+    <div class="ep-c4">
     @if ($activeView === 'list')
         {{-- Campaign List --}}
         <div class="space-y-4">
             <div class="flex justify-between items-center">
-                <h2 class="text-lg font-semibold text-white">{{ __('Campaniile tale SMS') }}</h2>
+                <h2 class="text-lg font-semibold text-white ep-c4-h">{{ __('Campaniile tale SMS') }}</h2>
                 <x-filament::button wire:click="switchToCreate" icon="heroicon-o-plus">
                     {{ __('Campanie nouă') }}
                 </x-filament::button>
@@ -602,4 +604,5 @@
             </div>
         </div>
     @endif
+    </div>
 </x-filament-panels::page>
