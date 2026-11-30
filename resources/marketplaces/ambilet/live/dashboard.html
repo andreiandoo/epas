@@ -670,15 +670,20 @@ const Globe = (() => {
         vis.push({ p, h, rad: rad * .8 });
       }
       ctx.fillStyle = hexA(G.hot, .8 * A); ctx.fill(cloud);
-    } else for (const h of hot) {
+    } else {
+      // pe glob: mărimea luminii e relativă la orașul cu cele mai multe comenzi, iar 'screen' nu lasă luminile
+      // apropiate (orașele din aceeași țară) să se adune într-o pată albă
+      ctx.globalCompositeOperation = 'screen';
+      const maxC = Math.max(1, ...hot.map(h => h.count));
+      for (const h of hot) {
       const p = prj(h.lat, h.lon); if (p.d <= .05) continue;
-      const rad = clamp(2.2 + Math.sqrt(h.count) * .55, 2.2, 9) * (.55 + .45 * p.d) * Math.sqrt(view.z / G.zoom);
-      const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 3);
-      gr.addColorStop(0, hexA(G.hot, .95 * A)); gr.addColorStop(.22, hexA(G.hot, .5 * A)); gr.addColorStop(1, hexA(G.hot, 0));
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, rad * 3, 0, 7); ctx.fill();
+      const rad = (1.6 + 6.4 * Math.sqrt(h.count / maxC)) * (.55 + .45 * p.d) * Math.sqrt(view.z / G.zoom);
+      const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 2.6);
+      gr.addColorStop(0, hexA(G.hot, .85 * A)); gr.addColorStop(.25, hexA(G.hot, .32 * A)); gr.addColorStop(1, hexA(G.hot, 0));
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, rad * 2.6, 0, 7); ctx.fill();
       ctx.fillStyle = hexA('#fff7e0', .9 * p.d * A); ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rad * .28), 0, 7); ctx.fill();
       vis.push({ p, h, rad });
-    }
+    } }
     ctx.globalCompositeOperation = 'source-over';
     // numele orașelor principale, fără suprapuneri
     if (G.cityLabels) {
@@ -826,7 +831,7 @@ function renderAggregates(f) {
   $('#hlCmp').innerHTML = changeHTML(h.pct, h.compareLabel);
   renderBars(f.bars || { items: [] });
   renderPace(f.pace || {});
-  Globe.setHot((f.points || []).map(p => { const g = geo(p); return g ? { lat: g[0], lon: g[1], count: p.count || 1, name: p.city || '' } : null; }).filter(Boolean));
+  Globe.setHot((f.points || []).map(p => { const g = geo(p); return g ? { lat: g[0], lon: g[1], count: p.count || 1, name: prettyCity(p.city) } : null; }).filter(Boolean));
   legend();
   renderTop(f.topEvents); renderHours(f.hours); renderChannels(f.channels);
   milestones(f);
@@ -1023,12 +1028,17 @@ function renderPace(p) {
   $('#pacePct').innerHTML = p.pct != null ? changeHTML(p.pct, p.compareLabel || '') : '';
   $('#legCur').textContent = p.nowLabel || C.labels.paceNow; $('#legPrev').textContent = p.prevLabel || C.labels.pacePrev;
 }
+/* „cluj napoca” -> „Cluj Napoca” (doar când vine scris tot cu litere mici) */
+function prettyCity(c) {
+  const v = String(c || '').trim();
+  return v && v === v.toLowerCase() ? v.replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : v;
+}
 function rowHTML(e) {
   const isC = e.type === 'customer';
   const main = isC ? esc(C.labels.customer) : FMT.money2(e.amount || 0);
   const sub = esc(e.title || (isC ? (e.subtitle || '') : ''));
   const when = new Intl.DateTimeFormat(C.locale, { hour: '2-digit', minute: '2-digit', timeZone: C.timeZone }).format(new Date(e.ts));
-  return `<span class="ic">${ICON[isC ? 'customer' : 'sale']}</span><div style="min-width:0"><div class="amt num">${main}</div><div class="t">${sub}</div></div><div class="where">${esc(e.city || e.country || '')}<small class="num">${when}</small></div>`;
+  return `<span class="ic">${ICON[isC ? 'customer' : 'sale']}</span><div style="min-width:0"><div class="amt num">${main}</div><div class="t">${sub}</div></div><div class="where">${esc(prettyCity(e.city) || e.country || '')}<small class="num">${when}</small></div>`;
 }
 function renderFeedList(events) {
   const ul = $('#feed');
@@ -1056,8 +1066,8 @@ function toast(e) {
   t.classList.toggle('customer', isC);
   t.querySelector('.ic').innerHTML = ICON[isC ? 'customer' : 'sale'];
   t.querySelector('.txt').innerHTML = isC
-    ? `<b>${esc(C.labels.customer)}</b> · ${esc(e.city || '')}`
-    : `<b>${esc(C.labels.sale)}</b> · ${FMT.money2(e.amount || 0)}${e.city ? ' · ' + esc(e.city) : ''}`;
+    ? `<b>${esc(C.labels.customer)}</b>${e.city ? ' · ' + esc(prettyCity(e.city)) : ''}`
+    : `<b>${esc(C.labels.sale)}</b> · ${FMT.money2(e.amount || 0)}${e.city ? ' · ' + esc(prettyCity(e.city)) : ''}`;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
 }
@@ -1071,7 +1081,7 @@ function playEvent(e) {
   const g = geo(e);
   if (g) {
     const color = e.type === 'customer' ? getVar('--cust') : C.globe.hot;
-    Globe.ping(g[0], g[1], color, e.city || e.country || '', e.type === 'customer' ? C.labels.customer : FMT.money2(e.amount || 0));
+    Globe.ping(g[0], g[1], color, prettyCity(e.city) || e.country || '', e.type === 'customer' ? C.labels.customer : FMT.money2(e.amount || 0));
     Globe.focus(g[0], g[1]);
   }
 }

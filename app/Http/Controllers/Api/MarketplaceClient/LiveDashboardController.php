@@ -225,11 +225,14 @@ class LiveDashboardController extends BaseController
             ];
         }
         $axisIdx = [0, intdiv(count($items) - 1, 2), count($items) - 1];
+        // on 48 h the hours repeat, so the axis says which day
+        $rel = fn (CarbonImmutable $d) => $d->isSameDay($now) ? 'azi' : ($d->isSameDay($now->subDay()) ? 'ieri' : self::DAYS[$d->dayOfWeekIso]);
+        $axis = array_map(fn ($i) => $w['n'] > 24 ? $rel($edges[$i]).' '.$edges[$i]->format('H:00') : $items[$i]['label'], $axisIdx);
         $pEdges = []; for ($i = 0; $i <= $w['prevN']; $i++) { $pEdges[] = $add($w['prevStart'], $i); }
 
-        // highlight: today (the current hour on the hourly views) vs the same time last week
+        // highlight: today (the last 60 minutes on the hourly views) vs the same time last week
         if ($w['unit'] === 'hour') {
-            $hl = ['label' => 'Ora curentă', 'from' => $now->startOfHour(), 'cmp' => 'față de aceeași oră, săpt. trecută'];
+            $hl = ['label' => 'Ultima oră', 'from' => $now->subHour(), 'cmp' => 'față de aceeași oră, săpt. trecută'];
         } else {
             $hl = ['label' => 'Azi', 'from' => $now->startOfDay(), 'cmp' => 'față de '.self::DAYS_ART[$now->dayOfWeekIso].' trecută'];
         }
@@ -246,7 +249,7 @@ class LiveDashboardController extends BaseController
             'compare' => ['revenue' => round($prevRevenue, 2), 'pct' => $pctRev, 'label' => $w['cmp']],
             'yoy' => ['revenue' => round($yoyRevenue, 2), 'pct' => self::pct($revenue, $yoyRevenue), 'label' => $w['yoy']],
             'highlight' => ['label' => $hl['label'], 'revenue' => round($hlA, 2), 'pct' => self::pct($hlA, $hlB), 'compareLabel' => $hl['cmp']],
-            'bars' => ['items' => $items, 'axis' => array_map(fn ($i) => $items[$i]['label'], $axisIdx)],
+            'bars' => ['items' => $items, 'axis' => $axis],
             'pace' => ['current' => self::cumulative(array_slice($vals, 0, $elapsed)), 'previous' => self::cumulative($this->buckets($clientId, $pEdges)),
                 'length' => max($w['n'], $w['prevN']), 'pct' => $pctRev, 'compareLabel' => $w['cmp'],
                 'nowLabel' => $w['nowLabel'], 'prevLabel' => $w['prevLabel']],
@@ -401,7 +404,7 @@ class LiveDashboardController extends BaseController
         foreach ($customers as $c) {
             $out[] = [
                 'id' => 'c'.$c->id, 'ts' => CarbonImmutable::parse($c->created_at, 'UTC')->getTimestamp() * 1000, 'type' => 'customer',
-                'amount' => 0, 'qty' => 0, 'title' => 'Client nou', 'city' => $c->city ? trim($c->city) : null, 'country' => null,
+                'amount' => 0, 'qty' => 0, 'title' => null, 'city' => $c->city ? trim($c->city) : null, 'country' => null,
             ];
         }
 
