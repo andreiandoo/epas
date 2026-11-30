@@ -15,6 +15,7 @@ use Filament\Schemas\Components as SC;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -479,7 +480,7 @@ class MediaLibraryResource extends Resource
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label(__('Încărcat'))
-                    ->dateTime('d M Y H:i')
+                    ->dateTime('d.m.Y H:i')
                     ->sortable()
                     ->toggleable(),
 
@@ -621,11 +622,11 @@ class MediaLibraryResource extends Resource
             ->actions([
                 ViewAction::make()
                     ->iconButton(),
+                ActionGroup::make([
                 Action::make('compress')
                     ->icon('heroicon-o-bolt')
-                    ->iconButton()
                     ->color('warning')
-                    ->tooltip(__('Comprimă Imagine'))
+                    ->label(__('Comprimă Imagine'))
                     ->visible(fn (?MediaLibrary $record) => $record && $record->is_image && !isset($record->metadata['compressed_at']))
                     ->requiresConfirmation()
                     ->modalHeading(__('Comprimă Imagine'))
@@ -657,13 +658,13 @@ class MediaLibraryResource extends Resource
                         }
                     }),
                 Action::make('download')
+                    ->label(__('Descarcă'))
                     ->icon('heroicon-o-arrow-down-tray')
-                    ->iconButton()
                     ->color('gray')
                     ->url(fn (?MediaLibrary $record) => $record?->url)
                     ->openUrlInNewTab(),
-                DeleteAction::make()
-                    ->iconButton(),
+                DeleteAction::make(),
+                ]),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

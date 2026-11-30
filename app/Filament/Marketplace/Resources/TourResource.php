@@ -229,6 +229,7 @@ class TourResource extends Resource
                     // ALTE DETALII
                     SC\Section::make(__('Alte detalii'))
                         ->icon('heroicon-o-information-circle')
+                        ->collapsible()->collapsed()->persistCollapsed()
                         ->schema([
                             Forms\Components\TextInput::make('age_min')
                                 ->label(__('Vârstă minimă'))
@@ -315,9 +316,12 @@ class TourResource extends Resource
                     ->searchable(query: fn ($query, string $search) => SearchHelper::search($query, 'name', $search))
                     ->sortable()
                     ->wrap()
+                    ->weight('bold')
+                    ->description(fn (Tour $record) => $record->artist?->name)
                     ->url(fn (Tour $record) => static::getUrl('edit', ['record' => $record->getKey()])),
                 Tables\Columns\TextColumn::make('artist.name')
                     ->label(__('Artist'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable()
                     ->searchable(query: fn ($query, string $search) => $query->whereHas(
                         'artist',
@@ -325,29 +329,26 @@ class TourResource extends Resource
                     )),
                 Tables\Columns\TextColumn::make('type')
                     ->label(__('Tip'))
-                    ->badge()
-                    ->formatStateUsing(fn ($state) => match ($state) {
-                        'serie_evenimente' => 'Serie evenimente',
-                        'turneu' => 'Turneu',
-                        default => $state ?: '—',
-                    })
-                    ->color(fn ($state) => $state === 'turneu' ? 'info' : 'gray'),
+                    ->html()
+                    ->formatStateUsing(fn ($state) => '<span class="ep-pill ' . ($state === 'turneu' ? 'ep-pill--info' : 'ep-pill--mute') . '">'
+                        . e(match ($state) {
+                            'serie_evenimente' => __('Serie evenimente'),
+                            'turneu' => __('Turneu'),
+                            default => $state ?: '—',
+                        }) . '</span>'),
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('Status'))
-                    ->badge()
-                    ->formatStateUsing(fn ($state) => match ($state) {
-                        'planning' => 'În planificare',
-                        'on_sale' => 'În vânzare',
-                        'completed' => 'Finalizat',
-                        'cancelled' => 'Anulat',
-                        default => $state ?: '—',
-                    })
-                    ->color(fn ($state) => match ($state) {
-                        'planning' => 'gray',
-                        'on_sale' => 'success',
-                        'completed' => 'info',
-                        'cancelled' => 'danger',
-                        default => 'gray',
+                    ->html()
+                    ->formatStateUsing(function ($state) {
+                        [$label, $tone] = match ($state) {
+                            'planning' => [__('În planificare'), 'mute'],
+                            'on_sale' => [__('În vânzare'), 'ok'],
+                            'completed' => [__('Finalizat'), 'info'],
+                            'cancelled' => [__('Anulat'), 'bad'],
+                            default => [$state ?: '—', 'mute'],
+                        };
+
+                        return '<span class="ep-pill ep-pill--' . $tone . '">' . ($tone === 'ok' ? '<span class="ep-dot"></span>' : '') . e($label) . '</span>';
                     }),
                 Tables\Columns\TextColumn::make('event_count')
                     ->label(__('Evenimente'))
@@ -392,7 +393,7 @@ class TourResource extends Resource
                     ->preload(),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
             ]);
     }
 

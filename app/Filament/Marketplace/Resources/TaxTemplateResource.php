@@ -11,6 +11,7 @@ use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Section;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
@@ -324,19 +325,19 @@ class TaxTemplateResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('Name'))
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->weight('bold')
+                    ->description(fn (MarketplaceTaxTemplate $record) => filled($record->description) ? \Illuminate\Support\Str::limit($record->description, 80) : null),
 
                 Tables\Columns\TextColumn::make('type')
                     ->label(__('Type'))
-                    ->badge()
-                    ->formatStateUsing(fn (string $state): string => MarketplaceTaxTemplate::TYPES[$state] ?? ucfirst($state))
-                    ->color(fn (string $state): string => match ($state) {
-                        'invoice' => 'success',
+                    ->html()
+                    ->formatStateUsing(fn (string $state): string => '<span class="ep-pill ep-pill--' . match ($state) {
+                        'invoice' => 'ok',
                         'receipt' => 'info',
-                        'fiscal_receipt' => 'warning',
-                        'proforma' => 'gray',
-                        default => 'gray',
-                    }),
+                        'fiscal_receipt' => 'warn',
+                        default => 'mute',
+                    } . '">' . e(MarketplaceTaxTemplate::TYPES[$state] ?? ucfirst($state)) . '</span>'),
 
                 Tables\Columns\TextColumn::make('trigger')
                     ->label(__('Trigger'))
@@ -365,9 +366,12 @@ class TaxTemplateResource extends Resource
                     ->label(__('Default'))
                     ->boolean(),
 
-                Tables\Columns\IconColumn::make('is_active')
+                Tables\Columns\TextColumn::make('is_active')
                     ->label(__('Active'))
-                    ->boolean(),
+                    ->html()
+                    ->formatStateUsing(fn ($state) => $state
+                        ? '<span class="ep-pill ep-pill--ok"><span class="ep-dot"></span>' . e(__('Active')) . '</span>'
+                        : '<span class="ep-pill ep-pill--mute">' . e(__('Inactive')) . '</span>'),
 
                 Tables\Columns\IconColumn::make('by_proxy')
                     ->label(__('Împuternicit'))
@@ -375,7 +379,7 @@ class TaxTemplateResource extends Resource
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label(__('Last Modified'))
-                    ->dateTime('d M Y, H:i')
+                    ->dateTime('d.m.Y H:i')
                     ->sortable(),
             ])
             ->defaultSort('updated_at', 'desc')
@@ -391,8 +395,10 @@ class TaxTemplateResource extends Resource
                     ->label(__('Active')),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                ActionGroup::make([
+                    DeleteAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -10,11 +10,36 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditAttraction extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
-
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
     use HasMarketplaceContext;
 
     protected static string $resource = AttractionResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        $name = $this->getRecord()->name;
+        $lang = static::getMarketplaceClient()?->language ?? 'ro';
+        $title = is_array($name) ? ($name[$lang] ?? $name['ro'] ?? reset($name) ?: '') : (string) $name;
+
+        return $title !== '' ? $title : (string) $this->getRecord()->slug;
+    }
+
+    protected function recordChromePills(): array
+    {
+        $r = $this->getRecord();
+        $pills = [$r->is_visible ? [__('Vizibilă'), 'ok'] : [__('Ascunsă'), 'mute']];
+        if ($r->is_featured) {
+            $pills[] = [__('Recomandată'), 'info'];
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        return [$this->recordChromeCode($this->getRecord()->slug, '/')];
+    }
 
     /** Public frontend URL of this attraction on the marketplace domain, or null. */
     protected function frontendUrl(): ?string

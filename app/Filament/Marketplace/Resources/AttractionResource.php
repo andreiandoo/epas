@@ -8,6 +8,7 @@ use App\Models\Attraction;
 use App\Models\AttractionType;
 use App\Models\MarketplaceCity;
 use App\Models\MarketplaceCounty;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -220,6 +221,8 @@ class AttractionResource extends Resource
             ->columns([
                 Tables\Columns\ImageColumn::make('cover_image_url')->label('')->disk('public')->height(40)->width(60),
                 Tables\Columns\TextColumn::make('name')->label(__('Nume'))
+                    ->weight('bold')
+                    ->description(fn (Attraction $r) => is_array($r->subtitle) ? ($r->subtitle[$lang] ?? $r->subtitle['ro'] ?? null) : null)
                     ->getStateUsing(fn (Attraction $r) => is_array($r->name) ? ($r->name[$lang] ?? $r->name['ro'] ?? $r->slug) : $r->name)
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereRaw("unaccent(LOWER(name->>'ro')) LIKE unaccent(?)", ['%' . mb_strtolower($search) . '%'])),
                 Tables\Columns\TextColumn::make('tip_label')->label(__('Tip'))
@@ -237,7 +240,12 @@ class AttractionResource extends Resource
                 Tables\Columns\ToggleColumn::make('is_visible')->label(__('Vizibilă')),
             ])
             ->defaultSort('sort_order')
-            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->recordActions([
+                EditAction::make()->iconButton()->tooltip(__('Editează')),
+                ActionGroup::make([
+                    DeleteAction::make(),
+                ]),
+            ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('mark_featured')

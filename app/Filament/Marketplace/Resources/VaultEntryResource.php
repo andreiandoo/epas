@@ -6,6 +6,7 @@ use App\Filament\Marketplace\Resources\VaultEntryResource\Pages;
 use App\Models\MarketplaceAdmin;
 use App\Models\MarketplaceVaultEntry;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -345,10 +346,12 @@ class VaultEntryResource extends Resource
                     ->label(__('Nume'))
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->description(fn (MarketplaceVaultEntry $record) => $record->url ? (parse_url($record->url, PHP_URL_HOST) ?: $record->url) : null),
 
                 Tables\Columns\TextColumn::make('url')
                     ->label(__('URL'))
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->formatStateUsing(fn (?string $state) => $state ? (parse_url($state, PHP_URL_HOST) ?: $state) : null)
                     ->url(fn (MarketplaceVaultEntry $record) => $record->url, shouldOpenInNewTab: true)
                     ->color('primary')
@@ -388,9 +391,11 @@ class VaultEntryResource extends Resource
             ])
             ->defaultSort('name')
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                ViewAction::make()->iconButton()->tooltip(__('Vezi')),
+                ActionGroup::make([
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ]),
             ])
             ->emptyStateIcon('heroicon-o-lock-closed')
             ->emptyStateHeading(__('Nicio intrare în seif'))

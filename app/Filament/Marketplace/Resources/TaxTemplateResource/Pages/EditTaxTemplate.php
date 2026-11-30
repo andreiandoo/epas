@@ -18,11 +18,38 @@ use Illuminate\Support\Facades\Auth;
 
 class EditTaxTemplate extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
-
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
     use HasMarketplaceContext;
 
     protected static string $resource = TaxTemplateResource::class;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) $this->getRecord()->name;
+    }
+
+    protected function recordChromePills(): array
+    {
+        $r = $this->getRecord();
+        $pills = [$r->is_active ? [__('Active'), 'ok'] : [__('Inactive'), 'mute']];
+        if ($r->is_default) {
+            $pills[] = [__('Default'), 'info'];
+        }
+
+        return $pills;
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->getRecord();
+
+        return [
+            MarketplaceTaxTemplate::TYPES[$r->type] ?? $r->type,
+            $r->trigger ? (MarketplaceTaxTemplate::TRIGGERS[$r->trigger] ?? $r->trigger) : null,
+            $r->page_orientation === 'landscape' ? 'Landscape' : 'Portrait',
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

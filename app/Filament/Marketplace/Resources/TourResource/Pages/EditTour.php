@@ -9,13 +9,40 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditTour extends EditRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
-
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
     use HasMarketplaceContext;
 
     protected static string $resource = TourResource::class;
 
     protected bool $shouldClose = false;
+
+    protected function recordChromeTitle(): string
+    {
+        return (string) $this->getRecord()->name;
+    }
+
+    protected function recordChromePills(): array
+    {
+        return match ($this->getRecord()->status) {
+            'planning' => [[__('În planificare'), 'mute']],
+            'on_sale' => [[__('În vânzare'), 'ok']],
+            'completed' => [[__('Finalizat'), 'info']],
+            'cancelled' => [[__('Anulat'), 'bad']],
+            default => [],
+        };
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->getRecord();
+
+        return [
+            $r->artist?->name,
+            $r->type === 'turneu' ? __('Turneu') : __('Serie evenimente'),
+            $this->recordChromeCode($r->slug, '/'),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

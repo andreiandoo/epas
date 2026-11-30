@@ -9,14 +9,65 @@ use Filament\Forms;
 use Filament\Schemas;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListTaxTemplates extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     use HasMarketplaceContext;
 
     protected static string $resource = TaxTemplateResource::class;
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return $this->listHeading(__('Doc Templates'));
+    }
+
+    /** Tipurile de document se aduna intr-un meniu, ca sa nu aglomereze bara. */
+    protected function listTodoTabKeys(): array
+    {
+        return array_map(fn ($type) => 'type_' . $type, array_keys(\App\Models\MarketplaceTaxTemplate::TYPES));
+    }
+
+    protected function listTodoTabsLabel(): string
+    {
+        return __('Tip document');
+    }
+
+    public function getTabs(): array
+    {
+        $count = fn (?callable $mod = null) => function () use ($mod) {
+            $query = static::getResource()::getEloquentQuery();
+            if ($mod) {
+                $mod($query);
+            }
+
+            return number_format($query->count(), 0, ',', '.');
+        };
+        $active = fn (Builder $query) => $query->where('is_active', true);
+        $inactive = fn (Builder $query) => $query->where('is_active', false);
+
+        $tabs = [
+            'all' => Tab::make(__('Toate'))->badge($count()),
+            'active' => Tab::make(__('Active'))->modifyQueryUsing($active)->badge($count($active)),
+            'inactive' => Tab::make(__('Inactive'))->modifyQueryUsing($inactive)->badge($count($inactive)),
+        ];
+        foreach (\App\Models\MarketplaceTaxTemplate::TYPES as $type => $label) {
+            $mod = fn (Builder $query) => $query->where('type', $type);
+            $tabs['type_' . $type] = Tab::make($label)->modifyQueryUsing($mod)->badge($count($mod));
+        }
+
+        return $tabs;
+    }
 
     protected function getHeaderActions(): array
     {

@@ -5,7 +5,7 @@ namespace App\Filament\Marketplace\Resources\AttractionResource\Pages;
 use App\Filament\Marketplace\Resources\AttractionResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Schemas\Components\Component;
+use Illuminate\Contracts\Support\Htmlable;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -13,45 +13,25 @@ use Illuminate\Support\Facades\DB;
 class ListAttractions extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     protected static string $resource = AttractionResource::class;
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return $this->listHeading(__('Atracții'));
+    }
 
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->extraAttributes(['id' => 'create-attraction-btn']),
+            CreateAction::make(),
         ];
-    }
-
-    /**
-     * Move the filter tabs into the table header toolbar (same layout as Events):
-     * tabs/filters on the left, search on the right, no extra header row.
-     */
-    public function getTabsContentComponent(): Component
-    {
-        return parent::getTabsContentComponent()
-            ->extraAttributes([
-                'x-data' => '{}',
-                'x-init' => "\$nextTick(() => {
-                    const toolbar = document.querySelector('.fi-ta-header-toolbar');
-                    if (!toolbar) return;
-                    const nav = \$el.querySelector('.fi-tabs');
-                    if (!nav) return;
-                    const createBtn = document.getElementById('create-attraction-btn');
-                    if (createBtn) {
-                        toolbar.prepend(nav);
-                        toolbar.prepend(createBtn);
-                        createBtn.style.order = '-2';
-                        nav.style.order = '-1';
-                    } else {
-                        toolbar.prepend(nav);
-                        nav.style.order = '-1';
-                    }
-                    const style = document.createElement('style');
-                    style.textContent = '.fi-ta-header-toolbar .fi-ta-bulk-actions { order: -3; }';
-                    document.head.appendChild(style);
-                })",
-            ]);
     }
 
     public function getTabs(): array
@@ -72,7 +52,8 @@ class ListAttractions extends ListRecords
         $count = fn (callable $mod) => $mod($this->getResource()::getEloquentQuery())->count();
 
         return [
-            'all'        => Tab::make('Toate'),
+            'all'        => Tab::make('Toate')
+                ->badge(fn () => number_format($this->getResource()::getEloquentQuery()->count(), 0, ',', '.')),
             'no_image'   => Tab::make('Fără imagine')
                 ->modifyQueryUsing($noImage)
                 ->badge(fn () => $count($noImage))

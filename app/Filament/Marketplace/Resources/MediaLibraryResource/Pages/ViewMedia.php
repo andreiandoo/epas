@@ -11,13 +11,31 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ViewMedia extends ViewRecord
 {
-    use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    // Fara TranslatesPageLabels: ambele trait-uri definesc getTitle().
+    use \App\Filament\Marketplace\Concerns\HasRecordChrome;
 
     protected static string $resource = MediaLibraryResource::class;
 
-    public function getTitle(): string|Htmlable
+    protected function recordChromeTitle(): string
     {
-        return $this->record->filename ?? 'Vizualizare Media';
+        return (string) ($this->record->filename ?? __('Vizualizare Media'));
+    }
+
+    protected function recordChromePills(): array
+    {
+        return isset($this->record->metadata['compressed_at']) ? [[__('Comprimat'), 'ok']] : [];
+    }
+
+    protected function recordChromeMeta(): array
+    {
+        $r = $this->record;
+
+        return [
+            $r->collection,
+            $r->human_readable_size,
+            $r->width && $r->height ? $r->width . '×' . $r->height : null,
+            $r->created_at?->format('d.m.Y'),
+        ];
     }
 
     protected function getHeaderActions(): array

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 class ListMediaLibrary extends ListRecords
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\HasListChrome;
 
     use HasMarketplaceContext;
 
@@ -25,6 +26,47 @@ class ListMediaLibrary extends ListRecords
     public function getTitle(): string|Htmlable
     {
         return 'Media Library';
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
+
+    public function getHeading(): string|Htmlable
+    {
+        return $this->listHeading(__('Media Library'));
+    }
+
+    public function getTabs(): array
+    {
+        $count = fn (?callable $mod = null) => function () use ($mod) {
+            $query = static::getResource()::getEloquentQuery();
+            if ($mod) {
+                $mod($query);
+            }
+
+            return number_format($query->count(), 0, ',', '.');
+        };
+        $images = fn ($query) => $query->where('mime_type', 'like', 'image/%');
+        $videos = fn ($query) => $query->where('mime_type', 'like', 'video/%');
+        $docs = fn ($query) => $query->where(function ($q) {
+            $q->whereNull('mime_type')
+                ->orWhere(fn ($x) => $x->where('mime_type', 'not like', 'image/%')->where('mime_type', 'not like', 'video/%'));
+        });
+
+        return [
+            'all' => \Filament\Schemas\Components\Tabs\Tab::make(__('Toate'))->badge($count()),
+            'images' => \Filament\Schemas\Components\Tabs\Tab::make(__('Imagini'))
+                ->modifyQueryUsing($images)
+                ->badge($count($images)),
+            'videos' => \Filament\Schemas\Components\Tabs\Tab::make(__('Video'))
+                ->modifyQueryUsing($videos)
+                ->badge($count($videos)),
+            'docs' => \Filament\Schemas\Components\Tabs\Tab::make(__('Documente'))
+                ->modifyQueryUsing($docs)
+                ->badge($count($docs)),
+        ];
     }
 
     protected function getHeaderActions(): array
@@ -139,7 +181,8 @@ class ListMediaLibrary extends ListRecords
                     }
                 }),
 
-            // Compress Images Action
+            // Intretinere: actiunile rare, adunate intr-un meniu
+            Actions\ActionGroup::make([
             Actions\Action::make('compress_images')
                 ->label(__('Comprimă Imagini'))
                 ->icon('heroicon-o-bolt')
@@ -214,6 +257,11 @@ class ListMediaLibrary extends ListRecords
                         ->success()
                         ->send();
                 }),
+            ])
+                ->label(__('Întreținere'))
+                ->icon('heroicon-o-wrench-screwdriver')
+                ->color('gray')
+                ->button(),
         ];
     }
 
