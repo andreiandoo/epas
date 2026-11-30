@@ -1,0 +1,5 @@
+# Pagina se servește doar prin index.php (după login); fișierele interne nu se deschid direct
+<FilesMatch "^(dashboard\.html|bootstrap\.php)$">
+  Require all denied
+</FilesMatch>
+Header always set X-Robots-Tag "noindex, nofollow"

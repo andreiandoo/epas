@@ -4,3 +4,4 @@
 # would risk overwriting every organizer's links on each deploy.
 share-links.json
 rate-limits/
+live-throttle.json

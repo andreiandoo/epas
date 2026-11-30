@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Live dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="fontcss" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--DASH_CONFIG-->
+<style>
+:root{
+  --bg:#04061a; --bg2:#0a1240;
+  --panel:rgba(255,255,255,.035); --panel-b:rgba(255,255,255,.075);
+  --text:#eef1ff; --muted:#8a93bd; --faint:#4b547f;
+  --accent:#5b84ff; --pos:#3fe39a; --cust:#ffc35a; --neg:#ff6b7a;
+  --ease-out:cubic-bezier(.16,1,.3,1); --ease-io:cubic-bezier(.65,0,.35,1);
+  --r:18px; --hot:#ffc861; --font:Geist; --panel-bg:#060a28;
+  --fs-hero:clamp(48px,6.2vw,128px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font),ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--text); background:radial-gradient(120% 90% at 55% 45%, var(--bg2) 0%, var(--bg) 62%);
+  overflow:hidden; -webkit-font-smoothing:antialiased; font-feature-settings:"ss01";
+}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#stars{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+#globe{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:-1}
+.app{position:relative;z-index:2;height:100%;display:grid;grid-template-rows:auto 1fr;padding:clamp(16px,2.2vw,40px);gap:clamp(12px,1.6vw,28px);pointer-events:none}
+.app > *{pointer-events:auto}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:14px;font-weight:600;letter-spacing:.22em;font-size:clamp(13px,1vw,18px)}
+.brand .sep{width:1px;height:18px;background:var(--panel-b)}
+.brand .sub{letter-spacing:0;font-weight:500;color:var(--muted)}
+.status{display:flex;align-items:center;gap:14px;font-size:clamp(12px,.9vw,16px);color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--pos) 10%,transparent);color:var(--pos);font-weight:600;border:1px solid color-mix(in srgb,var(--pos) 25%,transparent);transition:background .3s,color .3s,border-color .3s}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:live 2s infinite}
+.pill.off{background:color-mix(in srgb,var(--cust) 10%,transparent);color:var(--cust);border-color:color-mix(in srgb,var(--cust) 25%,transparent)}
+.pill.demo{background:color-mix(in srgb,var(--accent) 14%,transparent);color:color-mix(in srgb,var(--accent) 45%,#fff);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+@keyframes live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pos) 55%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.clock{color:var(--text);font-weight:500}
+
+/* layout */
+main{display:grid;grid-template-columns:minmax(300px,30%) 1fr minmax(280px,23%);gap:clamp(12px,1.6vw,28px);min-height:0}
+.left{display:flex;flex-direction:column;gap:clamp(10px,1.2vw,18px);min-height:0}
+.center{position:relative;pointer-events:none;z-index:0}
+.left,.right{position:relative;z-index:1}
+.right{min-height:0;display:flex}
+
+.eyebrow{font-size:clamp(12px,.85vw,15px);color:var(--muted);display:flex;gap:8px;align-items:center}
+.eyebrow b{color:var(--text);font-weight:500}
+.hero{position:relative;container-type:inline-size}
+.hero .val{font-size:min(var(--fs-hero),15.5cqi);font-weight:600;line-height:.95;margin:.08em 0 .1em;white-space:nowrap;text-shadow:0 0 40px color-mix(in srgb,var(--accent) 25%,transparent)}
+.delta{position:absolute;right:0;top:-2px;font-size:clamp(14px,1.3vw,24px);font-weight:600;color:var(--pos);opacity:0;transform:translateY(4px) scale(.95);transform-origin:right bottom;pointer-events:none;white-space:nowrap}
+.delta.show{animation:delta 2.4s var(--ease-out) forwards}
+@keyframes delta{0%{opacity:0;transform:translateY(6px) scale(.95)}10%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+.cmp{font-size:clamp(12px,.9vw,16px);color:var(--muted)}
+.up{color:var(--pos);font-weight:600}.down{color:var(--neg);font-weight:600}
+
+.card{background:var(--panel);border:1px solid var(--panel-b);border-radius:var(--r);padding:clamp(12px,1vw,18px);backdrop-filter:blur(6px)}
+.kpis{display:grid;grid-template-columns:repeat(var(--kcols,2),1fr);gap:clamp(8px,.8vw,14px)}
+.kpi .lbl{font-size:clamp(11px,.78vw,14px);color:var(--muted)}
+.kpi .v{font-size:clamp(20px,1.9vw,36px);font-weight:600;margin-top:4px}
+.hl{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hl .v{font-size:clamp(22px,2.1vw,40px);font-weight:600;margin-top:4px}
+
+.bars{display:flex;align-items:flex-end;gap:3px;height:clamp(70px,9vh,130px);margin-top:34px;position:relative}
+.bar{flex:1;min-width:2px;border-radius:3px 3px 1px 1px;background:linear-gradient(to top, color-mix(in srgb,var(--accent) 35%,transparent), color-mix(in srgb,var(--accent) 70%,transparent));height:2%;transition:height .7s var(--ease-out), background .4s}
+.bar.cur{background:linear-gradient(to top, color-mix(in srgb,var(--accent) 75%,transparent), color-mix(in srgb,var(--accent) 55%,#fff));box-shadow:0 0 18px color-mix(in srgb,var(--accent) 55%,transparent)}
+.bar.future{background:rgba(255,255,255,.06);height:3px!important}
+.bars .peak{position:absolute;top:-4px;transform:translate(-50%,-100%);font-size:11px;color:var(--text);white-space:nowrap;background:color-mix(in srgb,var(--panel-bg) 88%,transparent);border:1px solid var(--panel-b);border-radius:8px;padding:3px 7px;transition:left .7s var(--ease-io)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:6px}
+
+.pace svg{width:100%;height:clamp(60px,8vh,110px);display:block;margin-top:10px;overflow:visible}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:2px;background:var(--pos);display:inline-block}
+.legend i.prev{background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 6px)}
+
+/* feed */
+.feed{flex:1;display:flex;flex-direction:column;min-height:0;padding:clamp(12px,1vw,18px) clamp(8px,.6vw,12px)}
+.feed h3{font-size:clamp(13px,.95vw,17px);font-weight:600;padding:0 6px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.feed h3 small{color:var(--muted);font-weight:400}
+.feed ul{list-style:none;position:relative;overflow:hidden;flex:1;mask-image:linear-gradient(to bottom,#000 80%,transparent)}
+.feed li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 8px;border-radius:12px;border:1px solid transparent;will-change:transform}
+.feed li .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--pos) 14%,transparent);color:var(--pos)}
+.feed li.customer .ic{background:color-mix(in srgb,var(--cust) 14%,transparent);color:var(--cust)}
+.feed li .ic svg{width:14px;height:14px}
+.feed li .amt{font-weight:600;font-size:clamp(13px,.95vw,17px)}
+.feed li .t{font-size:clamp(11px,.75vw,13px);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed li .where{text-align:right;font-size:clamp(11px,.78vw,13px);color:var(--text);white-space:nowrap}
+.feed li .where small{display:block;color:var(--faint);font-size:11px}
+.feed li.enter{animation:rowIn .26s var(--ease-out)}
+@keyframes rowIn{from{opacity:0;transform:translateY(-10px) scale(.98)}}
+.legend-g{position:absolute;left:50%;bottom:clamp(4px,1vh,14px);transform:translateX(-50%);display:flex;gap:18px;padding:6px 14px;border-radius:999px;background:rgba(4,8,30,.72);border:1px solid var(--panel-b);backdrop-filter:blur(6px);font-size:12px;color:var(--muted);white-space:nowrap;pointer-events:none}
+.legend-g span{display:inline-flex;align-items:center;gap:7px}
+.mapbar{position:absolute;left:50%;bottom:clamp(4px,1vh,14px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;pointer-events:none}
+.mapbar .legend-g{position:static;transform:none}
+.viewsw{position:relative;display:flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--panel-bg) 78%,transparent);border:1px solid var(--panel-b);backdrop-filter:blur(6px);pointer-events:auto}
+.viewsw button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;cursor:pointer;transition:color .2s ease,transform .15s var(--ease-out)}
+.viewsw button:active{transform:scale(.97)}
+.viewsw button[aria-selected="true"]{color:#fff}
+.viewsw .ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;border-radius:999px;background:color-mix(in srgb,var(--accent) 70%,transparent);transition:transform .25s var(--ease-io),width .25s var(--ease-io)}
+.legend-g i{width:7px;height:7px;border-radius:50%;background:var(--hot);box-shadow:0 0 10px var(--hot)}
+.legend-g i.l{background:var(--pos);box-shadow:0 0 10px var(--pos)}
+.feed li.latest{background:color-mix(in srgb,var(--hot) 7%,transparent);border-color:color-mix(in srgb,var(--hot) 38%,transparent)}
+.feed li.latest .amt{color:color-mix(in srgb,var(--hot) 55%,#fff)}
+.feed li.fresh{background:color-mix(in srgb,var(--hot) 20%,transparent);border-color:color-mix(in srgb,var(--hot) 65%,transparent);transition:background 2.6s ease, border-color 2.6s ease}
+.feed li.fresh.fade{background:transparent;border-color:transparent}
+.feed li.latest.fresh.fade{background:color-mix(in srgb,var(--hot) 7%,transparent);border-color:color-mix(in srgb,var(--hot) 38%,transparent)}
+
+/* toast */
+.toast{position:fixed;left:50%;top:clamp(16px,2.2vw,40px);z-index:5;transform:translate(-50%,-14px) scale(.95);transform-origin:top center;opacity:0;display:flex;align-items:center;gap:10px;padding:9px 16px 9px 10px;border-radius:999px;background:rgba(238,241,255,.95);color:#0b1030;font-size:clamp(12px,.9vw,15px);box-shadow:0 10px 40px rgba(0,0,0,.35);pointer-events:none;transition:opacity .16s ease-in, transform .16s ease-in}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1);transition:opacity .22s var(--ease-out), transform .22s var(--ease-out)}
+.toast .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--panel-bg);color:var(--pos)}
+.toast.customer .ic{color:var(--cust)}
+.toast .ic svg{width:13px;height:13px}
+.toast b{font-weight:600}
+
+.err{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:6;font-size:12px;color:var(--cust);opacity:0;transition:opacity .3s}
+.err.show{opacity:1}
+
+body.idle{cursor:none}
+
+@media (max-width:1000px){
+  body{overflow-x:hidden;overflow-y:auto}
+  #globe{position:absolute;inset:0}
+  .app{height:auto;min-height:100%}
+  main{grid-template-columns:1fr}
+  .center{height:56vh;order:2}
+  .left{order:1}.right{order:3;min-height:60vh}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}
+}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="ic"></span><span class="txt"></span></div>
+
+<div class="app">
+  <header>
+    <div class="brand"><span id="brand">BRAND</span><span class="sep"></span><span class="sub" id="subtitle">Live</span></div>
+    <div class="status"><span class="pill" id="live"><i></i><span>Live</span></span><span id="date"></span><span class="clock num" id="clock"></span></div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="hero">
+        <div class="eyebrow"><span id="heroLabel">Total vânzări</span> · <b id="periodLabel">–</b></div>
+        <div class="val num" id="hero">–</div>
+        <div class="delta num" id="delta"></div>
+        <div class="cmp" id="heroCmp">&nbsp;</div>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card">
+        <div class="hl">
+          <div>
+            <div class="eyebrow" id="hlLabel">Azi</div>
+            <div class="v num" id="hlVal">–</div>
+          </div>
+          <div class="cmp" id="hlCmp"></div>
+        </div>
+        <div class="bars" id="bars"></div>
+        <div class="axis" id="axis"></div>
+      </div>
+
+      <div class="card pace">
+        <div class="eyebrow"><span id="paceLabel">Ritm</span> <span id="pacePct"></span></div>
+        <svg id="pace" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--pos)" stop-opacity=".35"/><stop offset="1" stop-color="var(--pos)" stop-opacity="0"/></linearGradient></defs>
+          <path id="pacePrev" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+          <path id="paceArea" fill="url(#pg)"/>
+          <path id="paceCur" fill="none" stroke="var(--pos)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+        </svg>
+        <div class="legend"><span><i></i><span id="legCur">acum</span></span><span><i class="prev"></i><span id="legPrev">perioada anterioară</span></span></div>
+      </div>
+    </section>
+
+    <section class="center"><canvas id="globe"></canvas><div class="mapbar"><div class="viewsw" id="viewsw" role="tablist" hidden><i class="ind"></i><button role="tab" data-v="globe" aria-selected="true">Glob</button><button role="tab" data-v="country" aria-selected="false" id="swCountry">Țară</button></div><div class="legend-g"><span><i></i><span id="legPeriod">Comenzi</span></span><span><i class="l"></i>Live</span></div></div></section>
+
+    <section class="right">
+      <div class="card feed">
+        <h3><span id="feedTitle">Comenzi live</span><small id="feedCount"></small></h3>
+        <ul id="feed"></ul>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="err" id="err">Nu pot încărca datele. Reîncerc…</div>
+
+<script src="vendor/topojson-client.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- configurare ---------- */
+const DEFAULTS = {
+  brand: 'BRAND', subtitle: 'Live vânzări',
+  locale: 'ro-RO', currency: 'RON', timeZone: 'Europe/Bucharest',
+  feedUrl: null,            // ex. 'api.php?action=feed'; null => demo
+  pollMs: 5000,
+  eventGapMs: 1100,         // pauză între evenimentele animate dintr-o rafală
+  feedSize: 14,
+  labels: {
+    hero: 'Total vânzări', feed: 'Comenzi live', pace: 'Ritm',
+    sale: 'Vânzare nouă', customer: 'Client nou', paceNow: 'acum', pacePrev: 'perioada anterioară'
+  },
+  kpis: [
+    { key: 'orders', label: 'Comenzi', format: 'int' },
+    { key: 'aov', label: 'Valoare medie comandă', format: 'money' },
+    { key: 'tickets', label: 'Bilete vândute', format: 'int' },
+    { key: 'newCustomers', label: 'Clienți noi', format: 'int' }
+  ],
+  colors: {},               // suprascrie variabilele CSS: { accent, pos, cust, neg, hot, bg, bg2, 'panel-bg' }
+  font: { family: 'Geist', href: null }, // href = link Google Fonts (sau alt CSS) pentru alt font
+  globe: {
+    center: [21, 38],       // [lon, lat] — România sus, se văd Europa și diaspora din vest
+    zoom: 1.1,              // 1 = tot globul în coloana din mijloc; 2–3 = apropiere pe regiune
+    focusZoom: 1.3,         // la o comandă nouă: rotire spre oraș + apropiere x1.3, apoi revine
+    offsetX: 0, offsetY: 0, // deplasare față de centru, în fracții din lățime/înălțime
+    style: 'solid',         // 'solid' (sferă albastră) sau 'dots' (doar puncte, întunecat)
+    borders: true,          // granițele țărilor
+    cityLabels: 6,          // câte orașe (cele cu cele mai multe comenzi) au nume pe glob
+    autoRotate: false,
+    focusOnEvent: true,
+    returnAfterMs: 9000,
+    sphere: ['#2450ee', '#1231b8', '#071660'],
+    dot: '#b9d0ff', border: '#cfe0ff', rim: '#8fb0ff', glow: '#3d6bff',
+    hot: '#ffc861',
+    mapPath: 'vendor',
+    country: { id: '642', name: 'România' }, // comutatorul Glob / Țară (id = cod ISO numeric din harta world-atlas); null = fără comutator
+    view: 'globe'           // vederea de pornire: 'globe' sau 'country' (se ține minte în browser; se poate forța cu ?view=country)
+  },
+  cities: {}                // extra: { 'oras': [lat, lon] }
+};
+const deepMerge = (a, b) => {
+  const o = Array.isArray(a) ? [...a] : { ...a };
+  for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') ? deepMerge(a[k], b[k]) : b[k];
+  return o;
+};
+const C = deepMerge(DEFAULTS, window.DASH_CONFIG || {});
+const params = new URLSearchParams(location.search);
+const DEMO = params.has('demo') || !C.feedUrl;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const D2R = Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOut = t => 1 - Math.pow(1 - t, 4);
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+for (const [k, v] of Object.entries(C.colors || {})) document.documentElement.style.setProperty('--' + k, v);
+document.documentElement.style.setProperty('--hot', C.globe.hot);
+document.documentElement.style.setProperty('--font', `'${C.font.family}'`);
+if (C.font.href) $('#fontcss').href = C.font.href;
+const FONT = `'${C.font.family}', system-ui, sans-serif`;
+
+/* ---------- formatare ---------- */
+const nf0 = new Intl.NumberFormat(C.locale, { maximumFractionDigits: 0 });
+const money0 = new Intl.NumberFormat(C.locale, { style: 'currency', currency: C.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 });
+const money2 = new Intl.NumberFormat(C.locale, { style: 'currency', currency: C.currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const FMT = {
+  int: v => nf0.format(v), money: v => money0.format(v), money2: v => money2.format(v),
+  pct: v => (v >= 0 ? '+' : '') + nf0.format(v) + '%', dec: v => new Intl.NumberFormat(C.locale, { maximumFractionDigits: 2 }).format(v)
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const changeHTML = (pct, label) => {
+  if (pct == null || !isFinite(pct)) return label ? esc(label) : '&nbsp;';
+  const up = pct >= 0;
+  const a = Math.abs(pct), txt = new Intl.NumberFormat(C.locale, { maximumFractionDigits: a < 10 ? 1 : 0 }).format(a);
+  return `<span class="${up ? 'up' : 'down'}">${up ? '↑' : '↓'} ${txt}%</span> ${esc(label || '')}`;
+};
+const ICON = {
+  sale: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>',
+  customer: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 14c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2"/></svg>'
+};
+
+/* ---------- orașe (pentru evenimente fără lat/lon) ---------- */
+const CITY = {
+  'bucuresti':[44.4268,26.1025],'bucharest':[44.4268,26.1025],'cluj-napoca':[46.7712,23.6236],'cluj':[46.7712,23.6236],'timisoara':[45.7489,21.2087],
+  'iasi':[47.1585,27.6014],'constanta':[44.1598,28.6348],'craiova':[44.3302,23.7949],'brasov':[45.6427,25.5887],'galati':[45.4353,28.008],
+  'ploiesti':[44.9365,26.0129],'oradea':[47.0465,21.9189],'braila':[45.2692,27.9575],'arad':[46.1866,21.3127],'pitesti':[44.8565,24.8692],
+  'sibiu':[45.7983,24.1256],'bacau':[46.567,26.9146],'targu mures':[46.5386,24.5578],'baia mare':[47.6567,23.585],'buzau':[45.15,26.8333],
+  'botosani':[47.7487,26.6694],'satu mare':[47.79,22.89],'ramnicu valcea':[45.1,24.3667],'suceava':[47.6514,26.2556],'piatra neamt':[46.9275,26.3708],
+  'drobeta-turnu severin':[44.6369,22.6597],'targu jiu':[45.035,23.2747],'focsani':[45.6967,27.1836],'bistrita':[47.1333,24.4833],'tulcea':[45.1787,28.805],
+  'resita':[45.3008,21.8892],'alba iulia':[46.0667,23.5833],'deva':[45.8833,22.9],'slatina':[44.43,24.37],'vaslui':[46.6333,27.7333],'calarasi':[44.2,27.3333],
+  'giurgiu':[43.9037,25.9699],'hunedoara':[45.75,22.9],'zalau':[47.1911,23.0572],'sfantu gheorghe':[45.8667,25.7833],'mamaia':[44.25,28.62],
+  'medias':[46.1667,24.35],'sighisoara':[46.2197,24.7964],'turda':[46.5667,23.7833],'mangalia':[43.8167,28.5833],'targoviste':[44.9254,25.4567],
+  'sector 1':[44.478,26.072],'sector 2':[44.452,26.139],'sector 3':[44.422,26.153],'sector 4':[44.392,26.118],'sector 5':[44.402,26.058],'sector 6':[44.437,26.018],
+  'voluntari':[44.49,26.18],'popesti-leordeni':[44.38,26.17],'otopeni':[44.55,26.07],'bragadiru':[44.37,25.98],'chiajna':[44.46,25.98],'pantelimon':[44.45,26.2],
+  'buftea':[44.57,25.95],'magurele':[44.35,26.03],'floresti':[46.75,23.49],'roman':[46.92,26.92],'barlad':[46.23,27.67],'pascani':[47.25,26.72],'lugoj':[45.69,21.9],
+  'onesti':[46.25,26.77],'reghin':[46.78,24.71],'fagaras':[45.84,24.97],'sighetu marmatiei':[47.93,23.89],'petrosani':[45.41,23.37],'caracal':[44.11,24.35],
+  'campina':[45.13,25.73],'sinaia':[45.35,25.55],'predeal':[45.5,25.58],'navodari':[44.32,28.61],'dej':[47.14,23.88],'campulung':[45.27,25.05],
+  'curtea de arges':[45.14,24.68],'odorheiu secuiesc':[46.3,25.3],'gheorgheni':[46.72,25.6],'rasnov':[45.59,25.46],'sacele':[45.62,25.69],'eforie':[44.06,28.63],
+  'alexandria':[43.9686,25.3333],'slobozia':[44.5639,27.3661],'miercurea ciuc':[46.3594,25.8017],'chisinau':[47.0105,28.8638],
+  'londra':[51.5072,-.1276],'london':[51.5072,-.1276],'madrid':[40.4168,-3.7038],'roma':[41.9028,12.4964],'rome':[41.9028,12.4964],'paris':[48.8566,2.3522],
+  'berlin':[52.52,13.405],'viena':[48.2082,16.3738],'vienna':[48.2082,16.3738],'wien':[48.2082,16.3738],'bruxelles':[50.8503,4.3517],'brussels':[50.8503,4.3517],
+  'dublin':[53.3498,-6.2603],'munchen':[48.1351,11.582],'munich':[48.1351,11.582],'milano':[45.4642,9.19],'milan':[45.4642,9.19],'torino':[45.0703,7.6869],
+  'bologna':[44.4949,11.3426],'valencia':[39.4699,-.3763],'barcelona':[41.3874,2.1686],'amsterdam':[52.3676,4.9041],'copenhaga':[55.6761,12.5683],
+  'stockholm':[59.3293,18.0686],'zurich':[47.3769,8.5417],'frankfurt':[50.1109,8.6821],'budapesta':[47.4979,19.0402],'budapest':[47.4979,19.0402],
+  'toronto':[43.6532,-79.3832],'new york':[40.7128,-74.006],'chicago':[41.8781,-87.6298]
+};
+const COUNTRY = { RO:[45.94,24.97], MD:[47.41,28.37], GB:[52.36,-1.17], UK:[52.36,-1.17], DE:[51.17,10.45], IT:[41.87,12.57], ES:[40.46,-3.75], FR:[46.23,2.21],
+  AT:[47.52,14.55], BE:[50.5,4.47], NL:[52.13,5.29], IE:[53.41,-8.24], HU:[47.16,19.5], US:[39.8,-98.6], CA:[56.1,-106.3], CH:[46.82,8.23], DK:[56.26,9.5], SE:[60.13,18.64] };
+for (const [k, v] of Object.entries(C.cities || {})) CITY[norm(k)] = v;
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+const CITY_KEYS = () => (CITY_KEYS.k ||= Object.keys(CITY).sort((a, b) => b.length - a.length));
+const geoCache = new Map();
+function cityCoords(name) {
+  const n = norm(name).replace(/^(mun\.?|municipiul|oras(ul)?|or\.|com\.|comuna|jud\.?)\s+/, '');
+  if (!n) return null;
+  if (geoCache.has(n)) return geoCache.get(n);
+  let c = CITY[n] || null;
+  if (!c) { const k = CITY_KEYS().find(k => new RegExp('(^|[^a-z])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)').test(n)); c = k ? CITY[k] : null; }
+  geoCache.set(n, c); return c;
+}
+function geo(e) {
+  if (e.lat != null && e.lon != null && isFinite(e.lat) && isFinite(e.lon)) return [+e.lat, +e.lon];
+  const c = cityCoords(e.city); if (c) return c;
+  const k = String(e.country || '').toUpperCase(); return COUNTRY[k] || null;
+}
+
+/* ---------- stele ---------- */
+function drawStars() {
+  const cv = $('#stars'), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) {
+    const r = rnd() < .92 ? .6 : 1.1;
+    x.fillStyle = `rgba(200,215,255,${.15 + rnd() * .5})`;
+    x.beginPath(); x.arc(rnd() * innerWidth, rnd() * innerHeight, r, 0, 7); x.fill();
+  }
+}
+
+/* ---------- glob ---------- */
+const Globe = (() => {
+  const G = C.globe, cv = $('#globe'), ctx = cv.getContext('2d');
+  const layer = document.createElement('canvas'), lctx = layer.getContext('2d');
+  let W = 0, H = 0, dpr = 1, dots = new Float32Array(0), n = 0, step = 1, borders = [];
+  let view = { lon: G.center[0], lat: G.center[1], z: G.zoom }; const home = { ...view };
+  let anim = null, dirty = true, homeTimer = 0, intro = 0;
+  const pings = []; let hot = []; let label = null;
+  const CO = G.country; let mode = 'globe', country = null, cDots = null, cDotsKey = '', fade = null, outside = 0;
+  const snap = document.createElement('canvas');
+
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+    cv.width = layer.width = Math.round(W * dpr); cv.height = layer.height = Math.round(H * dpr);
+    dirty = true;
+  }
+  function geom() {
+    const col = cv.parentElement.getBoundingClientRect(), me = cv.getBoundingClientRect();
+    const R = Math.min(col.width, col.height) * .46 * view.z * (intro ? .965 + .035 * intro : 1);
+    return { R, cx: col.left - me.left + col.width * (.5 + (G.offsetX || 0)), cy: col.top - me.top + col.height * (.5 + (G.offsetY || 0)) };
+  }
+  // Harta se încarcă printr-un <script> (merge și pe file://, unde fetch e blocat).
+  const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  async function load() {
+    const key = G.zoom >= 1.8 ? 'countries-50m' : 'countries-110m';
+    try {
+      if (!(window.__GEO && window.__GEO[key])) await loadScript(`${G.mapPath}/${key}.js`);
+      const topo = window.__GEO[key];
+      build(topojson.feature(topo, topo.objects.land));
+      const mesh = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+      borders = mesh.coordinates.map(line => {
+        const a = new Float32Array(line.length * 3);
+        line.forEach(([lo, la], i) => { const c = Math.cos(la * D2R); a[i * 3] = c * Math.cos(lo * D2R); a[i * 3 + 1] = c * Math.sin(lo * D2R); a[i * 3 + 2] = Math.sin(la * D2R); });
+        return a;
+      });
+    } catch (e) { console.warn('[dashboard] harta nu s-a încărcat', e); }
+    const t0 = performance.now();
+    const grow = t => { const p = RM ? 1 : clamp((t - t0) / 900, 0, 1); intro = easeOut(p); dirty = true; if (p < 1) requestAnimationFrame(grow); else intro = 0; };
+    requestAnimationFrame(grow);
+  }
+  function build(land) {
+    const RW = 2880, RH = 1440, oc = document.createElement('canvas'); oc.width = RW; oc.height = RH;
+    const o = oc.getContext('2d', { willReadFrequently: true });
+    o.fillStyle = '#fff'; o.beginPath();
+    const geoms = land.type === 'FeatureCollection' ? land.features.map(f => f.geometry) : [land.geometry || land];
+    for (const g of geoms) {
+      const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+      for (const poly of polys) for (const ring of poly) {
+        // longitudini "despachetate" (fără salt de la 180 la -180), desenate și la ±360°
+        let prev = null; const pts = ring.map(([lo, la]) => { if (prev !== null) { while (lo - prev > 180) lo -= 360; while (lo - prev < -180) lo += 360; } prev = lo; return [lo, la]; });
+        for (const off of [-360, 0, 360]) {
+          pts.forEach(([lo, la], i) => { const x = (lo + off + 180) / 360 * RW, y = (90 - la) / 180 * RH; i ? o.lineTo(x, y) : o.moveTo(x, y); });
+          o.closePath();
+        }
+      }
+    }
+    o.fill();
+    const img = o.getImageData(0, 0, RW, RH).data;
+    step = clamp(G.dotStep || .62 / G.zoom, .22, 2);
+    // puncte Fibonacci: distribuție uniformă pe sferă, fără inele la poli
+    const out = [], N = Math.round(41253 / (step * step)), GA = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const z = 1 - 2 * (i + .5) / N, c = Math.sqrt(1 - z * z), th = i * GA;
+      const x = c * Math.cos(th), y = c * Math.sin(th);
+      const la = Math.asin(z) / D2R, lo = Math.atan2(y, x) / D2R;
+      if (la < -84) continue;
+      const px = Math.min(RW - 1, Math.floor((lo + 180) / 360 * RW)), py = Math.min(RH - 1, Math.floor((90 - la) / 180 * RH));
+      if (img[(py * RW + px) * 4 + 3] > 127) out.push(x, y, z);
+    }
+    dots = new Float32Array(out); n = out.length / 3;
+  }
+  const rot = v => ({ cl: Math.cos(v.lon * D2R), sl: Math.sin(v.lon * D2R), cp: Math.cos(v.lat * D2R), sp: Math.sin(v.lat * D2R) });
+  function pv(x, y, z, r, g) {
+    const x1 = x * r.cl + y * r.sl, y1 = -x * r.sl + y * r.cl, d = x1 * r.cp + z * r.sp, z2 = -x1 * r.sp + z * r.cp;
+    return { x: g.cx + y1 * g.R, y: g.cy - z2 * g.R, d };
+  }
+  const project = (lat, lon, r, g) => { const c = Math.cos(lat * D2R); return pv(c * Math.cos(lon * D2R), c * Math.sin(lon * D2R), Math.sin(lat * D2R), r, g); };
+  /* ---- vederea de țară: hartă plată (equirectangulară corectată cu cos(lat)) potrivită în coloana din mijloc ---- */
+  function cgeom() {
+    const col = cv.parentElement.getBoundingClientRect(), me = cv.getBoundingClientRect(), b = country.bbox;
+    const k = Math.cos((b[1] + b[3]) / 2 * D2R), w = (b[2] - b[0]) * k, h = b[3] - b[1];
+    const sc = Math.min(col.width * .96 / w, col.height * .8 / h) * (intro ? .97 + .03 * intro : 1);
+    return { k, sc, mx: (b[0] + b[2]) / 2, my: (b[1] + b[3]) / 2, cx: col.left - me.left + col.width / 2, cy: col.top - me.top + col.height * .48 };
+  }
+  const cproj = (lat, lon, c) => ({ x: c.cx + (lon - c.mx) * c.k * c.sc, y: c.cy - (lat - c.my) * c.sc, d: 1 });
+  function P() {
+    if (mode === 'country' && country) { const c = cgeom(); return (lat, lon) => cproj(lat, lon, c); }
+    const g = geom(), r = rot(view); return (lat, lon) => project(lat, lon, r, g);
+  }
+  function inCountry(lat, lon) {
+    if (!country) return false;
+    const b = country.bbox; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) return false;
+    let inside = false;
+    for (const poly of country.polys) for (const ring of poly) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+    return inside;
+  }
+  async function loadCountry() {
+    if (country || !CO) return;
+    let topo = null;
+    for (const key of ['countries-50m', 'countries-110m']) {
+      try { if (!(window.__GEO && window.__GEO[key])) await loadScript(`${G.mapPath}/${key}.js`); topo = window.__GEO[key]; break; } catch (e) { /* încearcă următoarea */ }
+    }
+    if (!topo) return;
+    const gm = topo.objects.countries.geometries.find(x => String(x.id) === String(CO.id));
+    if (!gm) { console.warn('[dashboard] țara nu există în hartă', CO.id); return; }
+    const f = topojson.feature(topo, gm), polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    let b = [180, 90, -180, -90];
+    for (const poly of polys) for (const [lo, la] of poly[0]) { b = [Math.min(b[0], lo), Math.min(b[1], la), Math.max(b[2], lo), Math.max(b[3], la)]; }
+    const pad = Math.max(b[2] - b[0], b[3] - b[1]) * .02;
+    const lines = [...topojson.mesh(topo, topo.objects.countries, (a, z) => a !== z).coordinates, ...topojson.mesh(topo, topo.objects.land).coordinates];
+    country = { polys, bbox: [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad], lines };
+  }
+  function countryPath(L, c) {
+    L.beginPath();
+    for (const poly of country.polys) for (const ring of poly) {
+      ring.forEach(([lo, la], i) => { const q = cproj(la, lo, c); i ? L.lineTo(q.x, q.y) : L.moveTo(q.x, q.y); });
+      L.closePath();
+    }
+  }
+  function drawCountry() {
+    const c = cgeom(), L = lctx, A = intro || 1;
+    L.setTransform(dpr, 0, 0, dpr, 0, 0); L.clearRect(0, 0, W, H); L.globalAlpha = A;
+    // vecinii și coastele, foarte discret
+    L.strokeStyle = hexA(G.border, .14); L.lineWidth = .8; L.beginPath();
+    for (const line of country.lines) {
+      let pen = false;
+      for (const [lo, la] of line) { const q = cproj(la, lo, c); const vis = q.x > -50 && q.y > -50 && q.x < W + 50 && q.y < H + 50; if (vis) { pen ? L.lineTo(q.x, q.y) : L.moveTo(q.x, q.y); pen = true; } else pen = false; }
+    }
+    L.stroke();
+    // halou + umplere
+    L.save(); L.shadowColor = hexA(G.glow, .7); L.shadowBlur = 40; L.fillStyle = hexA(G.sphere[1], .55); countryPath(L, c); L.fill(); L.restore();
+    const gr = L.createRadialGradient(c.cx - c.sc, c.cy - c.sc * 2, 0, c.cx, c.cy, c.sc * 6);
+    gr.addColorStop(0, hexA(G.sphere[0], .55)); gr.addColorStop(1, hexA(G.sphere[2], .35));
+    L.fillStyle = gr; countryPath(L, c); L.fill();
+    // țara din puncte (grilă hexagonală, rasterizată o dată pe dimensiune)
+    const key = `${W}x${H}x${c.sc.toFixed(1)}`;
+    if (cDotsKey !== key) {
+      const oc = document.createElement('canvas'); oc.width = Math.ceil(W); oc.height = Math.ceil(H);
+      const o = oc.getContext('2d', { willReadFrequently: true }); o.fillStyle = '#fff'; countryPath(o, c); o.fill();
+      const img = o.getImageData(0, 0, oc.width, oc.height).data, sp = clamp(c.sc * .085, 4, 9), pts = [];
+      for (let y = 0, row = 0; y < oc.height; y += sp * .866, row++) for (let x = (row % 2) * sp / 2; x < oc.width; x += sp) {
+        const xi = x | 0, yi = y | 0; if (img[(yi * oc.width + xi) * 4 + 3] > 127) pts.push(x, y);
+      }
+      cDots = { pts, s: clamp(sp * .32, 1.1, 2.6) }; cDotsKey = key;
+    }
+    const pth = new Path2D(), s = cDots.s;
+    for (let i = 0; i < cDots.pts.length; i += 2) pth.rect(cDots.pts[i] - s / 2, cDots.pts[i + 1] - s / 2, s, s);
+    L.globalAlpha = .55 * A; L.fillStyle = G.dot; L.fill(pth); L.globalAlpha = A;
+    // contur
+    L.strokeStyle = hexA(G.rim, .9); L.lineWidth = 1.4; L.lineJoin = 'round'; countryPath(L, c); L.stroke();
+    L.strokeStyle = hexA(G.rim, .2); L.lineWidth = 6; countryPath(L, c); L.stroke();
+    L.globalAlpha = 1; dirty = false;
+  }
+  /* nori de puncte: câte un punct pentru fiecare comandă, în jurul orașului (poziții fixe, nu „sar” la fiecare cadru) */
+  function cloudFor(h) {
+    if (h.cloud && h.cloud.count === h.count) return h.cloud;
+    let seed = 0; for (const ch of (h.name || '') + h.lat) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const n = Math.min(h.count, 900), spread = 1.1 + Math.sqrt(h.count) * .16, a = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { const r = Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * spread * .5, th = rnd() * 6.283; a[i * 2] = Math.cos(th) * r; a[i * 2 + 1] = Math.sin(th) * r; }
+    return (h.cloud = Object.assign(a, { count: h.count }));
+  }
+  function drawLayer() {
+    if (mode === 'country' && country) return drawCountry();
+    const g = geom(), r = rot(view), { R, cx, cy } = g, solid = G.style !== 'dots', A = intro || 1;
+    const L = lctx; L.setTransform(dpr, 0, 0, dpr, 0, 0); L.clearRect(0, 0, W, H);
+    L.globalAlpha = A;
+    // halou exterior
+    const atm = L.createRadialGradient(cx, cy, R * .92, cx, cy, R * 1.28);
+    atm.addColorStop(0, hexA(G.glow, .5)); atm.addColorStop(.35, hexA(G.glow, .16)); atm.addColorStop(1, hexA(G.glow, 0));
+    L.fillStyle = atm; L.beginPath(); L.arc(cx, cy, R * 1.28, 0, 7); L.fill();
+    if (solid) {
+      const sp = L.createRadialGradient(cx - R * .3, cy - R * .35, R * .05, cx, cy, R);
+      sp.addColorStop(0, G.sphere[0]); sp.addColorStop(.6, G.sphere[1]); sp.addColorStop(1, G.sphere[2]);
+      L.fillStyle = sp;
+    } else L.fillStyle = 'rgba(4,8,30,.85)';
+    L.beginPath(); L.arc(cx, cy, R, 0, 7); L.fill();
+    // uscat din puncte
+    const s = clamp(R * step * D2R * .46, .9, 3.2);
+    const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+    for (let i = 0; i < n * 3; i += 3) {
+      const x = dots[i], y = dots[i + 1], z = dots[i + 2];
+      const x1 = x * r.cl + y * r.sl, d = x1 * r.cp + z * r.sp;
+      if (d <= .03) continue;
+      const X = cx + (-x * r.sl + y * r.cl) * R, Y = cy - (-x1 * r.sp + z * r.cp) * R;
+      if (X < -4 || Y < -4 || X > W + 4 || Y > H + 4) continue;
+      const sz = s * (.7 + .3 * d);                     // puncte mai mici spre margine
+      paths[d > .7 ? 3 : d > .45 ? 2 : d > .2 ? 1 : 0].rect(X - sz / 2, Y - sz / 2, sz, sz);
+    }
+    const al = [.3, .5, .72, .95];
+    L.fillStyle = G.dot;
+    paths.forEach((p, i) => { L.globalAlpha = al[i] * A; L.fill(p); });
+    L.globalAlpha = A;
+    // granițe
+    if (G.borders && borders.length) {
+      L.strokeStyle = hexA(G.border, .4); L.lineWidth = .75; L.lineJoin = 'round'; L.beginPath();
+      for (const a of borders) {
+        let pen = false;
+        for (let i = 0; i < a.length; i += 3) {
+          const p = pv(a[i], a[i + 1], a[i + 2], r, g);
+          if (p.d > .04) { pen ? L.lineTo(p.x, p.y) : L.moveTo(p.x, p.y); pen = true; } else pen = false;
+        }
+      }
+      L.stroke();
+    }
+    if (solid) {
+      // umbră spre margine + reflexie sus-stânga
+      const sh = L.createRadialGradient(cx - R * .2, cy - R * .25, R * .5, cx, cy, R);
+      sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(2,5,28,.55)');
+      L.fillStyle = sh; L.beginPath(); L.arc(cx, cy, R, 0, 7); L.fill();
+      const hl = L.createRadialGradient(cx - R * .45, cy - R * .5, 0, cx - R * .45, cy - R * .5, R * .7);
+      hl.addColorStop(0, 'rgba(255,255,255,.10)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+      L.fillStyle = hl; L.beginPath(); L.arc(cx, cy, R, 0, 7); L.fill();
+    }
+    // margine luminoasă
+    L.strokeStyle = hexA(G.rim, .75); L.lineWidth = 1.4; L.beginPath(); L.arc(cx, cy, R, 0, 7); L.stroke();
+    L.strokeStyle = hexA(G.rim, .16); L.lineWidth = 6; L.beginPath(); L.arc(cx, cy, R - 3, 0, 7); L.stroke();
+    L.globalAlpha = 1;
+    dirty = false;
+  }
+  function frame(t) {
+    if (anim) {
+      const p = clamp((t - anim.t0) / anim.dur, 0, 1), e = easeIO(p);
+      let dl = anim.to.lon - anim.from.lon; if (dl > 180) dl -= 360; if (dl < -180) dl += 360;
+      view = { lon: anim.from.lon + dl * e, lat: anim.from.lat + (anim.to.lat - anim.from.lat) * e, z: anim.from.z + (anim.to.z - anim.from.z) * e };
+      dirty = true; if (p >= 1) anim = null;
+    } else if (G.autoRotate && !RM) { view.lon += .03; dirty = true; }
+    if (dirty) drawLayer();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(layer, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const prj = P(), A = intro || 1, flat = mode === 'country' && country;
+    // luminile orașelor cu comenzi
+    ctx.globalCompositeOperation = 'lighter';
+    const vis = [];
+    if (flat) {
+      const c = cgeom(), u = c.sc * .045, cloud = new Path2D();   // u = un „pas” al norului, proporțional cu harta
+      for (const h of hot) {
+        if (!h.inside) continue;
+        const p = prj(h.lat, h.lon), a = cloudFor(h);
+        for (let i = 0; i < a.length; i += 2) cloud.rect(p.x + a[i] * u - .8, p.y + a[i + 1] * u - .8, 1.6, 1.6);
+        const rad = clamp(3 + Math.sqrt(h.count) * .5, 3, 14);
+        const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 2.4);
+        gr.addColorStop(0, hexA(G.hot, .55 * A)); gr.addColorStop(1, hexA(G.hot, 0));
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, rad * 2.4, 0, 7); ctx.fill();
+        vis.push({ p, h, rad: rad * .8 });
+      }
+      ctx.fillStyle = hexA(G.hot, .8 * A); ctx.fill(cloud);
+    } else for (const h of hot) {
+      const p = prj(h.lat, h.lon); if (p.d <= .05) continue;
+      const rad = clamp(2.2 + Math.sqrt(h.count) * .55, 2.2, 9) * (.55 + .45 * p.d) * Math.sqrt(view.z / G.zoom);
+      const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 3);
+      gr.addColorStop(0, hexA(G.hot, .95 * A)); gr.addColorStop(.22, hexA(G.hot, .5 * A)); gr.addColorStop(1, hexA(G.hot, 0));
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, rad * 3, 0, 7); ctx.fill();
+      ctx.fillStyle = hexA('#fff7e0', .9 * p.d * A); ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, rad * .28), 0, 7); ctx.fill();
+      vis.push({ p, h, rad });
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // numele orașelor principale, fără suprapuneri
+    if (G.cityLabels) {
+      ctx.font = '500 11px ' + FONT; ctx.textBaseline = 'middle';
+      const boxes = []; let shown = 0;
+      vis.sort((a, b) => b.h.count - a.h.count);
+      for (const { p, h, rad } of vis) {
+        if (shown >= (flat ? G.cityLabels * 2 : G.cityLabels) || !h.name || p.d < .3) continue;
+        if (label && norm(label.name) === norm(h.name)) continue;
+        const txt = flat ? `${h.name} · ${FMT.int(h.count)}` : h.name;
+        const w = ctx.measureText(txt).width, bx = p.x + rad + 5, bb = [bx - 2, p.y - 8, bx + w + 2, p.y + 8];
+        if (boxes.some(b => bb[0] < b[2] && bb[2] > b[0] && bb[1] < b[3] && bb[3] > b[1])) continue;
+        boxes.push(bb); shown++;
+        ctx.fillStyle = `rgba(232,238,255,${(.45 + .45 * p.d) * A})`; ctx.fillText(txt, bx, p.y);
+      }
+    }
+    // ping-uri
+    for (let i = pings.length - 1; i >= 0; i--) {
+      const k = pings[i], age = t - k.t0, p = prj(k.lat, k.lon);
+      if (flat && !inCountry(k.lat, k.lon)) { if (age > 2600) pings.splice(i, 1); continue; }
+      if (age > 2600) { pings.splice(i, 1); continue; }
+      if (p.d <= .02) continue;
+      for (const off of [0, 550]) {
+        const a = clamp((age - off) / 1700, 0, 1); if (a <= 0 || a >= 1) continue;
+        ctx.strokeStyle = hexA(k.color, (1 - a) * .95); ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 5 + easeOut(a) * 38, 0, 7); ctx.stroke();
+      }
+    }
+    // eticheta ultimei comenzi + inel în jurul punctului
+    if (label) {
+      const age = t - label.t0, life = 4800;
+      if (age > life) label = null;
+      else {
+        const p = prj(label.lat, label.lon);
+        if (p.d > .05 && !(flat && !inCountry(label.lat, label.lon))) {
+          const a = age < 240 ? easeOut(age / 240) : age > life - 200 ? (life - age) / 200 : 1;
+          ctx.save(); ctx.globalAlpha = a;
+          ctx.strokeStyle = hexA(label.color, .9); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, 7); ctx.stroke();
+          ctx.strokeStyle = hexA(label.color, .35); ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, 7); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, 7); ctx.fill();
+          const sc = .95 + .05 * a; ctx.translate(p.x + 18, p.y - 16); ctx.scale(sc, sc);
+          ctx.textBaseline = 'alphabetic';
+          ctx.font = '600 13px ' + FONT; const w1 = ctx.measureText(label.a).width;
+          ctx.font = '600 12px ' + FONT; const w2 = ctx.measureText(label.b).width;
+          const w = Math.max(w1, w2) + 22, h = 42;
+          ctx.fillStyle = hexA(getVar('--panel-bg'), .92); ctx.strokeStyle = hexA(label.color, .45); ctx.lineWidth = 1;
+          rr(ctx, 0, -h + 10, w, h, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '600 13px ' + FONT; ctx.fillText(label.a, 11, -h + 28);
+          ctx.fillStyle = label.color; ctx.font = '600 12px ' + FONT; ctx.fillText(label.b, 11, -h + 44);
+          ctx.restore();
+        }
+      }
+    }
+    // comutare Glob/Țară: imaginea veche se stinge peste cea nouă (suprapunere, fără cadru gol)
+    if (fade) {
+      const p = clamp((t - fade.t0) / 380, 0, 1);
+      if (p >= 1) fade = null;
+      else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - easeOut(p); ctx.drawImage(snap, 0, 0); ctx.globalAlpha = 1; }
+    }
+    requestAnimationFrame(frame);
+  }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function hexA(hex, a) { const h = String(hex).replace('#', ''); const v = parseInt(h.length === 3 ? h.replace(/./g, m => m + m) : h, 16); return `rgba(${v >> 16 & 255},${v >> 8 & 255},${v & 255},${a})`; }
+  function goTo(to, dur) { if (RM) { view = { ...to }; dirty = true; anim = null; } else anim = { from: { ...view }, to, t0: performance.now(), dur }; }
+  function focus(lat, lon) {
+    if (!G.focusOnEvent || mode === 'country') return;
+    goTo({ lat: clamp(lat, -55, 65) * .85 + home.lat * .15, lon, z: G.zoom * (G.focusZoom || 1) }, 1300);
+    clearTimeout(homeTimer);
+    homeTimer = setTimeout(() => goTo({ ...home }, 1800), G.returnAfterMs);
+  }
+  return {
+    init() { resize(); addEventListener('resize', () => { resize(); drawStars(); }); load(); requestAnimationFrame(frame); },
+    ping(lat, lon, color, a, b) { pings.push({ lat, lon, color, t0: performance.now() }); label = { lat, lon, a, b, name: a, color, t0: performance.now() }; },
+    focus,
+    setHot(list) {
+      const old = new Map(hot.map(h => [h.name + h.lat, h.cloud]));
+      hot = list; outside = 0;
+      for (const h of hot) { h.cloud = old.get(h.name + h.lat); h.inside = inCountry(h.lat, h.lon); if (!h.inside) outside += h.count; }
+      return outside;
+    },
+    async setMode(m) {
+      if (m === 'country') await loadCountry();
+      if (m === 'country' && !country) m = 'globe';
+      if (m === mode) return mode;
+      snap.width = cv.width; snap.height = cv.height; snap.getContext('2d').drawImage(cv, 0, 0);
+      fade = RM ? null : { t0: performance.now() };
+      mode = m; anim = null; clearTimeout(homeTimer); view = { ...home }; dirty = true;
+      if (country) for (const h of hot) h.inside = inCountry(h.lat, h.lon);
+      return mode;
+    },
+    get mode() { return mode; },
+    get outside() { outside = 0; for (const h of hot) if (!h.inside) outside += h.count; return outside; }
+  };
+})();
+
+/* ---------- UI ---------- */
+const S = { first: true, seen: new Set(), queue: [], busy: false, feed: null, heroVal: 0 };
+function tween(el, to, fmt, dur = 900) {
+  const from = el._v ?? to; el._v = to;
+  cancelAnimationFrame(el._raf);
+  if (RM || from === to) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = t => { const p = clamp((t - t0) / dur, 0, 1); el.textContent = fmt(from + (to - from) * easeOut(p)); if (p < 1) el._raf = requestAnimationFrame(step); };
+  el._raf = requestAnimationFrame(step);
+}
+function setupStatic() {
+  $('#brand').textContent = C.brand; $('#subtitle').textContent = C.subtitle;
+  document.title = `${C.brand} · ${C.subtitle}`;
+  $('#heroLabel').textContent = C.labels.hero; $('#feedTitle').textContent = C.labels.feed; $('#paceLabel').textContent = C.labels.pace;
+  const k = $('#kpis'); k.style.setProperty('--kcols', C.kpis.length % 3 === 0 ? 3 : 2);
+  k.innerHTML = C.kpis.map((x, i) => `<div class="card kpi"><div class="lbl">${esc(x.label)}</div><div class="v num" data-k="${i}">–</div></div>`).join('');
+  if (DEMO) { const p = $('#live'); p.classList.add('demo'); p.querySelector('span').textContent = 'Demo'; }
+}
+function clock() {
+  const now = new Date();
+  $('#clock').textContent = new Intl.DateTimeFormat(C.locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: C.timeZone }).format(now);
+  $('#date').textContent = new Intl.DateTimeFormat(C.locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: C.timeZone }).format(now);
+}
+function renderAggregates(f) {
+  const t = f.totals || {};
+  $('#periodLabel').textContent = f.period?.label || '';
+  S.periodLabel = f.period?.label || '';
+  S.heroVal = t.revenue || 0; tween($('#hero'), S.heroVal, FMT.money, 1100);
+  $('#heroCmp').innerHTML = changeHTML(f.compare?.pct, f.compare?.label);
+  C.kpis.forEach((k, i) => { const el = document.querySelector(`[data-k="${i}"]`); if (el && t[k.key] != null) tween(el, +t[k.key], FMT[k.format] || FMT.int); });
+  // card evidențiat
+  const h = f.highlight || {};
+  $('#hlLabel').textContent = h.label || '';
+  tween($('#hlVal'), h.revenue || 0, FMT.money);
+  $('#hlCmp').innerHTML = changeHTML(h.pct, h.compareLabel);
+  renderBars(f.bars || { items: [] });
+  renderPace(f.pace || {});
+  Globe.setHot((f.points || []).map(p => { const g = geo(p); return g ? { lat: g[0], lon: g[1], count: p.count || 1, name: p.city || '' } : null; }).filter(Boolean));
+  legend();
+}
+function renderBars(b) {
+  const box = $('#bars'), items = b.items || [];
+  if (box.children.length - (box.querySelector('.peak') ? 1 : 0) !== items.length) {
+    box.innerHTML = items.map(() => '<div class="bar"></div>').join('') + '<div class="peak"></div>';
+  }
+  const max = Math.max(1, ...items.map(i => i.value || 0));
+  let peakI = -1, peakV = -1;
+  [...box.querySelectorAll('.bar')].forEach((el, i) => {
+    const it = items[i]; el.classList.toggle('future', it.value == null); el.classList.toggle('cur', !!it.current);
+    if (it.value != null) { el.style.height = Math.max(2, it.value / max * 100) + '%'; if (it.value > peakV) { peakV = it.value; peakI = i; } }
+    el.title = `${it.label}: ${FMT.money(it.value || 0)}`;
+  });
+  const pk = box.querySelector('.peak');
+  if (peakI >= 0 && peakV > 0) {
+    pk.style.left = ((peakI + .5) / items.length * 100) + '%'; pk.style.opacity = 1;
+    pk.textContent = `${items[peakI].label} · ${FMT.money(peakV)}`;
+  } else pk.style.opacity = 0;
+  const ax = b.axis || (items.length ? [items[0].label, items[Math.floor(items.length / 2)].label, items[items.length - 1].label] : []);
+  $('#axis').innerHTML = ax.map(a => `<span>${esc(a)}</span>`).join('');
+}
+function renderPace(p) {
+  const cur = p.current || [], prev = p.previous || [], len = Math.max(p.length || 0, cur.length, prev.length, 2);
+  const max = Math.max(1, ...cur, ...prev);
+  const pt = (v, i) => `${(i / (len - 1) * 300).toFixed(1)},${(100 - v / max * 96).toFixed(1)}`;
+  const line = a => a.length ? 'M' + a.map(pt).join('L') : '';
+  $('#pacePrev').setAttribute('d', line(prev));
+  $('#paceCur').setAttribute('d', line(cur));
+  $('#paceArea').setAttribute('d', cur.length ? line(cur) + `L${pt(0, cur.length - 1).split(',')[0]},100L0,100Z` : '');
+  $('#pacePct').innerHTML = p.pct != null ? changeHTML(p.pct, p.compareLabel || '') : '';
+  $('#legCur').textContent = p.nowLabel || C.labels.paceNow; $('#legPrev').textContent = p.prevLabel || C.labels.pacePrev;
+}
+function rowHTML(e) {
+  const isC = e.type === 'customer';
+  const main = isC ? esc(C.labels.customer) : FMT.money2(e.amount || 0);
+  const sub = esc(e.title || (isC ? (e.subtitle || '') : ''));
+  const when = new Intl.DateTimeFormat(C.locale, { hour: '2-digit', minute: '2-digit', timeZone: C.timeZone }).format(new Date(e.ts));
+  return `<span class="ic">${ICON[isC ? 'customer' : 'sale']}</span><div style="min-width:0"><div class="amt num">${main}</div><div class="t">${sub}</div></div><div class="where">${esc(e.city || e.country || '')}<small class="num">${when}</small></div>`;
+}
+function renderFeedList(events) {
+  const ul = $('#feed');
+  ul.innerHTML = events.slice(0, C.feedSize).map((e, i) => `<li class="${e.type === 'customer' ? 'customer' : ''}${i ? '' : ' latest'}">${rowHTML(e)}</li>`).join('');
+}
+function addRow(e) {
+  const ul = $('#feed');
+  const before = new Map([...ul.children].map(li => [li, li.getBoundingClientRect().top]));
+  const li = document.createElement('li'); li.className = (e.type === 'customer' ? 'customer ' : '') + 'enter fresh latest'; li.innerHTML = rowHTML(e);
+  ul.querySelectorAll('.latest').forEach(x => x.classList.remove('latest'));
+  ul.prepend(li);
+  while (ul.children.length > C.feedSize) ul.lastElementChild.remove();
+  if (!RM) for (const [el, top] of before) {   // FLIP: rândurile existente coboară lin (ease-in-out)
+    if (!el.isConnected) continue;
+    const dy = top - el.getBoundingClientRect().top; if (!dy) continue;
+    el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`;
+    requestAnimationFrame(() => { el.style.transition = 'transform .3s var(--ease-io)'; el.style.transform = ''; });
+  }
+  setTimeout(() => li.classList.add('fade'), 60);
+  setTimeout(() => li.classList.remove('enter'), 400);
+}
+let toastT = 0;
+function toast(e) {
+  const t = $('#toast'), isC = e.type === 'customer';
+  t.classList.toggle('customer', isC);
+  t.querySelector('.ic').innerHTML = ICON[isC ? 'customer' : 'sale'];
+  t.querySelector('.txt').innerHTML = isC
+    ? `<b>${esc(C.labels.customer)}</b> · ${esc(e.city || '')}`
+    : `<b>${esc(C.labels.sale)}</b> · ${FMT.money2(e.amount || 0)}${e.city ? ' · ' + esc(e.city) : ''}`;
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+}
+function playEvent(e) {
+  if (e.type !== 'customer') {
+    S.heroVal += +e.amount || 0; tween($('#hero'), S.heroVal, FMT.money, 800);
+    const d = $('#delta'); d.textContent = '+' + FMT.money2(e.amount || 0);
+    d.classList.remove('show'); void d.offsetWidth; d.classList.add('show');
+  }
+  addRow(e); toast(e);
+  const g = geo(e);
+  if (g) {
+    const color = e.type === 'customer' ? getVar('--cust') : C.globe.hot;
+    Globe.ping(g[0], g[1], color, e.city || e.country || '', e.type === 'customer' ? C.labels.customer : FMT.money2(e.amount || 0));
+    Globe.focus(g[0], g[1]);
+  }
+}
+const getVar = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#ffc35a';
+async function drain() {
+  if (S.busy) return; S.busy = true;
+  while (S.queue.length) { playEvent(S.queue.shift()); await new Promise(r => setTimeout(r, RM ? 50 : C.eventGapMs)); }
+  S.busy = false;
+  if (S.feed) renderAggregates(S.feed);   // la final, aliniem tot la cifrele serverului
+}
+function apply(f) {
+  S.feed = f;
+  const evs = (f.events || []).slice().sort((a, b) => a.ts - b.ts);
+  if (S.first) {
+    S.first = false; evs.forEach(e => S.seen.add(e.id));
+    renderFeedList(evs.slice().reverse()); renderAggregates(f);
+    $('#feedCount').textContent = '';
+    return;
+  }
+  const fresh = evs.filter(e => !S.seen.has(e.id));
+  fresh.forEach(e => S.seen.add(e.id));
+  if (fresh.length > 12) { renderFeedList(evs.slice().reverse()); renderAggregates(f); return; } // revenire după pauză lungă: fără 50 de animații
+  if (fresh.length) { S.queue.push(...fresh); drain(); }
+  else if (!S.busy) renderAggregates(f);
+}
+function setLive(ok) {
+  if (DEMO) return;
+  const p = $('#live'); p.classList.toggle('off', !ok); p.querySelector('span').textContent = ok ? 'Live' : 'Reconectare';
+  $('#err').classList.toggle('show', !ok);
+}
+async function poll() {
+  try {
+    const r = await fetch(C.feedUrl, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    if (r.status === 401) { location.reload(); return; }
+    if (!r.ok) throw new Error(r.status);
+    apply(await r.json()); setLive(true);
+  } catch (e) { console.warn('[dashboard] feed', e); setLive(false); }
+  finally { setTimeout(poll, C.pollMs); }
+}
+
+/* ---------- demo ---------- */
+function Demo() {
+  const tz = C.timeZone, now = new Date();
+  const PRICES = [39, 49, 59, 69, 79, 89, 99, 119, 129, 149, 179, 199, 249];
+  const TITLES = ['Concert rock · Sala Mare', 'Stand-up comedy · Club', 'Festival de vară · Abonament', 'Teatru · Comedie', 'Concert simfonic', 'Spectacol pentru copii', 'Concert jazz · Seară', 'Operă · Premieră', 'Turneu național · Show', 'Festival electronic · 2 zile'];
+  const CW = [['București', 30], ['Cluj-Napoca', 10], ['Timișoara', 7], ['Iași', 7], ['Constanța', 5], ['Brașov', 5], ['Sibiu', 3], ['Oradea', 3], ['Craiova', 3], ['Galați', 2], ['Ploiești', 2], ['Arad', 2], ['Suceava', 2], ['Pitești', 2], ['Baia Mare', 1], ['Târgu Mureș', 2], ['Bacău', 1], ['Alba Iulia', 1], ['Chișinău', 2], ['Londra', 2], ['Madrid', 1], ['Roma', 1], ['München', 1], ['Viena', 1], ['Paris', 1], ['Bruxelles', 1]];
+  const tot = CW.reduce((s, c) => s + c[1], 0);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const city = () => { let r = Math.random() * tot; for (const [c, w] of CW) { if ((r -= w) <= 0) return c; } return 'București'; };
+  const day = now.getDate(), dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), dimPrev = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+  const month = new Intl.DateTimeFormat(C.locale, { month: 'long', timeZone: tz }).format(now);
+  const prevMonth = new Intl.DateTimeFormat(C.locale, { month: 'long', timeZone: tz }).format(new Date(now.getFullYear(), now.getMonth() - 1, 15));
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const dayVal = (d, base) => { const wd = new Date(now.getFullYear(), now.getMonth(), d).getDay(); return Math.round(base * (0.7 + Math.random() * .6) * (wd === 5 || wd === 6 ? 1.6 : 1)); };
+  const daily = Array.from({ length: dim }, (_, i) => i + 1 < day ? dayVal(i + 1, 11000) : i + 1 === day ? Math.round(9000 * (now.getHours() + 1) / 24 + 2500) : null);
+  const prevDaily = Array.from({ length: dimPrev }, (_, i) => dayVal(i + 1, 8200));
+  const lastWeekSame = dayVal(day, 11000) * .6;
+  let orders = Math.round(daily.reduce((s, v) => s + (v || 0), 0) / 162), tickets = Math.round(orders * 2.3), newCustomers = Math.round(orders * .31);
+  let n = 0; const events = [];
+  const mk = (ago, type) => {
+    const isC = type === 'customer'; const q = 1 + Math.floor(Math.random() * 3.2); const p = pick(PRICES);
+    return { id: 'demo-' + (++n), ts: Date.now() - ago, type, amount: isC ? 0 : q * p, qty: isC ? 0 : q, title: isC ? 'Cont nou creat' : `${pick(TITLES)} · ${q} ${q === 1 ? 'bilet' : 'bilete'}`, city: city() };
+  };
+  for (let i = 30; i > 0; i--) events.push(mk(i * 47000 + Math.random() * 30000, Math.random() < .2 ? 'customer' : 'sale'));
+  const cum = a => { let s = 0; return a.filter(v => v != null).map(v => (s += v)); };
+  const snap = () => {
+    const revenue = daily.reduce((s, v) => s + (v || 0), 0);
+    const prevSame = prevDaily.slice(0, day - 1).reduce((s, v) => s + v, 0) + prevDaily[Math.min(day, dimPrev) - 1] * (now.getHours() + 1) / 24;
+    const pts = {}; events.forEach(e => { pts[e.city] = (pts[e.city] || 0) + 1; });
+    CW.forEach(([c, w]) => { pts[c] = (pts[c] || 0) + w * 3; });
+    return {
+      period: { label: cap(month) },
+      totals: { revenue, orders, tickets, newCustomers, aov: revenue / Math.max(orders, 1) },
+      compare: { pct: (revenue / prevSame - 1) * 100, label: 'față de ' + prevMonth },
+      highlight: { label: 'Azi', revenue: daily[day - 1], pct: (daily[day - 1] / lastWeekSame - 1) * 100, compareLabel: 'față de aceeași zi, săpt. trecută' },
+      bars: { items: daily.map((v, i) => ({ label: `${i + 1} ${month.slice(0, 3)}`, value: v, current: i + 1 === day })), axis: [`1 ${month.slice(0, 3)}`, `${Math.ceil(dim / 2)} ${month.slice(0, 3)}`, `${dim} ${month.slice(0, 3)}`] },
+      pace: { current: cum(daily), previous: cum(prevDaily), length: Math.max(dim, dimPrev), pct: (revenue / prevSame - 1) * 100, compareLabel: 'față de ' + prevMonth, nowLabel: cap(month), prevLabel: cap(prevMonth) },
+      points: Object.entries(pts).map(([city, count]) => ({ city, count })),
+      events: events.slice(-30)
+    };
+  };
+  apply(snap());
+  const tick = () => {
+    const burst = Math.random() < .15 ? 2 + Math.floor(Math.random() * 2) : 1;
+    for (let i = 0; i < burst; i++) {
+      const e = mk(0, Math.random() < .18 ? 'customer' : 'sale'); e.ts = Date.now();
+      events.push(e);
+      if (e.type === 'sale') { daily[day - 1] += e.amount; orders++; tickets += e.qty; } else newCustomers++;
+    }
+    apply(snap());
+    setTimeout(tick, 2600 + Math.random() * 4200);
+  };
+  setTimeout(tick, 1800);
+}
+
+/* ---------- comutator Glob / Țară ---------- */
+function legend() {
+  const out = Globe.mode === 'country' ? Globe.outside : 0;
+  $('#legPeriod').textContent = `Comenzi · ${S.periodLabel || ''}` + (out ? ` · ${FMT.int(out)} din afara țării` : '');
+}
+function setupViewSwitch() {
+  const sw = $('#viewsw'), CO = C.globe.country;
+  if (!CO) return;
+  sw.hidden = false; $('#swCountry').textContent = CO.name || 'Țară';
+  const ind = sw.querySelector('.ind'), btns = [...sw.querySelectorAll('button')];
+  const place = () => { const b = btns.find(x => x.getAttribute('aria-selected') === 'true'); ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; };
+  const select = async v => {
+    const m = await Globe.setMode(v);
+    btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === m)));
+    place(); legend();
+    try { localStorage.setItem('livedash.view', m); } catch (e) { /* mod privat */ }
+  };
+  btns.forEach(b => b.addEventListener('click', () => select(b.dataset.v)));
+  addEventListener('resize', place);
+  document.fonts?.ready.then(place); place();
+  let start = params.get('view') || C.globe.view || 'globe';
+  try { start = params.get('view') || localStorage.getItem('livedash.view') || start; } catch (e) { /* mod privat */ }
+  if (start === 'country') select('country');
+}
+
+/* ---------- pornire ---------- */
+let idleT; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3000); });
+addEventListener('dblclick', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); });
+setupStatic(); drawStars(); Globe.init(); setupViewSwitch(); clock(); setInterval(clock, 1000);
+if (DEMO) Demo(); else poll();
+})();
+</script>
+</body>
+</html>
