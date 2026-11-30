@@ -366,7 +366,7 @@ class MarketplaceCustomerResource extends Resource
                 // Orders with the amount spent under it (Spent stays in "Coloane").
                 Tables\Columns\TextColumn::make('total_orders')
                     ->label(__('Orders'))
-                    ->numeric(thousandsSeparator: '.')
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: '.')
                     ->description(fn (MarketplaceCustomer $record): string => number_format((float) $record->total_spent, 2, ',', '.') . ' RON')
                     ->sortable()
                     ->alignCenter()
