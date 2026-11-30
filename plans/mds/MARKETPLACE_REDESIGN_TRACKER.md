@@ -306,3 +306,4 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 
 ### Pagini rămase (2026-11-30)
 - Designuri în artefact (versiunea 25, pagina „Pagini rămase”): Setări (meniu lateral pe 5 grupe), Consolă chat (coadă / conversație / context), Import evenimente (pași + carduri; view comun cu Admin/Tenant → copie pentru marketplace), Analytics eveniment (antet unit, indicatori, perechi de carduri). În așteptarea aprobării.
+- Implementate 2026-11-30 (de verificat pe live): Setări b53242188 (tab-uri verticale pe 5 grupe, 824 linii de conținut identice; API-urile server-side rămân în cardul Tracking, unde sunt definite), Import 4705dc4b3 (doar marketplace; comutatorul eveniment existent rămas comutator), Analytics 5b23b1099 (doar clase CSS + acțiuni grupate), Consolă chat 821a17ac7 (listele în coloană fixă, listTab nou; togglePanel păstrat în clasă).
