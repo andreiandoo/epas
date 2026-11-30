@@ -597,36 +597,37 @@ Route::prefix('tickets/templates')->middleware(['throttle:api'])->group(function
 |
 */
 
+// Closed except the signed download and the open pixel used in emails (audit TKT-003).
 Route::prefix('inv')->middleware(['throttle:api'])->group(function () {
     // Batch management
     Route::post('/batch', [InviteController::class, 'createBatch'])
-        ->name('api.inv.batch.create');
+        ->middleware('marketplace.closed')->name('api.inv.batch.create');
 
     Route::post('/batch/import', [InviteController::class, 'importRecipients'])
-        ->name('api.inv.batch.import');
+        ->middleware('marketplace.closed')->name('api.inv.batch.import');
 
     Route::post('/batch/render', [InviteController::class, 'renderBatch'])
-        ->name('api.inv.batch.render');
+        ->middleware('marketplace.closed')->name('api.inv.batch.render');
 
     Route::get('/batch/{id}/export', [InviteController::class, 'exportBatch'])
-        ->name('api.inv.batch.export');
+        ->middleware('marketplace.closed')->name('api.inv.batch.export');
 
     Route::get('/batch/{id}/download-zip', [InviteController::class, 'downloadBatchZip'])
-        ->name('api.inv.batch.download-zip');
+        ->middleware('marketplace.closed')->name('api.inv.batch.download-zip');
 
     // Email sending
     Route::post('/send', [InviteController::class, 'sendEmails'])
-        ->name('api.inv.send');
+        ->middleware('marketplace.closed')->name('api.inv.send');
 
     // Individual invite management
     Route::get('/{id}', [InviteController::class, 'getInvite'])
-        ->name('api.inv.get');
+        ->middleware('marketplace.closed')->name('api.inv.get');
 
     Route::post('/{id}/void', [InviteController::class, 'voidInvite'])
-        ->name('api.inv.void');
+        ->middleware('marketplace.closed')->name('api.inv.void');
 
     Route::post('/{id}/resend', [InviteController::class, 'resend'])
-        ->name('api.inv.resend');
+        ->middleware('marketplace.closed')->name('api.inv.resend');
 
     // Download (signed URL - public access)
     Route::get('/{id}/download', [InviteController::class, 'download'])
@@ -683,7 +684,8 @@ Route::prefix('ti')->middleware(['throttle:api'])->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('acc')->middleware(['throttle:api'])->group(function () {
+// Closed: no caller, and the routes had no authentication (audit FSC-002).
+Route::prefix('acc')->middleware(['throttle:api', 'marketplace.closed'])->group(function () {
     Route::post('/connect', [AccountingController::class, 'connect'])
         ->name('api.acc.connect');
 
@@ -706,7 +708,8 @@ Route::prefix('acc')->middleware(['throttle:api'])->group(function () {
 |
 */
 
-Route::prefix('efactura')->middleware(['throttle:api'])->group(function () {
+// Closed: no caller, and the routes had no authentication (audit FSC-001).
+Route::prefix('efactura')->middleware(['throttle:api', 'marketplace.closed'])->group(function () {
     // Queue invoice for submission
     Route::post('/submit', [EFacturaController::class, 'submit'])
         ->name('api.efactura.submit');
@@ -797,15 +800,15 @@ Route::prefix('microservices')->middleware(['throttle:api'])->group(function () 
     
     // Get tenant's active microservices
     Route::get('/tenant/{tenantId}', [MicroservicesController::class, 'tenantMicroservices'])
-        ->name('api.microservices.tenant');
+        ->middleware('marketplace.closed')->name('api.microservices.tenant');
     
     // Activate microservice
     Route::post('/activate', [MicroservicesController::class, 'activate'])
-        ->name('api.microservices.activate');
+        ->middleware('marketplace.closed')->name('api.microservices.activate');
     
     // Deactivate microservice
     Route::post('/tenant/{tenantId}/{microserviceSlug}/deactivate', [MicroservicesController::class, 'deactivate'])
-        ->name('api.microservices.deactivate');
+        ->middleware('marketplace.closed')->name('api.microservices.deactivate');
 });
 
 /*
