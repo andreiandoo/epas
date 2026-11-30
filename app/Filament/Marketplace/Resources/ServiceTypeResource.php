@@ -147,12 +147,12 @@ class ServiceTypeResource extends Resource
                     ->statePath('pricing')
                     ->schema([
                         Forms\Components\TextInput::make('home_hero')
-                            ->label(__('Prima pagina - Hero (RON/zi)'))
+                            ->label(__('Prima pagină - Hero (RON/zi)'))
                             ->numeric()
                             ->step(0.01),
 
                         Forms\Components\TextInput::make('home_recommendations')
-                            ->label(__('Prima pagina - Recomandari (RON/zi)'))
+                            ->label(__('Prima pagină - Recomandări (RON/zi)'))
                             ->numeric()
                             ->step(0.01),
 
@@ -162,7 +162,7 @@ class ServiceTypeResource extends Resource
                             ->step(0.01),
 
                         Forms\Components\TextInput::make('city')
-                            ->label(__('Pagina oras eveniment (RON/zi)'))
+                            ->label(__('Pagina oraș eveniment (RON/zi)'))
                             ->numeric()
                             ->step(0.01),
                     ])

@@ -4378,20 +4378,6 @@ tr.event-row-cancelled > td {
 	gap:0;
 }
 
-.dark .fi-tabs-tab {
-	color: var(--metro-text-secondary) !important;
-	border-color: transparent !important;
-}
-
-.dark .fi-tabs-tab:hover {
-	color: var(--metro-text-primary) !important;
-}
-
-.dark .fi-tabs-tab[aria-selected="true"] {
-	color: var(--metro-accent) !important;
-	border-color: var(--metro-accent) !important;
-}
-
 .dark .fi-sc-tabs-tab {
 	padding:0 !important;
 }

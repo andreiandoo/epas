@@ -8450,5 +8450,18 @@
     "Epuizat": "Elfogyott",
     "Arhivată": "Archivált",
     "Perioadă și limite": "Időszak és korlátok",
-    "Fără descriere.": "Nincs leírás."
+    "Fără descriere.": "Nincs leírás.",
+    "Prima pagină - Hero (RON/zi)": "Kezdőlap - Hero (RON/nap)",
+    "Prima pagină - Recomandări (RON/zi)": "Kezdőlap - Ajánlott (RON/nap)",
+    "Pagina oraș eveniment (RON/zi)": "Esemény városoldala (RON/nap)",
+    "imagine": "kép",
+    "titlu": "cím",
+    "subtitlu": "alcím",
+    "buton": "gomb",
+    "obligatorie": "kötelező",
+    "max. :n caractere la :field": "max. :n karakter: :field",
+    ":w×:h px, sau mai mare cu același raport. Maximum 5 MB.": ":w×:h px, vagy nagyobb, azonos aránnyal. Legfeljebb 5 MB.",
+    "din :date": "ettől: :date",
+    "până la :date": "eddig: :date",
+    "fără limită": "korlátlan"
 }

@@ -496,19 +496,19 @@ class PartnerAdResource extends Resource
             return '—';
         }
 
-        $labels = ['image' => 'imagine', 'title' => 'titlu', 'text' => 'subtitlu', 'cta' => 'buton'];
-        $parts = ['Câmpuri: ' . implode(', ', array_map(fn ($field) => $labels[$field] ?? $field, $format->fields()))];
+        $labels = ['image' => __('imagine'), 'title' => __('titlu'), 'text' => __('subtitlu'), 'cta' => __('buton')];
+        $parts = [__('Câmpuri') . ': ' . implode(', ', array_map(fn ($field) => $labels[$field] ?? $field, $format->fields()))];
 
-        foreach (['image' => 'Imagine', 'image_mobile' => 'Imagine mobil'] as $key => $label) {
+        foreach (['image' => __('Imagine'), 'image_mobile' => __('Imagine mobil')] as $key => $label) {
             $size = $format->imageSize($key);
             if ($size) {
-                $parts[] = "{$label}: {$size['width']}×{$size['height']} px" . ($size['required'] ? ' (obligatorie)' : '');
+                $parts[] = "{$label}: {$size['width']}×{$size['height']} px" . ($size['required'] ? ' (' . __('obligatorie') . ')' : '');
             }
         }
 
-        foreach (['title' => 'titlu', 'text' => 'subtitlu', 'cta' => 'buton'] as $field => $label) {
+        foreach (['title', 'text', 'cta'] as $field) {
             if ($format->maxLength($field)) {
-                $parts[] = "max. {$format->maxLength($field)} caractere la {$label}";
+                $parts[] = __('max. :n caractere la :field', ['n' => $format->maxLength($field), 'field' => $labels[$field]]);
             }
         }
 
@@ -517,7 +517,7 @@ class PartnerAdResource extends Resource
 
     private static function sizeHint(?array $size): ?string
     {
-        return $size ? "{$size['width']}×{$size['height']} px, sau mai mare cu același raport. Maximum 5 MB." : null;
+        return $size ? __(':w×:h px, sau mai mare cu același raport. Maximum 5 MB.', ['w' => $size['width'], 'h' => $size['height']]) : null;
     }
 
     private static function timezone(): string
@@ -634,9 +634,9 @@ class PartnerAdResource extends Resource
 
         return match (true) {
             $from && $to => "{$from} – {$to}",
-            (bool) $from => "din {$from}",
-            (bool) $to => "până la {$to}",
-            default => 'fără limită',
+            (bool) $from => __('din :date', ['date' => $from]),
+            (bool) $to => __('până la :date', ['date' => $to]),
+            default => __('fără limită'),
         };
     }
 }

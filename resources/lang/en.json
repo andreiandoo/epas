@@ -5097,5 +5097,18 @@
     "Epuizat": "Exhausted",
     "Arhivată": "Archived",
     "Perioadă și limite": "Period and limits",
-    "Fără descriere.": "No description."
+    "Fără descriere.": "No description.",
+    "Prima pagină - Hero (RON/zi)": "Homepage - Hero (RON/day)",
+    "Prima pagină - Recomandări (RON/zi)": "Homepage - Recommended (RON/day)",
+    "Pagina oraș eveniment (RON/zi)": "Event city page (RON/day)",
+    "imagine": "image",
+    "titlu": "title",
+    "subtitlu": "subtitle",
+    "buton": "button",
+    "obligatorie": "required",
+    "max. :n caractere la :field": "max. :n characters for :field",
+    ":w×:h px, sau mai mare cu același raport. Maximum 5 MB.": ":w×:h px, or larger with the same ratio. Maximum 5 MB.",
+    "din :date": "from :date",
+    "până la :date": "until :date",
+    "fără limită": "no limit"
 }

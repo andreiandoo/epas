@@ -3,7 +3,7 @@
 Baza: `https://core.tixello.com/marketplace` (în tabel apare doar calea de după ea).
 Reper de stil: pagina de decont `/payouts/{id}`. Designurile aprobate sunt în artefactul de redesign.
 
-**Unde suntem:** grupul A complet (ultimele: setări, echipă organizator, instrumente — nedeployate) și B implementate. Următoarea tură: restul din B sau C, la alegere.
+**Unde suntem:** A și B complete (B de verificat pe live după deploy-ul din 2026-11-30); C în lucru.
 
 Legendă stare: ✅ gata · 🟡 parțial (vezi nota) · ⬜ de făcut · ⏸ lăsat deoparte
 Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau după model) · **C** greu (artefact întâi) · **D** nu atingem
@@ -47,37 +47,37 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 |---|---|---|---|
 | Organizator — vizualizare | `/organizers/{id}` | ✅ (de verificat pe live) | artefact scurt |
 | Organizator — editare | `/organizers/{id}/edit` | ✅ (de verificat pe live) | |
-| Sold organizator | `/organizers/{id}/balance` | ⬜ | poate C |
+| Sold organizator | `/organizers/{id}/balance` | ✅ (de verificat pe live) | poate C |
 | Client — vizualizare | `/marketplace-customers/{id}` | ✅ (de verificat pe live) | artefact scurt |
 | Client — editare | `/marketplace-customers/{id}/edit` | ✅ (de verificat pe live) | |
-| Cerere rambursare — vizualizare | `/refund-requests/{id}` | ⬜ | ca rambursarea din comandă |
+| Cerere rambursare — vizualizare | `/refund-requests/{id}` | ✅ (de verificat pe live) | ca rambursarea din comandă |
 | Comandă servicii — vizualizare | `/service-orders/{id}` | ✅ (de verificat pe live) | |
-| Factură organizator — editare | `/organizer-invoices/{id}/edit` | ⬜ | |
+| Factură organizator — editare | `/organizer-invoices/{id}/edit` | ✅ (de verificat pe live) | |
 | Tichete suport — listă | `/support-tickets` | ✅ (de verificat pe live) | |
 | Tichet suport — vizualizare | `/support-tickets/{id}` | ✅ (de verificat pe live) | fir mesaje |
-| Documente organizatori — listă | `/organizer-documents` | ⬜ | |
-| Document organizator — vizualizare | `/organizer-documents/{id}` | ⬜ | |
-| Plăți în așteptare — listă | `/pending-payments` | ⬜ | doar aspect, nu mutăm nimic |
-| Plată în așteptare — vizualizare | `/pending-payments/{id}` | ⬜ | |
+| Documente organizatori — listă | `/organizer-documents` | ✅ (de verificat pe live) | |
+| Document organizator — vizualizare | `/organizer-documents/{id}` | ✅ (de verificat pe live) | |
+| Plăți în așteptare — listă | `/pending-payments` | ✅ (de verificat pe live) | doar aspect, nu mutăm nimic |
+| Plată în așteptare — vizualizare | `/pending-payments/{id}` | ✅ (de verificat pe live) | |
 | Artist — editare | `/artists/{id}/edit` | ✅ (de verificat pe live) | |
 | Conturi artiști — listă + vizualizare | `/artist-accounts`, `/artist-accounts/{id}` | ✅ (de verificat pe live) | |
-| Comandă — editare | `/orders/{id}/edit` | ⬜ | |
-| Coduri cupon | `/coupon-codes-list`, `/coupon-codes-list/{id}`, `/coupon-codes-list/bulk` | ⬜ | |
-| Campanii cupoane | `/coupon-codes` | ⬜ | |
-| Coduri promo organizatori | `/organizer-promo-codes`, `/organizer-promo-codes/{id}` | ⬜ | |
-| Task-uri | `/marketplace-todos`, `/marketplace-todos/{id}` | ⬜ | |
-| Leads organizatori | `/organizer-leads`, `/organizer-leads/{id}` | ⬜ | ascuns la AmBilet |
-| Newsletter | `/newsletters`, `/newsletters/{id}/edit` | ✅ lista, verificată pe live | formularul de editare (mare) neînceput |
+| Comandă — editare | `/orders/{id}/edit` | ✅ (de verificat pe live) | |
+| Coduri cupon | `/coupon-codes-list`, `/coupon-codes-list/{id}`, `/coupon-codes-list/bulk` | ✅ (de verificat pe live) | |
+| Campanii cupoane | `/coupon-codes` | ✅ (de verificat pe live) | |
+| Coduri promo organizatori | `/organizer-promo-codes`, `/organizer-promo-codes/{id}` | ✅ (de verificat pe live) | |
+| Task-uri | `/marketplace-todos`, `/marketplace-todos/{id}` | ✅ (de verificat pe live) | |
+| Leads organizatori | `/organizer-leads`, `/organizer-leads/{id}` | ✅ (de verificat pe live) | ascuns la AmBilet |
+| Newsletter | `/newsletters`, `/newsletters/{id}/edit` | ✅ lista, verificată pe live; editarea ✅ (de verificat pe live) | destinatari în 3 casete, antet cu indicatori |
 | Liste contacte | `/contact-lists`, `/contact-lists/{id}/edit`, `/contact-lists/{id}/subscribers` | ✅ lista + editare, verificate pe live | abonați: ✅ (de verificat pe live) |
 | Jurnal email, un email | `/email-logs/{id}` | ✅ verificat pe live | refacut ca antet + traseu + continut |
-| Carduri cadou | `/gift-cards`, `/gift-cards/{id}` | ⬜ | |
-| Comenzi card cultural | `/orders-cultural-card` | ⬜ | ca asigurările (A) |
-| Rezervări de grup | `/group-bookings`, `/group-bookings/{id}`, `/group-booking` | ⬜ | |
-| Seif | `/seif`, `/seif/{id}` | ⬜ | |
-| Media library | `/media-libraries`, `/media-libraries/{id}` | ⬜ | |
-| Tururi | `/tours`, `/tours/{id}/edit` | ⬜ | |
-| Atracții | `/attractions`, `/attractions/{id}/edit` | ⬜ | |
-| Șabloane fiscale | `/tax-templates`, `/tax-templates/{id}/edit` | ⬜ | |
+| Carduri cadou | `/gift-cards`, `/gift-cards/{id}` | ✅ (de verificat pe live) | |
+| Comenzi card cultural | `/orders-cultural-card` | ✅ (de verificat pe live) | ca asigurările (A) |
+| Rezervări de grup | `/group-bookings`, `/group-bookings/{id}`, `/group-booking` | ✅ (de verificat pe live) | |
+| Seif | `/seif`, `/seif/{id}` | ✅ (de verificat pe live) | |
+| Media library | `/media-libraries`, `/media-libraries/{id}` | ✅ (de verificat pe live) | |
+| Tururi | `/tours`, `/tours/{id}/edit` | ✅ (de verificat pe live) | |
+| Atracții | `/attractions`, `/attractions/{id}/edit` | ✅ (de verificat pe live) | |
+| Șabloane fiscale | `/tax-templates`, `/tax-templates/{id}/edit` | ✅ (de verificat pe live) | |
 
 ## C — grele (artefact întâi, una câte una)
 
@@ -206,7 +206,7 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Valoarea 0 la statistici sociale apare ca „-”.
 
 **CSS global**
-- [~] (la final) `theme.css` are o regulă globală care anulează spațierea din repeater-ele din tab-uri; `epas-skin.css` are selectori `.dark .fi-tabs-tab` morți.
+- [~] `theme.css` (marketplace) are o regulă globală care anulează spațierea din repeater-ele din tab-uri — lăsată: cere build Vite și poate afecta tipurile de bilet. Selectorii morți `.dark .fi-tabs-tab` din `epas-skin.css` scoși.
 
 ### Găsite la verificarea pe live (2026-11-28)
 - [x] `/gamification-xp-actions` dădea 500 (numele tradus pus direct ca rând secundar) — reparat c92d6bba2.
@@ -235,7 +235,7 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] TicketTemplate: link-ul spre editorul vizual e scris de mână; `size_display` fără protecție când `template_data` e gol.
 - [x] TaxRegistry: importul presupune un singur fișier; canalul de log `marketplace` poate lipsi.
 - [x] `/users` (Team Members) era blocată pentru utilizatorii marketplace (UserPolicy) — resursa ștearsă din panoul marketplace, căutarea globală trimite la `/marketplace-admins`; `/domains` ștearsă (da40bdc22).
-- Rămase deschise, mărunte: căutarea din formularul de linkuri scurte pentru evenimente / locații e doar Postgres (prod e Postgres); în PartnerAdResource `formatSummary` / `sizeHint` / `periodLabel` și în formularul de prețuri servicii „Prima pagina - Hero (RON/zi)” încă fără traducere / diacritice.
+- [x] PartnerAdResource `formatSummary` / `sizeHint` / `periodLabel` traduse; prețuri servicii cu diacritice. Căutarea din linkurile scurte rămâne doar Postgres (prod e Postgres).
 
 ### Verificare completă pe live (2026-11-28, după deploy)
 - 149 de pagini (liste, editări, vizualizări cu înregistrări reale) + toate tab-urile prin `?tab=`: fără erori, fără „Array” / chei de traducere scăpate.
@@ -258,6 +258,18 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 
 ### Căutare fără diacritice (2026-11-28)
 - [x] Panoul de administrare: tabele, liste derulante cu căutare pe server, bara de sus, căutările scrise manual (`app/Database/PostgresGrammar.php`, oprire din `DB_SEARCH_UNACCENT=false`).
-- [ ] API: căutarea de pe site-urile publice, conturile de organizator, aplicații.
-- [ ] Liste derulante cu opțiuni fixe (filtrate în browser de Filament): țin cont de diacritice.
+- [x] API: căutarea de pe site-urile publice, conturile de organizator, aplicații (fd2f7c0ce). Emailurile, codurile și id-urile nu mai trec prin unaccent (f9f790a78, căutarea în bilete era 30–45 s).
+- [x] Liste derulante cu opțiuni fixe: filtrarea din browser ignoră diacriticele (`select-diacritics.blade.php`, df980fb69), în toate panourile.
 - Regulă: un `LIKE` simplu rămâne exact (coduri, prefixe); pentru căutare de text se folosește `ilike`.
+
+### Tura B, partea 2 (2026-11-30): găsite, nereparate
+- Plăți în așteptare: `computeBalance` pe fiecare rând (N+1); sortarea „Sold de plată” e după `amount`, nu după sold.
+- Documente organizatori: generarea PDF duplicată în listă și vizualizare; regenerarea presupune eveniment; previzualizarea `html_content` în iframe fără sandbox; „Detalii decont” încă cu stiluri inline și emoji.
+- Carduri cadou: numele cumpărătorului / destinatarului intră în HTML-ul vizualizării fără escape (XSS); `status_label` și ocaziile netraduse; tab-urile se uită la `status`, nu la `expires_at`.
+- Rezervări de grup: sume cu „€” scris direct (cardurile cadou în RON).
+- Coduri cupon: `ListCouponCodes::mount` scrie în baza de date la fiecare deschidere (expiră / epuizează / copiază codurile organizatorilor); coloana Eveniment face 2 interogări pe rând.
+- Task-uri: `STATUS_LABELS` în română fără `__()`.
+- Tururi: `event_count` pe rând (N+1). Atracții: căutarea doar pe `name->>ro`.
+- Media library: notificări și coloane hardcodate în română; „Copiază URL” pune URL-ul nescăpat într-un șir JS.
+- Sold organizator: texte fără `__()`; banca / IBAN din coloanele vechi ale organizatorului, avansul citește conturile bancare noi.
+- Rambursare: „Admin Notes” era editabil fără buton de salvare (acum doar afișat).
