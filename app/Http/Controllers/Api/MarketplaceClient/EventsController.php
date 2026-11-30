@@ -171,27 +171,27 @@ class EventsController extends BaseController
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 // Tenant events: search in name column
-                $q->where('name', 'like', "%{$search}%")
+                $q->where('name', 'ilike', "%{$search}%")
                     // Marketplace events: search in JSON title field (ro and en)
                     ->orWhereRaw(
                         DB::getDriverName() === 'pgsql'
-                            ? "title->>'ro' LIKE ?"
+                            ? "unaccent(title->>'ro') ILIKE unaccent(?)"
                             : "JSON_UNQUOTE(JSON_EXTRACT(title, '$.ro')) LIKE ?",
                         ["%{$search}%"]
                     )
                     ->orWhereRaw(
                         DB::getDriverName() === 'pgsql'
-                            ? "title->>'en' LIKE ?"
+                            ? "unaccent(title->>'en') ILIKE unaccent(?)"
                             : "JSON_UNQUOTE(JSON_EXTRACT(title, '$.en')) LIKE ?",
                         ["%{$search}%"]
                     )
-                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('description', 'ilike', "%{$search}%")
                     ->orWhereHas('venue', function ($vq) use ($search) {
-                        $vq->where('name', 'like', "%{$search}%")
-                            ->orWhere('city', 'like', "%{$search}%");
+                        $vq->where('name', 'ilike', "%{$search}%")
+                            ->orWhere('city', 'ilike', "%{$search}%");
                     })
                     ->orWhereHas('artists', function ($aq) use ($search) {
-                        $aq->where('name', 'like', "%{$search}%");
+                        $aq->where('name', 'ilike', "%{$search}%");
                     });
             });
         }

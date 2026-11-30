@@ -47,7 +47,7 @@ class BookingsController extends BaseController
             ->when(trim((string) $request->query('q', '')), function ($q, $term) {
                 $like = '%' . mb_strtolower($term) . '%';
                 $q->where(fn ($w) => $w->whereRaw('LOWER(confirmation_code) LIKE ?', [$like])
-                    ->orWhereHas('order', fn ($o) => $o->whereRaw('LOWER(customer_name) LIKE ?', [$like])
+                    ->orWhereHas('order', fn ($o) => $o->whereRaw('unaccent(LOWER(customer_name)) LIKE unaccent(?)', [$like])
                         ->orWhereRaw('LOWER(customer_email) LIKE ?', [$like])
                         ->orWhereRaw('LOWER(order_number) LIKE ?', [$like])));
             })

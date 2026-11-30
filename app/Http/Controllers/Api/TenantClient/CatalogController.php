@@ -459,7 +459,7 @@ class CatalogController extends Controller
         $events = Event::query()
             ->where('is_published', true)
             ->upcoming()
-            ->whereRaw('LOWER(CAST(title AS TEXT)) LIKE ?', [$like])
+            ->whereRaw('unaccent(LOWER(CAST(title AS TEXT))) LIKE unaccent(?)', [$like])
             ->with(['venue', 'ticketTypes', 'eventTypes'])
             ->orderByRaw('COALESCE(event_date, range_start_date) ASC NULLS LAST')
             ->limit($limit)
@@ -469,7 +469,7 @@ class CatalogController extends Controller
             ->all();
 
         $artists = Artist::query()
-            ->whereRaw('LOWER(CAST(name AS TEXT)) LIKE ?', [$like])
+            ->whereRaw('unaccent(LOWER(CAST(name AS TEXT))) LIKE unaccent(?)', [$like])
             ->orderBy('name')
             ->limit($limit)
             ->get()
@@ -484,7 +484,7 @@ class CatalogController extends Controller
             ->all();
 
         $venues = Venue::query()
-            ->whereRaw('LOWER(CAST(name AS TEXT)) LIKE ?', [$like])
+            ->whereRaw('unaccent(LOWER(CAST(name AS TEXT))) LIKE unaccent(?)', [$like])
             ->orderBy('name')
             ->limit($limit)
             ->get()

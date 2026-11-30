@@ -3487,7 +3487,7 @@ class LeisureController extends BaseController
                     ->orWhere('customer_name', 'ilike', "%{$s}%")
                     ->orWhere('customer_email', 'ilike', "%{$s}%")
                     ->orWhereRaw("meta->>'invoice_number' ILIKE ?", ["%{$s}%"])
-                    ->orWhereRaw("meta->'company_billing'->>'name' ILIKE ?", ["%{$s}%"])
+                    ->orWhereRaw("unaccent(meta->'company_billing'->>'name') ILIKE unaccent(?)", ["%{$s}%"])
                     ->orWhereRaw("meta->'company_billing'->>'cui' ILIKE ?", ["%{$s}%"]);
             });
         }

@@ -41,8 +41,8 @@ class PromoCodeController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('code', 'like', "%{$search}%")
-                  ->orWhere('name', 'like', "%{$search}%");
+                $q->where('code', 'ilike', "%{$search}%")
+                  ->orWhere('name', 'ilike', "%{$search}%");
             });
         }
 
@@ -81,7 +81,7 @@ class PromoCodeController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $couponQuery->where(function ($q) use ($search) {
-                $q->where('code', 'like', "%{$search}%");
+                $q->where('code', 'ilike', "%{$search}%");
             });
         }
 

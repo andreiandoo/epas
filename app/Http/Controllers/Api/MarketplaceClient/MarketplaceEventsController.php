@@ -104,19 +104,19 @@ class MarketplaceEventsController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search, $language) {
-                $q->where("title->{$language}", 'like', "%{$search}%")
-                    ->orWhere("description->{$language}", 'like', "%{$search}%")
+                $q->where("title->{$language}", 'ilike', "%{$search}%")
+                    ->orWhere("description->{$language}", 'ilike', "%{$search}%")
                     ->orWhereHas('venue', function ($vq) use ($search) {
                         // venues.name is a plain TEXT column on some marketplaces
                         // (schema drift) and translatable jsonb on others. Casting
                         // to text and LIKE-matching works for both — a raw `name->ro`
                         // (->>) errors with "operator does not exist: text ->> text"
                         // wherever the column is text.
-                        $vq->whereRaw('CAST(name AS TEXT) LIKE ?', ['%' . $search . '%'])
-                            ->orWhere('city', 'like', "%{$search}%");
+                        $vq->whereRaw('unaccent(CAST(name AS TEXT)) ILIKE unaccent(?)', ['%' . $search . '%'])
+                            ->orWhere('city', 'ilike', "%{$search}%");
                     })
                     ->orWhereHas('marketplaceOrganizer', function ($oq) use ($search) {
-                        $oq->where('name', 'like', "%{$search}%");
+                        $oq->where('name', 'ilike', "%{$search}%");
                     });
             });
         }
@@ -2570,7 +2570,7 @@ class MarketplaceEventsController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
+                $q->where('name', 'ilike', "%{$search}%")
                     ->orWhere('slug', 'like', "%{$search}%");
             });
         }

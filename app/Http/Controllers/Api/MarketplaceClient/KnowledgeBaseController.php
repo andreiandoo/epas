@@ -246,15 +246,15 @@ class KnowledgeBaseController extends BaseController
             ->where(function ($q) use ($query, $language) {
                 $isPgsql = DB::getDriverName() === 'pgsql';
                 $q->whereRaw(
-                    $isPgsql ? "title->>'{$language}' LIKE ?" : "JSON_UNQUOTE(JSON_EXTRACT(title, '$.{$language}')) LIKE ?",
+                    $isPgsql ? "unaccent(title->>'{$language}') ILIKE unaccent(?)" : "JSON_UNQUOTE(JSON_EXTRACT(title, '$.{$language}')) LIKE ?",
                     ["%{$query}%"]
                 )
                     ->orWhereRaw(
-                        $isPgsql ? "content->>'{$language}' LIKE ?" : "JSON_UNQUOTE(JSON_EXTRACT(content, '$.{$language}')) LIKE ?",
+                        $isPgsql ? "unaccent(content->>'{$language}') ILIKE unaccent(?)" : "JSON_UNQUOTE(JSON_EXTRACT(content, '$.{$language}')) LIKE ?",
                         ["%{$query}%"]
                     )
                     ->orWhereRaw(
-                        $isPgsql ? "question->>'{$language}' LIKE ?" : "JSON_UNQUOTE(JSON_EXTRACT(question, '$.{$language}')) LIKE ?",
+                        $isPgsql ? "unaccent(question->>'{$language}') ILIKE unaccent(?)" : "JSON_UNQUOTE(JSON_EXTRACT(question, '$.{$language}')) LIKE ?",
                         ["%{$query}%"]
                     );
             })

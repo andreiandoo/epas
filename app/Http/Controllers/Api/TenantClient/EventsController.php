@@ -80,8 +80,8 @@ class EventsController extends Controller
         // Search
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('title->en', 'like', "%{$search}%")
-                  ->orWhere('title->ro', 'like', "%{$search}%");
+                $q->where('title->en', 'ilike', "%{$search}%")
+                  ->orWhere('title->ro', 'ilike', "%{$search}%");
             });
         }
 
@@ -657,8 +657,8 @@ class EventsController extends Controller
         // Search
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('title->en', 'like', "%{$search}%")
-                  ->orWhere('title->ro', 'like', "%{$search}%");
+                $q->where('title->en', 'ilike', "%{$search}%")
+                  ->orWhere('title->ro', 'ilike', "%{$search}%");
             });
         }
 

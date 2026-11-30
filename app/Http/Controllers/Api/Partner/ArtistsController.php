@@ -31,7 +31,7 @@ class ArtistsController extends PartnerController
         if ($search !== '') {
             $slug = Str::slug($search);
             $query->where(fn ($q) => $q
-                ->where('name', 'like', '%' . $search . '%')
+                ->where('name', 'ilike', '%' . $search . '%')
                 ->when($slug !== '', fn ($w) => $w->orWhere('slug', 'like', '%' . $slug . '%')));
         }
 

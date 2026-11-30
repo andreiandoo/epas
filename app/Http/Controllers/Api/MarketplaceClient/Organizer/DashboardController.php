@@ -530,9 +530,9 @@ class DashboardController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                    ->orWhere('customer_email', 'like', "%{$search}%")
-                    ->orWhere('customer_name', 'like', "%{$search}%");
+                $q->where('order_number', 'ilike', "%{$search}%")
+                    ->orWhere('customer_email', 'ilike', "%{$search}%")
+                    ->orWhere('customer_name', 'ilike', "%{$search}%");
             });
         }
 

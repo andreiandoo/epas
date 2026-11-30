@@ -113,11 +113,11 @@ class ShopProductController extends Controller
             $query->where(function ($q) use ($search, $tenantLanguage) {
                 $q->whereRaw(
                     DB::getDriverName() === 'pgsql'
-                        ? "title->>'{$tenantLanguage}' LIKE ?"
+                        ? "unaccent(title->>'{$tenantLanguage}') ILIKE unaccent(?)"
                         : "JSON_EXTRACT(title, '$.\"{$tenantLanguage}\"') LIKE ?",
                     ["%{$search}%"]
                 )
-                  ->orWhere('sku', 'like', "%{$search}%");
+                  ->orWhere('sku', 'ilike', "%{$search}%");
             });
         }
 

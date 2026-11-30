@@ -1432,15 +1432,15 @@ class EventsController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('barcode', 'like', "%{$search}%")
+                $q->where('barcode', 'ilike', "%{$search}%")
                     ->orWhereHas('order', function ($oq) use ($search) {
-                        $oq->where('customer_email', 'like', "%{$search}%")
-                            ->orWhere('customer_name', 'like', "%{$search}%");
+                        $oq->where('customer_email', 'ilike', "%{$search}%")
+                            ->orWhere('customer_name', 'ilike', "%{$search}%");
                     })
                     ->orWhereHas('order.marketplaceCustomer', function ($cq) use ($search) {
-                        $cq->where('email', 'like', "%{$search}%")
-                            ->orWhere('first_name', 'like', "%{$search}%")
-                            ->orWhere('last_name', 'like', "%{$search}%");
+                        $cq->where('email', 'ilike', "%{$search}%")
+                            ->orWhere('first_name', 'ilike', "%{$search}%")
+                            ->orWhere('last_name', 'ilike', "%{$search}%");
                     });
             });
         }
@@ -4757,9 +4757,9 @@ class EventsController extends BaseController
         if (strlen($search) >= 2) {
             $searchLower = mb_strtolower($search);
             $query->where(function ($q) use ($searchLower) {
-                $q->whereRaw('LOWER(name) LIKE ?', ["%{$searchLower}%"])
-                    ->orWhereRaw('LOWER(city) LIKE ?', ["%{$searchLower}%"])
-                    ->orWhereRaw('LOWER(address) LIKE ?', ["%{$searchLower}%"]);
+                $q->whereRaw('unaccent(LOWER(name)) LIKE unaccent(?)', ["%{$searchLower}%"])
+                    ->orWhereRaw('unaccent(LOWER(city)) LIKE unaccent(?)', ["%{$searchLower}%"])
+                    ->orWhereRaw('unaccent(LOWER(address)) LIKE unaccent(?)', ["%{$searchLower}%"]);
             });
         }
 

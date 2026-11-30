@@ -88,7 +88,7 @@ class SalesController extends Controller
         }
 
         if ($request->has('product_name')) {
-            $query->where('product_name', 'like', "%{$request->product_name}%");
+            $query->where('product_name', 'ilike', "%{$request->product_name}%");
         }
 
         $sales = $query->paginate($request->input('per_page', 50));

@@ -51,8 +51,8 @@ class ArtistsController extends BaseController
         if ($request->filled('search')) {
             $search = $request->input('search');
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'LIKE', "%{$search}%")
-                  ->orWhere('city', 'LIKE', "%{$search}%");
+                $q->where('name', 'ilike', "%{$search}%")
+                  ->orWhere('city', 'ilike', "%{$search}%");
             });
         }
 

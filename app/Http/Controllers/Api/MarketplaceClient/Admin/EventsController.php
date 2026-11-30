@@ -39,9 +39,9 @@ class EventsController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('venue_name', 'like', "%{$search}%")
-                    ->orWhere('venue_city', 'like', "%{$search}%");
+                $q->where('name', 'ilike', "%{$search}%")
+                    ->orWhere('venue_name', 'ilike', "%{$search}%")
+                    ->orWhere('venue_city', 'ilike', "%{$search}%");
             });
         }
 
