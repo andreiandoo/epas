@@ -260,7 +260,14 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 for (const [k, v] of Object.entries(C.colors || {})) document.documentElement.style.setProperty('--' + k, v);
 document.documentElement.style.setProperty('--hot', C.globe.hot);
 document.documentElement.style.setProperty('--font', `'${C.font.family}'`);
-if (C.font.href) $('#fontcss').href = C.font.href;
+if (C.font.href) {
+  // Cloudflare Fonts (și alte optimizări) pot scoate <link>-ul de Google Fonts din pagină: îl refacem dacă lipsește
+  let fl = $('#fontcss');
+  if (!fl) { fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.id = 'fontcss'; document.head.appendChild(fl); }
+  fl.href = C.font.href;
+}
+// orice eroare neprevăzută apare jos pe ecran, nu doar în consolă
+addEventListener('error', ev => { const el = $('#err'); if (el) { el.textContent = 'Eroare în pagină: ' + (ev.message || ev.error); el.classList.add('show'); } });
 const FONT = `'${C.font.family}', system-ui, sans-serif`;
 
 /* ---------- formatare ---------- */
