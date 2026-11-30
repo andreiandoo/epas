@@ -3,7 +3,7 @@
 Baza: `https://core.tixello.com/marketplace` (în tabel apare doar calea de după ea).
 Reper de stil: pagina de decont `/payouts/{id}`. Designurile aprobate sunt în artefactul de redesign.
 
-**Unde suntem:** A și B complete (B de verificat pe live după deploy-ul din 2026-11-30); C în lucru.
+**Unde suntem:** A, B și C făcute (B și C de verificat pe live după deploy-ul din 2026-11-30); rămase deliberat: analytics eveniment, consola de chat, importul de evenimente, restul setărilor.
 
 Legendă stare: ✅ gata · 🟡 parțial (vezi nota) · ⬜ de făcut · ⏸ lăsat deoparte
 Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau după model) · **C** greu (artefact întâi) · **D** nu atingem
@@ -83,39 +83,39 @@ Nivel: **A** rapid (rețetă existentă) · **B** mediu (artefact scurt sau dup�
 
 | Pagină | URL | Stare | Note |
 |---|---|---|---|
-| Încasări | `/incomes` | ⬜ | prioritar |
-| Raport vânzări | `/sales-report` | ⬜ | prioritar |
-| Defalcare vânzări | `/sales-breakdown` | ⬜ | |
-| Analiză vânzări | `/sales-analysis` | ⬜ | |
-| Defalcare facturare Tixello | `/billing-breakdown` | ⬜ | |
-| Rapoarte organizatori | `/organizer-reports` | ⬜ | |
-| Rapoarte fiscale | `/tax-reports` | ⬜ | |
-| Rapoarte registru fiscal | `/tax-registry-reports` | ⬜ | |
-| Raport TVA eveniment | `/event-tax-report/{event}` | ⬜ | |
-| Statistici all-time | `/all-time-stats` | ⬜ | |
-| Analytics | `/analytics-dashboard` | ⬜ | |
-| Analytics eveniment organizator | `/organizer-event-analytics` | ⬜ | |
-| Eveniment — statistici / analytics | `/events/{id}/statistics`, `/events/{id}/analytics` | ⬜ | |
-| Eveniment — capacități zilnice | `/events/{id}/daily-capacities` | ⬜ | |
-| Eveniment — istoric / bilete externe / import | `/events/{id}/activity-log`, `/events/{id}/external-tickets`, `/events/import` | ⬜ | |
-| Invitații | `/invitations` | ⬜ | |
-| Raport abuz invitații | `/invitation-abuse-report` | ⬜ | |
-| Campanii SMS | `/sms-campaigns` | ⬜ | |
-| Notificări SMS / WhatsApp | `/sms-notifications`, `/whatsapp-notifications` | ⬜ | |
-| Notificări | `/notifications` | ⬜ | |
-| Consolă chat / statistici chat | `/chat-console`, `/chat-stats` | ⬜ | |
-| Setări | `/settings` | ⬜ | multe tab-uri |
-| Configurare plăți | `/payment-config` | ⬜ | |
-| Configurare contabilitate | `/accounting-config` | ⬜ | |
-| Setări email | `/email-settings` | ⬜ | |
-| Tracking | `/tracking-settings` | ⬜ | |
-| Asigurare bilete | `/ticket-insurance` | ⬜ | |
-| Microservicii + setări | `/microservices`, `/microservices/{slug}/settings` | ⬜ | |
-| Profil | `/profile` | ⬜ | |
-| Utilizare locații | `/venue-usage` | ⬜ | |
-| Artiști / locații partenere | `/partner-artists`, `/partner-venues` | ⬜ | |
-| Resetare parole în masă | `/bulk-password-reset` | ⬜ | |
-| Log activitate / Documentație / Manual | `/activity-log`, `/documentation`, `/manual` | ⬜ | |
+| Încasări | `/incomes` | ✅ (de verificat pe live) | prioritar |
+| Raport vânzări | `/sales-report` | ✅ (de verificat pe live) | prioritar |
+| Defalcare vânzări | `/sales-breakdown` | ✅ (de verificat pe live) | |
+| Analiză vânzări | `/sales-analysis` | ✅ (de verificat pe live) | |
+| Defalcare facturare Tixello | `/billing-breakdown` | ✅ (de verificat pe live) | |
+| Rapoarte organizatori | `/organizer-reports` | ✅ (de verificat pe live) | |
+| Rapoarte fiscale | `/tax-reports` | ✅ (de verificat pe live) | |
+| Rapoarte registru fiscal | `/tax-registry-reports` | ✅ (de verificat pe live) | |
+| Raport TVA eveniment | `/event-tax-report/{event}` | ✅ (de verificat pe live) | |
+| Statistici all-time | `/all-time-stats` | ✅ (de verificat pe live) | |
+| Analytics | `/analytics-dashboard` | ✅ (de verificat pe live) | |
+| Analytics eveniment organizator | `/organizer-event-analytics` | ⏸ | view-ul `organizer-event-analytics` lipsește din repo (probabil 500) |
+| Eveniment — statistici / analytics | `/events/{id}/statistics`, `/events/{id}/analytics` | 🟡 | statistici ✅; analytics (1900 linii Alpine/Leaflet/Apex) neatins |
+| Eveniment — capacități zilnice | `/events/{id}/daily-capacities` | ✅ (de verificat pe live) | |
+| Eveniment — istoric / bilete externe / import | `/events/{id}/activity-log`, `/events/{id}/external-tickets`, `/events/import` | 🟡 | istoric + bilete externe ✅; importul folosește view comun cu Admin/Tenant, neatins |
+| Invitații | `/invitations` | ✅ (de verificat pe live) | |
+| Raport abuz invitații | `/invitation-abuse-report` | ✅ (de verificat pe live) | |
+| Campanii SMS | `/sms-campaigns` | ✅ (de verificat pe live) | |
+| Notificări SMS / WhatsApp | `/sms-notifications`, `/whatsapp-notifications` | ✅ (de verificat pe live) | |
+| Notificări | `/notifications` | ✅ (de verificat pe live) | |
+| Consolă chat / statistici chat | `/chat-console`, `/chat-stats` | 🟡 | statistici ✅; consola neatinsă (polling/Reverb) |
+| Setări | `/settings` | 🟡 | doar „Client general” pliat; restul (2045 linii) neatins |
+| Configurare plăți | `/payment-config` | ✅ (de verificat pe live) | |
+| Configurare contabilitate | `/accounting-config` | ✅ (de verificat pe live) | |
+| Setări email | `/email-settings` | ✅ (de verificat pe live) | |
+| Tracking | `/tracking-settings` | ✅ (de verificat pe live) | |
+| Asigurare bilete | `/ticket-insurance` | ✅ (de verificat pe live) | |
+| Microservicii + setări | `/microservices`, `/microservices/{slug}/settings` | ✅ (de verificat pe live) | |
+| Profil | `/profile` | ✅ (de verificat pe live) | |
+| Utilizare locații | `/venue-usage` | ⏸ | cod mort: canAccess() false, view inexistent |
+| Artiști / locații partenere | `/partner-artists`, `/partner-venues` | ✅ (de verificat pe live) | |
+| Resetare parole în masă | `/bulk-password-reset` | ✅ (de verificat pe live) | |
+| Log activitate / Documentație / Manual | `/activity-log`, `/documentation`, `/manual` | ✅ (de verificat pe live) | |
 
 ## A — rapide (listă + editare simplă, pe grupuri)
 
@@ -273,3 +273,13 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - Media library: notificări și coloane hardcodate în română; „Copiază URL” pune URL-ul nescăpat într-un șir JS.
 - Sold organizator: texte fără `__()`; banca / IBAN din coloanele vechi ale organizatorului, avansul citește conturile bancare noi.
 - Rambursare: „Admin Notes” era editabil fără buton de salvare (acum doar afișat).
+
+### Grupa C (2026-11-30): găsite, nereparate
+- `/organizer-event-analytics`: clasa cere view-ul `filament.marketplace.pages.organizer-event-analytics`, care nu există (probabil 500).
+- `/activity-log` filtrează `log_name = tenant`, deci acțiunile din marketplace nu apar.
+- Chart.js încărcat de pe CDN fără versiune (`/incomes`, `/sales-analysis`, `/analytics-dashboard`); pe analytics se calculează date nefolosite (interogări în plus).
+- Monede scrise direct: „₽” la capacitățile zilnice, „RON” la statisticile evenimentului, „€” la rezervările de grup.
+- Texte fără `__()`: defalcări, stările SMS / chat, notificările din resetarea parolelor și artiștii parteneri, hint-urile din Tracking, titlul „Tax Report: …”, textele din `TaxReportService`.
+- Formularul de campanie SMS a fost scris doar pentru tema închisă (corectat parțial din CSS).
+- `PartnerArtists`: `$marketplace->id` fără `?->` la atașare. `BulkPasswordReset`: polling-ul ignoră campaniile guest / wp_user; notificarea spune „clienți” pentru orice tip.
+- `TaxReports`: filtrele Status și Perioadă se suprapun.
