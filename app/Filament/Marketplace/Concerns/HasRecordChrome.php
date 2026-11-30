@@ -96,7 +96,7 @@ trait HasRecordChrome
         }
 
         return [
-            $resource::getUrl('index') => $resource::getPluralModelLabel() ?: $resource::getNavigationLabel(),
+            $resource::getUrl('index') => \Illuminate\Support\Str::ucfirst($resource::getPluralModelLabel() ?: $resource::getNavigationLabel()),
             $this->recordChromeTitle(),
         ];
     }
