@@ -620,7 +620,8 @@ class AuthController extends BaseController
         // Check if token is expired — bulk tokens get 7 days, normal tokens 60 minutes
         $isBulkToken = str_starts_with($record->type, 'bulk_');
         $maxMinutes = $isBulkToken ? 10080 : 60; // 7 days vs 60 min
-        if (now()->diffInMinutes($record->created_at) > $maxMinutes) {
+        // Age of the token: from creation to now (Carbon 3 returns a negative value the other way round).
+        if (\Illuminate\Support\Carbon::parse($record->created_at)->diffInMinutes(now()) > $maxMinutes) {
             DB::table('marketplace_password_resets')->where('id', $record->id)->delete();
             return $this->error('Reset token has expired', 400);
         }

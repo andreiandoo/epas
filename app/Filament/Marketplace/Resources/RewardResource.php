@@ -161,10 +161,12 @@ class RewardResource extends Resource
                 SC\Section::make(__('Validity Period'))
                     ->schema([
                         Forms\Components\DateTimePicker::make('valid_from')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Valid From'))
                             ->nullable(),
 
                         Forms\Components\DateTimePicker::make('valid_until')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Valid Until'))
                             ->nullable(),
                     ])->columns(2),

@@ -5835,11 +5835,11 @@ class EventResource extends Resource
                                             <div class='text-sm'>
                                                 <div class='flex items-center gap-2 pb-2'>
                                                     <div class='flex items-center justify-center w-8 h-8 text-xs font-bold text-white rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600'>
-                                                        " . strtoupper(substr($organizer->name, 0, 2)) . "
+                                                        " . e(mb_strtoupper(mb_substr((string) $organizer->name, 0, 2))) . "
                                                     </div>
                                                     <div>
                                                         <a href='{$organizerUrl}' class='font-semibold text-white hover:text-primary-400 hover:underline' target='_blank'>{$organizerName}</a>
-                                                        <div class='text-xs text-gray-400'>{$organizer->email}</div>
+                                                        <div class='text-xs text-gray-400'>" . e($organizer->email) . "</div>
                                                     </div>
                                                 </div>
                                                 <div class='flex justify-between py-1 border-t border-gray-700'>

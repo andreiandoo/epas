@@ -88,9 +88,11 @@ class CouponCampaignResource extends Resource
                 SC\Section::make(__('Perioadă și limite'))
                     ->schema([
                         Forms\Components\DateTimePicker::make('starts_at')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Start Date')),
 
                         Forms\Components\DateTimePicker::make('ends_at')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('End Date')),
 
                         Forms\Components\TextInput::make('budget_limit')

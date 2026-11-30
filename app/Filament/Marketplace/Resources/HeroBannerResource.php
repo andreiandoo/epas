@@ -112,9 +112,11 @@ class HeroBannerResource extends Resource
                         ->helperText(__('1 = primul slide. Dacă sunt mai puține evenimente, bannerul ajunge la final.'))
                         ->numeric()->minValue(1)->maxValue(50)->default(1)->required(),
                     Forms\Components\DateTimePicker::make('starts_at')
+                        ->timezone(\App\Support\MarketplaceTz::tz())
                         ->label(__('Afișează de la (opțional)'))
                         ->seconds(false),
                     Forms\Components\DateTimePicker::make('ends_at')
+                        ->timezone(\App\Support\MarketplaceTz::tz())
                         ->label(__('Afișează până la (opțional)'))
                         ->seconds(false)
                 ])->columns(3),

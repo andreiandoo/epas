@@ -1052,6 +1052,11 @@ class OrderResource extends Resource
         $phone = $record->customer_phone ?? $record->meta['customer_phone'] ?? '';
         $initials = collect(explode(' ', $name))->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->join('');
 
+        // The buyer types these at checkout: escape before they go into the HTML below.
+        $email = e($email);
+        $phone = e($phone);
+        $initials = e($initials);
+
         $phoneHtml = $phone ? "
             <div style='display: flex; align-items: center; gap: 6px;'>
                 <svg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='1.5' stroke='currentColor' class='size-4'>

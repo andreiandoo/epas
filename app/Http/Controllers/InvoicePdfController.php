@@ -9,8 +9,22 @@ use Illuminate\Http\Response;
 
 class InvoicePdfController extends Controller
 {
+    /** Core admins see every invoice; a tenant user only its own tenant's. */
+    protected function authorizeInvoice(Invoice $invoice): void
+    {
+        $user = auth()->user();
+        $tenantId = (int) $invoice->tenant_id;
+
+        abort_unless($user && (
+            in_array($user->role, ['super-admin', 'admin'], true)
+            || ($tenantId && (int) $user->tenant_id === $tenantId)
+            || ($tenantId && (int) ($user->ownedTenant?->id) === $tenantId)
+        ), 403);
+    }
+
     public function download(Invoice $invoice)
     {
+        $this->authorizeInvoice($invoice);
         $settings = Setting::current();
 
         $pdf = Pdf::loadView('pdfs.invoice', [
@@ -28,6 +42,7 @@ class InvoicePdfController extends Controller
 
     public function preview(Invoice $invoice)
     {
+        $this->authorizeInvoice($invoice);
         $settings = Setting::current();
 
         $pdf = Pdf::loadView('pdfs.invoice', [

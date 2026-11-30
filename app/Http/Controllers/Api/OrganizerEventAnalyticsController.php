@@ -954,18 +954,43 @@ class OrganizerEventAnalyticsController extends Controller
             abort(401, 'Unauthorized');
         }
 
-        // Check if user belongs to the organizer or tenant
         $organizerId = $event->marketplace_organizer_id;
         $tenantId = $event->tenant_id;
 
-        // Add your authorization logic here
-        // For now, we'll check if user has access to the tenant
-        if ($user->tenant_id && $user->tenant_id !== $tenantId) {
-            // Check if user is associated with the organizer
-            if (!$user->marketplaceOrganizers?->contains('id', $organizerId)) {
-                abort(403, 'You do not have access to this event');
+        // Marketplace organizer token: only its own events, on its own marketplace.
+        if ($user instanceof \App\Models\MarketplaceOrganizer) {
+            if ($organizerId !== null
+                && (int) $organizerId === (int) $user->id
+                && (int) $event->marketplace_client_id === (int) $user->marketplace_client_id) {
+                return;
             }
+            $this->denyEvent($event, $user);
         }
+
+        // Core / tenant user: same tenant, or linked to the event's organizer.
+        if ($user instanceof \App\Models\User) {
+            if ($tenantId !== null && $user->tenant_id && (int) $user->tenant_id === (int) $tenantId) {
+                return;
+            }
+            if ($organizerId !== null && $user->marketplaceOrganizers?->contains('id', $organizerId)) {
+                return;
+            }
+            $this->denyEvent($event, $user);
+        }
+
+        // Any other token (e.g. a customer account) has no business here.
+        $this->denyEvent($event, $user);
+    }
+
+    protected function denyEvent(Event $event, $user): never
+    {
+        \Illuminate\Support\Facades\Log::channel('marketplace')->warning('Event analytics access refused', [
+            'event_id' => $event->id,
+            'user_type' => is_object($user) ? $user::class : null,
+            'user_id' => $user->id ?? null,
+        ]);
+
+        abort(403, 'You do not have access to this event');
     }
 
     protected function getDateRange(string $period): array

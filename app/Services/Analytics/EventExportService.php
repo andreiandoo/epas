@@ -440,7 +440,8 @@ class EventExportService
     {
         $slug = Str::slug(self::eventTitle($event));
         $date = now()->format('Y-m-d_His');
-        return "{$slug}_{$type}_{$date}.{$extension}";
+        // Random part: the download route serves any logged-in user by file name, so names must not be guessable.
+        return "{$slug}_{$type}_{$date}_" . Str::random(24) . ".{$extension}";
     }
 
     protected function arrayToCsv(array $data): string

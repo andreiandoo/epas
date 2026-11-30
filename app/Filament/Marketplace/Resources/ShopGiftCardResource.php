@@ -246,10 +246,12 @@ class ShopGiftCardResource extends Resource
                 SC\Section::make(__('Validity'))
                     ->schema([
                         Forms\Components\DateTimePicker::make('valid_from')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Valid From'))
                             ->placeholder(__('Immediately')),
 
                         Forms\Components\DateTimePicker::make('expires_at')
+                            ->timezone(\App\Support\MarketplaceTz::tz())
                             ->label(__('Expires At'))
                             ->placeholder(__('Never')),
                     ])->columns(2),

@@ -62,6 +62,7 @@ class ChatBlocklistResource extends Resource
                     ->maxLength(255),
 
                 Forms\Components\DateTimePicker::make('expires_at')
+                    ->timezone(\App\Support\MarketplaceTz::tz())
                     ->label(__('Expiră la'))
                     ->native(false)
                     ->helperText(__('Gol = blocare permanentă')),

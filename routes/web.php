@@ -74,12 +74,13 @@ Route::middleware(['web', 'auth'])->get('/test-admin-access', function() {
 
 // Global Search API (requires authentication) - outside Filament panels to avoid route conflicts
 Route::middleware(['web', 'auth'])->group(function () {
-    Route::get('/api/search/admin', [GlobalSearchController::class, 'search'])->name('admin.api.global-search');
+    Route::get('/api/search/admin', [GlobalSearchController::class, 'search'])->middleware(\App\Http\Middleware\EnsureCoreAdmin::class)->name('admin.api.global-search');
     Route::get('/api/search/tenant/{tenant}', [GlobalSearchController::class, 'searchTenant'])->name('tenant.api.global-search');
 
     // E6 — Order dispute evidence PDF (admin only). Generates a self-
     // contained audit PDF with sessions/events/tickets timeline.
     Route::get('/admin/orders/{order}/dispute-evidence', [\App\Http\Controllers\Admin\OrderDisputeEvidenceController::class, 'download'])
+        ->middleware(\App\Http\Middleware\EnsureCoreAdmin::class)
         ->name('admin.orders.dispute-evidence');
 });
 
@@ -372,9 +373,12 @@ Route::middleware(['web', 'auth'])->prefix('tenant/api')->group(function () {
 // Marketplace Document Generation API
 Route::middleware(['web', 'auth:marketplace_admin'])->prefix('marketplace/api')->group(function () {
     Route::post('/events/{eventId}/generate-document', function (int $eventId) {
-        $event = \App\Models\Event::findOrFail($eventId);
+        // Only events and templates of the admin's own marketplace.
+        $clientId = auth('marketplace_admin')->user()?->marketplace_client_id;
+        $event = \App\Models\Event::where('marketplace_client_id', $clientId)->findOrFail($eventId);
         $templateId = request()->input('template_id');
-        $template = \App\Models\MarketplaceTaxTemplate::findOrFail($templateId);
+        $template = \App\Models\MarketplaceTaxTemplate::where(fn ($q) => $q->where('marketplace_client_id', $clientId)->orWhereNull('marketplace_client_id'))
+            ->findOrFail($templateId);
 
         try {
             $document = \App\Models\EventGeneratedDocument::generateDocument(
@@ -396,9 +400,11 @@ Route::middleware(['web', 'auth:marketplace_admin'])->prefix('marketplace/api')-
     // Whitelisted to declaratie_impozite, cerere_avizare, pv_distrugere —
     // decont / organizer_contract docs go through their own admin flows.
     Route::delete('/events/{eventId}/generated-document/{docId}', function (int $eventId, int $docId) {
+        $clientId = auth('marketplace_admin')->user()?->marketplace_client_id;
         $doc = \App\Models\EventGeneratedDocument::with('template')
             ->where('event_id', $eventId)
             ->where('id', $docId)
+            ->whereHas('event', fn ($q) => $q->where('marketplace_client_id', $clientId))
             ->first();
         if (!$doc) {
             return response()->json(['success' => false, 'message' => 'Document inexistent'], 404);
@@ -503,7 +509,7 @@ Route::middleware(['web', 'auth:marketplace_admin'])->prefix('marketplace/api')-
 });
 
 // Admin Demo Data Management Routes
-Route::middleware(['web', 'auth'])->prefix('admin/api')->group(function () {
+Route::middleware(['web', 'auth', \App\Http\Middleware\EnsureCoreAdmin::class])->prefix('admin/api')->group(function () {
     Route::post('/tenants/{tenantId}/demo', [\App\Http\Controllers\Admin\DemoDataController::class, 'seed'])->name('admin.tenants.demo.seed');
     Route::delete('/tenants/{tenantId}/demo', [\App\Http\Controllers\Admin\DemoDataController::class, 'cleanup'])->name('admin.tenants.demo.cleanup');
 });
@@ -585,7 +591,7 @@ Route::middleware(['web', 'auth'])->prefix('admin')->group(function () {
 });
 
 // Admin Package Management Routes
-Route::middleware(['web', 'auth'])->prefix('admin')->group(function () {
+Route::middleware(['web', 'auth', \App\Http\Middleware\EnsureCoreAdmin::class])->prefix('admin')->group(function () {
     Route::get('/tenants/{tenant}/domains/{domain}/package/download', [PackageController::class, 'download'])
         ->name('admin.tenant.package.download');
     Route::get('/tenants/{tenant}/domains/{domain}/package/download-zip', [PackageController::class, 'downloadZip'])
@@ -605,7 +611,7 @@ Route::middleware(['web', 'auth'])->prefix('admin')->group(function () {
 });
 
 // Admin Contract Management Routes
-Route::middleware(['web', 'auth'])->prefix('admin')->group(function () {
+Route::middleware(['web', 'auth', \App\Http\Middleware\EnsureCoreAdmin::class])->prefix('admin')->group(function () {
     Route::get('/tenants/{tenant}/contract/download', [ContractController::class, 'download'])
         ->name('admin.tenant.contract.download');
     Route::get('/tenants/{tenant}/contract/preview', [ContractController::class, 'preview'])
@@ -615,7 +621,7 @@ Route::middleware(['web', 'auth'])->prefix('admin')->group(function () {
 });
 
 // Admin Ticket Customizer (Visual Editor) Routes
-Route::middleware(['web', 'auth'])->prefix('admin')->group(function () {
+Route::middleware(['web', 'auth', \App\Http\Middleware\EnsureCoreAdmin::class])->prefix('admin')->group(function () {
     Route::get('/ticket-customizer/{template}', [TicketCustomizerController::class, 'edit'])
         ->name('admin.ticket-customizer.edit');
     Route::put('/ticket-customizer/{template}', [TicketCustomizerController::class, 'update'])
@@ -1076,6 +1082,14 @@ Route::middleware(['web', 'auth'])->group(function () {
 
     // API endpoint for tenant data (used in invoice create/edit forms)
     Route::get('/api/tenants/{tenant}', function (\App\Models\Tenant $tenant) {
+        // Core admins, or a tenant user asking about its own tenant.
+        $user = auth()->user();
+        abort_unless($user && (
+            in_array($user->role, ['super-admin', 'admin'], true)
+            || (int) $user->tenant_id === (int) $tenant->id
+            || (int) ($user->ownedTenant?->id) === (int) $tenant->id
+        ), 403);
+
         return response()->json([
             'id' => $tenant->id,
             'name' => $tenant->name,

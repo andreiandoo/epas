@@ -189,6 +189,14 @@ class GlobalSearchController extends Controller
      */
     public function searchTenant(Request $request, $tenant)
     {
+        // Core admins, or a tenant user searching its own tenant.
+        $user = $request->user();
+        abort_unless($user && (
+            in_array($user->role, ['super-admin', 'admin'], true)
+            || (int) $user->tenant_id === (int) $tenant
+            || (int) ($user->ownedTenant?->id) === (int) $tenant
+        ), 403);
+
         try {
             $query = $request->input('q', '');
 
@@ -580,11 +588,12 @@ class GlobalSearchController extends Controller
             $locale = app()->getLocale();
             $lowerQuery = '%' . mb_strtolower($query) . '%';
 
-            // Verify marketplace exists
-            $marketplace = MarketplaceClient::find($marketplaceId);
+            // Always the logged-in admin's own marketplace; the id in the URL is not trusted.
+            $marketplace = MarketplaceClient::find(auth('marketplace_admin')->user()?->marketplace_client_id);
             if (!$marketplace) {
                 return response()->json([]);
             }
+            $marketplaceId = $marketplace->id;
 
             // Search Navigation/Pages first
             $pages = $this->searchMarketplacePages($query);

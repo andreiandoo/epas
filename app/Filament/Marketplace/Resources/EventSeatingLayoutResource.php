@@ -204,13 +204,13 @@ class EventSeatingLayoutResource extends Resource
                                     return new HtmlString("
                                         <div class='p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700'>
                                             <div class='flex justify-between items-start mb-3'>
-                                                <h4 class='text-lg font-semibold text-gray-900 dark:text-white'>{$eventName}</h4>
+                                                <h4 class='text-lg font-semibold text-gray-900 dark:text-white'>" . e($eventName) . "</h4>
                                                 {$statusBadge}
                                             </div>
                                             <div class='grid grid-cols-4 gap-4 text-sm'>
                                                 <div>
                                                     <span class='text-gray-500 dark:text-gray-400'>Layout:</span>
-                                                    <span class='ml-2 text-gray-900 dark:text-white'>{$layoutName}</span>
+                                                    <span class='ml-2 text-gray-900 dark:text-white'>" . e($layoutName) . "</span>
                                                 </div>
                                                 <div>
                                                     <span class='text-gray-500 dark:text-gray-400'>Status:</span>

@@ -26,7 +26,10 @@ class OrganizerBalance extends Page
     protected static ?string $slug = 'organizers/{id}/balance';
     protected string $view = 'filament.marketplace.pages.organizer-balance';
 
+    // Locked: set once in mount() after the marketplace check, never from the browser.
+    #[\Livewire\Attributes\Locked]
     public ?int $organizerId = null;
+    #[\Livewire\Attributes\Locked]
     public ?MarketplaceOrganizer $organizer = null;
 
     public function mount(int $id): void

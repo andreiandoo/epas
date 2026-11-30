@@ -106,7 +106,7 @@ class ShopOrderResource extends Resource
                     ->schema([
                         Forms\Components\Placeholder::make('customer_email')
                             ->label(__('Email'))
-                            ->content(fn ($record) => new HtmlString('<a href="mailto:' . $record->customer_email . '" class="text-primary-600 hover:underline">' . $record->customer_email . '</a>')),
+                            ->content(fn ($record) => new HtmlString('<a href="mailto:' . e($record->customer_email) . '" class="text-primary-600 hover:underline">' . e($record->customer_email) . '</a>')),
 
                         Forms\Components\Placeholder::make('billing_address')
                             ->label(__('Billing Address'))

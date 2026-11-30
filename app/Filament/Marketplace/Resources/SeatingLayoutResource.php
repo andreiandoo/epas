@@ -197,7 +197,7 @@ class SeatingLayoutResource extends Resource
                                     return new HtmlString("
                                         <div class='p-4 border border-gray-200 rounded-lg bg-gray-50 dark:bg-gray-800 dark:border-gray-700'>
                                             <div class='flex items-start justify-between mb-3'>
-                                                <h4 class='text-lg font-semibold text-gray-900 dark:text-white'>{$layout->name}</h4>
+                                                <h4 class='text-lg font-semibold text-gray-900 dark:text-white'>" . e($layout->name) . "</h4>
                                                 {$statusBadge}
                                             </div>
                                             <div class='grid grid-cols-4 gap-4 text-sm'>
