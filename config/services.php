@@ -138,6 +138,11 @@ return [
         'cache_bust_token' => env('AMBILET_CACHE_BUST_TOKEN'),
     ],
 
+    // Live sales screen of the marketplaces (/live/ on the site). Off while empty.
+    'live_dashboard' => [
+        'token' => env('LIVE_DASHBOARD_TOKEN'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Mapbox — Tour Optimizer routing

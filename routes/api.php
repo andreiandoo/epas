@@ -1621,6 +1621,9 @@ Route::prefix('marketplace-client')->middleware(['throttle:marketplace', 'market
     // Tixello ecosystem totals (events, customers, tickets, sales) — the same numbers tixello.com shows
     Route::get('/ecosystem-stats', [MarketplaceConfigController::class, 'ecosystemStats'])
         ->name('api.marketplace-client.ecosystem-stats');
+    // Live sales screen (site/live/), needs X-Live-Token too; 404 while LIVE_DASHBOARD_TOKEN is unset
+    Route::get('/live-dashboard', [\App\Http\Controllers\Api\MarketplaceClient\LiveDashboardController::class, 'feed'])
+        ->name('api.marketplace-client.live-dashboard');
     Route::get('/tracking/scripts', [MarketplaceConfigController::class, 'trackingScripts'])
         ->name('api.marketplace-client.tracking.scripts');
     Route::get('/tracking/organizer/{organizerId}/scripts', [MarketplaceConfigController::class, 'organizerTrackingScripts'])
