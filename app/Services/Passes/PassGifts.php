@@ -137,32 +137,33 @@ class PassGifts
     /** Abonament anulat sau rambursat: biletele cadou nefolosite se anulează și locurile revin în stoc. */
     public static function cancelForOrder(Order $passOrder): void
     {
-        $passes = MarketplacePass::where('order_id', $passOrder->id)->get();
+        MarketplacePass::where('order_id', $passOrder->id)->get()->each(fn ($pass) => self::cancelForPass($pass));
+    }
 
-        foreach ($passes as $pass) {
-            $giftId = (int) ($pass->meta['gift_order_id'] ?? 0);
-            if (!$giftId) {
-                continue;
+    public static function cancelForPass(MarketplacePass $pass): void
+    {
+        $giftId = (int) ($pass->meta['gift_order_id'] ?? 0);
+        if (!$giftId) {
+            return;
+        }
+
+        DB::transaction(function () use ($giftId) {
+            $gift = Order::where('id', $giftId)->lockForUpdate()->first();
+            if (!$gift || in_array($gift->status, ['cancelled', 'refunded'], true)) {
+                return;
             }
 
-            DB::transaction(function () use ($giftId) {
-                $gift = Order::where('id', $giftId)->lockForUpdate()->first();
-                if (!$gift || in_array($gift->status, ['cancelled', 'refunded'], true)) {
-                    return;
-                }
+            $tickets = Ticket::where('order_id', $gift->id)->where('status', 'valid')->whereNull('checked_in_at')->get();
+            foreach ($tickets->groupBy('ticket_type_id') as $typeId => $group) {
+                TicketType::where('id', $typeId)->where('quota_sold', '>=', $group->count())
+                    ->decrement('quota_sold', $group->count());
+            }
+            Ticket::whereIn('id', $tickets->pluck('id'))->update(['status' => 'cancelled']);
 
-                $tickets = Ticket::where('order_id', $gift->id)->where('status', 'valid')->whereNull('checked_in_at')->get();
-                foreach ($tickets->groupBy('ticket_type_id') as $typeId => $group) {
-                    TicketType::where('id', $typeId)->where('quota_sold', '>=', $group->count())
-                        ->decrement('quota_sold', $group->count());
-                }
-                Ticket::whereIn('id', $tickets->pluck('id'))->update(['status' => 'cancelled']);
-
-                if (!Ticket::where('order_id', $gift->id)->where('status', 'valid')->exists()) {
-                    $gift->update(['status' => 'cancelled']);
-                }
-            });
-        }
+            if (!Ticket::where('order_id', $gift->id)->where('status', 'valid')->exists()) {
+                $gift->update(['status' => 'cancelled']);
+            }
+        });
     }
 
     protected static function mark(MarketplacePass $pass, array $values): void

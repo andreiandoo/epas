@@ -21,8 +21,11 @@ class ListSoldPasses extends ListRecords
                 ->icon('heroicon-o-trash')
                 ->color('gray')
                 ->requiresConfirmation()
-                ->modalDescription('Se șterg doar cele cumpărate cu plată simulată. Comenzile de test rămân în lista de comenzi.')
+                ->modalDescription('Se șterg doar cele cumpărate cu plată simulată. Comenzile de test rămân în lista de comenzi; biletele lor cadou se anulează.')
                 ->action(function () {
+                    // biletele cadou de probă nu mai țin locuri
+                    SoldPassResource::getEloquentQuery()->whereNotNull('meta->test')->get()
+                        ->each(fn ($pass) => \App\Services\Passes\PassGifts::cancelForPass($pass));
                     $deleted = SoldPassResource::getEloquentQuery()->whereNotNull('meta->test')->delete();
                     Notification::make()->success()->title('Șterse: ' . $deleted)->send();
                 }),
