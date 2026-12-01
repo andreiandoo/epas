@@ -233,7 +233,7 @@ class MarketplaceGiftCard extends Model
         $this->recordTransaction(
             'activation',
             0,
-            'Gift card activated'
+            'Card activat'
         );
     }
 

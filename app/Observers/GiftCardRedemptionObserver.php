@@ -15,6 +15,14 @@ class GiftCardRedemptionObserver
 {
     private const RETURN_ON = ['expired', 'failed', 'cancelled', 'abandoned', 'refunded'];
 
+    private const REASONS = [
+        'expired'   => 'a expirat neplătită',
+        'failed'    => 'nu s-a plătit',
+        'cancelled' => 'a fost anulată',
+        'abandoned' => 'a fost abandonată',
+        'refunded'  => 'a fost rambursată',
+    ];
+
     public function updated(Order $order): void
     {
         if (!$order->isDirty('status') || (float) $order->gift_card_amount <= 0 || !in_array($order->status, self::RETURN_ON, true)) {
@@ -27,7 +35,7 @@ class GiftCardRedemptionObserver
             try {
                 $fresh = Order::find($orderId);
                 if ($fresh) {
-                    GiftCardRedemptions::returnForOrder($fresh, 'Întors pe card: comanda ' . $fresh->order_number . ' (' . $status . ')');
+                    GiftCardRedemptions::returnForOrder($fresh, 'Întors pe card: comanda ' . $fresh->order_number . ' ' . (self::REASONS[$status] ?? $status));
                 }
             } catch (\Throwable $e) {
                 Log::error('Gift card return failed', ['order_id' => $orderId, 'error' => $e->getMessage()]);
