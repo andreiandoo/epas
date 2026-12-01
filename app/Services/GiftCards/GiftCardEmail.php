@@ -154,8 +154,8 @@ class GiftCardEmail
         $domain = $this->domain($client);
         $logo = $this->logoUrl($client, $domain);
         $brand = $logo
-            ? '<img src="' . e($logo) . '" alt="' . e($client->name) . '" style="height:36px;width:auto;" />'
-            : '<span style="color:#ffffff;font-size:22px;font-weight:800">' . e($client->name) . '</span>';
+            ? '<img src="' . e($logo) . '" alt="' . e($client->name) . '" width="100" height="45" style="display:inline-block;height:45px;width:100px;border:0;" />'
+            : '<span style="color:' . self::PRIMARY . ';font-size:22px;font-weight:800">' . e($client->name) . '</span>';
         $contact = (string) ($client->contact_email ?? '');
         $testBanner = $isTest
             ? '<tr><td style="background:#fef3c7;color:#92400e;font-size:13px;text-align:center;padding:8px 16px">Email de test: cardul merge doar pe comenzile de test.</td></tr>'
@@ -165,7 +165,7 @@ class GiftCardEmail
             . '<body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif;">'
             . '<table style="width:100%;background:#f3f4f6;padding:32px 16px;" cellpadding="0" cellspacing="0"><tr><td align="center">'
             . '<table style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);" cellpadding="0" cellspacing="0">'
-            . '<tr><td style="background:' . self::PRIMARY . ';background:linear-gradient(135deg,#A51C30,#8B1728);padding:24px 32px;text-align:center;">' . $brand . '</td></tr>'
+            . '<tr><td style="background:#ffffff;padding:22px 32px;text-align:center;border-bottom:4px solid ' . self::PRIMARY . ';">' . $brand . '</td></tr>'
             . $testBanner
             . '<tr><td style="padding:32px;">' . $content
             . ($contact !== '' ? '<p style="color:#6b7280;font-size:13px;line-height:1.5;margin:20px 0 0;">Ai întrebări? Scrie-ne la <a href="mailto:' . e($contact) . '" style="color:' . self::PRIMARY . ';">' . e($contact) . '</a>.</p>' : '')
@@ -184,7 +184,8 @@ class GiftCardEmail
             return (string) $custom;
         }
 
-        return str_contains($domain, 'ambilet.ro') ? $domain . '/assets/images/ambilet_logo.webp' : null;
+        // PNG pe fundal alb: unii clienți de email (Gmail) pun negru în locul transparenței WebP
+        return str_contains($domain, 'ambilet.ro') ? $domain . '/assets/images/ambilet-logo-email.png' : null;
     }
 
     protected function title(string $html): string
