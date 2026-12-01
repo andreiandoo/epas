@@ -42,6 +42,8 @@ class PassAccountController extends BaseController
                 $history = MarketplacePassRedemption::where('pass_id', $pass->id)
                     ->with(['event', 'order', 'pass.product'])->latest('id')->get();
 
+                $active = $this->reservations->upcoming($pass);
+
                 return [
                     'id'                => $pass->id,
                     'code'              => $pass->code,
@@ -52,19 +54,30 @@ class PassAccountController extends BaseController
                     'entries_used'      => $pass->entries_used,
                     'entries_remaining' => $pass->entriesRemaining(),
                     'max_per_event'     => $pass->max_entries_per_event,
+                    'max_active'        => (int) ($pass->product?->max_active_events ?? 0),
+                    'active_events'     => $active->pluck('event_id')->unique()->count(),
                     'cancel_hours'      => $pass->product?->cancel_hours,
                     'valid_until'       => $pass->valid_until->format('Y-m-d'),
                     'test'              => !empty($pass->meta['test']),
-                    'events'            => $this->eligibleEvents($pass, $tester),
-                    'reservations'      => $history->map(fn ($r) => [
-                        'id'           => $r->id,
-                        'quantity'     => $r->quantity,
-                        'event'        => $r->event ? $this->eventData($r->event) : null,
-                        'seats'        => $r->order?->tickets()->pluck('seat_label')->filter()->values()->all() ?? [],
-                        'order_number' => $r->order?->order_number,
-                        'cancelled'    => (bool) $r->cancelled_at,
-                        'can_cancel'   => $this->reservations->canCancel($r),
-                    ])->all(),
+                    'events'            => $this->eligibleEvents($pass, $tester, $active),
+                    'reservations'      => $history->map(function ($r) use ($pass) {
+                        $start = $r->event ? PassReservations::startsAt($r->event) : null;
+                        $tickets = $r->order ? $r->order->tickets()->get(['seat_label', 'checked_in_at']) : collect();
+                        $hours = (int) ($pass->product?->cancel_hours ?? 24);
+
+                        return [
+                            'id'           => $r->id,
+                            'quantity'     => $r->quantity,
+                            'event'        => $r->event ? $this->eventData($r->event) : null,
+                            'seats'        => $tickets->pluck('seat_label')->filter()->values()->all(),
+                            'order_number' => $r->order?->order_number,
+                            'cancelled'    => (bool) $r->cancelled_at,
+                            'can_cancel'   => $this->reservations->canCancel($r),
+                            'past'         => $r->event ? !(PassReservations::endsAt($r->event)?->isFuture() ?? false) : true,
+                            'checked_in'   => $tickets->whereNotNull('checked_in_at')->isNotEmpty(),
+                            'cancel_until' => $start?->copy()->subHours($hours)->toIso8601String(),
+                        ];
+                    })->all(),
                 ];
             })->all(),
         ]);
@@ -242,17 +255,26 @@ class PassAccountController extends BaseController
         $title = (string) ($event->getTranslation('title', 'ro') ?: $event->getTranslation('title', 'en'));
         $slug = is_array($event->slug) ? ($event->slug['ro'] ?? reset($event->slug)) : $event->slug;
 
+        $venue = $event->venue;
+        $venueName = $venue ? $venue->name : null;
+        if (is_array($venueName)) {
+            $venueName = $venueName['ro'] ?? reset($venueName);
+        }
+
         return [
             'title' => $title,
             'slug'  => $slug,
             'date'  => ($event->event_date ?? $event->range_start_date)?->format('Y-m-d'),
             'time'  => $event->start_time,
+            'venue' => $venueName ?: null,
+            'city'  => $venue?->city ?: null,
         ];
     }
 
     /** Spectacolele viitoare la care merge abonamentul. */
-    protected function eligibleEvents(MarketplacePass $pass, bool $tester = false): array
+    protected function eligibleEvents(MarketplacePass $pass, bool $tester = false, $active = null): array
     {
+        $booked = $active ? $active->pluck('event_id')->all() : [];
         $product = $pass->product;
         if (!$product) {
             return [];
@@ -263,14 +285,22 @@ class PassAccountController extends BaseController
             : Event::where('marketplace_client_id', $pass->marketplace_client_id)
                 ->where('marketplace_organizer_id', $pass->marketplace_organizer_id);
 
-        return $query->whereDate('event_date', '>=', now()->toDateString())
+        return $query->with('venue')->whereDate('event_date', '>=', now()->toDateString())
             ->whereDate('event_date', '<=', $pass->valid_until->toDateString())
             ->orderBy('event_date')
             ->limit(200)
             ->get()
             ->filter(fn (Event $e) => ($tester || $e->is_published !== false) && $product->acceptsEvent($e))
-            ->map(function (Event $e) {
+            ->map(function (Event $e) use ($pass, $tester, $booked) {
                 $data = $this->eventData($e);
+                // ce poate face clientul la spectacol: rezervat, se poate rezerva, sau de ce nu
+                if (in_array($e->id, $booked, true)) {
+                    $data['state'] = 'booked';
+                } else {
+                    $reason = $this->reservations->refusal($pass, $e, $tester);
+                    $data['state'] = $reason ? 'blocked' : 'open';
+                    $data['reason'] = $reason;
+                }
                 // Nepublicat (doar pentru tester): pagina se deschide în previzualizare
                 if ($e->is_published === false) {
                     $data['url'] = '/bilete/' . $data['slug'] . '?preview=1&preview_token='
