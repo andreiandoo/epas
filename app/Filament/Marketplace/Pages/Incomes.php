@@ -192,8 +192,9 @@ class Incomes extends Page
                 ->value('total');
 
             // ─── Gift Card Revenue ───
+            // doar cardurile plătite (cele în așteptare nu au fost încasate)
             $giftCardQuery = MarketplaceGiftCard::where('marketplace_client_id', $marketplaceId)
-                ->whereNotIn('status', ['cancelled', 'revoked'])
+                ->whereNotIn('status', ['cancelled', 'revoked', 'pending'])
                 ->whereBetween('created_at', [$startDate, $endDate]);
 
             $giftCardRevenue = (float) $giftCardQuery->sum('initial_amount');
@@ -489,7 +490,7 @@ class Incomes extends Page
             ->value('total');
 
         $prevGiftCards = (float) MarketplaceGiftCard::where('marketplace_client_id', $marketplaceId)
-            ->whereNotIn('status', ['cancelled', 'revoked'])
+            ->whereNotIn('status', ['cancelled', 'revoked', 'pending'])
             ->whereBetween('created_at', [$prevStart, $prevEnd])
             ->sum('initial_amount');
 

@@ -2957,6 +2957,7 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
     Route::post('/gift-cards/complete-purchase', [CustomerGiftCardController::class, 'completePurchase'])
         ->name('api.marketplace-client.customer.gift-cards.complete-purchase');
     Route::post('/gift-cards/check-balance', [CustomerGiftCardController::class, 'checkBalance'])
+        ->middleware('throttle:10,1')
         ->name('api.marketplace-client.customer.gift-cards.check-balance');
     Route::post('/gift-cards/redeem', [CustomerGiftCardController::class, 'redeem'])
         ->name('api.marketplace-client.customer.gift-cards.redeem');

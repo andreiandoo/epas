@@ -58,6 +58,10 @@ class GiftCardController extends BaseController
      */
     public function purchase(Request $request): JsonResponse
     {
+        // Fluxul vechi activa / consuma carduri fără plată verificată. Cumpărarea
+        // trece prin comanda plătită, folosirea prin checkout.
+        return $this->error('Această operațiune nu mai este disponibilă.', 410);
+
         $customer = $this->getOptionalCustomer($request);
         $marketplace = $this->getMarketplace($request);
 
@@ -160,6 +164,10 @@ class GiftCardController extends BaseController
      */
     public function completePurchase(Request $request): JsonResponse
     {
+        // Fluxul vechi activa / consuma carduri fără plată verificată. Cumpărarea
+        // trece prin comanda plătită, folosirea prin checkout.
+        return $this->error('Această operațiune nu mai este disponibilă.', 410);
+
         $marketplace = $this->getMarketplace($request);
 
         $validated = $request->validate([
@@ -225,7 +233,7 @@ class GiftCardController extends BaseController
         }
 
         // Optional PIN verification
-        if ($giftCard->pin && (!isset($validated['pin']) || $giftCard->pin !== $validated['pin'])) {
+        if ($giftCard->pin && !hash_equals((string) $giftCard->pin, (string) ($validated['pin'] ?? ''))) {
             return $this->error('Invalid PIN', 403);
         }
 
@@ -372,6 +380,10 @@ class GiftCardController extends BaseController
      */
     public function redeem(Request $request): JsonResponse
     {
+        // Fluxul vechi activa / consuma carduri fără plată verificată. Cumpărarea
+        // trece prin comanda plătită, folosirea prin checkout.
+        return $this->error('Această operațiune nu mai este disponibilă.', 410);
+
         $customer = $this->getOptionalCustomer($request);
         $marketplace = $this->getMarketplace($request);
 

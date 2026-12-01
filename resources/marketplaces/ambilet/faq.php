@@ -65,7 +65,6 @@ $faqs = [
                 <ul class="pl-5 mt-3 space-y-2 list-disc">
                     <li><strong>Carduri bancare:</strong> Visa, Mastercard, American Express</li>
                     <li><strong>Plăți mobile:</strong> Apple Pay, Google Pay</li>
-                    <li><strong>Carduri cadou Ambilet</strong></li>
                     <li><strong>Plata în rate</strong> (pentru comenzi peste 500 LEI)</li>
                 </ul>
                 <p class="mt-3">Toate plățile sunt procesate securizat prin criptare SSL 256-bit.</p>'
