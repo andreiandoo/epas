@@ -541,6 +541,12 @@ class GiftCardController extends BaseController
         return $this->success(null, 'Cardul a fost retrimis la ' . $card->recipient_email . '.');
     }
 
+    /** Marketplace-ul din cheia API (metoda era apelată, dar lipsea). */
+    protected function getMarketplace(Request $request): \App\Models\MarketplaceClient
+    {
+        return $this->requireClient($request);
+    }
+
     protected function requireCustomer(Request $request): MarketplaceCustomer
     {
         $customer = $request->user();
