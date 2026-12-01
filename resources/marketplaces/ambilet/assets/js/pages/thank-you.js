@@ -620,6 +620,7 @@ const ThankYouPage = {
             const cardEl = document.getElementById('cardNumber');
             if (cardEl) cardEl.textContent = order.payment_method;
         }
+        this.markGiftCardPayment(giftCardPaid, total);
 
         // Hide points section
         const pointsEl = document.getElementById('pointsEarned');
@@ -631,6 +632,19 @@ const ThankYouPage = {
             orderDetails.style.opacity = '1';
             orderDetails.style.animation = 'none';
         }
+    },
+
+    // Plătită integral cu cardul cadou: fără eticheta de procesator și „Card bancar”
+    markGiftCardPayment(giftCardPaid, total) {
+        if (!(giftCardPaid > 0) || total > 0) return;
+        const cardEl = document.getElementById('cardNumber');
+        const box = cardEl && cardEl.parentElement && cardEl.parentElement.parentElement;
+        if (!box) return;
+        const badge = box.querySelector('span');
+        if (badge) badge.textContent = 'CADOU';
+        const label = cardEl.previousElementSibling;
+        if (label) { label.removeAttribute('data-i18n'); label.textContent = 'Card cadou'; }
+        cardEl.textContent = 'Plătit integral cu cardul cadou';
     },
 
     renderOrderData() {
@@ -848,6 +862,7 @@ const ThankYouPage = {
                 cardEl.textContent = order.payment_method;
             }
         }
+        this.markGiftCardPayment(giftCardPaid, total);
 
         // Hide points section if no points data
         const pointsEl = document.getElementById('pointsEarned');

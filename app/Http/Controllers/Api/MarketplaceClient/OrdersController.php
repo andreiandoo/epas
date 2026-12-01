@@ -755,7 +755,7 @@ class OrdersController extends BaseController
         $insuranceAmount = (float) ($order->meta['insurance_amount'] ?? 0);
         // loyalty points lowered the total too; add them back so they don't read as a smaller service fee
         $pointsDiscount = (float) ($order->points_discount ?? 0);
-        $serviceFee = max(0, (float) $order->total - (float) $order->subtotal + $discount + $pointsDiscount + $giftCardAmount - $insuranceAmount);
+        $serviceFee = max(0, (float) $order->total - (float) $order->subtotal + $discount + $pointsDiscount + ($order->source === 'test_order' ? 0 : $giftCardAmount) - $insuranceAmount);
         $loyalty = app(\App\Services\Gamification\MarketplaceLoyaltyService::class);
         $pointsToEarn = 0;
         if ($loyalty->config($order->marketplace_client_id)) {
