@@ -1,6 +1,12 @@
 <?php
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/cart-locale.php';
+require_once __DIR__ . '/includes/api.php';
+
+// Cardul cadou apare la plată doar după pornirea vânzării (sau în test, cu cheia din cookie)
+$gcTestKey = preg_match('/^[a-f0-9]{24}$/', (string) ($_COOKIE['amb_pass_test'] ?? '')) ? (string) $_COOKIE['amb_pass_test'] : '';
+$gcOptions = api_get('/gift-cards/shop', array_filter(['test' => $gcTestKey]));
+$giftCardsOn = !empty($gcOptions['data']['open']);
 $pageTitle = ct('checkout_h1');
 $pageDescription = ct('checkout_subtitle');
 $cssBundle = 'checkout';
@@ -335,6 +341,31 @@ require_once __DIR__ . '/includes/header.php';
                             <!-- Items Summary -->
                             <div id="items-summary" class="mb-6 space-y-3"></div>
 
+                            <!-- Card cadou -->
+                            <?php if ($giftCardsOn): ?>
+                            <div id="gift-card-box" class="mb-6">
+                                <button type="button" id="gift-card-toggle" class="flex items-center gap-2 text-sm font-semibold text-primary" aria-expanded="false" aria-controls="gift-card-form">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7a3 3 0 10-3-3c0 2 3 3 3 3zm0 0a3 3 0 113-3c0 2-3 3-3 3z"/></svg>
+                                    Ai un card cadou?
+                                </button>
+                                <div id="gift-card-form" class="hidden mt-3 space-y-2">
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <input id="gift-card-code" type="text" autocomplete="off" autocapitalize="characters" placeholder="GC-XXXX-XXXX-XXXX" aria-label="Codul cardului cadou" class="col-span-2 px-3 py-2.5 text-sm border rounded-xl border-border focus:border-primary focus:outline-none">
+                                        <input id="gift-card-pin" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN" aria-label="PIN-ul cardului cadou" class="px-3 py-2.5 text-sm border rounded-xl border-border focus:border-primary focus:outline-none">
+                                    </div>
+                                    <button type="button" id="gift-card-apply" class="w-full py-2.5 text-sm font-semibold border rounded-xl border-primary text-primary">Folosește cardul</button>
+                                    <p id="gift-card-msg" class="text-xs" role="status"></p>
+                                </div>
+                                <div id="gift-card-applied" class="hidden p-3 text-sm rounded-xl bg-success/5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-semibold text-success">Card cadou <span id="gift-card-applied-code"></span></span>
+                                        <button type="button" id="gift-card-remove" class="text-xs font-semibold underline text-muted">Scoate</button>
+                                    </div>
+                                    <p id="gift-card-applied-note" class="mt-1 text-xs text-muted"></p>
+                                </div>
+                            </div>
+                            <?php endif; ?>
+
                             <div class="pt-4 space-y-3 border-t border-border">
                                 <!-- Dynamic taxes container -->
                                 <div id="taxes-container" class="space-y-2">
@@ -363,6 +394,12 @@ require_once __DIR__ . '/includes/header.php';
                                         <span id="insurance-row-label"><?= htmlspecialchars(ct('insurance_label')) ?></span>
                                     </span>
                                     <span id="insurance-row-amount" class="font-medium text-success">+0.00 lei</span>
+                                </div>
+
+                                <!-- Card cadou -->
+                                <div id="gift-card-row" class="flex justify-between hidden p-2 -mx-2 text-sm rounded-lg bg-success/5">
+                                    <span class="text-success">Plătit cu cardul cadou</span>
+                                    <span id="gift-card-row-amount" class="font-medium text-success">-0.00 lei</span>
                                 </div>
 
                                 <!-- Cultural Card Surcharge Row (shown if card cultural selected) -->

@@ -1288,6 +1288,25 @@ switch ($action) {
         $endpoint = '/promo-codes/validate';
         break;
 
+    // Cardurile cadou din cont
+    case 'gift-cards.my':
+        $requiresAuth = true;
+        $endpoint = '/customer/gift-cards?per_page=50';
+        break;
+
+    case 'gift-cards.resend':
+        $requiresAuth = true;
+        $method = 'POST';
+        $endpoint = '/customer/gift-cards/' . (int) ($_GET['id'] ?? 0) . '/resend';
+        break;
+
+    // Card cadou la checkout: soldul după cod + PIN (limitat pe core)
+    case 'gift-cards.check':
+        $method = 'POST';
+        $body = file_get_contents('php://input');
+        $endpoint = '/customer/gift-cards/check-balance';
+        break;
+
     case 'passes.event':
         // cheia de test stă în cookie, pusă de /abonamente?test=...
         $endpoint = '/passes?' . http_build_query(array_filter([

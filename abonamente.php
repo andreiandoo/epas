@@ -236,7 +236,6 @@ if ($detail) {
             <div class="ap-glow"></div>
             <div class="ap-gut">
                 <div>
-                    <p class="ap-crumbs"><a href="/abonamente">Abonamente</a><?= $kindLabel ? ' / ' . $h($kindLabel) : '' ?> / <?= $h($p['organizer']['name']) ?></p>
                     <div class="who"><?= $logo($p, 'logo') ?><div><b><?= $h($p['organizer']['name']) ?></b><?php if ($kindLabel): ?><small><?= $h($kindLabel) ?></small><?php endif; ?></div></div>
                     <h1><?= $h($p['name']) ?></h1>
                     <?php if ($p['tagline']): ?><p class="lead"><?= $h($p['tagline']) ?></p><?php endif; ?>
@@ -350,7 +349,6 @@ if ($detail) {
             <div class="ap-glow"></div>
             <div class="ap-gut ap-lh">
                 <div>
-                    <span class="ap-pill"><?= $ic('ticket', 'width:16px;height:16px') ?>Abonamente de stagiune</span>
                     <h1>Plătești o dată.<br><em>Rezervi toată stagiunea.</em></h1>
                     <p class="lead">Abonamente oferite direct de teatre, filarmonici și organizatori. Îți alegi spectacolele când vrei, cu locul pe hartă.</p>
                     <?php if ($orgs): ?>
@@ -374,14 +372,10 @@ if ($detail) {
 
         <?php if ($error): ?><div class="ap-gut" style="padding-top:16px"><p class="ap-error" role="alert"><?= $h($error) ?></p></div><?php endif; ?>
 
-        <?php if (count($passes) > 1 && (count($kinds) > 1 || count($cities) > 1)): ?>
+        <?php if ($passes): ?>
         <div class="ap-bar"><div class="ap-gut">
-            <?php if (count($kinds) > 1): ?>
-                <div class="ap-chips" role="group" aria-label="Tip"><button type="button" aria-pressed="true" data-kind="">Toate</button><?php foreach ($kinds as $k => $label): ?><button type="button" aria-pressed="false" data-kind="<?= $h($k) ?>"><?= $h($label) ?></button><?php endforeach; ?></div>
-            <?php endif; ?>
-            <?php if (count($cities) > 1): ?>
-                <select id="ap-city" aria-label="Oraș"><option value="">Toate orașele</option><?php foreach (array_keys($cities) as $c): ?><option><?= $h($c) ?></option><?php endforeach; ?></select>
-            <?php endif; ?>
+            <div class="ap-chips" role="group" aria-label="Tip"><button type="button" aria-pressed="true" data-kind="">Toate</button><?php foreach ($kinds as $k => $label): ?><button type="button" aria-pressed="false" data-kind="<?= $h($k) ?>"><?= $h($label) ?></button><?php endforeach; ?></div>
+            <select id="ap-city" aria-label="Oraș"><option value="">Toate orașele</option><?php foreach (array_keys($cities) as $c): ?><option><?= $h($c) ?></option><?php endforeach; ?></select>
         </div></div>
         <?php endif; ?>
 
