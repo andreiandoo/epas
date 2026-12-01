@@ -6,9 +6,25 @@ use App\Http\Controllers\Api\MarketplaceClient\BaseController;
 use App\Models\MarketplaceGiftCard;
 use App\Models\Order;
 
-/** Emailurile cardului cadou: confirmarea pentru cumpărător, cardul pentru destinatar, reamintirea de expirare. */
+/**
+ * Emailurile cardului cadou: confirmarea pentru cumpărător, cardul pentru destinatar,
+ * reamintirea de expirare. Același cadru ca restul emailurilor marketplace-ului
+ * (antet cu logo, card alb, subsol).
+ */
 class GiftCardEmail
 {
+    private const PRIMARY = '#A51C30';
+
+    /** Culorile cardului, ca pe pagina de cumpărare. */
+    private const DESIGNS = [
+        'red'    => ['#A51C30', '#7f1627'],
+        'dark'   => ['#1e293b', '#334155'],
+        'purple' => ['#9333ea', '#6b21a8'],
+        'gold'   => ['#f59e0b', '#d97706'],
+        'green'  => ['#10b981', '#059669'],
+        'pink'   => ['#ec4899', '#db2777'],
+    ];
+
     public function confirmation(Order $order): void
     {
         $client = $order->marketplaceClient;
@@ -18,25 +34,36 @@ class GiftCardEmail
         }
 
         $isTest = $order->payment_status === 'test';
-        $rows = $cards->map(function (MarketplaceGiftCard $c) {
+        $first = $cards->first();
+        $scheduled = $first->scheduled_delivery_at && $first->scheduled_delivery_at->isFuture();
+        $forWho = $first->recipient_name ?: $first->recipient_email;
+
+        $rows = '';
+        $i = 0;
+        foreach ($cards as $c) {
             $when = $c->scheduled_delivery_at && $c->scheduled_delivery_at->isFuture()
-                ? 'pleacă pe ' . $c->scheduled_delivery_at->timezone('Europe/Bucharest')->format('d.m.Y, H:i')
-                : 'a plecat acum';
+                ? 'pe ' . $c->scheduled_delivery_at->timezone('Europe/Bucharest')->format('d.m.Y, H:i')
+                : 'trimis acum';
+            $rows .= $this->row('Card cadou', '<b>' . $this->money($c->initial_amount, $c->currency) . '</b>', $i++)
+                . $this->row('Pentru', e($c->recipient_name ?: '') . ($c->recipient_name ? '<br>' : '') . '<span style="color:#6b7280">' . e($c->recipient_email) . '</span>', $i++)
+                . $this->row('Livrare', e($when), $i++)
+                . $this->row('Valabil până la', $c->expires_at->format('d.m.Y'), $i++);
+        }
+        $rows .= $this->row('Comanda', '#' . e($order->order_number), $i++)
+            . $this->row('Total achitat', '<b>' . $this->money($order->total, $order->currency) . '</b>', $i++);
 
-            return '<tr><td style="padding:8px 0;border-bottom:1px solid #e2e8f0">' . $this->money($c->initial_amount, $c->currency)
-                . ' pentru <b>' . e($c->recipient_name ?: $c->recipient_email) . '</b> (' . e($c->recipient_email) . ')</td>'
-                . '<td style="padding:8px 0;border-bottom:1px solid #e2e8f0;text-align:right;color:#64748b">' . e($when) . '</td></tr>';
-        })->implode('');
-
-        $html = $this->layout($client,
-            '<h1 style="font-size:22px;color:#1e293b;margin:0 0 12px">Mulțumim pentru cardul cadou</h1>'
-            . '<p style="color:#475569">Salut ' . e($order->customer_name ?: '') . ', comanda ' . e($order->order_number) . ' (' . $this->money($order->total, $order->currency) . ') este plătită.</p>'
-            . '<table style="width:100%;border-collapse:collapse;font-size:14px;color:#1e293b">' . $rows . '</table>'
-            . '<p style="color:#475569;font-size:14px;margin-top:16px">Destinatarul primește pe email codul cardului și PIN-ul. Cardul e valabil 12 luni de la cumpărare, pentru biletele la evenimentele de pe ' . e($client->name) . '.</p>'
-        );
+        $body = $this->title($scheduled ? 'Cadoul tău e pregătit' : 'Cadoul tău a plecat')
+            . $this->p('Salut' . ($order->customer_name ? ', ' . e($order->customer_name) : '') . '!')
+            . $this->p($scheduled
+                ? 'Am pregătit cardul cadou pentru <b>' . e($forWho) . '</b>. Îl trimitem exact la data pe care ai ales-o, cu mesajul tău.'
+                : 'Am trimis cardul cadou către <b>' . e($forWho) . '</b>, împreună cu mesajul tău. De acum, alegerea serii e a destinatarului.')
+            . '<table style="width:100%;border-collapse:collapse;margin:20px 0;border:1px solid #f3f4f6;border-radius:8px;overflow:hidden" cellpadding="0" cellspacing="0">' . $rows . '</table>'
+            . $this->button($this->domain($client) . '/cont/carduri-cadou', 'Vezi cardurile tale')
+            . $this->small('Dacă emailul nu ajunge la destinatar, îl poți retrimite din contul tău, la Carduri cadou. Cardul se folosește la biletele pentru evenimentele de pe ' . e($client->name) . ', de la orice organizator.');
 
         BaseController::sendViaMarketplace($client, $order->customer_email, (string) ($order->customer_name ?: 'Client'),
-            ($isTest ? '[TEST] ' : '') . 'Cardul tău cadou ' . $client->name . ' · comanda ' . $order->order_number, $html, [
+            ($isTest ? '[TEST] ' : '') . ($scheduled ? 'Cadoul pentru ' . $forWho . ' e pregătit' : 'Cadoul pentru ' . $forWho . ' a plecat') . ' · comanda ' . $order->order_number,
+            $this->layout($client, $body, $isTest), [
                 'marketplace_customer_id' => $order->marketplace_customer_id,
                 'order_id'                => $order->id,
                 'template_slug'           => 'ticket_purchase',
@@ -49,28 +76,50 @@ class GiftCardEmail
         if (!$client || !$card->recipient_email) {
             return;
         }
+        $isTest = !empty($card->metadata['test']);
         $domain = $this->domain($client);
-        $from = $card->purchaser_name ?: 'Cineva drag';
+        $from = trim((string) $card->purchaser_name) ?: 'Cineva drag';
+        $amount = $this->money($card->initial_amount, $card->currency);
+        [$c1, $c2] = self::DESIGNS[$card->design_template] ?? self::DESIGNS['red'];
+
         $message = $card->personal_message
-            ? '<div style="background:#fbeff1;border-radius:12px;padding:16px;margin:16px 0;color:#1e293b;font-style:italic">„' . nl2br(e($card->personal_message)) . '”<div style="font-style:normal;color:#a51c30;font-weight:700;margin-top:8px">' . e($from) . '</div></div>'
+            ? '<table style="width:100%;margin:0 0 24px" cellpadding="0" cellspacing="0"><tr><td style="background:#fdf2f4;border-left:4px solid ' . self::PRIMARY . ';border-radius:8px;padding:18px 20px">'
+                . '<p style="margin:0;color:#1a1a1a;font-size:16px;line-height:1.6;font-style:italic">„' . nl2br(e($card->personal_message)) . '”</p>'
+                . '<p style="margin:10px 0 0;color:' . self::PRIMARY . ';font-size:14px;font-weight:700">' . e($from) . '</p>'
+                . '</td></tr></table>'
             : '';
 
-        $html = $this->layout($client,
-            '<h1 style="font-size:22px;color:#1e293b;margin:0 0 12px">Ai primit un card cadou de ' . $this->money($card->initial_amount, $card->currency) . '</h1>'
-            . '<p style="color:#475569">' . e($card->recipient_name ? 'Salut ' . $card->recipient_name . ', ' : '') . e($from) . ' ți-a trimis un card cadou pentru biletele de pe ' . e($client->name) . '.</p>'
+        $giftCard = '<table style="width:100%;margin:0 0 24px" cellpadding="0" cellspacing="0"><tr>'
+            . '<td style="background:' . $c1 . ';background:linear-gradient(135deg,' . $c1 . ',' . $c2 . ');border-radius:16px;padding:24px 26px;color:#ffffff">'
+            . '<p style="margin:0;font-size:15px;font-weight:700">' . e($client->name) . '</p>'
+            . '<p style="margin:22px 0 0;font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.75">Card cadou</p>'
+            . '<p style="margin:2px 0 0;font-size:34px;font-weight:800;line-height:1.1">' . $amount . '</p>'
+            . '<table style="width:100%;margin-top:22px;border-top:1px solid rgba(255,255,255,.25)" cellpadding="0" cellspacing="0"><tr>'
+            . '<td style="padding-top:14px"><p style="margin:0;font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.75">Cod</p>'
+            . '<p style="margin:3px 0 0;font-family:Consolas,Menlo,monospace;font-size:18px;font-weight:700;letter-spacing:1px">' . e($card->code) . '</p></td>'
+            . '<td style="padding-top:14px;text-align:right"><p style="margin:0;font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.75">PIN</p>'
+            . '<p style="margin:3px 0 0;font-family:Consolas,Menlo,monospace;font-size:18px;font-weight:700;letter-spacing:2px">' . e($card->pin) . '</p></td>'
+            . '</tr></table></td></tr></table>';
+
+        $steps = '<table style="width:100%;margin:8px 0 20px" cellpadding="0" cellspacing="0">'
+            . $this->step(1, 'Alege evenimentul', 'Concert, teatru, stand-up, festival: orice eveniment de pe ' . e($client->name) . '.')
+            . $this->step(2, 'Scrie codul și PIN-ul la plată', 'La „Card cadou”, înainte de a plăti. Suma se scade imediat.')
+            . $this->step(3, 'Ce rămâne nu se pierde', 'Dacă biletele costă mai puțin, restul rămâne pe card pentru data viitoare. Dacă costă mai mult, diferența o plătești cu cardul bancar.')
+            . '</table>';
+
+        $body = '<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:' . self::PRIMARY . ';font-weight:700">Ai primit un cadou</p>'
+            . $this->title(($card->recipient_name ? e($card->recipient_name) . ', ' : '') . e($from) . ' te scoate în oraș')
+            . $this->p('Ți-a dăruit <b>' . $amount . '</b> pentru bilete. Nu trebuie să ghicești ce-ți place: alegi tu unde mergi, când mergi și cu cine.')
             . $message
-            . '<div style="background:#1e293b;border-radius:16px;padding:22px;color:#fff;text-align:center;margin:18px 0">'
-            . '<div style="font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7">Codul cardului</div>'
-            . '<div style="font-family:monospace;font-size:24px;font-weight:700;letter-spacing:2px;margin:6px 0">' . e($card->code) . '</div>'
-            . '<div style="font-size:14px;opacity:.85">PIN: <b style="font-family:monospace;font-size:16px">' . e($card->pin) . '</b></div>'
-            . '</div>'
-            . '<p style="color:#475569;font-size:14px">Cum îl folosești: alegi biletele pe ' . e($client->name) . ', iar la plată scrii codul și PIN-ul la „Card cadou”. Dacă valoarea biletelor e mai mare, diferența o plătești cu cardul bancar; dacă e mai mică, restul rămâne pe card.</p>'
-            . '<p style="margin:20px 0"><a href="' . e($domain) . '/evenimente" style="background:#a51c30;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:700">Alege un eveniment</a></p>'
-            . '<p style="color:#94a3b8;font-size:13px">Valabil până la ' . $card->expires_at->format('d.m.Y') . '. Păstrează codul și PIN-ul: oricine le are poate folosi cardul.</p>'
-        );
+            . $giftCard
+            . $this->button($domain . '/evenimente', 'Alege unde mergi')
+            . '<h3 style="color:#1a1a1a;font-size:16px;margin:28px 0 4px">Cum îl folosești</h3>'
+            . $steps
+            . $this->small('Cardul e valabil până la <b>' . $card->expires_at->format('d.m.Y') . '</b>. Păstrează codul și PIN-ul doar pentru tine: oricine le are poate folosi cardul. Le găsești oricând și în contul tău ' . e($client->name) . ', dacă îți faci cont cu adresa ' . e($card->recipient_email) . '.');
 
         BaseController::sendViaMarketplace($client, $card->recipient_email, (string) ($card->recipient_name ?: ''),
-            ($card->metadata['test'] ?? false ? '[TEST] ' : '') . $from . ' ți-a trimis un card cadou ' . $client->name, $html, [
+            ($isTest ? '[TEST] ' : '') . $from . ' ți-a făcut un cadou: ' . $amount . ' pentru bilete',
+            $this->layout($client, $body, $isTest), [
                 'template_slug' => 'gift_card_delivery',
             ]);
     }
@@ -82,23 +131,96 @@ class GiftCardEmail
         if (!$client || !$email || (float) $card->balance <= 0) {
             return;
         }
+        $balance = $this->money($card->balance, $card->currency);
 
-        $html = $this->layout($client,
-            '<h1 style="font-size:22px;color:#1e293b;margin:0 0 12px">Cardul tău cadou expiră în curând</h1>'
-            . '<p style="color:#475569">Pe cardul ' . e($card->masked_code) . ' mai ai ' . $this->money($card->balance, $card->currency) . ', valabili până la ' . $card->expires_at->format('d.m.Y') . '. După această dată, suma rămasă nu se mai poate folosi.</p>'
-            . '<p style="margin:20px 0"><a href="' . e($this->domain($client)) . '/evenimente" style="background:#a51c30;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:700">Alege un eveniment</a></p>'
-        );
+        $body = $this->title('Mai ai ' . $balance . ' pe cardul cadou')
+            . $this->p('Salut' . ($card->recipient_name ? ', ' . e($card->recipient_name) : '') . '! Cardul cadou ' . e($card->masked_code) . ' e valabil până la <b>' . $card->expires_at->format('d.m.Y') . '</b>. După această dată, suma rămasă nu se mai poate folosi.')
+            . $this->p('E un moment bun să-ți alegi o seară în oraș.')
+            . $this->button($this->domain($client) . '/evenimente', 'Alege unde mergi')
+            . $this->small('La plată scrii codul și PIN-ul din emailul cu cardul, la „Card cadou”.');
 
         BaseController::sendViaMarketplace($client, $email, (string) ($card->recipient_name ?: ''),
-            'Cardul tău cadou ' . $client->name . ' expiră pe ' . $card->expires_at->format('d.m.Y'), $html, [
+            'Mai ai ' . $balance . ' pe cardul cadou, valabil până la ' . $card->expires_at->format('d.m.Y'),
+            $this->layout($client, $body, !empty($card->metadata['test'])), [
                 'template_slug' => 'gift_card_delivery',
             ]);
     }
 
-    protected function layout($client, string $body): string
+    // ----------------------------------------------------------------
+
+    /** Cadrul comun al emailurilor marketplace-ului: antet cu logo, conținut, subsol. */
+    protected function layout($client, string $content, bool $isTest = false): string
     {
-        return '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#fff">' . $body
-            . '<p style="color:#94a3b8;font-size:12px;margin-top:24px">' . e($client->name) . '</p></div>';
+        $domain = $this->domain($client);
+        $logo = $this->logoUrl($client, $domain);
+        $brand = $logo
+            ? '<img src="' . e($logo) . '" alt="' . e($client->name) . '" style="height:36px;width:auto;" />'
+            : '<span style="color:#ffffff;font-size:22px;font-weight:800">' . e($client->name) . '</span>';
+        $contact = (string) ($client->contact_email ?? '');
+        $testBanner = $isTest
+            ? '<tr><td style="background:#fef3c7;color:#92400e;font-size:13px;text-align:center;padding:8px 16px">Email de test: cardul merge doar pe comenzile de test.</td></tr>'
+            : '';
+
+        return '<!DOCTYPE html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>'
+            . '<body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif;">'
+            . '<table style="width:100%;background:#f3f4f6;padding:32px 16px;" cellpadding="0" cellspacing="0"><tr><td align="center">'
+            . '<table style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);" cellpadding="0" cellspacing="0">'
+            . '<tr><td style="background:' . self::PRIMARY . ';background:linear-gradient(135deg,#A51C30,#8B1728);padding:24px 32px;text-align:center;">' . $brand . '</td></tr>'
+            . $testBanner
+            . '<tr><td style="padding:32px;">' . $content
+            . ($contact !== '' ? '<p style="color:#6b7280;font-size:13px;line-height:1.5;margin:20px 0 0;">Ai întrebări? Scrie-ne la <a href="mailto:' . e($contact) . '" style="color:' . self::PRIMARY . ';">' . e($contact) . '</a>.</p>' : '')
+            . '</td></tr>'
+            . '<tr><td style="background:#f9fafb;padding:24px 32px;border-top:1px solid #e5e7eb;">'
+            . '<p style="margin:0;font-size:13px;color:#9ca3af;text-align:center;">© ' . e($client->name)
+            . ($domain !== '' ? ' · <a href="' . e($domain) . '" style="color:#9ca3af;text-decoration:none;">' . e(preg_replace('#^https?://#', '', $domain)) . '</a>' : '')
+            . '</p></td></tr>'
+            . '</table></td></tr></table></body></html>';
+    }
+
+    protected function logoUrl($client, string $domain): ?string
+    {
+        $custom = $client->settings['email_logo_url'] ?? null;
+        if ($custom) {
+            return (string) $custom;
+        }
+
+        return str_contains($domain, 'ambilet.ro') ? $domain . '/assets/images/ambilet_logo.webp' : null;
+    }
+
+    protected function title(string $html): string
+    {
+        return '<h2 style="color:#1a1a1a;font-size:24px;line-height:1.3;margin:0 0 14px;">' . $html . '</h2>';
+    }
+
+    protected function p(string $html): string
+    {
+        return '<p style="color:#4a4a4a;font-size:15px;line-height:1.6;margin:0 0 16px;">' . $html . '</p>';
+    }
+
+    protected function small(string $html): string
+    {
+        return '<p style="color:#6b7280;font-size:13px;line-height:1.5;margin:16px 0 0;">' . $html . '</p>';
+    }
+
+    protected function button(string $url, string $label): string
+    {
+        return '<p style="text-align:center;margin:24px 0;"><a href="' . e($url) . '" style="display:inline-block;padding:14px 32px;background:' . self::PRIMARY . ';color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:16px;">' . e($label) . '</a></p>';
+    }
+
+    protected function row(string $label, string $valueHtml, int $i): string
+    {
+        $bg = $i % 2 === 0 ? 'background:#f9fafb;' : '';
+
+        return '<tr style="' . $bg . '"><td style="padding:10px 16px;font-size:14px;color:#6b7280;width:140px;vertical-align:top">' . e($label) . '</td>'
+            . '<td style="padding:10px 16px;font-size:14px;color:#1a1a1a;">' . $valueHtml . '</td></tr>';
+    }
+
+    protected function step(int $n, string $title, string $text): string
+    {
+        return '<tr><td style="width:40px;vertical-align:top;padding:10px 0">'
+            . '<div style="width:28px;height:28px;line-height:28px;border-radius:8px;background:' . self::PRIMARY . ';color:#fff;font-size:14px;font-weight:700;text-align:center">' . $n . '</div></td>'
+            . '<td style="vertical-align:top;padding:10px 0"><p style="margin:0;color:#1a1a1a;font-size:15px;font-weight:700">' . e($title) . '</p>'
+            . '<p style="margin:2px 0 0;color:#6b7280;font-size:14px;line-height:1.5">' . $text . '</p></td></tr>';
     }
 
     protected function money($amount, ?string $currency): string
