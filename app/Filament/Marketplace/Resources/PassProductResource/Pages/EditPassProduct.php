@@ -37,8 +37,8 @@ class EditPassProduct extends EditRecord
         PassProductResource::saveOrganizers($this->record, (array) ($this->data['organizer_ids'] ?? []));
         $this->record->unsetRelation('extraOrganizers');
 
-        // Lista se păstrează și când se trece pe „toate evenimentele"
-        if ($this->record->eligibility !== 'selected') {
+        // Lista (alese sau excluse) se păstrează și când se trece pe „toate evenimentele"
+        if (!in_array($this->record->eligibility, ['selected', 'except'], true)) {
             return;
         }
 

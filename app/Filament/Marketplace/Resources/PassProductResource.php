@@ -242,19 +242,20 @@ class PassProductResource extends Resource
                                     ->hiddenLabel()
                                     ->options([
                                         'all'      => 'Toate evenimentele viitoare ale organizatorilor, până la data de valabilitate',
+                                        'except'   => 'Toate, mai puțin evenimentele alese',
                                         'selected' => 'Doar evenimentele alese',
                                     ])
                                     ->default('all')
                                     ->required()
                                     ->live(),
                                 Forms\Components\Select::make('event_ids')
-                                    ->label('Evenimente')
+                                    ->label(fn (Get $get) => $get('eligibility') === 'except' ? 'Evenimente excluse' : 'Evenimente')
                                     ->multiple()
                                     ->searchable()
                                     ->options(fn (Get $get) => static::eventOptions((array) $get('organizer_ids')))
                                     ->hintIcon($tip, tooltip: 'Evenimentele viitoare ale tuturor organizatorilor aleși în General.')
                                     ->dehydrated(false)
-                                    ->visible(fn (Get $get) => $get('eligibility') === 'selected'),
+                                    ->visible(fn (Get $get) => in_array($get('eligibility'), ['selected', 'except'], true)),
                             ]),
                         ]),
 

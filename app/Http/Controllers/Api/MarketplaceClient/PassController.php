@@ -301,7 +301,7 @@ class PassController extends BaseController
     protected function showcase(MarketplacePassProduct $product, bool $tester = false): array
     {
         // In test mode unpublished events count too, so the demo looks like the real page.
-        $key = 'pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp . ':' . implode('-', $product->organizerIds()) . ($tester ? ':test' : '');
+        $key = 'pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp . ':' . implode('-', $product->organizerIds()) . ':' . $product->eligibility . ':' . md5($product->events->pluck('id')->sort()->implode(',')) . ($tester ? ':test' : '');
 
         return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($product, $tester) {
             $query = $product->eligibility === 'selected'

@@ -163,6 +163,10 @@ class MarketplacePassProduct extends Model
         if ($this->eligibility === 'selected') {
             return $this->events->contains('id', $event->id);
         }
+        // toate ale organizatorilor, mai puțin cele din listă
+        if ($this->eligibility === 'except' && $this->events->contains('id', $event->id)) {
+            return false;
+        }
 
         return in_array((int) $event->marketplace_organizer_id, $this->organizerIds(), true);
     }
