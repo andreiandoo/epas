@@ -140,12 +140,14 @@ class EditEvent extends EditRecord
     // leaked into the browser tab as text.
     public function getHeading(): string|\Illuminate\Contracts\Support\Htmlable
     {
-        // Title + meta/alerts on the left, actions top-right.
+        // Title + meta/alerts on the left, actions top-right. The theme forces
+        // column on every edit page with !important, so this needs more specificity.
+        $h = '.fi-resource-edit-record-page .fi-header:has(.evh)';
         $css = '<style>'
             . '@media (min-width:640px){'
-            . '.fi-header{flex-wrap:nowrap;align-items:flex-start;}'
-            . '.fi-header>div:first-child:not(.fi-header-actions-ctn){flex:1 1 auto;min-width:0;width:auto;}'
-            . '.fi-header .fi-header-actions-ctn{align-self:flex-start!important;}'
+            . $h . '{flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:space-between!important;}'
+            . $h . '>div:first-child:not(.fi-header-actions-ctn){flex:1 1 auto;min-width:0;width:auto;}'
+            . $h . ' .fi-header-actions-ctn{align-self:flex-start!important;flex-wrap:nowrap;}'
             . '}'
             . '.fi-sc-tabs>nav.fi-tabs{top:3.5rem;}'
             . '</style>';

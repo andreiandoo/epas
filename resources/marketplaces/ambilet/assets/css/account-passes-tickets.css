@@ -37,6 +37,7 @@
 .ab-empty { text-align: center; padding: 36px 20px; display: grid; gap: 10px; justify-items: center; }
 .ab-empty .ico { width: 56px; height: 56px; border-radius: 50%; background: var(--ab-primary-soft); color: var(--ab-primary); display: grid; place-items: center; }
 .ab-loading { color: var(--ab-muted); padding: 24px 0; }
+#passes-list { display: flex; flex-direction: column; gap: 24px; }
 .ab-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
 .ab-meta span { display: inline-flex; align-items: center; gap: 6px; }
 .ab-meta .i { color: var(--ab-muted); }

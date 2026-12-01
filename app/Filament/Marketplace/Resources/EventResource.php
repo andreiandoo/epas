@@ -2207,7 +2207,6 @@ class EventResource extends Resource
                                 Forms\Components\Select::make('marketplace_category_ids')
                                     ->label($t('Categorie eveniment', 'Event Category'))
                                     ->multiple()
-                                    ->helperText($t('Poți alege mai multe. Prima aleasă e categoria principală; evenimentul apare pe pagina fiecărei categorii.', 'You can pick several. The first one is the main category; the event shows on every category page.'))
                                     ->afterStateHydrated(function (Forms\Components\Select $component, ?Event $record) {
                                         if (!$record || !$record->exists) {
                                             return;
@@ -2245,7 +2244,7 @@ class EventResource extends Resource
                                     ->searchable()
                                     ->preload()
                                     ->placeholder($t('Selectează categorii', 'Select categories'))
-                                    ->hintIcon('heroicon-o-information-circle', tooltip: $t('Categorie personalizată de eveniment marketplace', 'Custom marketplace event category'))
+                                    ->hintIcon('heroicon-o-information-circle', tooltip: $t('Poți alege mai multe categorii. Prima aleasă e categoria principală; evenimentul apare pe pagina fiecărei categorii.', 'You can pick several categories. The first one is the main category; the event shows on every category page.'))
                                     ->live(onBlur: true)
                                     ->partiallyRenderAfterStateUpdated()
                                     ->afterStateUpdated(function ($state, $old, SSet $set, SGet $get) {
