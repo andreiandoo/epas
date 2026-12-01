@@ -159,7 +159,12 @@
 .ap-rules b { display: block; }
 .ap-rules span { color: var(--ap-muted); font-size: 13px; }
 .ap-faq { border-top: 1px solid var(--ap-line); padding: 10px 0; }
-.ap-faq summary { font-weight: 700; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.ap-faq summary { font-weight: 700; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+.ap-faq summary::-webkit-details-marker { display: none; }
+.ap-faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--ap-muted); border-bottom: 2px solid var(--ap-muted); transform: translateY(-2px) rotate(45deg); transition: transform .2s ease; }
+.ap-faq[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.ap-faq summary:hover::after { border-color: var(--ap-primary); }
+@media (prefers-reduced-motion: reduce) { .ap-faq summary::after { transition: none; } }
 .ap-faq p { color: var(--ap-muted); font-size: 14px; margin-top: 6px; }
 .ap-terms { max-height: 180px; overflow-y: auto; font-size: 13px; color: var(--ap-muted); border: 1px solid var(--ap-line); border-radius: 12px; padding: 12px; line-height: 1.6; }
 .ap-orgbox { display: flex; gap: 14px; align-items: center; }

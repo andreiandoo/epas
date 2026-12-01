@@ -67,7 +67,7 @@ class PassController extends BaseController
             ->values();
 
         return $this->success([
-            'passes' => $products->map(fn (MarketplacePassProduct $p) => $this->present($client, $p))->all(),
+            'passes' => $products->map(fn (MarketplacePassProduct $p) => $this->present($client, $p, $tester))->all(),
             'test'   => $tester,
         ]);
     }
@@ -292,9 +292,12 @@ class PassController extends BaseController
      * Spectacolele incluse (primele), orașele și prețul obișnuit al unui bilet
      * din categoriile abonamentului, pentru comparația „economisești”.
      */
-    protected function showcase(MarketplacePassProduct $product): array
+    protected function showcase(MarketplacePassProduct $product, bool $tester = false): array
     {
-        return \Illuminate\Support\Facades\Cache::remember('pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp, 600, function () use ($product) {
+        // In test mode unpublished events count too, so the demo looks like the real page.
+        $key = 'pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp . ($tester ? ':test' : '');
+
+        return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($product, $tester) {
             $query = $product->eligibility === 'selected'
                 ? Event::whereIn('id', $product->events->pluck('id'))
                 : Event::where('marketplace_client_id', $product->marketplace_client_id)
@@ -302,7 +305,7 @@ class PassController extends BaseController
 
             $events = $query->whereDate('event_date', '>=', now()->toDateString())
                 ->whereDate('event_date', '<=', $product->valid_until->toDateString())
-                ->where('is_published', true)
+                ->when(!$tester, fn ($q) => $q->where('is_published', true))
                 ->where(fn ($q) => $q->where('is_cancelled', false)->orWhereNull('is_cancelled'))
                 ->with(['venue', 'ticketTypes'])
                 ->orderBy('event_date')
@@ -341,7 +344,7 @@ class PassController extends BaseController
         });
     }
 
-    protected function present($client, MarketplacePassProduct $product): array
+    protected function present($client, MarketplacePassProduct $product, bool $tester = false): array
     {
         $title = fn ($event) => (string) ($event->getTranslation('title', 'ro') ?: $event->getTranslation('title', 'en'));
 
@@ -370,7 +373,7 @@ class PassController extends BaseController
             'accent_color'          => $product->accent_color ?: null,
             'cover_url'             => $this->imageUrl($product->cover_image ?: $product->organizer->cover_image),
             'logo_url'              => $this->imageUrl($product->logo_image ?: $product->organizer->logo),
-            'showcase'              => $this->showcase($product),
+            'showcase'              => $this->showcase($product, $tester),
             'events'                => $product->eligibility === 'selected'
                 ? $product->events->map($title)->filter()->unique()->values()->all()
                 : null,
