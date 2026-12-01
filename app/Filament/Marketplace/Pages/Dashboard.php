@@ -261,8 +261,21 @@ class Dashboard extends Page
                 $futureGrowthRatio = $this->deriveCurrentMonthGrowthRatio($marketplaceId, $nowRo);
             }
 
+            // v2 forecast input: the 3 previous months (closed, so cached long).
+            $forecastHist = null;
+            if ($chartMonthMode === 'current') {
+                $forecastHist = Cache::remember("mp_dash_fc_hist_{$marketplaceId}_{$monthRef}", 21600, function () use ($marketplaceId, $chartMonthDate) {
+                    $svc = app(\App\Services\Marketplace\SalesForecastService::class);
+
+                    return [
+                        'sales' => $svc->history($marketplaceId, $chartMonthDate),
+                        'tickets' => $svc->history($marketplaceId, $chartMonthDate, tickets: true),
+                    ];
+                });
+            }
+
             // Cards under chart — uses cache window that varies per mode.
-            $summaryKey = "mp_dash_chart_summary_v2_{$marketplaceId}_{$monthRef}_" . ($chartMonthMode === 'current' ? $nowRo->format('Y-m-d-H') : 'static');
+            $summaryKey = "mp_dash_chart_summary_v3_{$marketplaceId}_{$monthRef}_" . ($chartMonthMode === 'current' ? $nowRo->format('Y-m-d-H') : 'static');
             $summaryTtl = $chartMonthMode === 'current' ? 300 : 86400;
             $chartSummary = Cache::remember(
                 $summaryKey,
@@ -277,6 +290,7 @@ class Dashboard extends Page
                     $chartDays,
                     $chartMonthDate,
                     $futureGrowthRatio,
+                    $forecastHist,
                 )
             );
 
@@ -306,7 +320,7 @@ class Dashboard extends Page
             $forecastHistory = $chartMonthMode === 'future'
                 ? ['verify' => null, 'evolution' => null, 'backfilled_until' => null]
                 : Cache::remember(
-                    "mp_dash_forecast_hist_{$marketplaceId}_{$monthRef}",
+                    "mp_dash_forecast_hist_" . AppServicesMarketplaceSalesForecastService::MODEL . "_{$marketplaceId}_{$monthRef}",
                     600,
                     fn () => $this->forecastHistory($marketplaceId, $monthRef, $chartDays)
                 );
@@ -924,6 +938,7 @@ class Dashboard extends Page
         ?int $daysInMonth = null,
         ?Carbon $monthDate = null,
         ?float $futureGrowth = null,
+        ?array $forecastHist = null,
     ): array {
         $tz = 'Europe/Bucharest';
         $monthDate = $monthDate ?? Carbon::now($tz)->startOfMonth();
@@ -938,8 +953,20 @@ class Dashboard extends Page
         $salesSoFar = array_sum($salesArr);
         $ticketsSoFar = array_sum($ticketsArr);
 
-        $predicted = $this->predictMonthlySeries($salesArr, $prevSalesArr, $currentDay, $daysInMonth, $tz, $monthDate, $mode, $futureGrowth);
-        $predictedTickets = $this->predictMonthlySeries($ticketsArr, $prevTicketsArr, $currentDay, $daysInMonth, $tz, $monthDate, $mode, $futureGrowth);
+        $predicted = null;
+        $predictedTickets = null;
+        // Month in progress: v2 (as of the end of yesterday, see SalesForecastService).
+        // Without sales in the 3 previous months (new marketplace) v2 has
+        // nothing to learn from, so v1 stays.
+        $hasHistory = array_sum(array_map('array_sum', $forecastHist['sales']['recent'] ?? [])) > 0;
+        if ($mode === 'current' && $hasHistory) {
+            $svc = app(\App\Services\Marketplace\SalesForecastService::class);
+            $monthStart = $monthDate->copy()->startOfMonth();
+            $predicted = $svc->liveForecast($salesArr, $prevSalesArr, $monthStart, $currentDay, $forecastHist['sales']);
+            $predictedTickets = $svc->liveForecast($ticketsArr, $prevTicketsArr, $monthStart, $currentDay, $forecastHist['tickets'] ?? ['recent' => []]);
+        }
+        $predicted ??= $this->predictMonthlySeries($salesArr, $prevSalesArr, $currentDay, $daysInMonth, $tz, $monthDate, $mode, $futureGrowth);
+        $predictedTickets ??= $this->predictMonthlySeries($ticketsArr, $prevTicketsArr, $currentDay, $daysInMonth, $tz, $monthDate, $mode, $futureGrowth);
 
         return [
             'mode' => $mode,
