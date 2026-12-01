@@ -16,6 +16,19 @@ class MarketplacePassProduct extends Model
         'entries_paid', 'entries_bonus', 'max_entries_per_event', 'valid_until',
         'sales_start_at', 'sales_end_at', 'max_sales', 'eligibility', 'status', 'currency',
         'cancel_hours', 'max_active_events',
+        'kind', 'tagline', 'audience', 'highlights', 'gift_text', 'accent_color', 'cover_image', 'logo_image',
+        'reference_ticket_price', 'sort_order',
+    ];
+
+    /** Tipurile de abonament, pentru filtrele de pe pagina publică. */
+    public const KINDS = [
+        'copii'    => 'Spectacole pentru copii',
+        'teatru'   => 'Teatru',
+        'muzica'   => 'Muzică clasică',
+        'concerte' => 'Concerte',
+        'opera'    => 'Operă și balet',
+        'comedie'  => 'Stand-up și comedie',
+        'altele'   => 'Altele',
     ];
 
     protected $casts = [
@@ -26,6 +39,9 @@ class MarketplacePassProduct extends Model
         'cancel_hours'          => 'integer',
         'max_active_events'     => 'integer',
         'valid_until'           => 'date',
+        'highlights'            => 'array',
+        'reference_ticket_price' => 'decimal:2',
+        'sort_order'            => 'integer',
     ];
 
     /** Ecranele de eveniment arată câmpurile de abonament doar dacă există abonamente. */

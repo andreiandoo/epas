@@ -119,6 +119,70 @@ class PassProductResource extends Resource
                     ->rows(6)->required()->columnSpanFull(),
             ])->columns(2),
 
+            SC\Section::make('Prezentare pe pagina publică')
+                ->description('Cum arată abonamentul pe /abonamente. Ce lași gol se ia de la organizator (siglă, copertă) sau nu se afișează.')
+                ->schema([
+                    Forms\Components\Select::make('kind')
+                        ->label('Tip')
+                        ->options(MarketplacePassProduct::KINDS)
+                        ->helperText('Filtrul de pe pagina publică și eticheta de pe card.'),
+                    Forms\Components\ColorPicker::make('accent_color')
+                        ->label('Culoarea abonamentului')
+                        ->regex('/^#[0-9a-fA-F]{6}$/')
+                        ->helperText('Culoarea organizatorului. Gol = roșul AmBilet.'),
+                    Forms\Components\TextInput::make('tagline')
+                        ->label('Descriere scurtă')
+                        ->placeholder('Un an de spectacole pentru copii, cu 3 intrări cadou.')
+                        ->maxLength(160)
+                        ->columnSpanFull(),
+                    Forms\Components\TextInput::make('audience')
+                        ->label('Pentru cine e')
+                        ->placeholder('Familii cu copii între 3 și 10 ani')
+                        ->maxLength(120),
+                    Forms\Components\TextInput::make('gift_text')
+                        ->label('Cadou inclus')
+                        ->placeholder('Invitație la petrecerea de Crăciun, pentru toată familia')
+                        ->maxLength(200),
+                    Forms\Components\TagsInput::make('highlights')
+                        ->label('Ce primești (câte un punct, Enter după fiecare)')
+                        ->placeholder('Alegi spectacolele când vrei')
+                        ->reorderable()
+                        ->columnSpanFull(),
+                    Forms\Components\FileUpload::make('cover_image')
+                        ->label('Copertă')
+                        ->image()
+                        ->imageResizeMode('cover')
+                        ->imageCropAspectRatio('16:9')
+                        ->imageResizeTargetWidth('1280')
+                        ->imageResizeTargetHeight('720')
+                        ->directory('pass-covers')
+                        ->disk('public')
+                        ->helperText('16:9, recomandat 1280×720 px. Gol = coperta organizatorului sau culoarea abonamentului.'),
+                    Forms\Components\FileUpload::make('logo_image')
+                        ->label('Siglă')
+                        ->image()
+                        ->imageResizeMode('cover')
+                        ->imageCropAspectRatio('1:1')
+                        ->imageResizeTargetWidth('300')
+                        ->imageResizeTargetHeight('300')
+                        ->directory('pass-logos')
+                        ->disk('public')
+                        ->helperText('Pătrată. Gol = sigla organizatorului.'),
+                    Forms\Components\TextInput::make('reference_ticket_price')
+                        ->label('Preț obișnuit al unui bilet (RON)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->helperText('Pentru „economisești”. Gol = media prețurilor din spectacolele incluse.'),
+                    Forms\Components\TextInput::make('sort_order')
+                        ->label('Ordine în listă')
+                        ->numeric()
+                        ->integer()
+                        ->default(0)
+                        ->helperText('Mai mic = mai sus.'),
+                ])
+                ->columns(2)
+                ->collapsible(),
+
             SC\Section::make('Intrări și valabilitate')->schema([
                 Forms\Components\TextInput::make('entries_paid')->label('Intrări plătite')
                     ->numeric()->integer()->minValue(1)->maxValue(1000)->required(),

@@ -58,7 +58,7 @@ class PassController extends BaseController
             ->when($slug !== '', fn ($q) => $q->where('slug', $slug))
             ->when($organizer !== '', fn ($q) => $q->whereHas('organizer', fn ($o) => $o->where('slug', $organizer)))
             ->with(['variants', 'organizer', 'events'])
-            ->orderBy('entries_paid')
+            ->orderBy('sort_order')->orderBy('entries_paid')
             ->get()
             ->filter(fn (MarketplacePassProduct $p) => $p->isOnSale()
                 && $p->variants->isNotEmpty()
@@ -279,6 +279,68 @@ class PassController extends BaseController
         ]);
     }
 
+    protected function imageUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        return str_starts_with($path, 'http') ? $path : \Illuminate\Support\Facades\Storage::disk('public')->url($path);
+    }
+
+    /**
+     * Spectacolele incluse (primele), orașele și prețul obișnuit al unui bilet
+     * din categoriile abonamentului, pentru comparația „economisești”.
+     */
+    protected function showcase(MarketplacePassProduct $product): array
+    {
+        return \Illuminate\Support\Facades\Cache::remember('pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp, 600, function () use ($product) {
+            $query = $product->eligibility === 'selected'
+                ? Event::whereIn('id', $product->events->pluck('id'))
+                : Event::where('marketplace_client_id', $product->marketplace_client_id)
+                    ->where('marketplace_organizer_id', $product->marketplace_organizer_id);
+
+            $events = $query->whereDate('event_date', '>=', now()->toDateString())
+                ->whereDate('event_date', '<=', $product->valid_until->toDateString())
+                ->where('is_published', true)
+                ->where(fn ($q) => $q->where('is_cancelled', false)->orWhereNull('is_cancelled'))
+                ->with(['venue', 'ticketTypes'])
+                ->orderBy('event_date')
+                ->limit(200)
+                ->get()
+                ->filter(fn (Event $e) => $product->acceptsEvent($e))
+                ->values();
+
+            $categories = $product->variants->pluck('category')->all();
+            $prices = $events->flatMap(fn (Event $e) => $e->ticketTypes
+                ->filter(fn ($t) => collect($categories)->contains(fn ($c) => \App\Services\Passes\PassReservations::matchesCategory($t, $c)))
+                ->map(fn ($t) => (int) $t->price_cents)
+                ->filter(fn ($c) => $c > 0));
+
+            $venueName = function ($venue) {
+                $name = $venue?->name;
+
+                return is_array($name) ? ($name['ro'] ?? reset($name)) : $name;
+            };
+
+            return [
+                'count'           => $events->count(),
+                'cities'          => $events->map(fn ($e) => $e->venue?->city)->filter()->unique()->values()->all(),
+                'reference_price' => $product->reference_ticket_price !== null
+                    ? (float) $product->reference_ticket_price
+                    : ($prices->isNotEmpty() ? round($prices->avg() / 100, 2) : null),
+                'shows'           => $events->take(8)->map(fn (Event $e) => [
+                    'title' => (string) ($e->getTranslation('title', 'ro') ?: $e->getTranslation('title', 'en')),
+                    'slug'  => is_array($e->slug) ? ($e->slug['ro'] ?? reset($e->slug)) : $e->slug,
+                    'date'  => $e->event_date?->format('Y-m-d'),
+                    'venue' => $venueName($e->venue),
+                    'city'  => $e->venue?->city,
+                    'image' => $this->imageUrl($e->poster_url ?: $e->hero_image_url),
+                ])->values()->all(),
+            ];
+        });
+    }
+
     protected function present($client, MarketplacePassProduct $product): array
     {
         $title = fn ($event) => (string) ($event->getTranslation('title', 'ro') ?: $event->getTranslation('title', 'en'));
@@ -298,6 +360,17 @@ class PassController extends BaseController
                 'name' => $product->organizer->name,
                 'slug' => $product->organizer->slug,
             ],
+            // prezentarea: ce lipsește se ia de la organizator
+            'kind'                  => $product->kind,
+            'kind_label'            => MarketplacePassProduct::KINDS[$product->kind] ?? null,
+            'tagline'               => $product->tagline,
+            'audience'              => $product->audience,
+            'highlights'            => array_values(array_filter((array) $product->highlights)),
+            'gift_text'             => $product->gift_text,
+            'accent_color'          => $product->accent_color ?: null,
+            'cover_url'             => $this->imageUrl($product->cover_image ?: $product->organizer->cover_image),
+            'logo_url'              => $this->imageUrl($product->logo_image ?: $product->organizer->logo),
+            'showcase'              => $this->showcase($product),
             'events'                => $product->eligibility === 'selected'
                 ? $product->events->map($title)->filter()->unique()->values()->all()
                 : null,
