@@ -2,13 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Marketplace\ForecastVariants;
 use App\Services\Marketplace\SalesForecastService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /**
- * Replays the month forecast for every day of past months and compares it to
- * what the month really made. Read-only.
+ * Replays the month forecast for every day of past months, for the current
+ * model and the candidates in ForecastVariants, and compares each with what
+ * the month really made. Read-only.
  *
  * Caveat: past days are taken from today's data, so refunds/cancellations
  * made later are already reflected in them.
@@ -19,28 +21,43 @@ class MarketplaceForecastBacktest extends Command
                             {--marketplace= : Marketplace client id (fără el, listează marketplace-urile)}
                             {--months=12 : Câte luni încheiate, înapoi de la --to}
                             {--to= : Ultima lună testată (Y-m), implicit luna trecută}
+                            {--models= : Modelele comparate, separate prin virgulă (implicit toate)}
+                            {--detail= : Afișează tabelul pe zile pentru acest model}
                             {--tickets : Testează biletele în loc de vânzări}';
 
-    protected $description = 'Backtest pentru predicția lunii: cât a greșit modelul în fiecare zi a lunilor trecute.';
+    protected $description = 'Backtest pentru predicția lunii: cât a greșit fiecare model în fiecare zi a lunilor trecute.';
 
-    /** Days of the month shown in the per-month table. */
+    /** Days of the month shown in the detail table. */
     private const CHECKPOINTS = [1, 2, 3, 5, 7, 8, 10, 14, 21, 25];
 
     /** Buckets for the summary, by "as of" day. */
     private const BUCKETS = ['1-3' => [1, 3], '4-7' => [4, 7], '8-10' => [8, 10], '11-14' => [11, 14], '15-21' => [15, 21], '22+' => [22, 31]];
 
-    public function handle(SalesForecastService $forecast): int
+    private array $memo = [];
+
+    public function handle(SalesForecastService $forecast, ForecastVariants $variants): int
     {
-        $tz = SalesForecastService::TZ;
         if (!$this->option('marketplace')) {
             $this->table(['id', 'nume'], \App\Models\MarketplaceClient::query()->orderBy('id')->get()->map(fn ($c) => [$c->id, $c->name])->all());
             $this->line('Rulează din nou cu --marketplace=<id>.');
 
             return self::SUCCESS;
         }
+
+        $tz = SalesForecastService::TZ;
         $mpId = (int) $this->option('marketplace');
         $tickets = (bool) $this->option('tickets');
         $months = max(1, (int) $this->option('months'));
+
+        $models = $this->option('models')
+            ? array_values(array_intersect(array_map('trim', explode(',', $this->option('models'))), array_keys(ForecastVariants::MODELS)))
+            : array_keys(ForecastVariants::MODELS);
+        if (!$models) {
+            $this->error('Modele cunoscute: ' . implode(', ', array_keys(ForecastVariants::MODELS)));
+
+            return self::FAILURE;
+        }
+        $detail = $this->option('detail');
 
         try {
             $last = $this->option('to')
@@ -57,13 +74,19 @@ class MarketplaceForecastBacktest extends Command
             return self::FAILURE;
         }
 
-        $load = fn (Carbon $m, bool $excl) => $tickets
-            ? $forecast->dailyTickets($mpId, $m, $excl)
-            : $forecast->dailySales($mpId, $m, $excl);
+        $load = function (Carbon $m, bool $excl) use ($forecast, $mpId, $tickets): array {
+            $key = $m->format('Y-m') . ($excl ? 'x' : 'a');
 
-        $rows = [];
-        $bucketErr = [];
+            return $this->memo[$key] ??= $tickets
+                ? $forecast->dailyTickets($mpId, $m->copy(), $excl)
+                : $forecast->dailySales($mpId, $m->copy(), $excl);
+        };
+
+        $bucketErr = [];   // [model][bucket][] = signed error
+        $monthRows = [];   // per month, per model: early error + swing
+        $detailRows = [];
         $skippedLegacy = [];
+
         for ($k = $months - 1; $k >= 0; $k--) {
             $monthStart = $last->copy()->subMonths($k)->startOfMonth();
             $label = $monthStart->format('Y-m');
@@ -80,68 +103,85 @@ class MarketplaceForecastBacktest extends Command
             // Months still sold mostly on the old platform don't count:
             // this year's series leaves legacy_import out.
             $legacyShare = $withLegacy > 0 ? 1 - $actual / $withLegacy : 0;
-            $isLegacy = $legacyShare > 0.1;
-            if ($isLegacy) {
+            if ($legacyShare > 0.1) {
                 $skippedLegacy[] = $label . ' (' . round($legacyShare * 100) . '% legacy)';
+
+                continue;
+            }
+
+            // History strictly before the month (all sources: it's customer
+            // behaviour, whichever platform it was sold on).
+            $hist = ['recent' => [], 'recent_ly' => []];
+            for ($b = 1; $b <= 3; $b++) {
+                $hm = $monthStart->copy()->subMonths($b);
+                $hist['recent'][] = $load($hm, false);
+                $hist['recent_ly'][] = array_sum($load($hm->copy()->subYear(), false));
             }
 
             $days = (int) $monthStart->daysInMonth;
-            $totals = [];
-            for ($d = 1; $d < $days; $d++) {
-                $totals[$d] = array_sum($forecast->predictAsOf($current, $prev, $monthStart, $d));
-                if (!$isLegacy) {
+            $prior = $variants->prior($monthStart, $prev, $hist);
+            $row = [$label, $this->fmt($actual), $prior ? $this->pct(($prior - $actual) / $actual) : '-'];
+
+            foreach ($models as $model) {
+                $totals = [];
+                for ($d = 1; $d < $days; $d++) {
+                    $totals[$d] = array_sum($variants->series($model, $current, $prev, $monthStart, $d, $hist));
                     foreach (self::BUCKETS as $name => [$lo, $hi]) {
                         if ($d >= $lo && $d <= $hi) {
-                            $bucketErr[$name][] = ($totals[$d] - $actual) / $actual;
+                            $bucketErr[$model][$name][] = ($totals[$d] - $actual) / $actual;
                         }
                     }
                 }
-            }
+                $early = array_map(fn ($t) => abs($t - $actual) / $actual, array_slice($totals, 0, 10));
+                $firstWeek = array_slice($totals, 0, 8);
+                $row[] = round(array_sum($early) / count($early) * 100) . '% · ' . round((max($firstWeek) - min($firstWeek)) / $actual * 100) . '%';
 
-            $firstWeek = array_slice($totals, 0, 8);
-            $row = [
-                $label . ($isLegacy ? '*' : ''),
-                $this->fmt($actual),
-                $this->fmt(array_sum($prev)),
-            ];
-            foreach (self::CHECKPOINTS as $d) {
-                $row[] = isset($totals[$d]) ? $this->pct(($totals[$d] - $actual) / $actual) : '';
+                if ($model === $detail) {
+                    $dr = [$label, $this->fmt($actual), $this->fmt(array_sum($prev))];
+                    foreach (self::CHECKPOINTS as $d) {
+                        $dr[] = isset($totals[$d]) ? $this->pct(($totals[$d] - $actual) / $actual) : '';
+                    }
+                    $detailRows[] = $dr;
+                }
             }
-            $row[] = round((max($firstWeek) - min($firstWeek)) / $actual * 100) . '%';
-            $rows[] = $row;
+            $monthRows[] = $row;
         }
 
-        $what = $tickets ? 'bilete' : 'vânzări (RON)';
+        $what = $tickets ? 'bilete' : 'vânzări';
         $this->newLine();
-        $this->info("Marketplace {$mpId}, model " . SalesForecastService::MODEL . ", {$what}. Eroarea totalului prezis față de real, la final de zi:");
-        $this->table(
-            array_merge(['Luna', 'Real', 'An trecut'], array_map(fn ($d) => "z{$d}", self::CHECKPOINTS), ['Salt z1-8']),
-            $rows
-        );
-        $this->line('Salt z1-8 = diferența dintre cea mai mare și cea mai mică predicție din primele 8 zile, raportată la real.');
+        $this->info("Marketplace {$mpId}, {$what}. Modele:");
+        foreach ($models as $m) {
+            $this->line("  {$m}: " . ForecastVariants::MODELS[$m]);
+        }
         if ($skippedLegacy) {
-            $this->line('* lună încă vândută mult pe platforma veche, scoasă din sumar: ' . implode(', ', $skippedLegacy));
+            $this->line('Sărite (încă vândute mult pe platforma veche): ' . implode(', ', $skippedLegacy));
         }
 
+        $this->newLine();
+        $this->info('1. Eroare medie absolută (deviere medie: + peste real / − sub real), pe zile ale lunii:');
         $summary = [];
         foreach (self::BUCKETS as $name => $_) {
-            $errs = $bucketErr[$name] ?? [];
-            if (!$errs) {
-                continue;
+            $line = ["ziua {$name}"];
+            foreach ($models as $model) {
+                $errs = $bucketErr[$model][$name] ?? [];
+                $line[] = $errs
+                    ? round(array_sum(array_map('abs', $errs)) / count($errs) * 100, 1) . '% (' . $this->pct(array_sum($errs) / count($errs)) . ')'
+                    : '';
             }
-            $abs = array_map('abs', $errs);
-            sort($abs);
-            $summary[] = [
-                "ziua {$name}",
-                count($errs),
-                round(array_sum($abs) / count($abs) * 100, 1) . '%',
-                $this->pct(array_sum($errs) / count($errs)),
-                round($abs[(int) floor(0.9 * (count($abs) - 1))] * 100, 1) . '%',
-            ];
+            $summary[] = $line;
         }
+        $this->table(array_merge(['Predicție la final de'], $models), $summary);
+
         $this->newLine();
-        $this->info('Sumar pe zile ale lunii:');
-        $this->table(['Predicție la final de', 'Observații', 'Eroare medie (abs)', 'Deviere medie (+ peste / − sub)', 'Eroare P90'], $summary);
+        $this->info('2. Pe luni: eroarea medie în zilele 1-10 · saltul din zilele 1-8 (max − min, față de real):');
+        $this->table(array_merge(['Luna', 'Real', 'Punct plecare'], $models), $monthRows);
+        $this->line('Punct plecare = media ultimelor 3 luni × sezonalitatea de anul trecut, față de real (folosit de v2d/v2e).');
+
+        if ($detailRows) {
+            $this->newLine();
+            $this->info("3. Detaliu {$detail}: eroarea totalului prezis la final de zi:");
+            $this->table(array_merge(['Luna', 'Real', 'An trecut'], array_map(fn ($d) => "z{$d}", self::CHECKPOINTS)), $detailRows);
+        }
 
         return self::SUCCESS;
     }
