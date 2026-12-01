@@ -79,7 +79,7 @@ class PassGifts
                 'marketplace_customer_id'  => $customer->id,
                 'tenant_id'                => $event->tenant_id,
                 'event_id'                 => $event->id,
-                'order_number'             => 'CAD-' . strtoupper(Str::random(8)),
+                'order_number'             => 'PET-' . strtoupper(Str::random(8)),
                 'status'                   => 'completed',
                 'payment_status'           => 'free',
                 'paid_at'                  => now(),
