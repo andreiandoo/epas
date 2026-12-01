@@ -235,17 +235,16 @@ class GiftCardResource extends Resource
 
                         Forms\Components\Placeholder::make('status')
                             ->label(__('Status'))
-                            ->content(fn ($record) => new HtmlString('<span class="px-2 py-1 rounded text-sm font-medium ' . match ($record->status) {
-                                'pending' => 'bg-warning-100 text-warning-700',
-                                'active' => 'bg-success-100 text-success-700',
-                                'used' => 'bg-info-100 text-info-700',
-                                'expired' => 'bg-gray-100 text-gray-700',
-                                'cancelled', 'revoked' => 'bg-danger-100 text-danger-700',
-                                default => 'bg-gray-100 text-gray-700',
+                            ->content(fn ($record) => new HtmlString('<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;' . match ($record->status) {
+                                'pending' => 'background:rgba(245,158,11,.15);color:#D97706',
+                                'active' => 'background:rgba(16,185,129,.15);color:#10B981',
+                                'used' => 'background:rgba(59,130,246,.15);color:#3B82F6',
+                                'cancelled', 'revoked' => 'background:rgba(239,68,68,.15);color:#EF4444',
+                                default => 'background:rgba(148,163,184,.18);color:#94A3B8',
                             } . '">' . e(__($record->status_label)) . '</span>')),
 
                         Forms\Components\Placeholder::make('balance_display')
-                            ->label(__('Balance'))
+                            ->label(__('Sold card'))
                             ->content(fn ($record) => new HtmlString(
                                 '<span class="text-lg font-bold">' . $record->formatted_balance . '</span>' .
                                 ' / ' . number_format($record->initial_amount, 2) . ' ' . $record->currency .
@@ -333,7 +332,7 @@ class GiftCardResource extends Resource
                                     $html .= '</div>';
                                     $html .= '<div class="text-right">';
                                     $html .= '<span class="font-medium ' . $color . '">' . $tx->formatted_amount . '</span>';
-                                    $html .= '<br><span class="text-sm text-gray-500">' . e(__('Sold')) . ': ' . number_format($tx->balance_after, 2) . '</span>';
+                                    $html .= '<br><span class="text-sm text-gray-500">' . e(__('Sold card')) . ': ' . number_format($tx->balance_after, 2) . '</span>';
                                     $html .= '</div>';
                                     $html .= '</div>';
                                 }
