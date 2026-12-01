@@ -745,13 +745,17 @@ class OrdersController extends BaseController
             'cash' => 'Numerar',
             default => $order->payment_processor ? ucfirst(str_replace(['_', '-'], ' ', $order->payment_processor)) : 'Card',
         };
+        $giftCardAmount = (float) ($order->gift_card_amount ?? 0);
+        if ($giftCardAmount > 0) {
+            $paymentMethod = (float) $order->total > 0 ? 'Card cadou + ' . $paymentMethod : 'Card cadou';
+        }
 
         // Service fee calculation
         $discount = (float) ($order->discount_amount ?? $order->promo_discount ?? 0);
         $insuranceAmount = (float) ($order->meta['insurance_amount'] ?? 0);
         // loyalty points lowered the total too; add them back so they don't read as a smaller service fee
         $pointsDiscount = (float) ($order->points_discount ?? 0);
-        $serviceFee = max(0, (float) $order->total - (float) $order->subtotal + $discount + $pointsDiscount - $insuranceAmount);
+        $serviceFee = max(0, (float) $order->total - (float) $order->subtotal + $discount + $pointsDiscount + $giftCardAmount - $insuranceAmount);
         $loyalty = app(\App\Services\Gamification\MarketplaceLoyaltyService::class);
         $pointsToEarn = 0;
         if ($loyalty->config($order->marketplace_client_id)) {
@@ -781,6 +785,7 @@ class OrdersController extends BaseController
                 'points_used' => (int) ($order->points_used ?? 0),
                 'points_discount' => number_format($pointsDiscount, 2, '.', ''),
                 'points_to_earn' => $pointsToEarn,
+                'gift_card_amount' => number_format($giftCardAmount, 2, '.', ''),
                 'total' => number_format((float) $order->total, 2, '.', ''),
                 'currency' => $order->currency ?? 'RON',
                 'event' => $eventData,

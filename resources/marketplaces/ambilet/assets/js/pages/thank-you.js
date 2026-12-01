@@ -570,6 +570,7 @@ const ThankYouPage = {
         const subtotal = parseFloat(order.subtotal) || 0;
         const total = parseFloat(order.total) || 0;
         const discount = parseFloat(order.discount) || 0;
+        const giftCardPaid = parseFloat(order.gift_card_amount) || 0;
         const serviceFee = parseFloat(order.service_fee) || 0;
         const insuranceAmount = parseFloat(order.insurance_amount) || 0;
         // Marketplace VAT inside the service fee and the return fee (0 before the VAT start date)
@@ -596,6 +597,11 @@ const ThankYouPage = {
                 <div class="flex justify-between text-success">
                     <span>${this.t('discount')}</span>
                     <span>-${AmbiletUtils.formatCurrency(discount)}</span>
+                </div>` : ''}
+                ${giftCardPaid > 0 ? `
+                <div class="flex justify-between text-success">
+                    <span>Plătit cu cardul cadou</span>
+                    <span>-${AmbiletUtils.formatCurrency(giftCardPaid)}</span>
                 </div>` : ''}
                 <div class="flex justify-between pt-2 text-lg font-bold border-t border-border">
                     <span>${this.t('total')}</span>
@@ -785,6 +791,7 @@ const ThankYouPage = {
         const subtotal = parseFloat(order.subtotal) || 0;
         const total = parseFloat(order.total) || 0;
         const discount = parseFloat(order.discount) || 0;
+        const giftCardPaid = parseFloat(order.gift_card_amount) || 0;
         const serviceFee = parseFloat(order.service_fee) || 0;
         const insuranceAmount = parseFloat(order.insurance_amount) || 0;
         // Marketplace VAT inside the service fee and the return fee (0 before the VAT start date)
@@ -814,6 +821,12 @@ const ThankYouPage = {
                 <div class="flex justify-between text-success">
                     <span>${this.t('discount')}</span>
                     <span>-${AmbiletUtils.formatCurrency(discount)}</span>
+                </div>
+                ` : ''}
+                ${giftCardPaid > 0 ? `
+                <div class="flex justify-between text-success">
+                    <span>Plătit cu cardul cadou</span>
+                    <span>-${AmbiletUtils.formatCurrency(giftCardPaid)}</span>
                 </div>
                 ` : ''}
                 <div class="flex justify-between pt-2 text-lg font-bold border-t border-border">
