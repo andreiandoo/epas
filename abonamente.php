@@ -119,8 +119,57 @@ if ($orderNumber !== '') {
     $isTester = !empty($res['data']['test']);
 }
 
-$input = 'w-full px-4 py-3 bg-white border rounded-xl border-border focus:border-primary focus:outline-none';
 $cssBundle = 'static';
+$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/passes-public.css') . '">';
+
+// ── ajutoare de afișare ──
+$hexOk = fn ($c) => is_string($c) && preg_match('/^#[0-9a-fA-F]{6}$/', $c);
+$accentOf = fn ($p) => $hexOk($p['accent_color'] ?? null) ? $p['accent_color'] : '#A51C30';
+$shade = function ($hex, $k) {
+    $n = hexdec(substr($hex, 1));
+    return sprintf('#%02x%02x%02x', min(255, (int) round(($n >> 16) * $k)), min(255, (int) round((($n >> 8) & 255) * $k)), min(255, (int) round(($n & 255) * $k)));
+};
+$soft = function ($hex) {
+    $n = hexdec(substr($hex, 1));
+    return sprintf('rgba(%d,%d,%d,.12)', $n >> 16, ($n >> 8) & 255, $n & 255);
+};
+$initial = fn ($name) => mb_strtoupper(mb_substr(trim((string) $name), 0, 1)) ?: 'A';
+$minVariant = function ($p) {
+    $v = null;
+    foreach ($p['variants'] as $x) {
+        if (!$v || $x['total'] < $v['total']) $v = $x;
+    }
+    return $v;
+};
+$perEntry = fn ($p, $v) => $p['entries_total'] ? $v['total'] / $p['entries_total'] : $v['total'];
+$entriesLabel = fn ($p) => (int) $p['entries_paid'] . ($p['entries_bonus'] ? '+' . (int) $p['entries_bonus'] : '');
+$months = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sep.', 'oct.', 'nov.', 'dec.'];
+$shortDate = function ($iso) use ($months) {
+    $t = strtotime((string) $iso);
+    return $t ? date('j', $t) . ' ' . $months[(int) date('n', $t) - 1] : '';
+};
+$ICONS = [
+    'ticket' => '<path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/>',
+    'pin' => '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    'cal' => '<path d="M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/>',
+    'check' => '<path d="M5 12l5 5L20 7"/>',
+    'gift' => '<path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7a3 3 0 10-3-3c0 2 3 3 3 3zm0 0a3 3 0 113-3c0 2-3 3-3 3z"/>',
+    'arrow' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    'lock' => '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+    'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 20a6 6 0 00-2.5-4.9"/>',
+    'spark' => '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+];
+$KIND_ICON = ['copii' => 'users', 'teatru' => 'spark', 'muzica' => 'spark', 'concerte' => 'spark', 'opera' => 'spark', 'comedie' => 'spark', 'altele' => 'ticket'];
+$ic = fn ($n, $style = '') => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"' . ($style ? ' style="' . $style . '"' : '') . '>' . ($ICONS[$n] ?? '') . '</svg>';
+$logo = fn ($p, $class = '') => !empty($p['logo_url'])
+    ? '<span class="' . $class . '"><img src="' . $h($p['logo_url']) . '" alt=""></span>'
+    : '<span class="' . $class . '" style="background:' . $h($accentOf($p)) . ';color:#fff">' . $h($initial($p['organizer']['name'])) . '</span>';
+
+$detail = ($slugParam('pachet') !== '' && count($passes) === 1) ? $passes[0] : null;
+if ($detail) {
+    $pageTitle = $detail['name'] . ' · ' . $detail['organizer']['name'];
+    $pageDescription = $detail['tagline'] ?: ('Abonament ' . $detail['organizer']['name'] . ': ' . (int) $detail['entries_total'] . ' intrări la spectacole.');
+}
 ?>
 <!DOCTYPE html>
 <html lang="ro">
@@ -133,172 +182,392 @@ $cssBundle = 'static';
 <body class="min-h-screen font-body bg-surface text-secondary">
     <?php include 'includes/header.php'; ?>
 
-    <main class="max-w-3xl px-4 pt-32 pb-20 mx-auto">
+    <main class="ap">
 
     <?php if ($paymentForm): ?>
-        <h1 class="mb-4 text-2xl font-extrabold">Te trimitem la plată</h1>
-        <form id="pass-pay" method="POST" action="<?= $h($paymentForm['action']) ?>">
-            <?php foreach ($paymentForm['fields'] as $name => $value): ?>
-                <input type="hidden" name="<?= $h($name) ?>" value="<?= $h($value) ?>">
-            <?php endforeach; ?>
-            <button type="submit" class="px-6 py-3 font-semibold text-white rounded-xl bg-primary">Continuă la plată</button>
-        </form>
-        <script>document.getElementById('pass-pay').submit();</script>
+        <div class="ap-gut ap-done">
+            <h1 style="font-size:28px;font-weight:800">Te trimitem la plată</h1>
+            <form id="pass-pay" method="POST" action="<?= $h($paymentForm['action']) ?>">
+                <?php foreach ($paymentForm['fields'] as $name => $value): ?>
+                    <input type="hidden" name="<?= $h($name) ?>" value="<?= $h($value) ?>">
+                <?php endforeach; ?>
+                <button type="submit" class="ap-buybtn" style="max-width:320px">Continuă la plată</button>
+            </form>
+            <script>document.getElementById('pass-pay').submit();</script>
+        </div>
 
     <?php elseif ($orderNumber !== ''): ?>
-        <?php if ($orderInfo && $orderInfo['paid']): ?>
-            <h1 class="mb-2 text-3xl font-extrabold">Abonamentul tău este activ</h1>
-            <p class="mb-6 text-muted">Comanda <?= $h($orderInfo['order_number']) ?>. Ți-am trimis detaliile pe email.</p>
-            <?php foreach ($orderInfo['passes'] as $pass): ?>
-                <div class="p-5 mb-3 bg-white border rounded-2xl border-border">
-                    <p class="font-bold"><?= $h($pass['name']) ?> · <?= $h($pass['category']) ?></p>
-                    <p class="my-1 text-2xl font-extrabold tracking-widest text-primary"><?= $h($pass['code']) ?></p>
-                    <p class="text-sm text-muted"><?= (int) $pass['entries'] ?> intrări · valabil până la <?= $h($date($pass['valid_until'])) ?></p>
+        <div class="ap-gut ap-done">
+            <?php if ($orderInfo && $orderInfo['paid']): ?>
+                <h1 style="font-size:32px;font-weight:800">Abonamentul tău este activ</h1>
+                <p style="color:#64748B">Comanda <?= $h($orderInfo['order_number']) ?>. Ți-am trimis detaliile pe email.</p>
+                <?php foreach ($orderInfo['passes'] as $pass): ?>
+                    <div class="ap-sec">
+                        <b><?= $h($pass['name']) ?> · <?= $h($pass['category']) ?></b>
+                        <p style="font-size:24px;font-weight:800;letter-spacing:.12em;color:#A51C30"><?= $h($pass['code']) ?></p>
+                        <p style="color:#64748B;font-size:14px"><?= (int) $pass['entries'] ?> intrări · valabil până la <?= $h($date($pass['valid_until'])) ?></p>
+                    </div>
+                <?php endforeach; ?>
+                <p style="color:#64748B;font-size:14px">Acesta nu este un bilet de intrare. Locurile la spectacole se rezervă din abonament.</p>
+                <div><a href="/cont/abonamente" class="ap-go">Vezi abonamentul în cont <?= $ic('arrow') ?></a></div>
+                <p style="color:#64748B;font-size:12px" data-pass-guest>Prima dată pe AmBilet? Setează-ți parola din „Am uitat parola”, cu adresa de email din comandă.</p>
+            <?php elseif ($orderInfo && $orderInfo['status'] === 'pending'): ?>
+                <h1 style="font-size:32px;font-weight:800">Așteptăm confirmarea plății</h1>
+                <p style="color:#64748B">Pagina se actualizează singură. Dacă ai închis plata fără să o finalizezi, poți relua comanda.</p>
+                <div><a href="/abonamente" class="ap-go">Înapoi la abonamente</a></div>
+            <?php else: ?>
+                <h1 style="font-size:32px;font-weight:800">Plata nu a fost finalizată</h1>
+                <p style="color:#64748B">Nu s-a activat niciun abonament.</p>
+                <div><a href="/abonamente" class="ap-go">Înapoi la abonamente</a></div>
+            <?php endif; ?>
+        </div>
+
+    <?php elseif ($detail): ?>
+        <?php
+        $p = $detail;
+        $acc = $accentOf($p);
+        $show = $p['showcase'] ?? ['count' => 0, 'cities' => [], 'shows' => [], 'reference_price' => null];
+        $isOld = in_array($old['variant_id'] ?? 0, array_column($p['variants'], 'id'), true);
+        $wanted = in_array((int) ($_GET['categorie'] ?? 0), array_column($p['variants'], 'id'), true) ? (int) $_GET['categorie'] : 0;
+        $selectedId = $isOld ? $old['variant_id'] : ($wanted ?: $p['variants'][0]['id']);
+        $kindLabel = $p['kind_label'] ?? null;
+        ?>
+        <section class="ap-dh" style="--acc:<?= $h($acc) ?>">
+            <div class="ap-glow"></div>
+            <div class="ap-gut">
+                <div>
+                    <p class="ap-crumbs"><a href="/abonamente">Abonamente</a><?= $kindLabel ? ' / ' . $h($kindLabel) : '' ?> / <?= $h($p['organizer']['name']) ?></p>
+                    <div class="who"><?= $logo($p, 'logo') ?><div><b><?= $h($p['organizer']['name']) ?></b><?php if ($kindLabel): ?><small><?= $h($kindLabel) ?></small><?php endif; ?></div></div>
+                    <h1><?= $h($p['name']) ?></h1>
+                    <?php if ($p['tagline']): ?><p class="lead"><?= $h($p['tagline']) ?></p><?php endif; ?>
+                    <div class="facts">
+                        <?php if ($p['audience']): ?><span><?= $ic('users', 'width:15px;height:15px') ?><?= $h($p['audience']) ?></span><?php endif; ?>
+                        <?php if (!empty($show['cities'])): ?><span><?= $ic('pin', 'width:15px;height:15px') ?><?= $h(implode(', ', array_slice($show['cities'], 0, 4))) ?></span><?php endif; ?>
+                        <span><?= $ic('cal', 'width:15px;height:15px') ?>valabil până la <?= $h($date($p['valid_until'])) ?></span>
+                    </div>
+                    <?php if ($isTester): ?><p class="ap-test">Mod test. Publicul nu vede abonamentele. <a href="/abonamente?test=0">Ieși din test</a></p><?php endif; ?>
                 </div>
-            <?php endforeach; ?>
-            <p class="mt-4 text-sm text-muted">Acesta nu este un bilet de intrare. Locurile la spectacole se rezervă din abonament.</p>
-            <a href="/cont/abonamente" class="inline-block px-6 py-3 mt-4 font-semibold text-white rounded-xl bg-primary">Vezi abonamentul în cont</a>
-            <p class="mt-2 text-xs text-muted" data-pass-guest>Prima dată pe AmBilet? Setează-ți parola din „Am uitat parola”, cu adresa de email din comandă.</p>
-        <?php elseif ($orderInfo && $orderInfo['status'] === 'pending'): ?>
-            <h1 class="mb-2 text-3xl font-extrabold">Așteptăm confirmarea plății</h1>
-            <p class="text-muted">Pagina se actualizează singură. Dacă ai închis plata fără să o finalizezi, poți relua comanda.</p>
-            <a href="/abonamente" class="inline-block mt-4 font-semibold text-primary">Înapoi la abonamente</a>
-        <?php else: ?>
-            <h1 class="mb-2 text-3xl font-extrabold">Plata nu a fost finalizată</h1>
-            <p class="text-muted">Nu s-a activat niciun abonament.</p>
-            <a href="/abonamente" class="inline-block mt-4 font-semibold text-primary">Înapoi la abonamente</a>
-        <?php endif; ?>
+                <div class="ap-bigcard" style="--bg:linear-gradient(135deg,<?= $h($acc) ?>,<?= $h($shade($acc, .5)) ?>)">
+                    <div class="t"><span style="display:flex;align-items:center;gap:8px;min-width:0"><?= $logo($p, 'ap-mark') ?><?= $h($p['organizer']['name']) ?></span><span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.8">Abonament</span></div>
+                    <h3><?= $h($p['name']) ?></h3>
+                    <div class="f"><span><span class="n num"><?= $h($entriesLabel($p)) ?></span> intrări</span><span class="c"><?= $h(implode(' · ', array_column($p['variants'], 'category'))) ?></span></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="ap-gut ap-dwrap" style="--acc:<?= $h($acc) ?>;--accsoft:<?= $h($soft($acc)) ?>">
+            <div class="ap-main">
+                <?php if (!empty($p['highlights']) || $p['gift_text'] || $p['description']): ?>
+                <section class="ap-sec"><h2>Ce primești</h2>
+                    <?php if (!empty($p['highlights'])): ?>
+                        <div class="ap-high"><?php foreach ($p['highlights'] as $line): ?><div><?= $ic('check') ?><span><?= $h($line) ?></span></div><?php endforeach; ?></div>
+                    <?php endif; ?>
+                    <?php if ($p['gift_text']): ?><div class="ap-gift"><?= $ic('gift') ?><span><b>Cadou:</b> <?= $h($p['gift_text']) ?></span></div><?php endif; ?>
+                    <?php if ($p['description']): ?><p class="desc"><?= nl2br($h($p['description'])) ?></p><?php endif; ?>
+                </section>
+                <?php endif; ?>
+
+                <?php if (!empty($show['shows'])): ?>
+                <section class="ap-sec">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h2>Spectacole incluse</h2><span style="color:#64748B;font-size:13px"><?= (int) $show['count'] ?> programate până acum</span></div>
+                    <div class="ap-showlist">
+                        <?php foreach ($show['shows'] as $s): ?>
+                            <a class="ap-show" href="/bilete/<?= $h(rawurlencode((string) $s['slug'])) ?>">
+                                <div class="p"><?php if ($s['image']): ?><img src="<?= $h($s['image']) ?>" alt="" loading="lazy"><?php endif; ?></div>
+                                <div class="t"><b><?= $h($s['title']) ?></b><small><?= $h(trim($shortDate($s['date']) . ($s['city'] ? ' · ' . $s['city'] : ''))) ?></small></div>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                    <p style="color:#64748B;font-size:13px">Lista se completează pe măsură ce <?= $h($p['organizer']['name']) ?> programează spectacole noi.</p>
+                </section>
+                <?php endif; ?>
+
+                <section class="ap-sec"><h2>Bine de știut</h2>
+                    <div class="ap-rules">
+                        <div><b>Până la <?= (int) $p['max_entries_per_event'] ?> <?= (int) $p['max_entries_per_event'] === 1 ? 'intrare' : 'intrări' ?> pe spectacol</b><span><?= (int) $p['max_entries_per_event'] > 1 ? 'Pentru tine și cei care vin cu tine.' : 'Doar pentru titular.' ?></span></div>
+                        <div><b>Rezervi din contul tău</b><span>Alegi spectacolul și locurile pe hartă, când vrei.</span></div>
+                        <div><b>Valabil până la <?= $h($date($p['valid_until'])) ?></b><span>Intrările nefolosite până atunci se pierd.</span></div>
+                        <div><b>Fără rambursare</b><span>Abonamentul nu se rambursează după cumpărare.</span></div>
+                    </div>
+                    <details class="ap-faq"><summary>Cum rezerv un spectacol?</summary><p>Pe pagina spectacolului apeși „Folosește abonamentul” și alegi locurile pe hartă. Biletele vin pe email și apar în contul tău.</p></details>
+                    <details class="ap-faq"><summary>Ce se întâmplă dacă un spectacol se anulează?</summary><p>Intrările rezervate se întorc în abonament.</p></details>
+                    <details class="ap-faq"><summary>Pot da biletele altcuiva?</summary><p>Biletele rezervate se pot transfera din cont. Abonamentul rămâne pe numele tău.</p></details>
+                    <?php if ($p['terms']): ?><details class="ap-faq"><summary>Termenii abonamentului</summary><div class="ap-terms"><?= nl2br($h($p['terms'])) ?></div></details><?php endif; ?>
+                </section>
+
+                <section class="ap-sec"><div class="ap-orgbox"><?= $logo($p, 'logo') ?><div><b><?= $h($p['organizer']['name']) ?></b><div style="color:#64748B;font-size:13px">Abonamentul e oferit de organizator și vândut prin <?= $h(SITE_NAME) ?>.</div></div></div></section>
+            </div>
+
+            <form method="POST" class="ap-buy" id="pass-buy" aria-label="Cumpără abonamentul" data-ref="<?= $h((string) ($show['reference_price'] ?? '')) ?>" data-entries="<?= (int) $p['entries_total'] ?>">
+                <h2>Alege abonamentul</h2>
+                <?php if ($error): ?><p class="ap-error" role="alert"><?= $h($error) ?></p><?php endif; ?>
+                <fieldset class="ap-opt">
+                    <legend class="sr-only">Categoria</legend>
+                    <?php foreach ($p['variants'] as $v): ?>
+                        <label><input type="radio" name="variant_id" value="<?= (int) $v['id'] ?>" data-total="<?= $h((string) $v['total']) ?>" required <?= $v['id'] === $selectedId ? 'checked' : '' ?>>
+                            <span><b><?= $h($v['category']) ?></b><small><?= (int) $p['entries_total'] ?> intrări</small></span>
+                            <span class="pr"><b class="num"><?= $h($money($v['total'], $p['currency'])) ?></b><small class="num"><?= $h($money($perEntry($p, $v), $p['currency'])) ?> / intrare</small></span></label>
+                    <?php endforeach; ?>
+                </fieldset>
+                <p class="ap-save num" data-save hidden></p>
+                <div class="ap-qty"><span style="font-weight:600">Număr de abonamente</span><div class="st"><button type="button" data-q="-1" aria-label="Mai puține">−</button><b class="num" data-qty-label><?= $isOld ? (int) $old['quantity'] : 1 ?></b><button type="button" data-q="1" aria-label="Mai multe">+</button></div></div>
+                <input type="hidden" name="quantity" value="<?= $isOld ? (int) $old['quantity'] : 1 ?>">
+                <div class="ap-total"><span>Total</span><b class="num" data-total-label></b></div>
+                <div class="ap-fields">
+                    <label>Prenume<input type="text" name="first_name" autocomplete="given-name" required value="<?= $h($isOld ? $old['first_name'] : '') ?>"></label>
+                    <label>Nume<input type="text" name="last_name" autocomplete="family-name" required value="<?= $h($isOld ? $old['last_name'] : '') ?>"></label>
+                    <label>Email<input type="email" name="email" autocomplete="email" required value="<?= $h($isOld ? $old['email'] : '') ?>"></label>
+                    <label>Telefon<input type="tel" name="phone" autocomplete="tel" value="<?= $h($isOld ? $old['phone'] : '') ?>"></label>
+                </div>
+                <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+                <label class="ap-check"><input type="checkbox" name="accept_terms" value="1" required><span>Accept termenii abonamentului și <a href="/termeni" target="_blank" rel="noopener">termenii <?= $h(SITE_NAME) ?></a>.</span></label>
+                <?php if ($isTester): ?>
+                    <label class="ap-check"><input type="checkbox" name="simulate" value="1" checked><span><b>Simulează plata</b> (fără card). Debifează ca să testezi plata reală.</span></label>
+                <?php endif; ?>
+                <button type="submit" class="ap-buybtn" data-submit><?= $ic('lock') ?><span><?= $isTester ? 'Simulează plata' : 'Cumpără abonamentul' ?></span></button>
+                <p class="ap-fine">Plata se face cu cardul, prin <?= $h(SITE_NAME) ?>. Abonamentul nu e bilet de intrare: cu el îți rezervi locurile la spectacole.</p>
+            </form>
+        </div>
 
     <?php else: ?>
-        <h1 class="mb-2 text-3xl font-extrabold">Abonamente</h1>
-        <p class="mb-8 text-muted">Cumperi un număr de intrări și le folosești la spectacolele dorite.</p>
-
-        <?php if ($isTester): ?>
-            <div class="p-4 mb-6 text-sm bg-white border rounded-xl border-border">
-                <strong class="text-primary">Mod test.</strong> Publicul nu vede aceste abonamente.
-                <a href="/abonamente?test=0" class="underline">Ieși din test</a>
+        <?php
+        $kinds = [];
+        $cities = [];
+        foreach ($passes as $p) {
+            if (!empty($p['kind'])) $kinds[$p['kind']] = $p['kind_label'] ?? $p['kind'];
+            foreach (($p['showcase']['cities'] ?? []) as $c) $cities[$c] = true;
+        }
+        $orgs = [];
+        foreach ($passes as $p) $orgs[$p['organizer']['slug']] ??= $p;
+        $fanPos = [['-120px', '20px', '-12deg'], ['0px', '-10px', '-2deg'], ['120px', '24px', '9deg']];
+        $punch = array_values(array_filter($passes, fn ($p) => !empty($p['showcase']['reference_price'])));
+        ?>
+        <section class="ap-dark">
+            <div class="ap-glow"></div>
+            <div class="ap-gut ap-lh">
+                <div>
+                    <span class="ap-pill"><?= $ic('ticket', 'width:16px;height:16px') ?>Abonamente de stagiune</span>
+                    <h1>Plătești o dată.<br><em>Rezervi toată stagiunea.</em></h1>
+                    <p class="lead">Abonamente oferite direct de teatre, filarmonici și organizatori. Îți alegi spectacolele când vrei, cu locul pe hartă.</p>
+                    <?php if ($orgs): ?>
+                        <div class="ap-orgs"><small>De la</small><?php foreach (array_slice($orgs, 0, 6) as $p): ?><a href="/abonamente?pachet=<?= $h(rawurlencode($p['slug'])) ?>"><?= $logo($p, 'ap-mark') ?><?= $h($p['organizer']['name']) ?></a><?php endforeach; ?></div>
+                    <?php endif; ?>
+                    <?php if ($isTester): ?><p class="ap-test">Mod test. Publicul nu vede abonamentele. <a href="/abonamente?test=0">Ieși din test</a></p><?php endif; ?>
+                </div>
+                <?php if ($passes): ?>
+                <div class="ap-fan" aria-label="Abonamente de la organizatori">
+                    <?php foreach (array_slice($passes, 0, 3) as $k => $p): $acc = $accentOf($p); $pos = $fanPos[count($passes) === 1 ? 1 : $k]; $min = $minVariant($p); ?>
+                        <a class="card" href="/abonamente?pachet=<?= $h(rawurlencode($p['slug'])) ?>" style="--bg:linear-gradient(135deg,<?= $h($acc) ?>,<?= $h($shade($acc, .55)) ?>);--ink:<?= $h($shade($acc, .6)) ?>;--x:<?= $pos[0] ?>;--y:<?= $pos[1] ?>;--r:<?= $pos[2] ?>;z-index:<?= $k === 1 ? 3 : 2 ?>">
+                            <div class="top"><span class="org"><?= $logo($p, 'ap-mark') ?><span><?= $h($p['organizer']['name']) ?></span></span><?php if (!empty($p['kind_label'])): ?><span class="kind"><?= $h($p['kind_label']) ?></span><?php endif; ?></div>
+                            <h3><?= $h($p['name']) ?></h3>
+                            <div class="foot"><span><?= $h($entriesLabel($p)) ?> intrări</span><span>de la <?= $h($money($min['total'], $p['currency'])) ?></span></div>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
             </div>
+        </section>
+
+        <?php if ($error): ?><div class="ap-gut" style="padding-top:16px"><p class="ap-error" role="alert"><?= $h($error) ?></p></div><?php endif; ?>
+
+        <?php if (count($passes) > 1 && (count($kinds) > 1 || count($cities) > 1)): ?>
+        <div class="ap-bar"><div class="ap-gut">
+            <?php if (count($kinds) > 1): ?>
+                <div class="ap-chips" role="group" aria-label="Tip"><button type="button" aria-pressed="true" data-kind="">Toate</button><?php foreach ($kinds as $k => $label): ?><button type="button" aria-pressed="false" data-kind="<?= $h($k) ?>"><?= $h($label) ?></button><?php endforeach; ?></div>
+            <?php endif; ?>
+            <?php if (count($cities) > 1): ?>
+                <select id="ap-city" aria-label="Oraș"><option value="">Toate orașele</option><?php foreach (array_keys($cities) as $c): ?><option><?= $h($c) ?></option><?php endforeach; ?></select>
+            <?php endif; ?>
+        </div></div>
         <?php endif; ?>
 
-        <?php if ($error): ?>
-            <div class="p-4 mb-6 text-red-800 border border-red-200 rounded-xl bg-red-50" role="alert"><?= $h($error) ?></div>
-        <?php endif; ?>
-
-        <?php if (!$passes): ?>
-            <p class="p-6 bg-white border rounded-2xl border-border text-muted">Momentan nu sunt abonamente în vânzare.</p>
-        <?php endif; ?>
-
-        <?php foreach ($passes as $pass): ?>
-            <?php
-            $ids = array_column($pass['variants'], 'id');
-            $isOld = in_array($old['variant_id'] ?? 0, $ids, true);
-            // categoria aleasă pe pagina evenimentului
-            $wanted = in_array((int) ($_GET['categorie'] ?? 0), $ids, true) ? (int) $_GET['categorie'] : 0;
-            ?>
-            <section class="p-6 mb-6 bg-white border rounded-2xl border-border">
-                <p class="text-sm font-semibold text-primary"><?= $h($pass['organizer']['name']) ?></p>
-                <h2 class="text-2xl font-extrabold"><?= $h($pass['name']) ?></h2>
-                <p class="mt-1 text-muted">
-                    <?= (int) $pass['entries_total'] ?> intrări<?php if ($pass['entries_bonus']): ?> (<?= (int) $pass['entries_paid'] ?> + <?= (int) $pass['entries_bonus'] ?> cadou)<?php endif; ?>
-                    · maximum <?= (int) $pass['max_entries_per_event'] ?> pe spectacol
-                    · valabil până la <?= $h($date($pass['valid_until'])) ?>
-                </p>
-                <?php if ($pass['description']): ?>
-                    <p class="mt-3"><?= nl2br($h($pass['description'])) ?></p>
-                <?php endif; ?>
-                <?php if (is_array($pass['events'])): ?>
-                    <details class="mt-3 text-sm">
-                        <summary class="font-semibold cursor-pointer">Spectacole incluse (<?= count($pass['events']) ?>)</summary>
-                        <ul class="pl-5 mt-2 list-disc text-muted">
-                            <?php foreach ($pass['events'] as $title): ?><li><?= $h($title) ?></li><?php endforeach; ?>
-                        </ul>
-                    </details>
-                <?php endif; ?>
-
-                <details class="mt-5" <?= $isOld || count($passes) === 1 ? 'open' : '' ?>>
-                    <summary class="inline-block px-6 py-3 font-semibold text-white cursor-pointer rounded-xl bg-primary" data-pass-buy>Cumpără</summary>
-                    <form method="POST" class="mt-5 space-y-4" data-pass-form>
-                        <fieldset class="space-y-2">
-                            <legend class="mb-2 font-semibold">Categoria</legend>
-                            <?php foreach ($pass['variants'] as $i => $variant): ?>
-                                <label class="flex items-center justify-between gap-3 p-4 border cursor-pointer rounded-xl border-border">
-                                    <span class="flex items-center gap-3">
-                                        <input type="radio" name="variant_id" value="<?= (int) $variant['id'] ?>" required
-                                            <?= ($isOld ? $old['variant_id'] === $variant['id'] : ($wanted ? $wanted === $variant['id'] : $i === 0)) ? 'checked' : '' ?>>
-                                        <?= $h($variant['category']) ?>
-                                    </span>
-                                    <strong><?= $h($money($variant['total'], $pass['currency'])) ?></strong>
-                                </label>
-                            <?php endforeach; ?>
-                        </fieldset>
-                        <label class="block">
-                            <span class="block mb-1 text-sm font-semibold">Număr de abonamente</span>
-                            <input class="<?= $input ?>" type="number" name="quantity" min="1" max="10" value="<?= $isOld ? (int) $old['quantity'] : 1 ?>">
-                        </label>
-                        <div class="grid gap-4 sm:grid-cols-2">
-                            <label class="block"><span class="block mb-1 text-sm font-semibold">Prenume</span>
-                                <input class="<?= $input ?>" type="text" name="first_name" autocomplete="given-name" required value="<?= $h($isOld ? $old['first_name'] : '') ?>"></label>
-                            <label class="block"><span class="block mb-1 text-sm font-semibold">Nume</span>
-                                <input class="<?= $input ?>" type="text" name="last_name" autocomplete="family-name" required value="<?= $h($isOld ? $old['last_name'] : '') ?>"></label>
-                            <label class="block"><span class="block mb-1 text-sm font-semibold">Email</span>
-                                <input class="<?= $input ?>" type="email" name="email" autocomplete="email" required value="<?= $h($isOld ? $old['email'] : '') ?>"></label>
-                            <label class="block"><span class="block mb-1 text-sm font-semibold">Telefon</span>
-                                <input class="<?= $input ?>" type="tel" name="phone" autocomplete="tel" value="<?= $h($isOld ? $old['phone'] : '') ?>"></label>
+        <section class="ap-gut ap-grid" aria-label="Abonamente">
+            <?php if (!$passes): ?>
+                <p class="ap-empty">Momentan nu sunt abonamente în vânzare.</p>
+            <?php endif; ?>
+            <?php foreach ($passes as $p):
+                $acc = $accentOf($p);
+                $min = $minVariant($p);
+                $sc = $p['showcase'] ?? ['count' => 0, 'cities' => [], 'shows' => []];
+                ?>
+                <a class="ap-card" href="/abonamente?pachet=<?= $h(rawurlencode($p['slug'])) ?>" data-kind="<?= $h($p['kind'] ?? '') ?>" data-cities="<?= $h(implode('|', $sc['cities'] ?? [])) ?>" style="--acc:<?= $h($acc) ?>">
+                    <div class="ap-cover">
+                        <?php if (!empty($p['cover_url'])): ?><img src="<?= $h($p['cover_url']) ?>" alt="" loading="lazy"><?php else: ?><svg class="art" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g<?= $h($p['slug']) ?>" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="<?= $h($acc) ?>"/><stop offset="1" stop-color="<?= $h($shade($acc, .5)) ?>"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g<?= $h($p['slug']) ?>)"/><circle cx="80%" cy="28%" r="80" fill="rgba(255,255,255,.14)"/><circle cx="8%" cy="92%" r="64" fill="rgba(0,0,0,.10)"/></svg><?php endif; ?>
+                        <span class="who"><?= $logo($p, 'ap-mark') ?><span><?= $h($p['organizer']['name']) ?></span></span>
+                        <?php if (!empty($p['kind_label'])): ?><span class="kind"><?= $h($p['kind_label']) ?></span><?php endif; ?>
+                        <div class="entries"><b class="num"><?= $h($entriesLabel($p)) ?></b><span>intrări<?= $p['entries_bonus'] ? ', ' . (int) $p['entries_bonus'] . ' cadou' : '' ?></span></div>
+                    </div>
+                    <div class="ap-body">
+                        <h2><?= $h($p['name']) ?></h2>
+                        <?php if (!empty($p['audience'])): ?><span class="ap-aud"><?= $ic($KIND_ICON[$p['kind'] ?? ''] ?? 'users', 'width:15px;height:15px') ?><?= $h($p['audience']) ?></span><?php endif; ?>
+                        <div class="ap-meta">
+                            <?php if (!empty($sc['cities'])): ?><span><?= $ic('pin') ?><?= $h(implode(', ', array_slice($sc['cities'], 0, 3))) ?></span><?php endif; ?>
+                            <span><?= $ic('cal') ?>până la <?= $h($date($p['valid_until'])) ?></span>
                         </div>
-                        <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
-                        <?php if ($pass['terms']): ?>
-                            <div class="p-4 overflow-y-auto text-sm border max-h-40 rounded-xl border-border text-muted"><?= nl2br($h($pass['terms'])) ?></div>
+                        <?php if (!empty($sc['shows'])): ?>
+                            <div class="ap-shows" aria-label="Câteva spectacole incluse">
+                                <?php foreach (array_slice($sc['shows'], 0, 3) as $s): ?><div class="p"><?php if ($s['image']): ?><img src="<?= $h($s['image']) ?>" alt="" loading="lazy"><?php else: ?><span><?= $h($s['title']) ?></span><?php endif; ?></div><?php endforeach; ?>
+                                <?php if ($sc['count'] > 3): ?><div class="more">+<?= (int) $sc['count'] - 3 ?><br><small style="font-weight:600">spectacole</small></div><?php endif; ?>
+                            </div>
                         <?php endif; ?>
-                        <label class="flex items-start gap-3 text-sm">
-                            <input type="checkbox" name="accept_terms" value="1" required class="mt-1">
-                            <span>Accept termenii abonamentului și <a href="/termeni" target="_blank" rel="noopener" class="underline">termenii <?= $h(SITE_NAME) ?></a>.</span>
-                        </label>
-                        <?php if ($isTester): ?>
-                            <label class="flex items-start gap-3 p-4 text-sm border rounded-xl border-border">
-                                <input type="checkbox" name="simulate" value="1" checked class="mt-1">
-                                <span><strong>Simulează plata</strong> (fără card). Debifează ca să testezi plata reală.</span>
-                            </label>
-                        <?php endif; ?>
-                        <button type="submit" class="w-full px-6 py-4 font-semibold text-white rounded-xl bg-primary" data-pass-submit><?= $isTester ? 'Simulează plata' : 'Plătește cu cardul' ?></button>
-                    </form>
-                </details>
-            </section>
-        <?php endforeach; ?>
+                        <div class="ap-price">
+                            <div><small>de la</small><b class="num"><?= $h($money($min['total'], $p['currency'])) ?></b><div class="per num">aprox. <?= $h($money($perEntry($p, $min), $p['currency'])) ?> / intrare</div></div>
+                            <span class="ap-go">Detalii <?= $ic('arrow') ?></span>
+                        </div>
+                    </div>
+                </a>
+            <?php endforeach; ?>
+            <p class="ap-empty" data-none hidden>Niciun abonament pentru filtrele alese.</p>
+        </section>
+
+        <?php if ($punch): ?>
+        <section class="ap-gut ap-punch" aria-labelledby="punch-title" id="ap-punch">
+            <div class="ap-ticket">
+                <div class="l">
+                    <div><h2 id="punch-title">Câte spectacole vezi într-un an?</h2><p class="hint">Mută cursorul. Fiecare gaură e un spectacol rezervat din abonament.</p></div>
+                    <div class="ap-holes" aria-hidden="true"><?php for ($i = 1; $i <= 12; $i++): ?><span class="ap-hole" data-hole="<?= $i ?>"><?= $i ?></span><?php endfor; ?></div>
+                    <div class="ap-months" aria-hidden="true"><?php foreach (['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'noi', 'dec'] as $m): ?><span><?= $m ?></span><?php endforeach; ?></div>
+                    <div class="ap-range"><label for="ap-shows"><span>Spectacole pe an</span><span class="num" data-shows-label>6</span></label><input id="ap-shows" type="range" min="1" max="12" value="6"></div>
+                    <?php if (count($punch) > 1): ?>
+                        <div class="ap-chips" role="group" aria-label="Compară cu"><?php foreach ($punch as $k => $p): ?><button type="button" aria-pressed="<?= $k === 0 ? 'true' : 'false' ?>" data-cmp="<?= $k ?>"><?= $logo($p, 'ap-mark') ?><?= $h($p['organizer']['name']) ?></button><?php endforeach; ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="r" aria-live="polite">
+                    <p style="font-size:13px;color:rgba(255,255,255,.7)" data-cmp-name></p>
+                    <div class="ap-cmp">
+                        <div class="row"><span>Bilete cumpărate separat</span><b class="num" data-single></b></div>
+                        <div class="bar2"><i style="width:100%"></i></div>
+                        <div class="row"><span>Din abonament</span><b class="num" data-pass></b></div>
+                        <div class="bar2 pass"><i data-pass-bar></i></div>
+                        <div class="row big"><span>Economisești</span><b class="num" data-saved></b></div>
+                        <p class="note" data-note></p>
+                    </div>
+                    <a class="ap-go" data-cmp-link href="#">Vezi abonamentul <?= $ic('arrow') ?></a>
+                </div>
+            </div>
+            <script type="application/json" id="ap-punch-data"><?= json_encode(array_map(fn ($p) => [
+                'name' => $p['name'], 'org' => $p['organizer']['name'], 'slug' => $p['slug'],
+                'ref' => (float) $p['showcase']['reference_price'], 'per' => round($perEntry($p, $minVariant($p)), 2),
+            ], $punch), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+        </section>
+        <?php endif; ?>
     <?php endif; ?>
     </main>
 
     <?php include 'includes/footer.php'; ?>
     <?php include 'includes/scripts.php'; ?>
-    <style>details[open] > summary[data-pass-buy] { display: none; }</style>
     <script>
     (function () {
-        var data = null;
-        try {
-            if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) data = AmbiletAuth.getCustomerData() || {};
-        } catch (e) {}
+        var lei = function (n) { return Math.round(n).toLocaleString('ro-RO') + ' lei'; };
 
+        // Filtrele listei (tip, oraș), fără reîncărcare
+        var state = { kind: '', city: '' };
+        function filter() {
+            var shown = 0;
+            document.querySelectorAll('.ap-card').forEach(function (card) {
+                var ok = (!state.kind || card.dataset.kind === state.kind)
+                    && (!state.city || (card.dataset.cities || '').split('|').indexOf(state.city) !== -1);
+                card.hidden = !ok;
+                if (ok) shown++;
+            });
+            var none = document.querySelector('[data-none]');
+            if (none) none.hidden = shown > 0;
+        }
+        document.querySelectorAll('[data-kind]').forEach(function (b) {
+            if (b.tagName !== 'BUTTON') return;
+            b.addEventListener('click', function () {
+                state.kind = b.dataset.kind;
+                document.querySelectorAll('button[data-kind]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+                filter();
+            });
+        });
+        var city = document.getElementById('ap-city');
+        if (city) city.addEventListener('change', function () { state.city = city.value; filter(); });
+
+        // Biletul perforat
+        var data = document.getElementById('ap-punch-data');
         if (data) {
-            document.querySelectorAll('[data-pass-guest]').forEach(function (el) { el.hidden = true; });
+            var list = JSON.parse(data.textContent || '[]');
+            var cmp = 0;
+            var range = document.getElementById('ap-shows');
+            var q = function (s) { return document.querySelector(s); };
+            function draw() {
+                var p = list[cmp]; if (!p) return;
+                var n = Number(range.value);
+                document.querySelectorAll('[data-hole]').forEach(function (el) {
+                    var on = Number(el.dataset.hole) <= n;
+                    el.classList.toggle('on', on);
+                    el.textContent = on ? '' : el.dataset.hole;
+                });
+                var single = n * p.ref, viaPass = n * p.per;
+                q('[data-shows-label]').textContent = n;
+                q('[data-cmp-name]').textContent = p.name + ' · ' + p.org;
+                q('[data-single]').textContent = lei(single);
+                q('[data-pass]').textContent = lei(viaPass);
+                q('[data-pass-bar]').style.width = Math.max(4, Math.min(100, viaPass / single * 100)) + '%';
+                q('[data-saved]').textContent = lei(Math.max(0, single - viaPass));
+                q('[data-note]').textContent = 'Estimare pentru o persoană, cu prețul obișnuit al unui bilet (' + lei(p.ref) + ') și prețul pe intrare al abonamentului.';
+                q('[data-cmp-link]').href = '/abonamente?pachet=' + encodeURIComponent(p.slug);
+            }
+            range.addEventListener('input', draw);
+            document.querySelectorAll('[data-cmp]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    cmp = Number(b.dataset.cmp);
+                    document.querySelectorAll('[data-cmp]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+                    draw();
+                });
+            });
+            draw();
         }
 
-        document.querySelectorAll('[data-pass-form]').forEach(function (form) {
-            // datele din cont, doar în câmpurile goale
-            if (data) {
-                [['first_name', data.first_name], ['last_name', data.last_name], ['email', data.email], ['phone', data.phone]]
-                    .forEach(function (pair) {
+        // Formularul de cumpărare: total, economie, date din cont
+        var form = document.getElementById('pass-buy');
+        if (form) {
+            var qtyInput = form.querySelector('[name="quantity"]');
+            var ref = Number(form.dataset.ref || 0), entries = Number(form.dataset.entries || 1);
+            function total() {
+                var v = form.querySelector('[name="variant_id"]:checked');
+                var t = v ? Number(v.dataset.total) : 0;
+                var n = Number(qtyInput.value) || 1;
+                form.querySelector('[data-qty-label]').textContent = n;
+                form.querySelector('[data-total-label]').textContent = lei(t * n);
+                var save = form.querySelector('[data-save]');
+                var pct = ref > 0 ? Math.round((1 - (t / entries) / ref) * 100) : 0;
+                save.hidden = !(pct > 0);
+                if (pct > 0) save.textContent = 'Cu aprox. ' + pct + '% mai puțin decât biletele cumpărate separat.';
+            }
+            form.addEventListener('change', total);
+            form.querySelectorAll('[data-q]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    qtyInput.value = Math.max(1, Math.min(10, (Number(qtyInput.value) || 1) + Number(b.dataset.q)));
+                    total();
+                });
+            });
+            var sim = form.querySelector('[name="simulate"]');
+            if (sim) sim.addEventListener('change', function () {
+                form.querySelector('[data-submit] span').textContent = sim.checked ? 'Simulează plata' : 'Cumpără abonamentul';
+            });
+            form.addEventListener('submit', function () {
+                var b = form.querySelector('[data-submit]');
+                setTimeout(function () { b.disabled = true; b.querySelector('span').textContent = 'Se trimite...'; }, 0);
+            });
+            try {
+                if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) {
+                    var c = AmbiletAuth.getCustomerData() || {};
+                    [['first_name', c.first_name], ['last_name', c.last_name], ['email', c.email], ['phone', c.phone]].forEach(function (pair) {
                         var input = form.querySelector('[name="' + pair[0] + '"]');
                         if (input && !input.value && pair[1]) input.value = pair[1];
                     });
-            }
+                }
+            } catch (e) {}
+            total();
+        }
 
-            var simulate = form.querySelector('[name="simulate"]');
-            var submit = form.querySelector('[data-pass-submit]');
-            if (simulate && submit) {
-                simulate.addEventListener('change', function () {
-                    submit.textContent = simulate.checked ? 'Simulează plata' : 'Plătește cu cardul';
-                });
+        try {
+            if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) {
+                document.querySelectorAll('[data-pass-guest]').forEach(function (el) { el.hidden = true; });
             }
-        });
+        } catch (e) {}
     })();
     </script>
 </body>
