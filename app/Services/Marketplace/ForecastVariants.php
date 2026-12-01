@@ -23,6 +23,8 @@ class ForecastVariants
         'v2c' => 'v1 cu creștere ca raport de sume, fără limita 3,5x',
         'v2d' => 'v2a + punct de plecare, pondere mică (k=0,05)',
         'v2e' => 'v2a + punct de plecare, pondere mare (k=0,15)',
+        'v2f' => 'v2d cu punct de plecare fără sezonalitate (media ultimelor 3 luni)',
+        'v2g' => 'v2f în zilele 1-7, trecere treptată la v1 până în ziua 12',
     ];
 
     public function __construct(private SalesForecastService $base)
@@ -39,6 +41,8 @@ class ForecastVariants
             'v2c' => $this->sumRatioModel($current, $prev, $monthStart, $d),
             'v2d' => $this->shapeModel($current, $prev, $monthStart, $d, $hist, lyWeight: 0.0, k: 0.05),
             'v2e' => $this->shapeModel($current, $prev, $monthStart, $d, $hist, lyWeight: 0.0, k: 0.15),
+            'v2f' => $this->shapeModel($current, $prev, $monthStart, $d, $hist, lyWeight: 0.0, k: 0.05, seasonal: false),
+            'v2g' => $this->hybrid($current, $prev, $monthStart, $d, $hist),
         };
     }
 
@@ -46,7 +50,7 @@ class ForecastVariants
      * Month total before any day of it is known: average of the last 3 months,
      * adjusted by how this month compared to those 3 a year earlier.
      */
-    public function prior(Carbon $monthStart, array $prev, array $hist): ?float
+    public function prior(Carbon $monthStart, array $prev, array $hist, bool $seasonal = true): ?float
     {
         $recent = array_values(array_filter(array_map('array_sum', $hist['recent'] ?? []), fn ($t) => $t > 0));
         if (!$recent) {
@@ -56,7 +60,7 @@ class ForecastVariants
 
         $ly = array_values(array_filter($hist['recent_ly'] ?? [], fn ($t) => $t > 0));
         $lyMonth = array_sum($prev);
-        if ($ly && $lyMonth > 0) {
+        if ($seasonal && $ly && $lyMonth > 0) {
             $season = $lyMonth / (array_sum($ly) / count($ly));
             $level *= max(0.6, min(1.6, $season));
         }
@@ -70,7 +74,7 @@ class ForecastVariants
      * same month last year). With $k set, blended with prior(): the projection
      * weighs share / (share + k), so day 1 leans on the prior, day 15 barely.
      */
-    private function shapeModel(array $current, array $prev, Carbon $monthStart, int $d, array $hist, float $lyWeight, ?float $k): array
+    private function shapeModel(array $current, array $prev, Carbon $monthStart, int $d, array $hist, float $lyWeight, ?float $k, bool $seasonal = true): array
     {
         $days = (int) $monthStart->daysInMonth;
         $mtd = array_sum(array_slice($current, 0, $d));
@@ -88,7 +92,7 @@ class ForecastVariants
         $total = $projection;
 
         if ($k !== null) {
-            $prior = $this->prior($monthStart, $prev, $hist);
+            $prior = $this->prior($monthStart, $prev, $hist, $seasonal);
             if ($prior !== null && $projection !== null) {
                 $w = $share / ($share + $k);
                 $total = $w * $projection + (1 - $w) * $prior;
@@ -153,6 +157,30 @@ class ForecastVariants
             $g = ($n[$dow] ?? 0) >= 2 && $cur[$dow] > 0 ? $clamp($cur[$dow] / $prv[$dow]) : $overall;
             $p = $prevAt($i);
             $out[] = $p > 0 && $g !== null ? round($p * $g) : round($avg);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Early month leans on v2f (little is known yet), then hands over to v1
+     * (per-weekday growth works once a week or more is in): days 1-7 v2f,
+     * days 8-11 a linear mix, day 12 on v1.
+     */
+    private function hybrid(array $current, array $prev, Carbon $monthStart, int $d, array $hist): array
+    {
+        $w = max(0.0, min(1.0, ($d - 7) / 5));
+        if ($w >= 1.0) {
+            return $this->base->predictAsOf($current, $prev, $monthStart, $d);
+        }
+        $early = $this->shapeModel($current, $prev, $monthStart, $d, $hist, lyWeight: 0.0, k: 0.05, seasonal: false);
+        if ($w <= 0.0) {
+            return $early;
+        }
+        $late = $this->base->predictAsOf($current, $prev, $monthStart, $d);
+        $out = [];
+        foreach ($early as $i => $v) {
+            $out[] = round((1 - $w) * $v + $w * (float) ($late[$i] ?? 0), 2);
         }
 
         return $out;

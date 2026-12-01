@@ -120,7 +120,13 @@ class MarketplaceForecastBacktest extends Command
 
             $days = (int) $monthStart->daysInMonth;
             $prior = $variants->prior($monthStart, $prev, $hist);
-            $row = [$label, $this->fmt($actual), $prior ? $this->pct(($prior - $actual) / $actual) : '-'];
+            $priorFlat = $variants->prior($monthStart, $prev, $hist, false);
+            $row = [
+                $label,
+                $this->fmt($actual),
+                $prior ? $this->pct(($prior - $actual) / $actual) : '-',
+                $priorFlat ? $this->pct(($priorFlat - $actual) / $actual) : '-',
+            ];
 
             foreach ($models as $model) {
                 $totals = [];
@@ -174,8 +180,8 @@ class MarketplaceForecastBacktest extends Command
 
         $this->newLine();
         $this->info('2. Pe luni: eroarea medie în zilele 1-10 · saltul din zilele 1-8 (max − min, față de real):');
-        $this->table(array_merge(['Luna', 'Real', 'Punct plecare'], $models), $monthRows);
-        $this->line('Punct plecare = media ultimelor 3 luni × sezonalitatea de anul trecut, față de real (folosit de v2d/v2e).');
+        $this->table(array_merge(['Luna', 'Real', 'Plecare', 'Plecare fără sezon'], $models), $monthRows);
+        $this->line('Plecare = media ultimelor 3 luni × sezonalitatea de anul trecut (v2d/v2e); fără sezon = doar media (v2f/v2g). Ambele față de real.');
 
         if ($detailRows) {
             $this->newLine();
