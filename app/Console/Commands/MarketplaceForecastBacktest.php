@@ -21,7 +21,7 @@ class MarketplaceForecastBacktest extends Command
                             {--marketplace= : Marketplace client id (fără el, listează marketplace-urile)}
                             {--months=12 : Câte luni încheiate, înapoi de la --to}
                             {--to= : Ultima lună testată (Y-m), implicit luna trecută}
-                            {--models= : Modelele comparate, separate prin virgulă (implicit toate)}
+                            {--models=v1,v2g,v3a,v3b,v3c : Modelele comparate, separate prin virgulă (all = toate)}
                             {--detail= : Afișează tabelul pe zile pentru acest model}
                             {--tickets : Testează biletele în loc de vânzări}';
 
@@ -49,7 +49,7 @@ class MarketplaceForecastBacktest extends Command
         $tickets = (bool) $this->option('tickets');
         $months = max(1, (int) $this->option('months'));
 
-        $models = $this->option('models')
+        $models = $this->option('models') && $this->option('models') !== 'all'
             ? array_values(array_intersect(array_map('trim', explode(',', $this->option('models'))), array_keys(ForecastVariants::MODELS)))
             : array_keys(ForecastVariants::MODELS);
         if (!$models) {
@@ -81,6 +81,19 @@ class MarketplaceForecastBacktest extends Command
                 ? $forecast->dailyTickets($mpId, $m->copy(), $excl)
                 : $forecast->dailySales($mpId, $m->copy(), $excl);
         };
+
+        // Per-event sales for the v3 models: one load for the whole period
+        // (6 months before the first tested month for the curve, 3 for launches).
+        if (array_intersect($models, ForecastVariants::EVENT_MODELS)) {
+            $t0 = microtime(true);
+            $events = \App\Services\Marketplace\EventForecastModel::load(
+                $mpId,
+                $last->copy()->subMonths($months - 1 + 7)->startOfMonth(),
+                $last->copy()->endOfMonth(),
+                $tickets
+            );
+            $this->line('Date pe evenimente încărcate în ' . round(microtime(true) - $t0, 1) . 's.');
+        }
 
         $bucketErr = [];   // [model][bucket][] = signed error
         $monthRows = [];   // per month, per model: early error + swing
@@ -117,6 +130,7 @@ class MarketplaceForecastBacktest extends Command
                 $hist['recent'][] = $load($hm, false);
                 $hist['recent_ly'][] = array_sum($load($hm->copy()->subYear(), false));
             }
+            $hist['events'] = $events ?? null;
 
             $days = (int) $monthStart->daysInMonth;
             $prior = $variants->prior($monthStart, $prev, $hist);

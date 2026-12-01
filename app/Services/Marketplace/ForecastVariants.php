@@ -24,8 +24,14 @@ class ForecastVariants
         'v2d' => 'v2a + punct de plecare, pondere mică (k=0,05)',
         'v2e' => 'v2a + punct de plecare, pondere mare (k=0,15)',
         'v2f' => 'v2d cu punct de plecare fără sezonalitate (media ultimelor 3 luni)',
-        'v2g' => 'v2f în zilele 1-7, trecere treptată la v1 până în ziua 12',
+        'v2g' => 'v2f în zilele 1-7, trecere treptată la v1 până în ziua 12 (= v2 live)',
+        'v3a' => 'pe evenimente: ritmul fiecărui eveniment + curba zile-până-la-eveniment + lansări noi',
+        'v3b' => 'jumătate v2, jumătate v3a',
+        'v3c' => 'v2 la început de lună, trecere la v3a până în ziua 14',
     ];
+
+    /** Models needing per-event data (EventForecastModel in $hist['events']). */
+    public const EVENT_MODELS = ['v3a', 'v3b', 'v3c'];
 
     public function __construct(private SalesForecastService $base)
     {
@@ -43,7 +49,29 @@ class ForecastVariants
             'v2e' => $this->base->shapeModel($current, $prev, $monthStart, $d, $hist, lyWeight: 0.0, k: 0.15),
             'v2f' => $this->base->shapeModel($current, $prev, $monthStart, $d, $hist, lyWeight: 0.0, k: 0.05, seasonal: false),
             'v2g' => $this->base->hybrid($current, $prev, $monthStart, $d, $hist),
+            'v3a', 'v3b', 'v3c' => $this->eventMix($model, $current, $prev, $monthStart, $d, $hist),
         };
+    }
+
+    /** v3a alone, or mixed with v2: half and half (v3b) or v2 → v3a by day 14 (v3c). */
+    private function eventMix(string $model, array $current, array $prev, Carbon $monthStart, int $d, array $hist): array
+    {
+        $events = $hist['events'] ?? null;
+        if (!$events instanceof EventForecastModel) {
+            return $this->base->hybrid($current, $prev, $monthStart, $d, $hist);
+        }
+        $ev = $events->series($current, $monthStart, $d, $hist);
+        if ($model === 'v3a') {
+            return $ev;
+        }
+        $w = $model === 'v3b' ? 0.5 : max(0.0, min(1.0, $d / 14));
+        $v2 = $this->base->hybrid($current, $prev, $monthStart, $d, $hist);
+        $out = [];
+        foreach ($ev as $i => $v) {
+            $out[] = round($w * $v + (1 - $w) * (float) ($v2[$i] ?? 0), 2);
+        }
+
+        return $out;
     }
 
     /** Month total before any day is known (see SalesForecastService::prior). */
