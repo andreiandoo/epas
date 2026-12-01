@@ -38,6 +38,10 @@ class SeatingEmbedController extends Controller
         $validated = $request->validate([
             'event_id' => 'required|integer|exists:events,id',
             'ticket_type_id' => 'nullable|integer|exists:ticket_types,id',
+            // intrare la ușă cu abonament: locuri propuse + câte se pot alege
+            'preselect' => 'nullable|array|max:20',
+            'preselect.*' => 'string|max:120',
+            'pass_limit' => 'nullable|integer|min:1|max:20',
         ]);
 
         $event = Event::find($validated['event_id']);
@@ -59,6 +63,8 @@ class SeatingEmbedController extends Controller
         $qs = http_build_query(array_filter([
             'token' => $token,
             'tt' => $validated['ticket_type_id'] ?? null,
+            'pre' => !empty($validated['preselect']) ? implode(',', $validated['preselect']) : null,
+            'pass' => $validated['pass_limit'] ?? null,
         ]));
         $url = $baseUrl . '/seating/embed/' . $validated['event_id'] . '?' . $qs;
 
@@ -96,6 +102,8 @@ class SeatingEmbedController extends Controller
             ->view('seating.embed', [
                 'eventId' => (int) $event,
                 'ticketTypeId' => $ticketTypeId ? (int) $ticketTypeId : null,
+                'preselect' => array_values(array_filter(explode(',', (string) $request->query('pre', '')))),
+                'passLimit' => $request->query('pass') ? max(1, min(20, (int) $request->query('pass'))) : null,
                 'seating' => $data,
                 'reverbConfig' => $this->reverbClientConfig(),
             ])

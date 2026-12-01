@@ -125,10 +125,10 @@ class PassReservationsTest extends TestCase
         [$client, $customer, $pass, $event, $type] = $this->scenario();
 
         // fără bifă: nu se intră la ușă
-        $this->assertStringContainsString('Rezervarea se face din cont', PassReservations::walkInType($pass, $event));
+        $this->assertStringContainsString('Rezervarea se face din cont', PassReservations::walkInTypes($pass, $event));
 
         DB::table('ticket_types')->where('id', $type->id)->update(['meta' => json_encode(['pass_walkin' => true])]);
-        $this->assertSame($type->id, PassReservations::walkInType($pass, $event)->id);
+        $this->assertSame([$type->id], PassReservations::walkInTypes($pass, $event)->pluck('id')->all());
 
         // nepublicat și deja început: rezervarea din cont refuză, la ușă se poate
         DB::table('events')->where('id', $event->id)->update(['is_published' => 0, 'event_date' => now()->toDateString(), 'start_time' => now()->subHour()->format('H:i')]);
@@ -147,6 +147,46 @@ class PassReservationsTest extends TestCase
         $this->assertRefused(fn () => Model::withoutEvents(fn () => $reservations->reserve(
             $client, $customer, $pass->id, $event, [['ticket_type_id' => $type->id, 'quantity' => 1]], 'walkin', false, true
         )), 'toate intrările permise');
+    }
+
+    public function test_seated_walk_in_suggests_adjacent_seats_and_allows_another_category(): void
+    {
+        [$client, $customer, $pass, $event, $type] = $this->scenario();
+        $this->table('event_seating_layouts', ['event_id']);
+        $this->table('event_seats', ['event_seating_id', 'seat_uid', 'section_name', 'row_label', 'seat_label', 'status']);
+        DB::table('event_seating_layouts')->insert(['id' => 7, 'event_id' => $event->id]);
+        DB::table('seating_sections')->insert([['id' => 1, 'name' => 'Sala']]);
+        DB::table('seating_rows')->insert([['id' => 1, 'section_id' => 1, 'label' => '1'], ['id' => 2, 'section_id' => 1, 'label' => '2']]);
+        DB::table('ticket_type_seating_rows')->insert(['ticket_type_id' => $type->id, 'seating_row_id' => 1]);
+        $cat2 = $this->type($event, 'Categoria II', ['quota_total' => 50]);
+        DB::table('ticket_type_seating_rows')->insert(['ticket_type_id' => $cat2->id, 'seating_row_id' => 2]);
+        DB::table('ticket_types')->where('id', $type->id)->update(['meta' => json_encode(['pass_walkin' => true])]);
+
+        // rândul 1: locul 2 ocupat, deci 3-4 sunt primele două alăturate
+        foreach ([1 => 'available', 2 => 'sold', 3 => 'available', 4 => 'available'] as $n => $status) {
+            DB::table('event_seats')->insert(['event_seating_id' => 7, 'seat_uid' => "S1-$n", 'section_name' => 'Sala', 'row_label' => '1', 'seat_label' => (string) $n, 'status' => $status]);
+        }
+        DB::table('event_seats')->insert(['event_seating_id' => 7, 'seat_uid' => 'S2-1', 'section_name' => 'Sala', 'row_label' => '2', 'seat_label' => '1', 'status' => 'available']);
+
+        $types = PassReservations::walkInTypes($pass, $event);
+        $this->assertTrue(PassReservations::isSeated($types->first()));
+        $suggested = PassReservations::suggestSeats($event, $types, 2);
+        $this->assertSame(['S1-3', 'S1-4'], array_column($suggested['seats'], 'seat_uid'));
+
+        // operatorul mută o persoană în Categoria II: se acceptă doar la ușă
+        $lines = [
+            ['ticket_type_id' => $type->id, 'quantity' => 1, 'seat_uids' => ['S1-3'], 'event_seating_id' => 7],
+            ['ticket_type_id' => $cat2->id, 'quantity' => 1, 'seat_uids' => ['S2-1'], 'event_seating_id' => 7],
+        ];
+        $seats = \Mockery::mock(\App\Services\Seating\SeatHoldService::class);
+        $seats->shouldReceive('confirmPurchase')->andReturn(['failed' => []]);
+        $reservations = new PassReservations($seats);
+        $this->assertRefused(fn () => Model::withoutEvents(fn () => $reservations->reserve($client, $customer, $pass->id, $event, $lines, 'walkin', false, true)), 'pentru „Categoria I”');
+
+        $order = Model::withoutEvents(fn () => $reservations->reserve($client, $customer, $pass->id, $event, $lines, 'walkin', false, true, true));
+        $metas = DB::table('tickets')->where('order_id', $order->id)->pluck('meta')->map(fn ($m) => json_decode($m, true));
+        $this->assertSame(1, $metas->filter(fn ($m) => !empty($m['category_override']))->count());
+        $this->assertSame(2, $pass->fresh()->entries_used);
     }
 
     // ----------------------------------------------------------------

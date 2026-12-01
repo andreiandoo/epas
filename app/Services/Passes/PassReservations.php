@@ -172,25 +172,99 @@ class PassReservations
         return null;
     }
 
-    /** Tipul de bilet pe care se intră la ușă cu abonamentul, sau motivul pentru care nu se poate. */
-    public static function walkInType(MarketplacePass $pass, Event $event): TicketType|string
+    /**
+     * Tipurile de bilet pe care se intră la ușă cu abonamentul: din categoria lui,
+     * cu bifa pornită. Șir = motivul pentru care nu se poate.
+     *
+     * @return \Illuminate\Support\Collection<int, TicketType>|string
+     */
+    public static function walkInTypes(MarketplacePass $pass, Event $event)
     {
         $own = $event->ticketTypes()->get()->filter(fn ($t) => self::matchesCategory($t, $pass->category));
-        $open = $own->filter(fn ($t) => !empty($t->meta['pass_walkin']));
+        $open = $own->filter(fn ($t) => !empty($t->meta['pass_walkin']))->values();
         if ($open->isEmpty()) {
             return $own->isEmpty()
                 ? 'Spectacolul nu are locuri în categoria „' . $pass->category . '”.'
                 : 'La acest spectacol nu se intră la ușă cu abonamentul. Rezervarea se face din cont.';
         }
+        $open->each->loadMissing(['seatingRows.section', 'seatingSections']);
 
-        foreach ($open as $type) {
-            $type->loadMissing(['seatingRows', 'seatingSections']);
-            if ($type->seatingRows->isEmpty() && $type->seatingSections->isEmpty()) {
-                return $type;
+        return $open;
+    }
+
+    public static function isSeated(TicketType $type): bool
+    {
+        $type->loadMissing(['seatingRows', 'seatingSections']);
+
+        return $type->seatingRows->isNotEmpty() || $type->seatingSections->isNotEmpty();
+    }
+
+    /**
+     * Locuri propuse la ușă: cele mai din față locuri libere alăturate, în
+     * rândurile tipurilor de bilet date; altfel primele libere.
+     *
+     * @return array{event_seating_id: int|null, seats: array<int, array<string, mixed>>}
+     */
+    public static function suggestSeats(Event $event, $types, int $quantity): array
+    {
+        $layout = EventSeatingLayout::where('event_id', $event->id)->orderByDesc('id')->first();
+        if (!$layout || $quantity < 1) {
+            return ['event_seating_id' => $layout?->id, 'seats' => []];
+        }
+
+        $norm = fn ($v) => Str::lower(trim((string) $v));
+        $rowMap = [];      // "secțiune|rând" => tip
+        $sectionMap = [];  // "secțiune" => tip
+        foreach ($types as $type) {
+            foreach ($type->seatingRows as $row) {
+                $rowMap[$norm($row->section?->name) . '|' . $norm($row->label)] ??= $type->id;
+            }
+            foreach ($type->seatingSections as $section) {
+                $sectionMap[$norm($section->name)] ??= $type->id;
             }
         }
 
-        return 'Spectacol cu locuri numerotate: abonatul își rezervă locul din cont.';
+        $groups = [];
+        $order = 0;
+        foreach (EventSeat::where('event_seating_id', $layout->id)->where('status', 'available')->orderBy('id')->get() as $seat) {
+            $typeId = $rowMap[$norm($seat->section_name) . '|' . $norm($seat->row_label)] ?? $sectionMap[$norm($seat->section_name)] ?? null;
+            if (!$typeId) {
+                continue;
+            }
+            $key = $seat->section_name . '|' . $seat->row_label;
+            $groups[$key] ??= ['order' => $order++, 'row' => (string) $seat->row_label, 'seats' => []];
+            $groups[$key]['seats'][] = ['seat' => $seat, 'type' => $typeId];
+        }
+
+        // rândurile din față întâi (după eticheta rândului, numeric când se poate)
+        uasort($groups, fn ($a, $b) => [is_numeric($a['row']) ? (float) $a['row'] : PHP_INT_MAX, $a['order']]
+            <=> [is_numeric($b['row']) ? (float) $b['row'] : PHP_INT_MAX, $b['order']]);
+
+        $out = fn (array $list) => array_map(fn ($e) => [
+            'seat_uid'       => $e['seat']->seat_uid,
+            'ticket_type_id' => $e['type'],
+            'section_name'   => $e['seat']->section_name,
+            'row_label'      => $e['seat']->row_label,
+            'seat_label'     => $e['seat']->seat_label,
+        ], $list);
+
+        foreach ($groups as $group) {
+            $list = $group['seats'];
+            usort($list, fn ($a, $b) => (float) $a['seat']->seat_label <=> (float) $b['seat']->seat_label);
+            for ($i = 0; $i + $quantity <= count($list); $i++) {
+                $window = array_slice($list, $i, $quantity);
+                $first = (float) $window[0]['seat']->seat_label;
+                $last = (float) $window[$quantity - 1]['seat']->seat_label;
+                if (is_numeric($window[0]['seat']->seat_label) && $last - $first === (float) ($quantity - 1)) {
+                    return ['event_seating_id' => $layout->id, 'seats' => $out($window)];
+                }
+            }
+        }
+
+        // fără locuri alăturate: primele libere
+        $all = array_merge(...array_values(array_map(fn ($g) => $g['seats'], $groups)) ?: [[]]);
+
+        return ['event_seating_id' => $layout->id, 'seats' => $out(array_slice($all, 0, $quantity))];
     }
 
     public const QUOTA_FULL = 'Locurile pentru abonați la acest spectacol s-au epuizat.';
@@ -254,9 +328,10 @@ class PassReservations
         array $lines,
         string $sessionId,
         bool $isTest = false,
-        bool $walkIn = false
+        bool $walkIn = false,
+        bool $anyCategory = false
     ): Order {
-        return DB::transaction(function () use ($client, $customer, $passId, $event, $lines, $sessionId, $isTest, $walkIn) {
+        return DB::transaction(function () use ($client, $customer, $passId, $event, $lines, $sessionId, $isTest, $walkIn, $anyCategory) {
             $pass = MarketplacePass::where('id', $passId)
                 ->where('marketplace_client_id', $client->id)
                 ->where('marketplace_customer_id', $customer->id)
@@ -281,7 +356,7 @@ class PassReservations
                     : 'Ai folosit deja toate intrările permise la acest spectacol.');
             }
 
-            $prepared = array_map(fn ($line) => $this->prepareLine($pass, $event, $line, $sessionId), $lines);
+            $prepared = array_map(fn ($line) => $this->prepareLine($pass, $event, $line, $sessionId, $anyCategory), $lines);
             $value = self::entriesValue($pass, $quantity);
 
             $order = Order::create([
@@ -363,6 +438,8 @@ class PassReservations
                             'section_name'     => $seat['section_name'] ?? null,
                             'row_label'        => $seat['row_label'] ?? null,
                             'seat_number'      => $seat['seat_label'] ?? null,
+                            // locul ales de operator în altă categorie decât a abonamentului
+                            'category_override' => $line['override'] ? true : null,
                         ], fn ($v) => $v !== null),
                     ]);
                 }
@@ -405,16 +482,21 @@ class PassReservations
     // ---------------------------------------------------------------- intern
 
     /** Verifică tipul de bilet, categoria și locurile unei linii. */
-    protected function prepareLine(MarketplacePass $pass, Event $event, array $line, string $sessionId): array
+    protected function prepareLine(MarketplacePass $pass, Event $event, array $line, string $sessionId, bool $anyCategory = false): array
     {
         $type = TicketType::where('id', (int) $line['ticket_type_id'])->where('event_id', $event->id)->lockForUpdate()->first();
-        if (!$type || !self::matchesCategory($type, $pass->category)) {
+        if (!$type) {
+            throw new \DomainException('Tipul de bilet nu aparține acestui spectacol.');
+        }
+        $override = !self::matchesCategory($type, $pass->category);
+        if ($override && !$anyCategory) {
             throw new \DomainException('Abonamentul tău este pentru „' . $pass->category . '”. Alege locuri din această categorie.');
         }
 
         $quantity = (int) $line['quantity'];
 
-        $quotaLeft = self::quotaLeft($type);
+        // plafonul pentru abonați ține de categoria abonamentului
+        $quotaLeft = $override ? null : self::quotaLeft($type);
         if ($quotaLeft !== null && $quantity > $quotaLeft) {
             throw new \DomainException(self::QUOTA_FULL);
         }
@@ -424,7 +506,7 @@ class PassReservations
         $needsSeats = $type->seatingRows->isNotEmpty() || $type->seatingSections->isNotEmpty();
 
         if (!$needsSeats && !$seatUids) {
-            return ['type' => $type, 'quantity' => $quantity, 'seats' => [], 'event_seating_id' => null];
+            return ['type' => $type, 'quantity' => $quantity, 'seats' => [], 'event_seating_id' => null, 'override' => $override];
         }
 
         $layoutId = (int) ($line['event_seating_id'] ?? 0);
@@ -443,7 +525,7 @@ class PassReservations
                 throw new \DomainException('Unul dintre locuri nu mai este liber. Alege alt loc.');
             }
             if (!$this->seatBelongsTo($type, $seat)) {
-                throw new \DomainException('Unul dintre locuri nu face parte din categoria abonamentului.');
+                throw new \DomainException('Unul dintre locuri nu face parte din tipul de bilet ales.');
             }
             $seats[$uid] = [
                 'section_name' => $seat->section_name,
@@ -457,7 +539,7 @@ class PassReservations
             ];
         }
 
-        return ['type' => $type, 'quantity' => $quantity, 'seats' => $seats, 'event_seating_id' => $layoutId];
+        return ['type' => $type, 'quantity' => $quantity, 'seats' => $seats, 'event_seating_id' => $layoutId, 'override' => $override];
     }
 
     /** Locul trebuie să fie într-un rând (sau o secțiune) al tipului de bilet. */

@@ -2387,13 +2387,61 @@ class EventsController extends BaseController
             return $refuse('Intrarea cu abonamentul nu este pornită.', 'pass_mode_off');
         }
 
-        $type = \App\Services\Passes\PassReservations::walkInType($pass, $event);
-        if (is_string($type)) {
-            return $refuse($type, 'pass_no_walkin');
+        $types = \App\Services\Passes\PassReservations::walkInTypes($pass, $event);
+        if (is_string($types)) {
+            return $refuse($types, 'pass_no_walkin');
         }
 
         $explicit = $request->filled('quantity');
         $quantity = max(1, min(20, (int) $request->input('quantity', 1)));
+        $reservations = app(\App\Services\Passes\PassReservations::class);
+
+        // Locurile alese de operator pe hartă (pot fi și din altă categorie)
+        $seats = collect((array) $request->input('seats', []))
+            ->filter(fn ($s) => is_array($s) && !empty($s['seat_uid']) && !empty($s['ticket_type_id']));
+        $layoutId = (int) $request->input('event_seating_id', 0);
+
+        if ($seats->isNotEmpty()) {
+            $quantity = $seats->count();
+            $lines = $seats->groupBy(fn ($s) => (int) $s['ticket_type_id'])
+                ->map(fn ($group, $typeId) => [
+                    'ticket_type_id'   => (int) $typeId,
+                    'quantity'         => $group->count(),
+                    'seat_uids'        => $group->pluck('seat_uid')->map(fn ($u) => (string) $u)->values()->all(),
+                    'event_seating_id' => $layoutId,
+                ])->values()->all();
+        } else {
+            $type = $types->first(fn ($t) => !\App\Services\Passes\PassReservations::isSeated($t));
+            if (!$type) {
+                // spectacol cu locuri: aplicația deschide harta cu locurile propuse
+                $left = $reservations->entriesLeftForEvent($pass, $event);
+                if ($left < 1 || $quantity > $left) {
+                    return $refuse($left > 0
+                        ? "Abonamentul mai are {$left} intrări la acest spectacol."
+                        : 'Abonamentul nu mai are intrări la acest spectacol.', 'pass_refused');
+                }
+                $suggested = \App\Services\Passes\PassReservations::suggestSeats($event, $types, $quantity);
+
+                return response()->json([
+                    'success' => false,
+                    'code' => 'pass_needs_seats',
+                    'message' => 'Alege locurile pe hartă.',
+                    'pass_walkin' => [
+                        'code' => $pass->code,
+                        'name' => $pass->name,
+                        'category' => $pass->category,
+                        'customer_name' => trim(($pass->customer->first_name ?? '') . ' ' . ($pass->customer->last_name ?? '')),
+                        'quantity' => $quantity,
+                        'entries_remaining' => $pass->entriesRemaining(),
+                        'left_here' => $left,
+                        'ticket_type_ids' => $types->pluck('id')->values()->all(),
+                        'event_seating_id' => $suggested['event_seating_id'],
+                        'suggested_seats' => $suggested['seats'],
+                    ],
+                ], 409);
+            }
+            $lines = [['ticket_type_id' => $type->id, 'quantity' => $quantity, 'seat_uids' => []]];
+        }
 
         // O scanare repetată din greșeală nu consumă încă o intrare
         if (!$explicit) {
@@ -2407,16 +2455,14 @@ class EventsController extends BaseController
             }
         }
 
-        $reservations = app(\App\Services\Passes\PassReservations::class);
         $by = $organizer->contact_name ?? $organizer->name;
         $via = $this->detectOrganizerCheckinSource($request);
         $at = \App\Services\Checkin\TicketCheckin::scanTime($request->input('scanned_at'));
 
         try {
-            [$result, $ticket] = \Illuminate\Support\Facades\DB::transaction(function () use ($reservations, $client, $pass, $event, $type, $quantity, $isTest, $by, $via, $at) {
-                $order = $reservations->reserve($client, $pass->customer, $pass->id, $event, [
-                    ['ticket_type_id' => $type->id, 'quantity' => $quantity, 'seat_uids' => []],
-                ], 'walkin-' . $pass->id, $isTest, true);
+            [$result, $ticket] = \Illuminate\Support\Facades\DB::transaction(function () use ($reservations, $client, $pass, $event, $lines, $isTest, $by, $via, $at) {
+                $order = $reservations->reserve($client, $pass->customer, $pass->id, $event, $lines,
+                    'walkin-' . $pass->id, $isTest, true, true);
 
                 $first = null;
                 foreach (\App\Models\Ticket::with('ticketType', 'order')->where('order_id', $order->id)->get() as $ticket) {
@@ -2444,6 +2490,8 @@ class EventsController extends BaseController
             'admitted' => $quantity,
             'entries_remaining' => $pass->entriesRemaining(),
             'left_here' => $reservations->entriesLeftForEvent($pass, $event),
+            'seats' => \App\Models\Ticket::where('order_id', $ticket->order_id)->whereNotNull('seat_label')
+                ->pluck('seat_label')->values()->all(),
         ];
 
         return $response->setData($data);

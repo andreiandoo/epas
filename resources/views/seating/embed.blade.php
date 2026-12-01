@@ -122,6 +122,11 @@
 const SEATING = @json($seating);
 const EVENT_ID = @json($eventId);
 const PRESELECTED_TT = @json($ticketTypeId);
+// Intrare la ușă cu abonament: locuri propuse de server, fără prețuri,
+// cel mult PASS_LIMIT locuri, pe orice categorie (decide operatorul).
+const PRESELECT = @json($preselect ?? []);
+const PASS_LIMIT = @json($passLimit ?? null);
+const PASS_MODE = !!PASS_LIMIT;
 const REVERB = @json($reverbConfig);
 
 // ────────────────────────────────────────────────────────────────────────
@@ -215,6 +220,7 @@ const POS_TT_IDS = new Set(
 
 function isSeatSelectable(seat) {
   if (seat.status !== 'available') return false;
+  if (PASS_MODE) return seat.ticket_type_id != null;
   // Lock out seats whose ticket type isn't marked as POS / entry. The
   // mobile app must never sell non-POS tiers (online-only / imported)
   // — that was the urgent bug the operator reported.
@@ -643,6 +649,10 @@ function toggleSeat(entry) {
       );
       return;
     }
+    if (PASS_MODE && selectedSeats.size >= PASS_LIMIT) {
+      summaryEl.textContent = 'Abonamentul permite ' + PASS_LIMIT + (PASS_LIMIT === 1 ? ' loc' : ' locuri') + '. Scoate un loc ca să alegi altul.';
+      return;
+    }
     selectedSeats.add(seat.seat_uid);
     debugFlash('select ' + seat.seat_uid);
   }
@@ -682,7 +692,7 @@ function updateFooter() {
     const tt = findTicketType(seat.ticket_type_id || PRESELECTED_TT);
     const ttName = tt?.name || 'Bilet';
     const ttColor = tt?.color || seat.ticket_type_color || '#10B981';
-    const price = Number(seat.price || 0);
+    const price = PASS_MODE ? 0 : Number(seat.price || 0);
     total += price;
 
     const seatNum = seat.label ?? seat.seat_number ?? seat.seat_label ?? '';
@@ -699,7 +709,7 @@ function updateFooter() {
           ' · Loc ' + escapeHtml(String(seatNum)) +
         '</div>' +
       '</div>' +
-      '<span class="sel-price">' + price.toFixed(2) + ' RON</span>' +
+      '<span class="sel-price">' + (PASS_MODE ? 'abonament' : price.toFixed(2) + ' RON') + '</span>' +
       '<span class="sel-remove" data-uid="' + escapeHtml(seat.seat_uid) + '">×</span>';
     selectedListEl.appendChild(div);
   }
@@ -713,7 +723,9 @@ function updateFooter() {
     });
   });
 
-  summaryEl.innerHTML = '<strong>' + list.length + '</strong> locuri · <strong>' + total.toFixed(2) + ' RON</strong>';
+  summaryEl.innerHTML = PASS_MODE
+    ? '<strong>' + list.length + '</strong> din ' + PASS_LIMIT + (PASS_LIMIT === 1 ? ' loc' : ' locuri') + ' din abonament'
+    : '<strong>' + list.length + '</strong> locuri · <strong>' + total.toFixed(2) + ' RON</strong>';
   confirmBtn.disabled = false;
 }
 
@@ -919,6 +931,14 @@ const statusEl = document.getElementById('status-line');
 // ────────────────────────────────────────────────────────────────────────
 // Boot.
 // ────────────────────────────────────────────────────────────────────────
+if (PASS_MODE) {
+  confirmBtn.textContent = 'Confirmă intrarea';
+  for (const uid of PRESELECT) {
+    const entry = seatIndex.get(uid);
+    if (entry && isSeatSelectable(entry.seat) && selectedSeats.size < PASS_LIMIT) selectedSeats.add(uid);
+  }
+  updateFooter();
+}
 fitToContainer();
 bridge.post('ready', { event_id: EVENT_ID, seat_count: seatIndex.size });
 </script>
