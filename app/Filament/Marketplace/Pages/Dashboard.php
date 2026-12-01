@@ -320,7 +320,7 @@ class Dashboard extends Page
             $forecastHistory = $chartMonthMode === 'future'
                 ? ['verify' => null, 'evolution' => null, 'backfilled_until' => null]
                 : Cache::remember(
-                    "mp_dash_forecast_hist_" . AppServicesMarketplaceSalesForecastService::MODEL . "_{$marketplaceId}_{$monthRef}",
+                    "mp_dash_forecast_hist_" . \App\Services\Marketplace\SalesForecastService::MODEL ."_{$marketplaceId}_{$monthRef}",
                     600,
                     fn () => $this->forecastHistory($marketplaceId, $monthRef, $chartDays)
                 );
