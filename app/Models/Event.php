@@ -553,6 +553,47 @@ class Event extends Model
         return $this->belongsTo(MarketplaceEventCategory::class);
     }
 
+    /** Extra categories; the main one stays in marketplace_event_category_id. */
+    public function extraMarketplaceEventCategories(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            MarketplaceEventCategory::class,
+            'event_marketplace_event_category',
+            'event_id',
+            'marketplace_event_category_id'
+        )->withTimestamps();
+    }
+
+    public static function hasExtraCategoriesTable(): bool
+    {
+        static $exists = null;
+
+        return $exists ??= \Illuminate\Support\Facades\Schema::hasTable('event_marketplace_event_category');
+    }
+
+    /** Events whose main OR extra category is one of $categoryIds. */
+    public function scopeInMarketplaceCategories($query, $categoryIds)
+    {
+        $ids = collect($categoryIds)->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+        if (empty($ids)) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $table = $query->getModel()->getTable();
+
+        return $query->where(function ($q) use ($ids, $table) {
+            $q->whereIn($table . '.marketplace_event_category_id', $ids);
+            if (static::hasExtraCategoriesTable()) {
+                $q->orWhereExists(function ($sub) use ($ids, $table) {
+                    $sub->selectRaw('1')
+                        ->from('event_marketplace_event_category as emec')
+                        ->whereColumn('emec.event_id', $table . '.id')
+                        ->whereIn('emec.marketplace_event_category_id', $ids);
+                });
+            }
+        });
+    }
+
     /* Taxonomies (normalized) */
     public function eventTypes(): BelongsToMany
     {

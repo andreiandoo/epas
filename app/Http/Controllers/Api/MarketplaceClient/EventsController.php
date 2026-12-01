@@ -115,7 +115,7 @@ class EventsController extends BaseController
 
             if ($category) {
                 $categoryIds = collect([$category->id])->merge($category->children()->pluck('id'));
-                $query->whereIn('marketplace_event_category_id', $categoryIds);
+                $query->inMarketplaceCategories($categoryIds);
             } else {
                 $query->whereRaw('1 = 0');
             }

@@ -153,7 +153,7 @@ class CategoriesController extends BaseController
 
         // Also count from Event table (core events assigned to this marketplace category)
         $count += \App\Models\Event::query()
-            ->whereIn('marketplace_event_category_id', $categoryIds)
+            ->inMarketplaceCategories($categoryIds)
             ->where('is_published', true)
             ->where(function ($q) {
                 $q->whereNull('is_cancelled')->orWhere('is_cancelled', false);

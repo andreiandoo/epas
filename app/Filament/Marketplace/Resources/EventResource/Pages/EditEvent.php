@@ -140,7 +140,15 @@ class EditEvent extends EditRecord
     // leaked into the browser tab as text.
     public function getHeading(): string|\Illuminate\Contracts\Support\Htmlable
     {
-        $css = '<style>.fi-header{flex-direction:column;align-items:start;}</style>';
+        // Title + meta/alerts on the left, actions top-right.
+        $css = '<style>'
+            . '@media (min-width:640px){'
+            . '.fi-header{flex-wrap:nowrap;align-items:flex-start;}'
+            . '.fi-header>div:first-child:not(.fi-header-actions-ctn){flex:1 1 auto;min-width:0;width:auto;}'
+            . '.fi-header .fi-header-actions-ctn{align-self:flex-start!important;}'
+            . '}'
+            . '.fi-sc-tabs>nav.fi-tabs{top:3.5rem;}'
+            . '</style>';
 
         // City and date moved to the meta line under the heading.
         return new \Illuminate\Support\HtmlString(e($this->eventName() ?: 'Edit Event') . $css);
@@ -250,6 +258,18 @@ class EditEvent extends EditRecord
                 ->link()
                 ->url($protocol . '://' . $domain . '/bilete/' . $this->record->slug . '?preview=1')
                 ->openUrlInNewTab();
+
+            // Test link (preview + token) copied to clipboard; moved here from the sidebar.
+            $token = BaseController::generatePreviewToken($this->record->id, (int) (auth('marketplace_admin')->id() ?? auth()->id() ?? 0));
+            $testUrl = $protocol . '://' . $domain . '/bilete/' . $this->record->slug . '?preview=1&preview_token=' . $token;
+            $copied = json_encode(__('Link de test copiat'));
+            $actions[] = Actions\Action::make('header_test_link')
+                ->label(__('Link test'))
+                ->icon('heroicon-o-beaker')
+                ->color('warning')
+                ->link()
+                ->tooltip(__('Copiază link-ul de test pentru comenzi pe eveniment nepublicat'))
+                ->alpineClickHandler('navigator.clipboard.writeText(' . json_encode($testUrl) . '); new FilamentNotification().title(' . $copied . ').success().send()');
         }
 
         if ($hasInvitations) {

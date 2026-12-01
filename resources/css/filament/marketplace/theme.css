@@ -41,7 +41,7 @@ body {
 /* Sticky tabs navigation for EventResource */
 .fi-sc-tabs > nav.fi-tabs {
     position: sticky;
-    top: 4.5rem;
+    top: 3.5rem;
     background: #111827 !important;
     z-index: 19;
     border-radius: var(--radius-xl);

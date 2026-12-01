@@ -2202,8 +2202,33 @@ class EventResource extends Resource
                         // TAXONOMIES
                         SC\Section::make($t('Taxonomii și Relații', 'Taxonomies & Relations'))
                             ->schema([
-                                Forms\Components\Select::make('marketplace_event_category_id')
+                                // Several categories: the first one picked is the main one
+                                // (events.marketplace_event_category_id), the rest go to the pivot.
+                                Forms\Components\Select::make('marketplace_category_ids')
                                     ->label($t('Categorie eveniment', 'Event Category'))
+                                    ->multiple()
+                                    ->helperText($t('Poți alege mai multe. Prima aleasă e categoria principală; evenimentul apare pe pagina fiecărei categorii.', 'You can pick several. The first one is the main category; the event shows on every category page.'))
+                                    ->afterStateHydrated(function (Forms\Components\Select $component, ?Event $record) {
+                                        if (!$record || !$record->exists) {
+                                            return;
+                                        }
+                                        $ids = array_filter([$record->marketplace_event_category_id]);
+                                        if (Event::hasExtraCategoriesTable()) {
+                                            $ids = array_merge($ids, $record->extraMarketplaceEventCategories()->pluck('marketplace_event_categories.id')->all());
+                                        }
+                                        $component->state(array_values(array_unique(array_map('intval', $ids))));
+                                    })
+                                    ->dehydrated(false)
+                                    ->saveRelationshipsUsing(function (Event $record, $state) {
+                                        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $state))));
+                                        $primary = $ids[0] ?? null;
+                                        if ((int) $record->marketplace_event_category_id !== (int) $primary) {
+                                            $record->update(['marketplace_event_category_id' => $primary]);
+                                        }
+                                        if (Event::hasExtraCategoriesTable()) {
+                                            $record->extraMarketplaceEventCategories()->sync(array_slice($ids, 1));
+                                        }
+                                    })
                                     ->options(function () use ($marketplace, $marketplaceLanguage) {
                                         return MarketplaceEventCategory::query()
                                             ->where('marketplace_client_id', $marketplace?->id)
@@ -2219,12 +2244,17 @@ class EventResource extends Resource
                                     })
                                     ->searchable()
                                     ->preload()
-                                    ->placeholder($t('Selectează o categorie', 'Select a category'))
+                                    ->placeholder($t('Selectează categorii', 'Select categories'))
                                     ->hintIcon('heroicon-o-information-circle', tooltip: $t('Categorie personalizată de eveniment marketplace', 'Custom marketplace event category'))
                                     ->live(onBlur: true)
                                     ->partiallyRenderAfterStateUpdated()
-                                    ->afterStateUpdated(function ($state, SSet $set, SGet $get) {
-                                        // Auto-fill eventTypes from the category's linked event types
+                                    ->afterStateUpdated(function ($state, $old, SSet $set, SGet $get) {
+                                        // Auto-fill eventTypes from the main category's linked event types,
+                                        // only when the main (first) category changed.
+                                        $state = ((array) $state)[0] ?? null;
+                                        if ((int) $state === (int) (((array) $old)[0] ?? 0)) {
+                                            return;
+                                        }
                                         if ($state) {
                                             $category = MarketplaceEventCategory::find($state);
                                             if ($category && !empty($category->event_type_ids)) {
@@ -5479,57 +5509,7 @@ class EventResource extends Resource
 
                                     return null;
                                 }),
-                            Forms\Components\Placeholder::make('preview_link')
-                                ->hiddenLabel()
-                                ->content(function (?Event $record) use ($marketplace, $t) {
-                                    if (!$record || !$record->exists) {
-                                        return new \Illuminate\Support\HtmlString('<span class="text-gray-500">' . $t('Salvați evenimentul pentru a genera link-ul de previzualizare', 'Save the event to generate the preview link') . '</span>');
-                                    }
-                                    // Use the marketplace from form context (not from record) for consistency
-                                    $eventMarketplace = $record->marketplaceClient ?? $marketplace;
-                                    if (!$eventMarketplace) {
-                                        return new \Illuminate\Support\HtmlString('<span class="text-warning-600">' . $t('Niciun marketplace configurat', 'No marketplace configured') . '</span>');
-                                    }
-                                    // MarketplaceClient has a single 'domain' field, not a 'domains' relationship
-                                    $domain = $eventMarketplace->domain;
-                                    if (!$domain) {
-                                        return new \Illuminate\Support\HtmlString('<span class="text-warning-600">' . $t('Niciun domeniu configurat pentru marketplace', 'No domain configured for marketplace') . '</span>');
-                                    }
-                                    // Strip any existing protocol from domain (handle various formats)
-                                    $domain = preg_replace('#^(https?:?/?/?|//)#i', '', $domain);
-                                    $domain = ltrim($domain, '/');
-                                    $protocol = str_contains($domain, 'localhost') ? 'http' : 'https';
-                                    $eventUrl = $protocol . '://' . $domain . '/bilete/' . $record->slug;
-                                    $previewUrl = $eventUrl . '?preview=1';
-
-                                    return new \Illuminate\Support\HtmlString(
-                                        '<a href="' . e($previewUrl) . '" target="_blank" class="inline-flex items-center justify-center gap-2 w-full px-3 py-2 text-sm font-semibold text-white rounded-lg bg-primary-600 hover:bg-primary-500 transition-colors shadow-sm">' .
-                                            '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>' .
-                                            $t('Previzualizare', 'Preview') .
-                                        '</a>'
-                                    );
-                                }),
-                            Forms\Components\Placeholder::make('test_order_link')
-                                ->hiddenLabel()
-                                ->visible(fn (?Event $record) => $record && $record->exists)
-                                ->content(function (?Event $record) use ($marketplace, $t) {
-                                    if (!$record || !$record->exists || !$marketplace) {
-                                        return null;
-                                    }
-                                    $slug = $record->slug ?? $record->id;
-                                    $domain = $marketplace->domain ?? $marketplace->primary_domain ?? 'localhost';
-                                    $domain = preg_replace('#^https?://#', '', rtrim($domain, '/'));
-                                    $protocol = str_contains($domain, 'localhost') ? 'http' : 'https';
-                                    $token = \App\Http\Controllers\Api\MarketplaceClient\BaseController::generatePreviewToken($record->id, (int) (auth('marketplace_admin')->id() ?? auth()->id() ?? 0));
-                                    $url = "{$protocol}://{$domain}/bilete/{$slug}?preview=1&preview_token={$token}";
-
-                                    return new \Illuminate\Support\HtmlString(
-                                        '<button type="button" onclick="navigator.clipboard.writeText(\'' . e($url) . '\'); this.querySelector(\'span\').textContent=\'' . $t('Copiat!', 'Copied!') . '\'; setTimeout(() => this.querySelector(\'span\').textContent=\'' . $t('Link test', 'Test link') . '\', 2000);" class="inline-flex items-center justify-center w-full gap-2 px-4 py-2 text-sm font-semibold no-underline transition-colors rounded-lg cursor-pointer text-amber-200 bg-amber-600/30 hover:bg-amber-600/50">' .
-                                            '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>' .
-                                            '<span>' . $t('Link test', 'Test link') . '</span>' .
-                                        '</button>'
-                                    );
-                                }),
+                            // Preview + test link live in the page header now.
                             Forms\Components\TextInput::make('access_password')
                                 ->label($t('Parolă acces eveniment', 'Event access password'))
                                 ->hintIcon('heroicon-o-information-circle', tooltip: $t('Dacă setezi o parolă, pagina evenimentului va fi accesibilă doar după introducerea parolei. Lasă gol pentru acces liber.', 'If you set a password, the event page will only be accessible after entering the password. Leave empty for open access.'))

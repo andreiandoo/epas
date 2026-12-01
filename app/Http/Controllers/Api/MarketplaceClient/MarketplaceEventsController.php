@@ -83,7 +83,7 @@ class MarketplaceEventsController extends BaseController
                 if ($childIds->isNotEmpty()) {
                     $categoryIds = $categoryIds->merge($childIds);
                 }
-                $query->whereIn('marketplace_event_category_id', $categoryIds);
+                $query->inMarketplaceCategories($categoryIds);
             } else {
                 $query->whereRaw('1 = 0');
             }
@@ -673,11 +673,14 @@ class MarketplaceEventsController extends BaseController
         // Filter by category
         if ($request->has('category')) {
             $categorySlug = $request->category;
-            $query->whereHas('marketplaceEventCategory', function ($q) use ($categorySlug) {
-                $q->where('slug', $categorySlug)
-                    ->orWhere('name->ro', 'like', "%{$categorySlug}%")
-                    ->orWhere('name->en', 'like', "%{$categorySlug}%");
-            });
+            $matchedCategoryIds = MarketplaceEventCategory::where('marketplace_client_id', $client->id)
+                ->where(function ($q) use ($categorySlug) {
+                    $q->where('slug', $categorySlug)
+                        ->orWhere('name->ro', 'like', "%{$categorySlug}%")
+                        ->orWhere('name->en', 'like', "%{$categorySlug}%");
+                })
+                ->pluck('id');
+            $query->inMarketplaceCategories($matchedCategoryIds);
         }
 
         $events = $query->with([
@@ -1558,10 +1561,27 @@ class MarketplaceEventsController extends BaseController
                 $q->whereNull('is_cancelled')->orWhere('is_cancelled', false);
             });
         $this->applyUpcomingFilter($catEventQuery);
+        $extraCountQuery = clone $catEventQuery;
         $categoryIds = $catEventQuery->whereNotNull('marketplace_event_category_id')
             ->selectRaw('marketplace_event_category_id, COUNT(*) as event_count')
             ->groupBy('marketplace_event_category_id')
             ->pluck('event_count', 'marketplace_event_category_id');
+
+        // Events also listed in a category as an extra one.
+        if (Event::hasExtraCategoriesTable()) {
+            $extraCounts = $extraCountQuery
+                ->join('event_marketplace_event_category as emec', 'emec.event_id', '=', 'events.id')
+                ->where(function ($q) {
+                    $q->whereNull('events.marketplace_event_category_id')
+                        ->orWhereColumn('events.marketplace_event_category_id', '!=', 'emec.marketplace_event_category_id');
+                })
+                ->selectRaw('emec.marketplace_event_category_id as cat_id, COUNT(DISTINCT events.id) as event_count')
+                ->groupBy('emec.marketplace_event_category_id')
+                ->pluck('event_count', 'cat_id');
+            foreach ($extraCounts as $catId => $count) {
+                $categoryIds[$catId] = (int) ($categoryIds[$catId] ?? 0) + (int) $count;
+            }
+        }
 
         $catsBaseQuery = MarketplaceEventCategory::query()
             ->where('marketplace_client_id', $client->id);
@@ -1630,7 +1650,7 @@ class MarketplaceEventsController extends BaseController
                 $categoryIds = collect([$category->id])
                     ->merge($category->children()->pluck('id'))
                     ->all();
-                $query->whereIn('marketplace_event_category_id', $categoryIds);
+                $query->inMarketplaceCategories($categoryIds);
             } else {
                 $query->whereRaw('1 = 0');
             }
@@ -2160,7 +2180,7 @@ class MarketplaceEventsController extends BaseController
         $eventFilter = function ($q) use ($client, $categoryId) {
             $q->where('marketplace_client_id', $client->id);
             if ($categoryId) {
-                $q->where('marketplace_event_category_id', $categoryId);
+                $q->inMarketplaceCategories([$categoryId]);
             }
             $this->applyUpcomingFilter($q);
         };
