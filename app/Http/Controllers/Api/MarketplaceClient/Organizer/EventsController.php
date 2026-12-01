@@ -2109,7 +2109,7 @@ class EventsController extends BaseController
         $result = \App\Services\Checkin\TicketCheckin::attempt(
             $ticket,
             Event::with('marketplaceClient')->find($resolvedEventId),
-            $organizer->contact_name ?? $organizer->name,
+            $this->scannerName($request, $organizer),
             $this->detectOrganizerCheckinSource($request),
             \App\Services\Checkin\TicketCheckin::scanTime($request->input('scanned_at'))
         );
@@ -2350,7 +2350,7 @@ class EventsController extends BaseController
         $result = \App\Services\Checkin\TicketCheckin::attempt(
             $ticket,
             $event->loadMissing('marketplaceClient'),
-            $organizer->contact_name ?? $organizer->name,
+            $this->scannerName($request, $organizer),
             $this->detectOrganizerCheckinSource($request),
             \App\Services\Checkin\TicketCheckin::scanTime($request->input('scanned_at'))
         );
@@ -2455,7 +2455,7 @@ class EventsController extends BaseController
             }
         }
 
-        $by = $organizer->contact_name ?? $organizer->name;
+        $by = $this->scannerName($request, $organizer);
         $via = $this->detectOrganizerCheckinSource($request);
         $at = \App\Services\Checkin\TicketCheckin::scanTime($request->input('scanned_at'));
 
@@ -2652,7 +2652,7 @@ class EventsController extends BaseController
 
         $extTicket->update([
             'checked_in_at' => now(),
-            'checked_in_by' => $organizer->contact_name ?? $organizer->name,
+            'checked_in_by' => $this->scannerName(request(), $organizer),
             'status' => 'used',
             // ExternalTicket has a checked_in_via column too once the
             // migration adds it; the update is a no-op if the column is
@@ -4760,7 +4760,7 @@ class EventsController extends BaseController
         $scannedTickets = \App\Models\Ticket::query()
             ->where('event_id', $eventId)
             ->whereNotNull('checked_in_at')
-            ->get(['id', 'ticket_type_id', 'checked_in_at', 'checked_in_by', 'checked_in_via']);
+            ->get(['id', 'ticket_type_id', 'checked_in_at', 'checked_in_by', 'checked_in_via', 'meta']);
 
         $scanBuckets = []; // keyed by lowercased name or '__unknown__'
         $scanViaTotals = [];
@@ -4783,12 +4783,16 @@ class EventsController extends BaseController
                     'name' => $rawName !== '' ? $rawName : 'Operator necunoscut',
                     'is_unknown' => $rawName === '',
                     'scans' => 0,
+                    'pass_entries' => 0,
                     'via' => [],
                     'first_scan_at' => null,
                     'last_scan_at' => null,
                 ];
             }
             $scanBuckets[$key]['scans']++;
+            if (!empty($t->meta['pass_id'])) {
+                $scanBuckets[$key]['pass_entries']++;
+            }
             if ($via !== 'unknown') {
                 $scanBuckets[$key]['via'][$via] = ($scanBuckets[$key]['via'][$via] ?? 0) + 1;
             }

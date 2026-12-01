@@ -297,6 +297,15 @@ abstract class BaseController extends Controller
      * and as `marketplace-organizer-...` for direct organizer logins.
      * Returns null when the caller is the organizer itself.
      */
+    /** Numele celui care scanează: membrul echipei, dacă el e autentificat, altfel organizatorul. */
+    protected function scannerName(Request $request, $organizer): ?string
+    {
+        $member = $this->currentTeamMember($request);
+        $name = $member ? trim((string) ($member->name ?: $member->email)) : '';
+
+        return $name !== '' ? $name : ($organizer->contact_name ?? $organizer->name);
+    }
+
     protected function currentTeamMember(Request $request): ?MarketplaceOrganizerTeamMember
     {
         $user = $request->user();

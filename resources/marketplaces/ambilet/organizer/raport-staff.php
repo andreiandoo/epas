@@ -395,7 +395,7 @@ function renderScanSection(scans) {
         return `
             <tr class="text-sm ${rowCls}">
                 <td class="px-6 py-4">${nameHtml}</td>
-                <td class="px-3 py-4 text-right font-bold text-secondary">${(op.scans || 0).toLocaleString('ro-RO')}</td>
+                <td class="px-3 py-4 text-right font-bold text-secondary">${(op.scans || 0).toLocaleString('ro-RO')}${op.pass_entries ? `<div class="text-[11px] font-medium text-gray-500">din care ${op.pass_entries} cu abonament</div>` : ''}</td>
                 <td class="px-3 py-4">
                     <div class="flex flex-wrap gap-1">${viaBadges}</div>
                 </td>
