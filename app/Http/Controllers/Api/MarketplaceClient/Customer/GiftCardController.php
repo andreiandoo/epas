@@ -224,16 +224,22 @@ class GiftCardController extends BaseController
             'pin' => 'nullable|string',
         ]);
 
+        if (\App\Services\GiftCards\GiftCardGuard::blocked($request, (string) $validated['code'])) {
+            return $this->error('Prea multe încercări. Încearcă din nou peste o oră.', 429);
+        }
+
         $giftCard = MarketplaceGiftCard::where('marketplace_client_id', $marketplace->id)
             ->where('code', strtoupper(trim($validated['code'])))
             ->first();
 
         if (!$giftCard) {
+            \App\Services\GiftCards\GiftCardGuard::fail($request, (string) $validated['code']);
             return $this->error('Gift card not found', 404);
         }
 
         // Optional PIN verification
         if ($giftCard->pin && !hash_equals((string) $giftCard->pin, (string) ($validated['pin'] ?? ''))) {
+            \App\Services\GiftCards\GiftCardGuard::fail($request, (string) $validated['code']);
             return $this->error('Invalid PIN', 403);
         }
 

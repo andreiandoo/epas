@@ -2960,7 +2960,7 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
     Route::post('/gift-cards/complete-purchase', [CustomerGiftCardController::class, 'completePurchase'])
         ->name('api.marketplace-client.customer.gift-cards.complete-purchase');
     Route::post('/gift-cards/check-balance', [CustomerGiftCardController::class, 'checkBalance'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:300,1,gc-balance')
         ->name('api.marketplace-client.customer.gift-cards.check-balance');
     Route::post('/gift-cards/redeem', [CustomerGiftCardController::class, 'redeem'])
         ->name('api.marketplace-client.customer.gift-cards.redeem');
@@ -4756,11 +4756,11 @@ Route::prefix('partner/v1')->group(function () {
 });
 
 // Carduri cadou: cumpărare cu plată verificată (activarea vine din confirmarea plății)
-Route::prefix('marketplace-client/gift-cards/shop')->middleware(['throttle:60,1', 'marketplace.auth'])->group(function () {
+Route::prefix('marketplace-client/gift-cards/shop')->middleware(['throttle:300,1,gc-shop', 'marketplace.auth'])->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'options'])
         ->name('api.marketplace-client.gift-cards.shop');
     Route::post('/checkout', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'checkout'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:120,1,gc-checkout')
         ->name('api.marketplace-client.gift-cards.shop.checkout');
     Route::get('/orders/{orderNumber}', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'order'])
         ->name('api.marketplace-client.gift-cards.shop.order');
@@ -4777,7 +4777,7 @@ Route::prefix('marketplace-client/passes')->middleware(['throttle:120,1', 'marke
 });
 
 // Abonament fără cont: cod + emailul cumpărătorului (site-urile whitelabel)
-Route::prefix('marketplace-client/passes/code')->middleware(['throttle:30,1', 'marketplace.auth'])->group(function () {
+Route::prefix('marketplace-client/passes/code')->middleware(['throttle:300,1,pass-code', 'marketplace.auth'])->group(function () {
     Route::post('/', [\App\Http\Controllers\Api\MarketplaceClient\PassCodeController::class, 'show'])
         ->name('api.marketplace-client.passes.code');
     Route::post('/event', [\App\Http\Controllers\Api\MarketplaceClient\PassCodeController::class, 'forEvent'])

@@ -74,7 +74,7 @@ class PassCodeController extends PassAccountController
         $client = $this->requireClient($request);
         $code = strtoupper(trim((string) $request->input('code', '')));
         $email = mb_strtolower(trim((string) $request->input('email', '')));
-        $ipKey = 'pass-code-fail:ip:' . $request->ip();
+        $ipKey = 'pass-code-fail:ip:' . \App\Support\VisitorIp::from($request);
         $codeKey = 'pass-code-fail:code:' . $code;
 
         if ((int) Cache::get($ipKey, 0) >= self::MAX_FAILS_IP || (int) Cache::get($codeKey, 0) >= self::MAX_FAILS_CODE) {
