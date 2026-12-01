@@ -4752,6 +4752,17 @@ Route::prefix('partner/v1')->group(function () {
         ->name('api.partner.ads.stats');
 });
 
+// Carduri cadou: cumpărare cu plată verificată (activarea vine din confirmarea plății)
+Route::prefix('marketplace-client/gift-cards/shop')->middleware(['throttle:60,1', 'marketplace.auth'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'options'])
+        ->name('api.marketplace-client.gift-cards.shop');
+    Route::post('/checkout', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'checkout'])
+        ->middleware('throttle:10,1')
+        ->name('api.marketplace-client.gift-cards.shop.checkout');
+    Route::get('/orders/{orderNumber}', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'order'])
+        ->name('api.marketplace-client.gift-cards.shop.order');
+});
+
 // Abonamente de spectacole (cumpărare fără eveniment)
 Route::prefix('marketplace-client/passes')->middleware(['throttle:120,1', 'marketplace.auth'])->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\PassController::class, 'index'])

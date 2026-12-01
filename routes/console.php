@@ -13,6 +13,11 @@ Schedule::command('events:mark-ended')
     ->everyFiveMinutes()
     ->timezone('Europe/Bucharest');
 
+// Carduri cadou: livrările programate, reamintirea de expirare, marcarea expirării
+Schedule::command('gift-cards:process-scheduled')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
 // Keep the marketplace dashboard warm. The heavy month-commission build is
 // ~1,400 queries / ~3s per marketplace; caching it lazily means whichever user
 // request hits the expired key eats that cost. Recomputing it in the background

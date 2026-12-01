@@ -298,6 +298,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Order::observe(\App\Observers\ServerSidePurchaseOrderObserver::class);
         \App\Models\Order::observe(\App\Observers\ActivityBookingOrderObserver::class);
         \App\Models\Order::observe(\App\Observers\PassOrderObserver::class);
+        \App\Models\Order::observe(\App\Observers\GiftCardOrderObserver::class);
         // Credits the short an order came from, and takes it back on refund
         // (docs/plans/shorts.md B1). Hooked here rather than on an event because
         // orders reach "paid" through several paths and only the model sees all.

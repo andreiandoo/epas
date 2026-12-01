@@ -23,8 +23,8 @@ class ProcessScheduledGiftCards extends Command
             ->get();
 
         foreach ($scheduledCards as $giftCard) {
+            // jobul marchează cardul livrat după ce emailul a plecat
             SendGiftCardEmailJob::dispatch($giftCard, SendGiftCardEmailJob::TYPE_DELIVERY);
-            $giftCard->markDelivered();
             $this->line("Sent gift card {$giftCard->code} to {$giftCard->recipient_email}");
         }
 
@@ -35,10 +35,13 @@ class ProcessScheduledGiftCards extends Command
 
         $expiringCards = MarketplaceGiftCard::where('status', MarketplaceGiftCard::STATUS_ACTIVE)
             ->where('balance', '>', 0)
-            ->whereBetween('expires_at', [now()->addDays(6), now()->addDays(8)])
-            ->get();
+            ->whereBetween('expires_at', [now(), now()->addDays(7)])
+            ->get()
+            // o singură reamintire pe card
+            ->filter(fn ($c) => empty($c->metadata['expiry_reminded_at']));
 
         foreach ($expiringCards as $giftCard) {
+            $giftCard->update(['metadata' => array_merge((array) $giftCard->metadata, ['expiry_reminded_at' => now()->toIso8601String()])]);
             SendGiftCardEmailJob::dispatch($giftCard, SendGiftCardEmailJob::TYPE_EXPIRY_REMINDER);
             $this->line("Sent expiry reminder for gift card {$giftCard->code}");
         }
@@ -48,9 +51,22 @@ class ProcessScheduledGiftCards extends Command
         // Mark expired cards
         $this->info('Marking expired gift cards...');
 
-        $expiredCount = MarketplaceGiftCard::where('status', MarketplaceGiftCard::STATUS_ACTIVE)
-            ->where('expires_at', '<', now())
-            ->update(['status' => MarketplaceGiftCard::STATUS_EXPIRED]);
+        // soldul rămas la expirare intră în registru (venitul marketplace-ului)
+        $expiredCount = 0;
+        foreach (MarketplaceGiftCard::where('status', MarketplaceGiftCard::STATUS_ACTIVE)->where('expires_at', '<', now())->get() as $card) {
+            $left = (float) $card->balance;
+            $card->update(['status' => MarketplaceGiftCard::STATUS_EXPIRED]);
+            $card->transactions()->create([
+                'marketplace_client_id' => $card->marketplace_client_id,
+                'type'                  => 'expiry',
+                'amount'                => -$left,
+                'balance_before'        => $left,
+                'balance_after'         => $left,
+                'currency'              => $card->currency,
+                'description'           => 'Card expirat, sold rămas nefolosit',
+            ]);
+            $expiredCount++;
+        }
 
         $this->info("Marked {$expiredCount} gift cards as expired.");
 

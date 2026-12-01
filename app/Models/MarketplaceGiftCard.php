@@ -284,9 +284,10 @@ class MarketplaceGiftCard extends Model
         $balanceBefore = $this->balance;
         $balanceAfter = min($this->balance + $amount, $this->initial_amount);
 
+        // valabilitatea nu se prelungește: un card expirat rămâne expirat
         $this->update([
             'balance' => $balanceAfter,
-            'status' => self::STATUS_ACTIVE,
+            'status' => $this->expires_at && $this->expires_at->isPast() ? self::STATUS_EXPIRED : self::STATUS_ACTIVE,
         ]);
 
         $this->transactions()->create([
@@ -364,10 +365,10 @@ class MarketplaceGiftCard extends Model
      */
     public function markDelivered(): void
     {
+        // doar livrarea; starea (plătit / activ) nu se schimbă aici
         $this->update([
             'is_delivered' => true,
             'delivered_at' => now(),
-            'status' => self::STATUS_ACTIVE,
         ]);
     }
 

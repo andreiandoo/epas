@@ -130,7 +130,9 @@ class PaymentController extends BaseController
                 'customer_phone' => $order->customer_phone,
                 'description' => \App\Services\Passes\PassOrders::isPassOrder($order)
                     ? 'Abonament ' . ($order->meta['pass_name'] ?? '')
-                    : "Bilete pentru {$eventTitle}",
+                    : (\App\Services\GiftCards\GiftCardOrders::isGiftCardOrder($order)
+                        ? 'Card cadou ' . $client->name
+                        : "Bilete pentru {$eventTitle}"),
                 'success_url' => $request->input('return_url', $client->domain . '/order-complete'),
                 'return_url' => $request->input('return_url', $client->domain . '/order-complete'),
                 'cancel_url' => $request->input('cancel_url', $client->domain . '/order-cancelled'),
@@ -566,7 +568,8 @@ class PaymentController extends BaseController
                 $this->awardPurchaseXp($order);
 
                 // Send SMS ticket confirmation (if marketplace has SMS service active)
-                if ($order->customer_phone && $order->marketplaceClient && !\App\Services\Passes\PassOrders::isPassOrder($order)) {
+                if ($order->customer_phone && $order->marketplaceClient && !\App\Services\Passes\PassOrders::isPassOrder($order)
+                    && !\App\Services\GiftCards\GiftCardOrders::isGiftCardOrder($order)) {
                     \App\Jobs\SendTicketConfirmationSmsJob::dispatch($order->id);
                 }
 
@@ -786,6 +789,12 @@ class PaymentController extends BaseController
         // Abonamentele au emailul lor: nu au eveniment și nici bilete
         if (\App\Services\Passes\PassOrders::isPassOrder($order)) {
             app(\App\Services\Passes\PassOrderEmail::class)->send($order);
+            return;
+        }
+
+        // Cardul cadou: confirmarea pentru cumpărător (destinatarul primește cardul separat)
+        if (\App\Services\GiftCards\GiftCardOrders::isGiftCardOrder($order)) {
+            app(\App\Services\GiftCards\GiftCardEmail::class)->confirmation($order);
             return;
         }
 
