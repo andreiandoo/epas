@@ -73,6 +73,10 @@ class CheckoutController extends BaseController
             // Factură pe persoană juridică (CUI românesc; restul datelor vin de la ANAF)
             'invoice_company' => 'nullable|array',
             'invoice_company.cui' => 'nullable|string|max:20',
+            // Card cadou: o parte (sau tot) se plătește din soldul cardului
+            'gift_card' => 'nullable|array',
+            'gift_card.code' => 'nullable|string|max:30',
+            'gift_card.pin' => 'nullable|string|max:10',
         ], [
             'customer.email.regex' => 'Adresa de email nu poate conține diacritice (ă, â, î, ș, ț) înainte de @. Verifică adresa, ca să primești biletele.',
         ]);
@@ -1126,6 +1130,22 @@ class CheckoutController extends BaseController
                 $orderTotal = round($orderTotal - $pointsQuote['discount'], 2);
             }
 
+            // Card cadou: se scade din totalul plătit de client, înaintea taxei de procesare.
+            // Organizatorul primește prețul întreg (ca la puncte: nu e reducere).
+            $giftCard = null;
+            $giftCardAmount = 0.0;
+            $giftInput = (array) ($validated['gift_card'] ?? []);
+            if (!$isTestOrder && !empty($giftInput['code']) && $orderTotal > 0) {
+                try {
+                    $giftCard = \App\Services\GiftCards\GiftCardRedemptions::lockUsable($client->id, (string) $giftInput['code'], (string) ($giftInput['pin'] ?? ''));
+                } catch (\DomainException $e) {
+                    DB::rollBack();
+                    return $this->error($e->getMessage(), 422, ['code' => 'gift_card_invalid']);
+                }
+                $giftCardAmount = round(min((float) $giftCard->balance, $orderTotal), 2);
+                $orderTotal = round($orderTotal - $giftCardAmount, 2);
+            }
+
             // ============================================================
             // F3 — Payment processing fee snapshot
             //
@@ -1173,6 +1193,8 @@ class CheckoutController extends BaseController
             // Auto-confirm: test orders AND free orders (total = 0)
             $isFreeOrder = !$isTestOrder && $orderTotal <= 0;
             $isAutoConfirmed = $isTestOrder || $isFreeOrder;
+            // plătită integral cu cardul cadou: confirmată pe loc, dar nu e gratuită
+            $paidByGiftCard = $isFreeOrder && $giftCardAmount > 0;
 
             // Newsletter attribution — JS sends `nl` from URL/localStorage
             // (see resources/marketplaces/ambilet/assets/js/newsletter-attribution.js).
@@ -1204,7 +1226,7 @@ class CheckoutController extends BaseController
                 'marketplace_event_id' => $isMultiEvent ? null : ($primaryMarketplaceEvent?->id),
                 'order_number' => ($isTestOrder ? 'TEST-' : 'MKT-') . strtoupper(Str::random(8)),
                 'status' => $isAutoConfirmed ? 'completed' : 'pending',
-                'payment_status' => $isTestOrder ? 'test' : ($isFreeOrder ? 'free' : 'pending'),
+                'payment_status' => $isTestOrder ? 'test' : ($isFreeOrder ? ($paidByGiftCard ? 'paid' : 'free') : 'pending'),
                 'subtotal' => $isTestOrder ? 0 : $subtotal,
                 'discount_amount' => $isTestOrder ? 0 : $discount,
                 'commission_rate' => $isTestOrder ? 0 : $avgCommissionRate,
@@ -1222,7 +1244,7 @@ class CheckoutController extends BaseController
                 'processing_fee_fixed_cents'  => $processingFee['fixed_cents'] ?? null,
                 'currency' => $currency,
                 'locale' => $checkoutLocale,
-                'source' => $isTestOrder ? 'test_order' : ($isFreeOrder ? 'marketplace_free' : 'marketplace'),
+                'source' => $isTestOrder ? 'test_order' : (($isFreeOrder && !$paidByGiftCard) ? 'marketplace_free' : 'marketplace'),
                 'customer_email' => $customer->email,
                 'customer_name' => $customer->first_name . ' ' . $customer->last_name,
                 'customer_phone' => $customer->phone,
@@ -1241,7 +1263,7 @@ class CheckoutController extends BaseController
                     'ticket_insurance' => $hasInsurance && $insuranceAmount > 0,
                     'insurance_amount' => $hasInsurance ? $insuranceAmount : 0,
                     'cultural_card_surcharge' => $culturalCardSurcharge > 0 ? $culturalCardSurcharge : null,
-                    'payment_method' => $isTestOrder ? 'test' : $request->input('payment_method', 'card'),
+                    'payment_method' => $isTestOrder ? 'test' : ($paidByGiftCard ? 'gift_card' : $request->input('payment_method', 'card')),
                     'commission_mode' => $commissionMode,
                     'commission_details' => collect($processedItems)->map(fn ($pi) => [
                         'ticket_type' => ($pi['marketplace_ticket_type']?->name ?? $pi['ticket_type']?->name ?? 'Bilet'),
@@ -1268,6 +1290,18 @@ class CheckoutController extends BaseController
                     'cultural_card_vat' => $culturalCardVat,
                 ] : []),
             ]);
+
+            // Card cadou: suma iese de pe card odată cu comanda (rând blocat mai sus).
+            // Se întoarce prin GiftCardRedemptionObserver dacă comanda nu se plătește.
+            if ($giftCard && $giftCardAmount > 0) {
+                $order->forceFill(['gift_card_amount' => $giftCardAmount, 'gift_card_codes' => [$giftCard->code]])->saveQuietly();
+                try {
+                    \App\Services\GiftCards\GiftCardRedemptions::consume($giftCard, $giftCardAmount, $order);
+                } catch (\DomainException $e) {
+                    DB::rollBack();
+                    return $this->error($e->getMessage(), 422, ['code' => 'gift_card_invalid']);
+                }
+            }
 
             // The points leave the balance with the order (locked: two tabs can't spend them twice). Given back by
             // LoyaltyOrderObserver if the order is never paid or is refunded.
@@ -1573,6 +1607,12 @@ class CheckoutController extends BaseController
 
             DB::commit();
 
+            // Plătită integral cu cardul cadou: nu trece prin plată, deci soldul
+            // organizatorului se reface din bilete (prețul întreg)
+            if ($paidByGiftCard && $order->marketplace_organizer_id) {
+                \App\Jobs\RecomputeOrganizerBalanceJob::schedule((int) $order->marketplace_organizer_id);
+            }
+
             // Free orders never reach the payment callback, so their seats are marked sold here
             // (PaymentController does the same after a paid order).
             if ($isFreeOrder && !empty($seatedItemsMeta)) {
@@ -1667,6 +1707,7 @@ class CheckoutController extends BaseController
                 'vat_rate' => (float) $marketplaceVatRate,
                 'points_used' => (int) $order->points_used,
                 'points_discount' => (float) $order->points_discount,
+                'gift_card_amount' => (float) $giftCardAmount,
                 'total' => (float) $order->total,
                 'currency' => $order->currency,
                 'expires_at' => $order->expires_at?->toIso8601String(),

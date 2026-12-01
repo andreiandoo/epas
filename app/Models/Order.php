@@ -51,6 +51,9 @@ class Order extends Model
         // loyalty points paid at checkout (funded by the marketplace, not the organizer — see MarketplaceLoyaltyService)
         'points_used',
         'points_discount',
+        // partea plătită cu un card cadou (marketplace-ul a încasat-o la vânzarea cardului)
+        'gift_card_amount',
+        'gift_card_codes',
         'commission_rate',
         'commission_amount',
         'total',
@@ -90,6 +93,8 @@ class Order extends Model
         'discount_amount' => 'decimal:2',
         'points_used' => 'integer',
         'points_discount' => 'decimal:2',
+        'gift_card_amount' => 'decimal:2',
+        'gift_card_codes' => 'array',
         'commission_rate' => 'decimal:2',
         'commission_amount' => 'decimal:2',
         'total' => 'decimal:2',

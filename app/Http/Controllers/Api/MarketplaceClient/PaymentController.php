@@ -506,7 +506,8 @@ class PaymentController extends BaseController
                     $commissionRate = $organizer->getEffectiveCommissionRate();
                     // The marketplace's own VAT (on the on-top commission and the
                     // insurance fee) is never the organizer's money.
-                    $grossAmount = (float) $order->total
+                    // partea plătită cu card cadou e tot a organizatorului (marketplace-ul a încasat-o)
+                    $grossAmount = (float) $order->total + (float) ($order->gift_card_amount ?? 0)
                         - (float) ($order->meta['commission_vat_amount'] ?? 0)
                         - (float) ($order->meta['insurance_vat'] ?? 0)
                         - (float) ($order->meta['cultural_card_vat'] ?? 0);
@@ -1129,6 +1130,12 @@ class PaymentController extends BaseController
         $pointsDiscount = (float) ($order->points_discount ?? 0);
         if ($pointsDiscount > 0) {
             $html .= '<tr><td style="padding:4px 0;color:#16a34a;">Plătit cu ' . (int) $order->points_used . ' puncte</td><td style="padding:4px 0;text-align:right;color:#16a34a;">-' . number_format($pointsDiscount, 2, ',', '.') . ' ' . $currency . '</td></tr>';
+        }
+
+        // Partea plătită cu un card cadou
+        $giftCardPaid = (float) ($order->gift_card_amount ?? 0);
+        if ($giftCardPaid > 0) {
+            $html .= '<tr><td style="padding:4px 0;color:#16a34a;">Plătit cu cardul cadou</td><td style="padding:4px 0;text-align:right;color:#16a34a;">-' . number_format($giftCardPaid, 2, ',', '.') . ' ' . $currency . '</td></tr>';
         }
 
         // Total

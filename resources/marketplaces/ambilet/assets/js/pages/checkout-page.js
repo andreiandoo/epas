@@ -49,6 +49,7 @@ const CheckoutPage = {
         this.setupPaymentOptions();
         this.setupTermsCheckbox();
         this.setupInsuranceCheckbox();
+        this.setupGiftCard();
         this.prefillBuyerInfo();
         this.renderBeneficiaries();
         this.renderSummary();
@@ -136,6 +137,69 @@ const CheckoutPage = {
 
     // ==================== FACTURĂ PE PERSOANĂ JURIDICĂ ====================
     company: null,
+
+    // Card cadou: cod + PIN verificate pe server; suma se scade din total la plată
+    giftCard: null,
+
+    setupGiftCard() {
+        const toggle = document.getElementById('gift-card-toggle');
+        if (!toggle) return;
+        const form = document.getElementById('gift-card-form');
+        const msg = document.getElementById('gift-card-msg');
+        const code = document.getElementById('gift-card-code');
+        const pin = document.getElementById('gift-card-pin');
+        const apply = document.getElementById('gift-card-apply');
+
+        toggle.addEventListener('click', () => {
+            const open = form.classList.toggle('hidden') === false;
+            toggle.setAttribute('aria-expanded', String(open));
+            if (open) code.focus();
+        });
+
+        const run = async () => {
+            const c = code.value.trim().toUpperCase();
+            const p = pin.value.trim();
+            if (!c || !p) {
+                msg.className = 'text-xs text-error';
+                msg.textContent = 'Scrie codul și PIN-ul din emailul cardului.';
+                return;
+            }
+            apply.disabled = true;
+            apply.textContent = 'Se verifică...';
+            msg.textContent = '';
+            try {
+                const res = await AmbiletAPI.post('/customer/gift-cards/check-balance', { code: c, pin: p });
+                const d = res && res.data;
+                if (!res || !res.success || !d) throw new Error(res && res.message);
+                if (!d.is_usable || !(Number(d.balance) > 0)) {
+                    throw new Error(d.status === 'expired' ? 'Cardul cadou a expirat.' : 'Pe acest card nu mai e nicio sumă de folosit.');
+                }
+                this.giftCard = { code: c, pin: p, balance: Number(d.balance) };
+                form.classList.add('hidden');
+                toggle.classList.add('hidden');
+                document.getElementById('gift-card-applied').classList.remove('hidden');
+                document.getElementById('gift-card-applied-code').textContent = d.code || c;
+                this.renderSummary();
+            } catch (e) {
+                msg.className = 'text-xs text-error';
+                msg.textContent = (e && e.message && !/Invalid|not found|Too Many/i.test(e.message))
+                    ? e.message
+                    : 'Codul sau PIN-ul nu e corect. Verifică emailul cardului.';
+            } finally {
+                apply.disabled = false;
+                apply.textContent = 'Folosește cardul';
+            }
+        };
+        apply.addEventListener('click', run);
+        [code, pin].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } }));
+
+        document.getElementById('gift-card-remove').addEventListener('click', () => {
+            this.giftCard = null;
+            document.getElementById('gift-card-applied').classList.add('hidden');
+            toggle.classList.remove('hidden');
+            this.renderSummary();
+        });
+    },
 
     setupCompanyInvoice() {
         const section = document.getElementById('company-invoice-section');
@@ -841,7 +905,10 @@ const CheckoutPage = {
         }
         const culturalCardGross = this.withVat(culturalCardSurcharge);
 
-        const total = baseTotal + culturalCardGross;
+        const fullTotal = baseTotal + culturalCardGross;
+        // Card cadou: cât acoperă din total (restul se plătește cu cardul bancar)
+        const giftApplied = this.giftCard ? Math.min(this.giftCard.balance, fullTotal) : 0;
+        const total = Math.round((fullTotal - giftApplied) * 100) / 100;
         const points = Math.floor(total / 10);
 
         this.totals = { subtotal: subtotalWithCommission, tax: totalCommissionVat, discount: promoDiscount, insurance: insuranceAmount, insuranceGross, culturalCardSurcharge, total, savings };
@@ -905,8 +972,21 @@ const CheckoutPage = {
             }
         }
 
+        const giftRow = document.getElementById('gift-card-row');
+        if (giftRow) {
+            giftRow.classList.toggle('hidden', !(giftApplied > 0));
+            document.getElementById('gift-card-row-amount').textContent = '-' + AmbiletUtils.formatCurrency(giftApplied);
+            const note = document.getElementById('gift-card-applied-note');
+            if (note && this.giftCard) {
+                const left = Math.max(0, this.giftCard.balance - giftApplied);
+                note.textContent = 'Folosești ' + AmbiletUtils.formatCurrency(giftApplied) + ' din card' + (left > 0 ? '; rămân ' + AmbiletUtils.formatCurrency(left) + ' pe card.' : '.');
+            }
+        }
+
         document.getElementById('summary-total').textContent = AmbiletUtils.formatCurrency(total);
-        document.getElementById('pay-btn-text').textContent = `Plătește ${AmbiletUtils.formatCurrency(total)}`;
+        document.getElementById('pay-btn-text').textContent = (giftApplied > 0 && total <= 0)
+            ? 'Plătește cu cardul cadou'
+            : `Plătește ${AmbiletUtils.formatCurrency(total)}`;
         document.getElementById('points-earned').textContent = `${points} puncte`;
 
         // Savings
@@ -1085,6 +1165,11 @@ const CheckoutPage = {
             // Factură pe persoană juridică (firma verificată la ANAF)
             if (this.company && document.getElementById('companyInvoiceCheckbox')?.checked) {
                 checkoutData.invoice_company = { cui: String(this.company.cui) };
+            }
+
+            // Card cadou (serverul verifică din nou codul, PIN-ul și soldul)
+            if (this.giftCard) {
+                checkoutData.gift_card = { code: this.giftCard.code, pin: this.giftCard.pin };
             }
 
             // Add promo code if applied

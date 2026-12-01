@@ -148,7 +148,8 @@ class MarketplaceLoyaltyService
             return max(0, round((float) $order->total, 2));
         }
 
-        return max(0, round((float) $order->subtotal - (float) $order->discount_amount - (float) $order->points_discount, 2));
+        // partea plătită cu card cadou a primit deja puncte la cumpărarea cardului
+        return max(0, round((float) $order->subtotal - (float) $order->discount_amount - (float) $order->points_discount - (float) ($order->gift_card_amount ?? 0), 2));
     }
 
     // ================================================================ checkout

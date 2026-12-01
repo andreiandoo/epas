@@ -299,6 +299,7 @@ const AmbiletAPI = {
         if (endpoint.includes('/cart/promo-code')) return 'cart.promo-code';
         if (endpoint.includes('/cart')) return 'cart';
         if (endpoint === '/promo-codes/validate') return 'promo-codes.validate';
+        if (endpoint === '/customer/gift-cards/check-balance') return 'gift-cards.check';
         if (endpoint === '/checkout.features' || endpoint === '/checkout/features') return 'checkout.features';
         if (endpoint.includes('/checkout')) return 'checkout';
 
