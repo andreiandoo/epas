@@ -4761,6 +4761,18 @@ Route::prefix('marketplace-client/passes')->middleware(['throttle:120,1', 'marke
         ->name('api.marketplace-client.passes.order');
 });
 
+// Abonament fără cont: cod + emailul cumpărătorului (site-urile whitelabel)
+Route::prefix('marketplace-client/passes/code')->middleware(['throttle:30,1', 'marketplace.auth'])->group(function () {
+    Route::post('/', [\App\Http\Controllers\Api\MarketplaceClient\PassCodeController::class, 'show'])
+        ->name('api.marketplace-client.passes.code');
+    Route::post('/event', [\App\Http\Controllers\Api\MarketplaceClient\PassCodeController::class, 'forEvent'])
+        ->name('api.marketplace-client.passes.code.event');
+    Route::post('/reservations', [\App\Http\Controllers\Api\MarketplaceClient\PassCodeController::class, 'reserveByCode'])
+        ->name('api.marketplace-client.passes.code.reserve');
+    Route::post('/reservations/{reservationId}/cancel', [\App\Http\Controllers\Api\MarketplaceClient\PassCodeController::class, 'cancelByCode'])
+        ->name('api.marketplace-client.passes.code.cancel');
+});
+
 // Abonamentele clientului autentificat și rezervările din ele
 Route::prefix('marketplace-client/passes/my')->middleware(['throttle:120,1', 'marketplace.auth', 'auth:sanctum'])->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\PassAccountController::class, 'index'])

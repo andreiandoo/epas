@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Log;
 /** Abonamentele clientului autentificat și rezervările din ele. */
 class PassAccountController extends BaseController
 {
+    /** Doar acest abonament (intrarea cu cod și email, fără cont). */
+    protected ?MarketplacePass $onlyPass = null;
+
     public function __construct(protected PassReservations $reservations)
     {
     }
@@ -26,11 +29,12 @@ class PassAccountController extends BaseController
 
         $passes = MarketplacePass::where('marketplace_client_id', $client->id)
             ->where('marketplace_customer_id', $customer->id)
+            ->when($this->onlyPass, fn ($q) => $q->where('id', $this->onlyPass->id))
             ->where('status', 'active')
             ->with(['product.events', 'organizer'])
             ->latest('id')
             ->get();
-        $tester = PassMode::isTester($client, $this->testKey($request), PassMode::RESERVATIONS);
+        $tester = $this->isTester($request, $client);
 
         return $this->success([
             'open'   => $this->isOpen($request, $client),
@@ -76,9 +80,10 @@ class PassAccountController extends BaseController
         }
 
         $types = $event->ticketTypes()->get();
-        $tester = PassMode::isTester($client, $this->testKey($request), PassMode::RESERVATIONS);
+        $tester = $this->isTester($request, $client);
         $passes = MarketplacePass::where('marketplace_client_id', $client->id)
             ->where('marketplace_customer_id', $customer->id)
+            ->when($this->onlyPass, fn ($q) => $q->where('id', $this->onlyPass->id))
             ->where('status', 'active')
             ->with('product.events')
             ->get()
@@ -131,6 +136,9 @@ class PassAccountController extends BaseController
         if (!$this->isOpen($request, $client)) {
             return $this->error('Rezervările din abonament nu sunt deschise.', 409);
         }
+        if ($this->onlyPass && (int) $data['pass_id'] !== $this->onlyPass->id) {
+            return $this->error('Abonamentul nu a fost găsit.', 404);
+        }
         $event = $this->findEvent($client, $data['event']);
         if (!$event) {
             return $this->error('Evenimentul nu a fost găsit.', 404);
@@ -144,7 +152,7 @@ class PassAccountController extends BaseController
                 $event,
                 $data['items'],
                 (string) $request->header('X-Session-ID', ''),
-                PassMode::isTester($client, $this->testKey($request), PassMode::RESERVATIONS)
+                $this->isTester($request, $client)
             );
         } catch (\DomainException $e) {
             return $this->error($e->getMessage(), 409);
@@ -173,7 +181,8 @@ class PassAccountController extends BaseController
         $reservation = MarketplacePassRedemption::with(['pass.product', 'event'])->find($reservationId);
         if (!$reservation || !$reservation->pass
             || $reservation->pass->marketplace_client_id !== $client->id
-            || $reservation->pass->marketplace_customer_id !== $customer->id) {
+            || $reservation->pass->marketplace_customer_id !== $customer->id
+            || ($this->onlyPass && $reservation->pass_id !== $this->onlyPass->id)) {
             return $this->error('Rezervarea nu a fost găsită.', 404);
         }
         if (!$this->reservations->canCancel($reservation)) {
@@ -209,6 +218,11 @@ class PassAccountController extends BaseController
         $key = $request->input('test') ?? $request->query('test');
 
         return is_string($key) ? $key : null;
+    }
+
+    protected function isTester(Request $request, $client): bool
+    {
+        return PassMode::isTester($client, $this->testKey($request), PassMode::RESERVATIONS);
     }
 
     protected function isOpen(Request $request, $client): bool

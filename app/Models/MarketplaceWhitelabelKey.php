@@ -163,6 +163,22 @@ class MarketplaceWhitelabelKey extends Model
             return $this->ownsEvents($eventIds) ? null : 'event_not_owned';
         }
 
+        // Abonament cu cod + email: controlerul verifică organizatorul
+        // abonamentului; evenimentul cerut trebuie să fie al organizatorului
+        if ($method === 'POST' && preg_match('#^passes/code(/event|/reservations(/\d+/cancel)?)?/?$#', $path)) {
+            $ref = (string) $request->input('event', '');
+            if ($ref === '') {
+                return null;
+            }
+            $event = Event::where('marketplace_client_id', $this->marketplace_client_id)
+                ->where(ctype_digit($ref) ? 'id' : 'slug', $ref)
+                ->first(['id', 'marketplace_organizer_id']);
+
+            return $event && in_array((int) $event->marketplace_organizer_id, $this->allowedOrganizerIds(), true)
+                ? null
+                : 'event_not_owned';
+        }
+
         // Seat holds
         if ($method === 'POST' && $path === 'customer/cart/items/with-seats') {
             return $this->ownsEvents([(int) $request->input('event_id')]) ? null : 'event_not_owned';
