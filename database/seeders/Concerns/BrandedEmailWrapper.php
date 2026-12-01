@@ -7,7 +7,7 @@ use App\Models\MarketplaceClient;
 /**
  * Shared HTML wrapper for marketplace email templates. Mirrors the layout
  * used by MarketplaceEmailTemplatesSeeder so newly seeded templates pick
- * up the same branding (logo, gradient header, footer) as the existing
+ * up the same branding (logo on a white header, footer) as the existing
  * customer transactional templates without having to duplicate the markup.
  */
 trait BrandedEmailWrapper
@@ -25,7 +25,7 @@ trait BrandedEmailWrapper
         return [
             'name' => $name,
             'domain' => $domain,
-            'logo' => "https://{$domain}/assets/images/ambilet_logo.webp",
+            'logo' => "https://{$domain}/assets/images/ambilet-logo-email.png",
             'primary' => '#A51C30',
             'primary_dark' => '#8B1728',
             'contact_email' => $marketplace->contact_email ?? "contact@{$domain}",
@@ -60,8 +60,8 @@ UNSUB : '';
 
 <!-- HEADER -->
 <tr>
-<td style="background:linear-gradient(135deg,{$primary},{$primaryDark});padding:24px 32px;text-align:center;">
-<img src="{$logoUrl}" alt="{$name}" style="height:36px;width:auto;" />
+<td style="background:#ffffff;padding:22px 32px;text-align:center;border-bottom:4px solid {$primary};">
+<img src="{$logoUrl}" alt="{$name}" width="100" height="45" style="display:inline-block;height:45px;width:100px;border:0;" />
 </td>
 </tr>
 
