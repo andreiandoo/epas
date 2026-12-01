@@ -4,9 +4,13 @@ namespace App\Filament\Marketplace\Resources;
 
 use App\Filament\Marketplace\Concerns\HasMarketplaceContext;
 use App\Filament\Marketplace\Resources\SoldPassResource\Pages;
+use App\Filament\Marketplace\Resources\SoldPassResource\SoldPassView;
 use App\Models\MarketplacePass;
 use BackedEnum;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components as SC;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +41,62 @@ class SoldPassResource extends Resource
         return false;
     }
 
+    /** O secțiune cu un singur bloc HTML (stilul paginii de decont). */
+    protected static function block(string $name, callable $render): TextEntry
+    {
+        return TextEntry::make($name)
+            ->hiddenLabel()
+            ->getStateUsing(fn () => '—')
+            ->formatStateUsing(fn ($state, MarketplacePass $record) => $render($record))
+            ->html()
+            ->columnSpanFull();
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            SC\Grid::make(3)->schema([
+                SC\Group::make()->columnSpan(2)->schema([
+                    SC\Section::make('Abonament')
+                        ->icon('heroicon-o-identification')
+                        ->schema([static::block('overview', fn ($r) => SoldPassView::overview($r))]),
+
+                    SC\Section::make('Intrări și bani')
+                        ->icon('heroicon-o-calculator')
+                        ->schema([static::block('balance', fn ($r) => SoldPassView::balance($r))]),
+
+                    SC\Section::make('Unde a fost folosit')
+                        ->icon('heroicon-o-ticket')
+                        ->description('Rezervările și intrările la ușă din abonament.')
+                        ->schema([static::block('usage', fn ($r) => SoldPassView::usage($r))]),
+
+                    SC\Section::make('Bilete cadou')
+                        ->icon('heroicon-o-gift')
+                        ->schema([static::block('gift', fn ($r) => SoldPassView::gift($r))])
+                        ->visible(fn (MarketplacePass $r) => !empty($r->meta['gift_order_id']) || !empty($r->meta['gift_error'])),
+                ]),
+
+                SC\Group::make()->columnSpan(1)->schema([
+                    SC\Section::make('Unde e valabil')
+                        ->icon('heroicon-o-map-pin')
+                        ->schema([static::block('validity', fn ($r) => SoldPassView::validity($r))]),
+
+                    SC\Section::make('Reguli')
+                        ->icon('heroicon-o-adjustments-horizontal')
+                        ->compact()
+                        ->schema([static::block('rules', fn ($r) => SoldPassView::rules($r))]),
+
+                    SC\Section::make('Termeni acceptați')
+                        ->icon('heroicon-o-document-text')
+                        ->compact()
+                        ->collapsible()
+                        ->collapsed()
+                        ->schema([static::block('terms', fn ($r) => SoldPassView::terms($r))]),
+                ]),
+            ])->columnSpanFull(),
+        ]);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -62,11 +122,15 @@ class SoldPassResource extends Resource
                     ->options(['active' => 'Activ', 'pending' => 'Neplătit', 'cancelled' => 'Anulat'])
                     ->default('active'),
             ])
+            ->recordUrl(fn (MarketplacePass $r) => static::getUrl('view', ['record' => $r]))
             ->defaultSort('created_at', 'desc');
     }
 
     public static function getPages(): array
     {
-        return ['index' => Pages\ListSoldPasses::route('/')];
+        return [
+            'index' => Pages\ListSoldPasses::route('/'),
+            'view'  => Pages\ViewSoldPass::route('/{record}'),
+        ];
     }
 }
