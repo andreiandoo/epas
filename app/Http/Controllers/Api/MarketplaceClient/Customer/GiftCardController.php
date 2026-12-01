@@ -316,7 +316,9 @@ class GiftCardController extends BaseController
 
         $type = $request->input('type', 'all'); // all, purchased, received
 
-        $query = MarketplaceGiftCard::where('marketplace_client_id', $marketplace->id);
+        // cardurile neplătite nu apar
+        $query = MarketplaceGiftCard::where('marketplace_client_id', $marketplace->id)
+            ->where('status', '!=', MarketplaceGiftCard::STATUS_PENDING);
 
         if ($type === 'purchased') {
             $query->where('purchaser_id', $customer->id);
@@ -338,11 +340,18 @@ class GiftCardController extends BaseController
 
         return $this->success([
             'gift_cards' => $giftCards->map(function ($gc) use ($customer) {
-                $isPurchaser = $gc->purchaser_id === $customer->id;
+                // destinatarul are nevoie de cod și PIN ca să-l folosească; cumpărătorul
+                // vede codul mascat (cadoul e al destinatarului)
+                $isRecipient = $gc->recipient_customer_id === $customer->id
+                    || strcasecmp((string) $gc->recipient_email, (string) $customer->email) === 0;
+                $isPurchaser = !$isRecipient && $gc->purchaser_id === $customer->id;
 
                 return [
                     'id' => $gc->id,
-                    'code' => $isPurchaser ? $gc->code : $gc->masked_code,
+                    'code' => $isRecipient ? $gc->code : $gc->masked_code,
+                    'pin' => $isRecipient ? $gc->pin : null,
+                    'send_at' => $gc->scheduled_delivery_at?->toIso8601String(),
+                    'is_delivered' => (bool) $gc->is_delivered,
                     'amount' => $gc->initial_amount,
                     'balance' => $gc->balance,
                     'currency' => $gc->currency,
@@ -500,6 +509,32 @@ class GiftCardController extends BaseController
     /**
      * Require authenticated customer
      */
+    /** Cumpărătorul retrimite cardul destinatarului (card plătit, cel mult o dată la 10 minute). */
+    public function resend(Request $request, int $id): JsonResponse
+    {
+        $customer = $this->requireCustomer($request);
+        $marketplace = $this->getMarketplace($request);
+
+        $card = MarketplaceGiftCard::where('marketplace_client_id', $marketplace->id)
+            ->where('purchaser_id', $customer->id)
+            ->find($id);
+        if (!$card || !in_array($card->status, [MarketplaceGiftCard::STATUS_ACTIVE, MarketplaceGiftCard::STATUS_USED], true)) {
+            return $this->error('Cardul nu a fost găsit.', 404);
+        }
+        if ($card->scheduled_delivery_at && $card->scheduled_delivery_at->isFuture()) {
+            return $this->error('Cardul pleacă pe ' . $card->scheduled_delivery_at->timezone('Europe/Bucharest')->format('d.m.Y, H:i') . '.', 409);
+        }
+        $key = 'gift-card-resend:' . $card->id;
+        if (\Illuminate\Support\Facades\Cache::has($key)) {
+            return $this->error('Emailul a fost retrimis de curând. Încearcă din nou peste câteva minute.', 429);
+        }
+        \Illuminate\Support\Facades\Cache::put($key, true, now()->addMinutes(10));
+
+        SendGiftCardEmailJob::dispatch($card, SendGiftCardEmailJob::TYPE_DELIVERY);
+
+        return $this->success(null, 'Cardul a fost retrimis la ' . $card->recipient_email . '.');
+    }
+
     protected function requireCustomer(Request $request): MarketplaceCustomer
     {
         $customer = $request->user();

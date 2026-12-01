@@ -170,7 +170,7 @@ $currentYear = date('Y');
                             <li><a href="/artisti" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Artiști</a></li>                            
                             <li><a href="/calendar" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Calendar evenimente</a></li>
                             <li class="hidden"><a href="/organizatori" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Organizatori</a></li>
-                            <li class="hidden">
+                            <li class="<?= GIFT_CARDS_PUBLIC ? '' : 'hidden' ?>">
                                 <a href="/card-cadou" class="inline-flex items-center gap-2 text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">
                                     Carduri cadou
                                     <span class="px-2 py-0.5 bg-primary rounded text-[10px] font-bold text-white uppercase">Nou</span>

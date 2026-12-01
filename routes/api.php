@@ -2839,6 +2839,9 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
             ->name('api.marketplace-client.customer.gift-cards.claim');
         Route::get('/gift-cards/{giftCard}/transactions', [CustomerGiftCardController::class, 'transactions'])
             ->name('api.marketplace-client.customer.gift-cards.transactions');
+        Route::post('/gift-cards/{id}/resend', [CustomerGiftCardController::class, 'resend'])
+            ->whereNumber('id')
+            ->name('api.marketplace-client.customer.gift-cards.resend');
 
         // === bilete.online /cont/setari extra features (2026-05-30) ===
 

@@ -51,6 +51,38 @@ class GiftCardResource extends Resource
         return 'warning';
     }
 
+    /** Vederea cardurilor: super-admin sau permisiunea „gift_cards.view” / „gift_cards.manage”. */
+    public static function canViewAny(): bool
+    {
+        $admin = \Illuminate\Support\Facades\Auth::guard('marketplace_admin')->user();
+
+        return !$admin || $admin->hasPermission('gift_cards.view') || $admin->hasPermission('gift_cards.manage');
+    }
+
+    /** Emitere manuală, ajustări, anulări: super-admin sau „gift_cards.manage”. */
+    public static function canManage(): bool
+    {
+        $admin = \Illuminate\Support\Facades\Auth::guard('marketplace_admin')->user();
+
+        return !$admin || $admin->hasPermission('gift_cards.manage');
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canManage();
+    }
+
+    public static function canEdit($record): bool
+    {
+        return static::canManage();
+    }
+
+    public static function canDelete($record): bool
+    {
+        // carduri plătite nu se șterg; se anulează
+        return false;
+    }
+
     public static function getEloquentQuery(): Builder
     {
         $marketplace = static::getMarketplaceClient();
@@ -84,9 +116,13 @@ class GiftCardResource extends Resource
                             ))
                             ->required()
                             ->live()
+                            // la editare suma rămâne cea emisă; soldul se schimbă doar prin ajustări
+                            ->disabled(fn ($record) => $record !== null)
+                            ->dehydrated(fn ($record) => $record === null)
                             ->afterStateUpdated(fn ($state, \Filament\Schemas\Components\Utilities\Set $set) => $set('balance', $state)),
 
-                        Forms\Components\Hidden::make('balance'),
+                        Forms\Components\Hidden::make('balance')
+                            ->dehydrated(fn ($record) => $record === null),
 
                         Forms\Components\Select::make('currency')
                             ->options(['RON' => __('RON'), 'EUR' => __('EUR')])
@@ -103,7 +139,9 @@ class GiftCardResource extends Resource
                                 MarketplaceGiftCard::STATUS_REVOKED => __('Revoked'),
                             ])
                             ->default(MarketplaceGiftCard::STATUS_PENDING)
-                            ->required()
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->helperText(__('Se schimbă din acțiunile cardului (activare, anulare).'))
                             ->visible(fn ($record) => $record !== null),
                     ])->columns(4),
 
@@ -172,6 +210,9 @@ class GiftCardResource extends Resource
                             ->label(__('Expires At'))
                             ->required()
                             ->default(now()->addYear())
+                            // valabilitatea nu se prelungește după emitere
+                            ->disabled(fn ($record) => $record !== null)
+                            ->dehydrated(fn ($record) => $record === null)
                             ->minDate(now()),
                     ])->columns(4),
             ]);
@@ -398,11 +439,11 @@ class GiftCardResource extends Resource
                         ->label(__('Send/Resend Email'))
                         ->icon('heroicon-o-envelope')
                         ->color('primary')
-                        ->visible(fn ($record) => $record->delivery_method === 'email')
+                        // doar cardurile plătite / active; jobul marchează livrarea după trimitere
+                        ->visible(fn ($record) => $record->delivery_method === 'email' && in_array($record->status, [MarketplaceGiftCard::STATUS_ACTIVE, MarketplaceGiftCard::STATUS_USED], true))
                         ->requiresConfirmation()
                         ->action(function ($record) {
                             SendGiftCardEmailJob::dispatch($record);
-                            $record->markDelivered();
 
                             Notification::make()
                                 ->title(__('Gift card email sent'))
@@ -414,8 +455,19 @@ class GiftCardResource extends Resource
                         ->label(__('Activate'))
                         ->icon('heroicon-o-check-circle')
                         ->color('success')
-                        ->visible(fn ($record) => $record->isPending())
-                        ->action(function ($record) {
+                        // doar cardurile emise din panou; cele cumpărate se activează din plată
+                        ->visible(fn ($record) => $record->isPending() && !$record->purchase_order_id && static::canManage())
+                        ->form([
+                            Forms\Components\Textarea::make('reason')
+                                ->label(__('De ce se emite cardul (ex. compensație)'))
+                                ->required(),
+                        ])
+                        ->requiresConfirmation()
+                        ->action(function ($record, array $data) {
+                            $record->update(['metadata' => array_merge((array) $record->metadata, [
+                                'manual_issue_reason' => $data['reason'],
+                                'manual_issue_by'     => auth()->id(),
+                            ])]);
                             $record->activate();
 
                             Notification::make()
@@ -428,7 +480,7 @@ class GiftCardResource extends Resource
                         ->label(__('Revoke'))
                         ->icon('heroicon-o-x-circle')
                         ->color('danger')
-                        ->visible(fn ($record) => $record->isActive())
+                        ->visible(fn ($record) => $record->isActive() && static::canManage())
                         ->form([
                             Forms\Components\Textarea::make('reason')
                                 ->label(__('Reason'))
@@ -448,7 +500,7 @@ class GiftCardResource extends Resource
                         ->label(__('Adjust Balance'))
                         ->icon('heroicon-o-currency-dollar')
                         ->color('warning')
-                        ->visible(fn ($record) => $record->isActive())
+                        ->visible(fn ($record) => $record->isActive() && static::canManage())
                         ->form([
                             Forms\Components\TextInput::make('amount')
                                 ->label(__('Amount to Add/Subtract'))
@@ -460,12 +512,12 @@ class GiftCardResource extends Resource
                                 ->required(),
                         ])
                         ->action(function ($record, array $data) {
-                            $amount = (float) $data['amount'];
+                            try {
+                                \App\Services\GiftCards\GiftCardRedemptions::adjust($record, (float) $data['amount'], (string) $data['reason'], auth()->id());
+                            } catch (\DomainException $e) {
+                                Notification::make()->title($e->getMessage())->danger()->send();
 
-                            if ($amount > 0) {
-                                $record->refund($amount, null, auth()->id(), $data['reason']);
-                            } else {
-                                $record->redeem(abs($amount));
+                                return;
                             }
 
                             Notification::make()
@@ -473,6 +525,12 @@ class GiftCardResource extends Resource
                                 ->success()
                                 ->send();
                         }),
+
+                    Action::make('open_order')
+                        ->label(__('Comanda cardului'))
+                        ->icon('heroicon-o-shopping-bag')
+                        ->visible(fn ($record) => (bool) $record->purchase_order_id)
+                        ->url(fn ($record) => \App\Filament\Marketplace\Resources\OrderResource::getUrl('view', ['record' => $record->purchase_order_id])),
                 ]),
             ])
             ->toolbarActions([]);

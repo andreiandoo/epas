@@ -77,6 +77,45 @@ class GiftCardRedemptions
     }
 
     /**
+     * Ajustare din panou (corecție, compensație), cu motiv și în registru.
+     * Soldul rămâne între 0 și valoarea emisă. Aruncă \DomainException.
+     */
+    public static function adjust(MarketplaceGiftCard $card, float $delta, string $reason, ?int $adminId = null): void
+    {
+        $delta = round($delta, 2);
+        if ($delta == 0.0 || trim($reason) === '') {
+            throw new \DomainException('Scrie suma (diferită de 0) și motivul.');
+        }
+
+        DB::transaction(function () use ($card, $delta, $reason, $adminId) {
+            $fresh = MarketplaceGiftCard::whereKey($card->id)->lockForUpdate()->firstOrFail();
+            $before = (float) $fresh->balance;
+            $after = round($before + $delta, 2);
+            if ($after < 0) {
+                throw new \DomainException('Pe card sunt doar ' . number_format($before, 2, ',', '.') . ' lei.');
+            }
+            if ($after > (float) $fresh->initial_amount) {
+                throw new \DomainException('Soldul nu poate depăși valoarea cardului (' . number_format((float) $fresh->initial_amount, 2, ',', '.') . ' lei).');
+            }
+
+            $fresh->update([
+                'balance' => $after,
+                'status'  => $after <= 0 ? MarketplaceGiftCard::STATUS_USED : MarketplaceGiftCard::STATUS_ACTIVE,
+            ]);
+            $fresh->transactions()->create([
+                'marketplace_client_id' => $fresh->marketplace_client_id,
+                'type'                  => 'adjustment',
+                'amount'                => $delta,
+                'balance_before'        => $before,
+                'balance_after'         => $after,
+                'currency'              => $fresh->currency,
+                'performed_by_admin_id' => $adminId,
+                'description'           => $reason,
+            ]);
+        });
+    }
+
+    /**
      * Întoarce pe card suma folosită la comandă (comandă neplătită, anulată
      * sau rambursată integral). Sigur de apelat de mai multe ori.
      * Valabilitatea nu se prelungește.

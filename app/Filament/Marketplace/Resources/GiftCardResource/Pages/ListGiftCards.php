@@ -31,6 +31,27 @@ class ListGiftCards extends ListRecords
         return $this->listHeading(__('Carduri cadou'));
     }
 
+    /** Soldul datorat clienților și mișcările lunii (cardurile plătite). */
+    public function getSubheading(): ?string
+    {
+        $client = GiftCardResource::getMarketplaceClient();
+        if (!$client) {
+            return null;
+        }
+        $money = fn ($v) => number_format((float) $v, 2, ',', '.') . ' lei';
+        $active = MarketplaceGiftCard::where('marketplace_client_id', $client->id)
+            ->where('status', MarketplaceGiftCard::STATUS_ACTIVE)
+            ->where('expires_at', '>', now());
+        $month = \App\Models\MarketplaceGiftCardTransaction::where('marketplace_client_id', $client->id)
+            ->where('created_at', '>=', now()->startOfMonth());
+        $sum = fn (string $type) => abs((float) (clone $month)->where('type', $type)->sum('amount'));
+
+        return __('Sold datorat clienților') . ': ' . $money((clone $active)->sum('balance')) . ' (' . (clone $active)->count() . ' ' . __('carduri active') . ')'
+            . ' · ' . __('Luna aceasta') . ': ' . __('vândute') . ' ' . $money($sum('purchase'))
+            . ', ' . __('folosite') . ' ' . $money($sum('redemption') - $sum('refund'))
+            . ', ' . __('expirate') . ' ' . $money($sum('expiry'));
+    }
+
     protected function getHeaderActions(): array
     {
         $client = fn () => GiftCardResource::getMarketplaceClient();
@@ -66,7 +87,50 @@ class ListGiftCards extends ListRecords
 
                     return $domain . '/card-cadou?test=' . PassMode::testKey($client());
                 }, shouldOpenInNewTab: true),
-            Actions\CreateAction::make(),
+            Actions\Action::make('exportLedger')
+                ->label(__('Export registru'))
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('gray')
+                ->modalHeading(__('Registrul cardurilor cadou'))
+                ->modalDescription(__('Toate mișcările din perioadă: vânzări, folosiri (cu organizatorul evenimentului), întoarceri, ajustări, expirări.'))
+                ->fillForm(fn () => ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()])
+                ->schema([
+                    Forms\Components\DatePicker::make('from')->label(__('De la'))->required(),
+                    Forms\Components\DatePicker::make('to')->label(__('Până la'))->required(),
+                ])
+                ->action(function (array $data) use ($client) {
+                    $clientId = $client()?->id;
+                    $from = \Illuminate\Support\Carbon::parse($data['from'], 'Europe/Bucharest')->startOfDay()->utc();
+                    $to = \Illuminate\Support\Carbon::parse($data['to'], 'Europe/Bucharest')->endOfDay()->utc();
+                    $labels = ['purchase' => 'vânzare', 'redemption' => 'folosire', 'refund' => 'întoarcere pe card', 'adjustment' => 'ajustare', 'expiry' => 'expirare', 'activation' => 'activare', 'cancellation' => 'anulare', 'revocation' => 'revocare'];
+
+                    return response()->streamDownload(function () use ($clientId, $from, $to, $labels) {
+                        $out = fopen('php://output', 'w');
+                        fwrite($out, "\xEF\xBB\xBF");
+                        fputcsv($out, ['Data', 'Card', 'Tip', 'Suma (lei)', 'Sold după', 'Comanda', 'Organizator', 'Descriere']);
+                        \App\Models\MarketplaceGiftCardTransaction::where('marketplace_client_id', $clientId)
+                            ->whereBetween('created_at', [$from, $to])
+                            ->where('type', '!=', 'activation')
+                            ->with(['giftCard:id,code', 'order:id,order_number,marketplace_organizer_id', 'order.marketplaceOrganizer:id,name'])
+                            ->orderBy('id')
+                            ->chunk(500, function ($rows) use ($out, $labels) {
+                                foreach ($rows as $t) {
+                                    fputcsv($out, [
+                                        $t->created_at?->timezone('Europe/Bucharest')->format('d.m.Y H:i'),
+                                        $t->giftCard?->masked_code ?? $t->giftCard?->code,
+                                        $labels[$t->type] ?? $t->type,
+                                        number_format((float) $t->amount, 2, ',', ''),
+                                        number_format((float) $t->balance_after, 2, ',', ''),
+                                        $t->order?->order_number,
+                                        $t->type === 'redemption' ? $t->order?->marketplaceOrganizer?->name : null,
+                                        $t->description,
+                                    ]);
+                                }
+                            });
+                        fclose($out);
+                    }, 'registru-carduri-cadou-' . now()->format('Ymd') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+                }),
+            Actions\CreateAction::make()->visible(fn () => GiftCardResource::canManage()),
         ];
     }
 

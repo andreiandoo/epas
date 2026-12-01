@@ -263,13 +263,12 @@ class DashboardController extends BaseController
 
             $giftBalance = 0;
             try {
-                if (\Schema::hasTable('gift_cards')) {
-                    $giftBalance = (float) DB::table('gift_cards')
-                        ->where('marketplace_customer_id', $customer->id)
-                        ->where('status', 'active')
-                        ->where(function ($q) { $q->whereNull('expires_at')->orWhere('expires_at', '>', now()); })
-                        ->sum('balance');
-                }
+                // cardurile cadou primite (după cont sau după emailul destinatarului)
+                $giftBalance = (float) \App\Models\MarketplaceGiftCard::where('marketplace_client_id', $customer->marketplace_client_id)
+                    ->where(fn ($q) => $q->where('recipient_customer_id', $customer->id)->orWhere('recipient_email', $customer->email))
+                    ->where('status', 'active')
+                    ->where('expires_at', '>', now())
+                    ->sum('balance');
             } catch (\Throwable $e) {}
 
             return [

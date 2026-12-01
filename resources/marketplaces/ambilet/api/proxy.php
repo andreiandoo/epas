@@ -1288,6 +1288,18 @@ switch ($action) {
         $endpoint = '/promo-codes/validate';
         break;
 
+    // Cardurile cadou din cont
+    case 'gift-cards.my':
+        $requiresAuth = true;
+        $endpoint = '/customer/gift-cards?per_page=50';
+        break;
+
+    case 'gift-cards.resend':
+        $requiresAuth = true;
+        $method = 'POST';
+        $endpoint = '/customer/gift-cards/' . (int) ($_GET['id'] ?? 0) . '/resend';
+        break;
+
     // Card cadou la checkout: soldul după cod + PIN (limitat pe core)
     case 'gift-cards.check':
         $method = 'POST';

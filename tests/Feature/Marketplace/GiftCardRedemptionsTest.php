@@ -86,6 +86,20 @@ class GiftCardRedemptionsTest extends TestCase
         $this->assertSame('active', $card->fresh()->status);
     }
 
+    public function test_admin_adjustment_stays_within_zero_and_the_issued_value(): void
+    {
+        $card = $this->card('GC-ADJU-0000-0001', '123456');
+
+        GiftCardRedemptions::adjust($card, -30, 'corecție', 7);
+        $this->assertEquals(70, (float) $card->fresh()->balance);
+
+        $this->refused(fn () => GiftCardRedemptions::adjust($card, -80, 'prea mult'), 'doar');
+        $this->refused(fn () => GiftCardRedemptions::adjust($card, 40, 'peste valoare'), 'nu poate depăși');
+        $this->refused(fn () => GiftCardRedemptions::adjust($card, 10, ''), 'motivul');
+
+        $this->assertSame(1, DB::table('marketplace_gift_card_transactions')->where('type', 'adjustment')->count());
+    }
+
     // ----------------------------------------------------------------
 
     private function card(string $code, string $pin, array $extra = []): MarketplaceGiftCard

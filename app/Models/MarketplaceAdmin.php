@@ -242,6 +242,8 @@ class MarketplaceAdmin extends Authenticatable implements FilamentUser
             'customers.manage' => 'Manage customers',
             'orders.view' => 'View orders',
             'orders.refund' => 'Process refunds',
+            'gift_cards.view' => 'View gift cards',
+            'gift_cards.manage' => 'Manage gift cards (issue, adjust, revoke)',
             'settings.view' => 'View settings',
             'settings.manage' => 'Manage settings',
             'admins.view' => 'View other admins',
