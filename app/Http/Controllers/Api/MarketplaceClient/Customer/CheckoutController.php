@@ -1135,13 +1135,14 @@ class CheckoutController extends BaseController
             $giftCard = null;
             $giftCardAmount = 0.0;
             $giftInput = (array) ($validated['gift_card'] ?? []);
-            if (!$isTestOrder && !empty($giftInput['code']) && $orderTotal > 0) {
+            // La comenzile de test (previzualizare) merge doar un card de test: se scade prețul real, comanda rămâne 0.
+            if (!empty($giftInput['code']) && $orderTotal > 0) {
                 if (\App\Services\GiftCards\GiftCardGuard::blocked($request, (string) $giftInput['code'])) {
                     DB::rollBack();
                     return $this->error('Prea multe încercări pentru acest card cadou. Încearcă din nou peste o oră.', 429, ['code' => 'gift_card_invalid']);
                 }
                 try {
-                    $giftCard = \App\Services\GiftCards\GiftCardRedemptions::lockUsable($client->id, (string) $giftInput['code'], (string) ($giftInput['pin'] ?? ''));
+                    $giftCard = \App\Services\GiftCards\GiftCardRedemptions::lockUsable($client->id, (string) $giftInput['code'], (string) ($giftInput['pin'] ?? ''), $isTestOrder);
                 } catch (\DomainException $e) {
                     DB::rollBack();
                     \App\Services\GiftCards\GiftCardGuard::fail($request, (string) $giftInput['code']);

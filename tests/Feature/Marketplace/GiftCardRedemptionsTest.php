@@ -55,6 +55,18 @@ class GiftCardRedemptionsTest extends TestCase
         $this->assertSame('GC-AAAA-BBBB-CCCC', GiftCardRedemptions::lockUsable(1, ' gc-aaaa-bbbb-cccc ', '123456')->code);
     }
 
+    public function test_simulated_cards_only_pay_test_orders(): void
+    {
+        $this->card('GC-REAL-0000-0001', '123456');
+        $this->card('GC-TEST-0000-0001', '654321', ['metadata' => ['test' => true]]);
+
+        $this->refused(fn () => GiftCardRedemptions::lockUsable(1, 'GC-TEST-0000-0001', '654321'), 'doar la comenzile de test');
+        $this->refused(fn () => GiftCardRedemptions::lockUsable(1, 'GC-REAL-0000-0001', '123456', true), 'doar un card de test');
+
+        $this->assertSame('GC-TEST-0000-0001', GiftCardRedemptions::lockUsable(1, 'GC-TEST-0000-0001', '654321', true)->code);
+        $this->assertSame('GC-REAL-0000-0001', GiftCardRedemptions::lockUsable(1, 'GC-REAL-0000-0001', '123456')->code);
+    }
+
     public function test_use_and_return_happen_once(): void
     {
         $card = $this->card('GC-USE0-0000-0001', '123456');

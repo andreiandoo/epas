@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 class GiftCardRedemptions
 {
     /** Cardul bun de folosit, blocat pentru tranzacția curentă. Aruncă \DomainException cu mesajul pentru client. */
-    public static function lockUsable(int $clientId, string $code, string $pin): MarketplaceGiftCard
+    public static function lockUsable(int $clientId, string $code, string $pin, bool $testOrder = false): MarketplaceGiftCard
     {
         $code = strtoupper(trim($code));
         $card = MarketplaceGiftCard::where('marketplace_client_id', $clientId)
@@ -25,6 +25,14 @@ class GiftCardRedemptions
 
         if (!$card || !hash_equals((string) $card->pin, trim($pin))) {
             throw new \DomainException('Codul sau PIN-ul cardului cadou nu e corect.');
+        }
+        // Cardurile cu plată simulată merg doar pe comenzile de test, iar cele reale doar pe comenzi reale.
+        $isTestCard = !empty($card->metadata['test']);
+        if ($isTestCard && !$testOrder) {
+            throw new \DomainException('Cardul de test se poate folosi doar la comenzile de test.');
+        }
+        if (!$isTestCard && $testOrder) {
+            throw new \DomainException('La comenzile de test se poate folosi doar un card de test.');
         }
         if ($card->status === MarketplaceGiftCard::STATUS_PENDING) {
             throw new \DomainException('Cardul cadou nu e încă activ.');
