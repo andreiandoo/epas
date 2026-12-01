@@ -262,7 +262,7 @@ if ($detail) {
                         <div class="ap-high"><?php foreach ($p['highlights'] as $line): ?><div><?= $ic('check') ?><span><?= $h($line) ?></span></div><?php endforeach; ?></div>
                     <?php endif; ?>
                     <?php if ($p['gift_text']): ?><div class="ap-gift"><?= $ic('gift') ?><span><b>Cadou:</b> <?= $h($p['gift_text']) ?></span></div><?php endif; ?>
-                    <?php if ($p['description']): ?><p class="desc"><?= nl2br($h($p['description'])) ?></p><?php endif; ?>
+                    <?php if (!empty($p['description_html'])): ?><div class="desc ap-rich"><?= $p['description_html'] ?></div><?php elseif ($p['description']): ?><p class="desc"><?= nl2br($h($p['description'])) ?></p><?php endif; ?>
                 </section>
                 <?php endif; ?>
 
@@ -291,7 +291,7 @@ if ($detail) {
                     <details class="ap-faq"><summary>Cum rezerv un spectacol?</summary><p>Pe pagina spectacolului apeși „Folosește abonamentul” și alegi locurile pe hartă. Biletele vin pe email și apar în contul tău.</p></details>
                     <details class="ap-faq"><summary>Ce se întâmplă dacă un spectacol se anulează?</summary><p>Intrările rezervate se întorc în abonament.</p></details>
                     <details class="ap-faq"><summary>Pot da biletele altcuiva?</summary><p>Biletele rezervate se pot transfera din cont. Abonamentul rămâne pe numele tău.</p></details>
-                    <?php if ($p['terms']): ?><details class="ap-faq"><summary>Termenii abonamentului</summary><div class="ap-terms"><?= nl2br($h($p['terms'])) ?></div></details><?php endif; ?>
+                    <?php if ($p['terms']): ?><details class="ap-faq"><summary>Termenii abonamentului</summary><div class="ap-terms ap-rich"><?= $p['terms_html'] ?? nl2br($h($p['terms'])) ?></div></details><?php endif; ?>
                 </section>
 
                 <section class="ap-sec"><div class="ap-orgbox"><?= $logo($p, 'logo') ?><div><b><?= $h($p['organizer']['name']) ?></b><div style="color:#64748B;font-size:13px">Abonamentul e oferit de organizator și vândut prin <?= $h(SITE_NAME) ?>.</div></div></div></section>

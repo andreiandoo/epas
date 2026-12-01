@@ -349,6 +349,24 @@ class PassController extends BaseController
         });
     }
 
+    /** Formatare de text și linkuri; textul simplu (abonamentele vechi) își păstrează rândurile. */
+    protected function richText(?string $value): ?string
+    {
+        if ($value === null || trim(strip_tags($value)) === '') {
+            return null;
+        }
+        if ($value === strip_tags($value)) {
+            return nl2br(e($value));
+        }
+
+        return \Mews\Purifier\Facades\Purifier::clean($value, [
+            'HTML.Allowed'           => 'p,br,b,strong,i,em,u,ul,ol,li,h3,h4,a[href|title]',
+            'URI.AllowedSchemes'     => ['http' => true, 'https' => true, 'mailto' => true],
+            'HTML.TargetBlank'       => true,
+            'AutoFormat.RemoveEmpty' => true,
+        ]);
+    }
+
     protected function present($client, MarketplacePassProduct $product, bool $tester = false): array
     {
         $title = fn ($event) => (string) ($event->getTranslation('title', 'ro') ?: $event->getTranslation('title', 'en'));
@@ -358,6 +376,9 @@ class PassController extends BaseController
             'name'                  => $product->name,
             'description'           => $product->description,
             'terms'                 => $product->terms,
+            // HTML curățat; textul vechi, fără etichete, păstrează rândurile
+            'description_html'      => $this->richText($product->description),
+            'terms_html'            => $this->richText($product->terms),
             'entries_paid'          => $product->entries_paid,
             'entries_bonus'         => $product->entries_bonus,
             'entries_total'         => $product->entriesTotal(),

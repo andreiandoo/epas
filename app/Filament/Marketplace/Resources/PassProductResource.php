@@ -152,10 +152,12 @@ class PassProductResource extends Resource
                             ])->columns(2),
 
                             SC\Section::make('Descriere și termeni')->schema([
-                                Forms\Components\Textarea::make('description')->label('Descriere')->rows(3),
-                                Forms\Components\Textarea::make('terms')->label('Termeni și condiții')
+                                Forms\Components\RichEditor::make('description')->label('Descriere')
+                                    ->toolbarButtons(['bold', 'italic', 'underline', 'h3', 'bulletList', 'orderedList', 'link', 'undo', 'redo']),
+                                Forms\Components\RichEditor::make('terms')->label('Termeni și condiții')
                                     ->hintIcon($tip, tooltip: 'Cumpărătorul bifează că îi acceptă.')
-                                    ->rows(6)->required(),
+                                    ->toolbarButtons(['bold', 'italic', 'underline', 'h3', 'bulletList', 'orderedList', 'link', 'undo', 'redo'])
+                                    ->required(),
                             ]),
                         ]),
 

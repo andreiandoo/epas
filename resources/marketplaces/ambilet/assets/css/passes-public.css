@@ -167,6 +167,15 @@
 @media (prefers-reduced-motion: reduce) { .ap-faq summary::after { transition: none; } }
 .ap-faq p { color: var(--ap-muted); font-size: 14px; margin-top: 6px; }
 .ap-terms { max-height: 180px; overflow-y: auto; font-size: 13px; color: var(--ap-muted); border: 1px solid var(--ap-line); border-radius: 12px; padding: 12px; line-height: 1.6; }
+.ap-rich > * + * { margin-top: .6em; }
+.ap-rich p { margin: 0; }
+.ap-rich ul, .ap-rich ol { margin: 0; padding-left: 1.25em; }
+.ap-rich ul { list-style: disc; }
+.ap-rich ol { list-style: decimal; }
+.ap-rich li + li { margin-top: .25em; }
+.ap-rich h3, .ap-rich h4 { font-size: 1.05em; font-weight: 700; color: var(--ap-ink); }
+.ap-rich a { color: var(--ap-primary); text-decoration: underline; }
+.ap-rich strong, .ap-rich b { font-weight: 700; }
 .ap-orgbox { display: flex; gap: 14px; align-items: center; }
 .ap-orgbox .logo { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 18px; overflow: hidden; background: var(--acc); color: #fff; }
 .ap-orgbox .logo img { width: 100%; height: 100%; object-fit: cover; }
