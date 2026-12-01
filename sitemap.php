@@ -195,7 +195,6 @@ function sitemap_pages(): string
         '/despre',
         '/parteneri',
         '/press-kit',
-        '/card-cadou',
         '/ghid-organizator',
         '/termeni',
         '/confidentialitate',

@@ -313,7 +313,11 @@ if ($detail) {
                 <div class="ap-qty"><span style="font-weight:600">Număr de abonamente</span><div class="st"><button type="button" data-q="-1" aria-label="Mai puține">−</button><b class="num" data-qty-label><?= $isOld ? (int) $old['quantity'] : 1 ?></b><button type="button" data-q="1" aria-label="Mai multe">+</button></div></div>
                 <input type="hidden" name="quantity" value="<?= $isOld ? (int) $old['quantity'] : 1 ?>">
                 <div class="ap-total"><span>Total</span><b class="num" data-total-label></b></div>
-                <div class="ap-fields">
+                <div class="ap-who" data-who hidden>
+                    <div><small>Cumperi cu contul</small><b data-who-name></b><span data-who-email></span></div>
+                    <button type="button" data-who-edit>Modifică</button>
+                </div>
+                <div class="ap-fields" data-fields>
                     <label>Prenume<input type="text" name="first_name" autocomplete="given-name" required value="<?= $h($isOld ? $old['first_name'] : '') ?>"></label>
                     <label>Nume<input type="text" name="last_name" autocomplete="family-name" required value="<?= $h($isOld ? $old['last_name'] : '') ?>"></label>
                     <label>Email<input type="email" name="email" autocomplete="email" required value="<?= $h($isOld ? $old['email'] : '') ?>"></label>
@@ -520,6 +524,11 @@ if ($detail) {
             draw();
         }
 
+        function whenAuth(fn) {
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+            else fn();
+        }
+
         // Formularul de cumpărare: total, economie, date din cont
         var form = document.getElementById('pass-buy');
         if (form) {
@@ -551,23 +560,42 @@ if ($detail) {
                 var b = form.querySelector('[data-submit]');
                 setTimeout(function () { b.disabled = true; b.querySelector('span').textContent = 'Se trimite...'; }, 0);
             });
-            try {
+            // auth.js e încărcat cu defer, deci datele contului sunt disponibile abia la DOMContentLoaded
+            whenAuth(function () {
+              try {
                 if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) {
                     var c = AmbiletAuth.getCustomerData() || {};
                     [['first_name', c.first_name], ['last_name', c.last_name], ['email', c.email], ['phone', c.phone]].forEach(function (pair) {
                         var input = form.querySelector('[name="' + pair[0] + '"]');
                         if (input && !input.value && pair[1]) input.value = pair[1];
                     });
+                    // Logat, cu datele complete: arătăm doar cine cumpără, câmpurile rămân ascunse
+                    var val = function (n) { return form.querySelector('[name="' + n + '"]').value.trim(); };
+                    var who = form.querySelector('[data-who]'), fields = form.querySelector('[data-fields]');
+                    if (who && fields && val('first_name') && val('last_name') && /\S+@\S+\.\S+/.test(val('email')) && !form.querySelector('.ap-error')) {
+                        who.querySelector('[data-who-name]').textContent = val('first_name') + ' ' + val('last_name');
+                        who.querySelector('[data-who-email]').textContent = val('email');
+                        who.hidden = false;
+                        fields.hidden = true;
+                        who.querySelector('[data-who-edit]').addEventListener('click', function () {
+                            who.hidden = true;
+                            fields.hidden = false;
+                            fields.querySelector('input').focus();
+                        });
+                    }
                 }
-            } catch (e) {}
+              } catch (e) {}
+            });
             total();
         }
 
-        try {
-            if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) {
-                document.querySelectorAll('[data-pass-guest]').forEach(function (el) { el.hidden = true; });
-            }
-        } catch (e) {}
+        whenAuth(function () {
+            try {
+                if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) {
+                    document.querySelectorAll('[data-pass-guest]').forEach(function (el) { el.hidden = true; });
+                }
+            } catch (e) {}
+        });
     })();
     </script>
 </body>

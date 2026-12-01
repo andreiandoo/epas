@@ -4,10 +4,110 @@
  * Ambilet Marketplace
  */
 require_once 'includes/config.php';
+require_once 'includes/api.php';
 
-$pageTitle = 'Carduri Cadou — ' . SITE_NAME;
-$pageDescription = 'Dăruiește experiențe, nu obiecte. Cardurile cadou Ambilet sunt valabile pentru concerte, festivaluri, teatru și multe altele.';
+$pageTitle = 'Carduri cadou';
+$pageDescription = 'Dăruiește experiențe, nu obiecte. Cardurile cadou Ambilet sunt valabile pentru biletele la concerte, festivaluri, teatru și multe altele.';
 $transparentHeader = false;
+
+$h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+$baseUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'ambilet.ro');
+
+// Modul test: aceeași cheie ca la abonamente, păstrată o zi în cookie
+$testKey = (string) ($_COOKIE['amb_pass_test'] ?? '');
+if (isset($_GET['test'])) {
+    $testKey = preg_match('/^[a-f0-9]{24}$/', (string) $_GET['test']) ? (string) $_GET['test'] : '';
+    setcookie('amb_pass_test', $testKey, ['expires' => $testKey === '' ? time() - 3600 : time() + 86400, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
+}
+$testKey = preg_match('/^[a-f0-9]{24}$/', $testKey) ? $testKey : '';
+
+$opt = api_get('/gift-cards/shop', array_filter(['test' => $testKey]));
+$isOpen = !empty($opt['data']['open']);
+$isTester = !empty($opt['data']['test']);
+// până la pornirea vânzării, pagina nu se indexează
+$noIndex = !$isOpen || $isTester;
+
+$error = '';
+$old = [];
+$paymentForm = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOpen) {
+    $f = fn ($k) => trim((string) ($_POST[$k] ?? ''));
+    $old = [
+        'amount' => (float) str_replace(',', '.', $f('amount')), 'design' => $f('design'), 'delivery' => $f('delivery'),
+        'send_date' => $f('send_date'), 'send_time' => $f('send_time') ?: '09:00',
+        'recipient_name' => $f('recipient_name'), 'recipient_email' => $f('recipient_email'), 'message' => $f('message'), 'from_name' => $f('from_name'),
+        'first_name' => $f('first_name'), 'last_name' => $f('last_name'), 'email' => $f('email'), 'phone' => $f('phone'),
+        'payment_method' => $f('payment_method') === 'card_cultural' ? 'card_cultural' : 'card',
+        'company' => !empty($_POST['company']), 'cui' => $f('cui'),
+    ];
+
+    if ($f('website') !== '') {
+        $error = 'Comanda nu a putut fi trimisă.';
+    } elseif ($old['amount'] < 25 || $old['amount'] > 2000) {
+        $error = 'Alege o valoare între 25 și 2000 de lei.';
+    } elseif (!filter_var($old['recipient_email'], FILTER_VALIDATE_EMAIL)) {
+        $error = 'Scrie adresa de email a destinatarului, ca să primească cardul.';
+    } elseif ($old['first_name'] === '' || $old['last_name'] === '' || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
+        $error = 'Completează numele tău și o adresă de email validă pentru confirmare.';
+    } elseif ($old['delivery'] === 'scheduled' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $old['send_date'])) {
+        $error = 'Alege data la care să plece cardul.';
+    } elseif ($old['company'] && $old['cui'] === '') {
+        $error = 'Scrie CUI-ul firmei pentru factură.';
+    } elseif (empty($_POST['accept_terms'])) {
+        $error = 'Pentru a continua trebuie să accepți termenii.';
+    } else {
+        $ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['REMOTE_ADDR'] ?? null);
+        $res = api_post('/gift-cards/shop/checkout', array_filter([
+            'amount'          => $old['amount'],
+            'design'          => $old['design'] ?: null,
+            'recipient_name'  => $old['recipient_name'] ?: null,
+            'recipient_email' => $old['recipient_email'],
+            'message'         => $old['message'] ?: null,
+            'from_name'       => $old['from_name'] ?: null,
+            'send_at'         => $old['delivery'] === 'scheduled' ? $old['send_date'] . ' ' . $old['send_time'] : null,
+            'customer'        => array_filter(['first_name' => $old['first_name'], 'last_name' => $old['last_name'], 'email' => $old['email'], 'phone' => $old['phone'] ?: null]),
+            'payment_method'  => $old['payment_method'],
+            'invoice_company' => $old['company'] ? ['cui' => $old['cui']] : null,
+            'accept_terms'    => true,
+            'ip_address'      => filter_var($ip, FILTER_VALIDATE_IP) ?: null,
+            'user_agent'      => substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500),
+            'test_key'        => $testKey ?: null,
+            'simulate'        => !empty($_POST['simulate']),
+        ], fn ($v) => $v !== null));
+        $order = $res['data']['order'] ?? null;
+
+        if (empty($res['success']) || !$order) {
+            $error = $res['message'] ?? $res['error'] ?? 'Comanda nu a putut fi înregistrată.';
+        } else {
+            $back = $baseUrl . '/card-cadou?' . http_build_query(['comanda' => $order['order_number'], 'k' => $order['key']]);
+            if (!empty($order['paid'])) {
+                header('Location: ' . $back);
+                exit;
+            }
+            $pay = api_post('/orders/' . (int) $order['id'] . '/pay', ['return_url' => $back, 'cancel_url' => $back]);
+            $payData = $pay['data'] ?? [];
+            if (empty($pay['success']) || empty($payData['payment_url'])) {
+                $error = 'Plata nu a putut fi pornită. Încearcă din nou în câteva minute.';
+            } elseif (($payData['method'] ?? '') === 'POST' && !empty($payData['form_data'])) {
+                $paymentForm = ['action' => $payData['payment_url'], 'fields' => $payData['form_data']];
+            } else {
+                header('Location: ' . $payData['payment_url']);
+                exit;
+            }
+        }
+    }
+}
+
+// Întoarcerea de la plată
+$orderNumber = preg_match('/^[A-Z0-9-]{6,30}$/', (string) ($_GET['comanda'] ?? '')) ? (string) $_GET['comanda'] : '';
+$orderInfo = null;
+if ($orderNumber !== '') {
+    $res = api_get('/gift-cards/shop/orders/' . rawurlencode($orderNumber), ['k' => (string) ($_GET['k'] ?? '')]);
+    $orderInfo = !empty($res['success']) ? ($res['data'] ?? null) : null;
+    $noIndex = true;
+}
+$money = fn ($v) => number_format((float) $v, 2, ',', '.') . ' lei';
 // Predefined amounts
 $amounts = [
     ['value' => 50, 'description' => 'Pentru un film sau spectacol'],
@@ -36,10 +136,11 @@ $steps = [
 
 // FAQ items
 $faqs = [
-    ['question' => 'Cât timp este valabil cardul?', 'answer' => 'Cardurile cadou Ambilet sunt valabile timp de 12 luni de la data achiziției.'],
-    ['question' => 'Se poate folosi pentru orice eveniment?', 'answer' => 'Da! Cardurile cadou pot fi folosite pentru orice eveniment disponibil pe Ambilet.ro.'],
-    ['question' => 'Pot combina mai multe carduri?', 'answer' => 'Absolut! Poți folosi mai multe carduri cadou pentru aceeași comandă.'],
-    ['question' => 'Pot primi restul dacă nu acoper biletul?', 'answer' => 'Diferența poate fi plătită cu cardul sau alte metode de plată disponibile.']
+    ['question' => 'Cât timp este valabil cardul?', 'answer' => '12 luni de la data cumpărării. Suma rămasă nefolosită după această dată nu se mai poate folosi.'],
+    ['question' => 'Pentru ce se poate folosi?', 'answer' => 'Pentru biletele la evenimentele de pe Ambilet.ro, de la toți organizatorii. Nu se poate folosi pentru abonamente, activități sau invitații.'],
+    ['question' => 'Ce se întâmplă dacă biletele costă mai mult sau mai puțin?', 'answer' => 'Dacă biletele costă mai mult, diferența o plătești cu cardul bancar. Dacă costă mai puțin, restul rămâne pe card pentru o comandă următoare. La o comandă se folosește un singur card cadou.'],
+    ['question' => 'Pot returna cardul?', 'answer' => 'Da, în 14 zile de la cumpărare, dacă nu a fost folosit. Dacă un bilet plătit cu cardul se rambursează, banii se întorc pe card, cu aceeași dată de expirare.'],
+    ['question' => 'Pot primi factură pe firmă?', 'answer' => 'Da. Bifează „Vreau factură pe firmă” și scrie CUI-ul; datele firmei se iau de la ANAF.']
 ];
 $cssBundle = 'static';
 ?>
@@ -99,161 +200,190 @@ $cssBundle = 'static';
     </div>
 
     <main class="max-w-6xl px-6 py-20 mx-auto" id="buy">
+    <?php if ($paymentForm): ?>
+        <div class="max-w-xl p-8 mx-auto text-center bg-white border border-gray-200 rounded-3xl">
+            <h2 class="mb-4 text-2xl font-extrabold text-secondary">Te trimitem la plată</h2>
+            <form id="gc-pay" method="POST" action="<?= $h($paymentForm['action']) ?>">
+                <?php foreach ($paymentForm['fields'] as $name => $value): ?><input type="hidden" name="<?= $h($name) ?>" value="<?= $h($value) ?>"><?php endforeach; ?>
+                <button type="submit" class="px-8 py-4 font-bold text-white rounded-2xl bg-gradient-to-r from-primary to-primary-dark">Continuă la plată</button>
+            </form>
+            <script>document.getElementById('gc-pay').submit();</script>
+        </div>
+    <?php elseif ($orderNumber !== ''): ?>
+        <div class="max-w-xl p-8 mx-auto bg-white border border-gray-200 rounded-3xl">
+            <?php if ($orderInfo && $orderInfo['paid']): ?>
+                <h2 class="mb-2 text-2xl font-extrabold text-secondary">Mulțumim! Cardul cadou e plătit</h2>
+                <p class="mb-5 text-gray-500">Comanda <?= $h($orderInfo['order_number']) ?>. Confirmarea a plecat pe emailul tău.</p>
+                <?php foreach ($orderInfo['cards'] as $c): ?>
+                    <div class="p-5 mb-3 text-white rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900">
+                        <div class="text-xs tracking-widest uppercase text-white/70">Card cadou</div>
+                        <div class="text-3xl font-extrabold"><?= $h($money($c['amount'])) ?></div>
+                        <div class="mt-2 text-sm text-white/80">Pentru <?= $h($c['recipient_name'] ?: $c['recipient']) ?> · <?= $c['send_at'] && strtotime($c['send_at']) > time() ? 'pleacă pe ' . $h(date('d.m.Y, H:i', strtotime($c['send_at']))) : 'trimis pe email' ?></div>
+                        <div class="mt-1 text-xs text-white/60">Valabil până la <?= $h(date('d.m.Y', strtotime($c['expires_at']))) ?></div>
+                    </div>
+                <?php endforeach; ?>
+                <a href="/evenimente" class="inline-flex items-center gap-2 px-6 py-3 mt-3 font-bold text-white rounded-xl bg-primary">Descoperă evenimente</a>
+            <?php elseif ($orderInfo && $orderInfo['status'] === 'pending'): ?>
+                <meta http-equiv="refresh" content="8">
+                <h2 class="mb-2 text-2xl font-extrabold text-secondary">Așteptăm confirmarea plății</h2>
+                <p class="text-gray-500">Pagina se actualizează singură. Cardul pleacă imediat ce plata e confirmată.</p>
+            <?php else: ?>
+                <h2 class="mb-2 text-2xl font-extrabold text-secondary">Plata nu a fost finalizată</h2>
+                <p class="mb-4 text-gray-500">Nu s-a emis niciun card. Poți încerca din nou.</p>
+                <a href="/card-cadou#buy" class="font-semibold text-primary">Înapoi la carduri cadou</a>
+            <?php endif; ?>
+        </div>
+    <?php elseif (!$isOpen): ?>
+        <div class="max-w-xl p-8 mx-auto text-center bg-white border border-gray-200 rounded-3xl">
+            <h2 class="mb-2 text-2xl font-extrabold text-secondary">Cardurile cadou vin în curând</h2>
+            <p class="text-gray-500">Pregătim vânzarea. Revino în câteva zile.</p>
+        </div>
+    <?php else:
+        $selAmount = $old['amount'] ?? 250;
+        $isPreset = in_array((int) $selAmount, array_column($amounts, 'value'), true) && floor($selAmount) == $selAmount;
+        $selDesign = in_array($old['design'] ?? '', array_column($designs, 'slug'), true) ? $old['design'] : 'red';
+        $scheduled = ($old['delivery'] ?? '') === 'scheduled';
+        ?>
+        <form method="POST" id="gc-form" novalidate>
+        <input type="hidden" name="amount" value="<?= $h($selAmount) ?>">
+        <input type="hidden" name="design" value="<?= $h($selDesign) ?>">
+        <input type="hidden" name="delivery" value="<?= $scheduled ? 'scheduled' : 'instant' ?>">
+        <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <?php if ($isTester): ?>
+            <p class="max-w-3xl p-4 mx-auto mb-8 text-sm text-center bg-white border rounded-xl border-amber-300 text-amber-800">Mod test: publicul nu vede formularul. <a class="underline" href="/card-cadou?test=0">Ieși din test</a></p>
+        <?php endif; ?>
+        <?php if ($error): ?>
+            <p class="max-w-3xl p-4 mx-auto mb-8 text-sm text-red-800 border border-red-200 rounded-xl bg-red-50" role="alert"><?= $h($error) ?></p>
+        <?php endif; ?>
+
         <h2 class="mb-4 text-3xl font-extrabold text-center text-secondary">Alege valoarea cardului</h2>
         <p class="mb-12 text-base text-center text-gray-500">Selectează una dintre valorile predefinite sau introdu o sumă personalizată</p>
 
         <!-- Amount Grid -->
-        <div class="grid grid-cols-1 gap-5 mb-8 sm:grid-cols-2 lg:grid-cols-4">
-            <?php foreach ($amounts as $index => $amount): ?>
-            <div class="amount-card bg-white border-2 border-gray-200 rounded-2xl py-8 px-6 text-center cursor-pointer transition-all hover:border-gray-300 hover:-translate-y-0.5 <?= isset($amount['popular']) ? 'selected !border-primary !bg-red-50 relative' : '' ?>" data-amount="<?= $amount['value'] ?>">
+        <div class="grid grid-cols-2 gap-5 mb-8 lg:grid-cols-4" role="radiogroup" aria-label="Valoarea cardului">
+            <?php foreach ($amounts as $amount): $on = $isPreset && (int) $selAmount === $amount['value']; ?>
+            <button type="button" class="amount-card relative bg-white border-2 border-gray-200 rounded-2xl py-8 px-6 text-center cursor-pointer transition-all hover:border-gray-300 <?= $on ? 'selected !border-primary !bg-red-50' : '' ?>" data-amount="<?= $amount['value'] ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>">
                 <?php if (isset($amount['popular'])): ?>
                 <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-gradient-to-r from-primary to-primary-dark rounded-full text-[11px] font-bold text-white">Popular</span>
                 <?php endif; ?>
-                <div class="text-3xl font-extrabold text-secondary mb-1 <?= isset($amount['popular']) ? '!text-primary' : '' ?>"><?= $amount['value'] ?> LEI</div>
-                <div class="text-sm text-gray-500"><?= $amount['description'] ?></div>
-            </div>
+                <span class="block text-3xl font-extrabold text-secondary mb-1 <?= $on ? '!text-primary' : '' ?>"><?= $amount['value'] ?> LEI</span>
+                <span class="block text-sm text-gray-500"><?= $amount['description'] ?></span>
+            </button>
             <?php endforeach; ?>
         </div>
 
         <!-- Custom Amount -->
         <div class="flex flex-col items-center justify-center gap-4 p-6 mb-12 sm:flex-row bg-gray-50 rounded-2xl">
-            <span class="text-sm font-semibold text-gray-600">Sau introdu o sumă personalizată:</span>
-            <input type="text" id="customAmount" class="w-36 py-3.5 px-5 bg-white border-2 border-gray-200 rounded-xl text-lg font-bold text-secondary text-center outline-none focus:border-primary" placeholder="300">
-            <span class="text-sm text-gray-400">Între 25 LEI și 2000 LEI</span>
+            <label for="customAmount" class="text-sm font-semibold text-gray-600">Sau introdu o sumă personalizată:</label>
+            <input type="text" inputmode="numeric" id="customAmount" class="w-36 py-3.5 px-5 bg-white border-2 border-gray-200 rounded-xl text-lg font-bold text-secondary text-center outline-none focus:border-primary" placeholder="300" value="<?= $isPreset ? '' : $h((int) $selAmount) ?>">
+            <span class="text-sm text-gray-400" id="customHint">Între 25 LEI și 2000 LEI</span>
         </div>
 
         <!-- Gift Form Section -->
         <div class="p-8 bg-white border border-gray-200 rounded-3xl md:p-12">
             <div class="grid grid-cols-1 gap-12 lg:grid-cols-2">
-                <!-- Left Column -->
                 <div>
                     <h3 class="flex items-center gap-2 mb-6 text-lg font-bold text-secondary">
                         <span class="flex items-center justify-center text-sm font-bold text-white rounded-lg w-7 h-7 bg-gradient-to-r from-primary to-primary-dark">1</span>
                         Personalizează cardul
                     </h3>
-
-                    <!-- Design Selection -->
                     <div class="mb-5">
-                        <label class="block mb-2 text-sm font-semibold text-gray-600">Alege designul</label>
-                        <div class="grid grid-cols-3 gap-3">
-                            <?php foreach ($designs as $index => $design): ?>
-                            <div class="design-option relative h-20 rounded-xl border-2 border-transparent cursor-pointer transition-all <?= $design['gradient'] ?> <?= $index === 0 ? 'selected !border-primary' : '' ?>" data-design="<?= $design['slug'] ?>">
-                                <?php if ($index === 0): ?>
-                                <span class="absolute flex items-center justify-center w-5 h-5 text-xs bg-white rounded-full text-primary top-2 right-2">✓</span>
-                                <?php endif; ?>
-                            </div>
+                        <span class="block mb-2 text-sm font-semibold text-gray-600">Alege designul</span>
+                        <div class="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Designul cardului">
+                            <?php foreach ($designs as $design): $on = $design['slug'] === $selDesign; ?>
+                            <button type="button" class="design-option relative h-20 rounded-xl border-2 cursor-pointer transition-all <?= $design['gradient'] ?> <?= $on ? 'selected !border-primary' : 'border-transparent' ?>" data-design="<?= $design['slug'] ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>" aria-label="Design <?= $design['slug'] ?>">
+                                <span class="absolute flex items-center justify-center w-5 h-5 bg-white rounded-full text-primary top-2 right-2 check"<?= $on ? '' : ' hidden' ?>><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span>
+                            </button>
                             <?php endforeach; ?>
                         </div>
                     </div>
-
-                    <!-- Recipient Name -->
                     <div class="mb-5">
-                        <label class="block mb-2 text-sm font-semibold text-gray-600">Numele destinatarului</label>
-                        <input type="text" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="Ex: Maria Popescu">
+                        <label for="gc-rname" class="block mb-2 text-sm font-semibold text-gray-600">Numele destinatarului</label>
+                        <input id="gc-rname" name="recipient_name" type="text" maxlength="120" value="<?= $h($old['recipient_name'] ?? '') ?>" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="Ex: Maria Popescu">
                     </div>
-
-                    <!-- Personal Message -->
                     <div class="mb-5">
-                        <label class="block mb-2 text-sm font-semibold text-gray-600">Mesaj personalizat (opțional)</label>
-                        <textarea class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white resize-y min-h-[100px]" placeholder="Scrie un mesaj pentru persoana care va primi cardul..."></textarea>
-                        <p class="text-xs text-gray-400 mt-1.5">Maximum 200 de caractere</p>
+                        <label for="gc-msg" class="block mb-2 text-sm font-semibold text-gray-600">Mesaj personalizat (opțional)</label>
+                        <textarea id="gc-msg" name="message" maxlength="200" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white resize-y min-h-[100px]" placeholder="Scrie un mesaj pentru persoana care va primi cardul..."><?= $h($old['message'] ?? '') ?></textarea>
+                        <p class="text-xs text-gray-400 mt-1.5"><span id="gc-msg-count">0</span> / 200 de caractere</p>
                     </div>
-
-                    <!-- From -->
                     <div class="mb-5">
-                        <label class="block mb-2 text-sm font-semibold text-gray-600">De la</label>
-                        <input type="text" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="Numele tău">
+                        <label for="gc-from" class="block mb-2 text-sm font-semibold text-gray-600">De la</label>
+                        <input id="gc-from" name="from_name" type="text" maxlength="120" value="<?= $h($old['from_name'] ?? '') ?>" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="Numele tău">
                     </div>
                 </div>
 
-                <!-- Right Column -->
                 <div>
                     <h3 class="flex items-center gap-2 mb-6 text-lg font-bold text-secondary">
                         <span class="flex items-center justify-center text-sm font-bold text-white rounded-lg w-7 h-7 bg-gradient-to-r from-primary to-primary-dark">2</span>
                         Livrare și plată
                     </h3>
-
-                    <!-- Delivery Options -->
                     <div class="mb-5">
-                        <label class="block mb-2 text-sm font-semibold text-gray-600">Cum dorești să trimiți cardul?</label>
+                        <span class="block mb-2 text-sm font-semibold text-gray-600">Când trimitem cardul?</span>
+                        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Momentul trimiterii">
+                            <?php foreach (['instant' => ['Acum', 'Imediat după plată'], 'scheduled' => ['Programat', 'Alegi data']] as $k => [$t, $s]): $on = ($k === 'scheduled') === $scheduled; ?>
+                            <button type="button" class="delivery-option p-4 border-2 rounded-xl cursor-pointer text-center transition-all <?= $on ? 'selected !border-primary !bg-red-50' : 'bg-gray-50 border-gray-200' ?>" data-delivery="<?= $k ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>">
+                                <span class="block text-sm font-bold text-secondary"><?= $t ?></span>
+                                <span class="block text-xs text-gray-500"><?= $s ?></span>
+                            </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <div id="scheduledDelivery" class="p-4 mb-5 border bg-amber-50 border-amber-200 rounded-xl"<?= $scheduled ? '' : ' hidden' ?>>
+                        <span class="block mb-3 text-sm font-semibold text-gray-700">Când să plece cardul?</span>
                         <div class="grid grid-cols-2 gap-3">
-                            <div class="delivery-option flex-1 p-4 bg-gray-50 border-2 border-gray-200 rounded-xl cursor-pointer text-center transition-all selected !border-primary !bg-red-50" data-delivery="instant">
-                                <div class="flex items-center justify-center w-10 h-10 mx-auto mb-2 text-white bg-primary rounded-xl">
-                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-                                    </svg>
-                                </div>
-                                <div class="text-sm font-bold text-secondary">Email</div>
-                                <div class="text-xs text-gray-500">Instant</div>
-                            </div>
-                            <div class="flex-1 p-4 text-center transition-all border-2 border-gray-200 cursor-pointer delivery-option bg-gray-50 rounded-xl hover:border-gray-300" data-delivery="scheduled">
-                                <div class="flex items-center justify-center w-10 h-10 mx-auto mb-2 text-gray-500 bg-gray-200 rounded-xl">
-                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                                    </svg>
-                                </div>
-                                <div class="text-sm font-bold text-secondary">Programat</div>
-                                <div class="text-xs text-gray-500">Alege data</div>
-                            </div>
+                            <label class="block text-xs text-gray-500">Data<input type="date" name="send_date" id="deliveryDate" value="<?= $h($old['send_date'] ?? '') ?>" class="w-full px-4 py-3 mt-1.5 text-sm bg-white border border-gray-200 outline-none rounded-xl text-secondary focus:border-primary"></label>
+                            <label class="block text-xs text-gray-500">Ora<input type="time" name="send_time" id="deliveryTime" value="<?= $h($old['send_time'] ?? '09:00') ?>" class="w-full px-4 py-3 mt-1.5 text-sm bg-white border border-gray-200 outline-none rounded-xl text-secondary focus:border-primary"></label>
+                        </div>
+                        <p class="mt-2 text-xs text-amber-700">Cardul pleacă automat la data și ora alese (ora României).</p>
+                    </div>
+                    <div class="mb-5">
+                        <label for="gc-remail" class="block mb-2 text-sm font-semibold text-gray-600">Emailul destinatarului</label>
+                        <input id="gc-remail" name="recipient_email" type="email" required autocomplete="off" value="<?= $h($old['recipient_email'] ?? '') ?>" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="email@exemplu.com">
+                        <p class="text-xs text-gray-400 mt-1.5">Aici trimitem cardul, cu codul și PIN-ul</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-5">
+                        <label class="block text-sm font-semibold text-gray-600">Prenumele tău<input name="first_name" type="text" required autocomplete="given-name" value="<?= $h($old['first_name'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
+                        <label class="block text-sm font-semibold text-gray-600">Numele tău<input name="last_name" type="text" required autocomplete="family-name" value="<?= $h($old['last_name'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
+                        <label class="block text-sm font-semibold text-gray-600">Emailul tău<input name="email" type="email" required autocomplete="email" value="<?= $h($old['email'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
+                        <label class="block text-sm font-semibold text-gray-600">Telefon<input name="phone" type="tel" autocomplete="tel" value="<?= $h($old['phone'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
+                    </div>
+                    <div class="mb-5">
+                        <span class="block mb-2 text-sm font-semibold text-gray-600">Plătești cu</span>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="flex items-center gap-2 p-3 text-sm border border-gray-200 cursor-pointer rounded-xl"><input type="radio" name="payment_method" value="card" <?= ($old['payment_method'] ?? 'card') === 'card' ? 'checked' : '' ?>> Card bancar</label>
+                            <label class="flex items-center gap-2 p-3 text-sm border border-gray-200 cursor-pointer rounded-xl"><input type="radio" name="payment_method" value="card_cultural" <?= ($old['payment_method'] ?? '') === 'card_cultural' ? 'checked' : '' ?>> Card cultural</label>
+                        </div>
+                    </div>
+                    <div class="mb-5">
+                        <label class="flex items-center gap-2 text-sm text-secondary"><input type="checkbox" name="company" value="1" id="gc-company" <?= !empty($old['company']) ? 'checked' : '' ?>> Vreau factură pe firmă</label>
+                        <div id="gc-cui-wrap" class="mt-2"<?= !empty($old['company']) ? '' : ' hidden' ?>>
+                            <input name="cui" type="text" placeholder="CUI, ex. RO12345678" value="<?= $h($old['cui'] ?? '') ?>" class="w-full py-3 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white">
+                            <p class="text-xs text-gray-400 mt-1.5">Datele firmei se iau de la ANAF.</p>
                         </div>
                     </div>
 
-                    <!-- Scheduled Delivery Date/Time (hidden by default) -->
-                    <div id="scheduledDelivery" class="hidden p-4 mb-5 border bg-amber-50 border-amber-200 rounded-xl">
-                        <label class="block mb-3 text-sm font-semibold text-gray-700">Când să fie trimis cardul?</label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block mb-1.5 text-xs text-gray-500">Data</label>
-                                <input type="date" id="deliveryDate" class="w-full px-4 py-3 text-sm bg-white border border-gray-200 outline-none rounded-xl text-secondary focus:border-primary" min="">
-                            </div>
-                            <div>
-                                <label class="block mb-1.5 text-xs text-gray-500">Ora</label>
-                                <input type="time" id="deliveryTime" value="09:00" class="w-full px-4 py-3 text-sm bg-white border border-gray-200 outline-none rounded-xl text-secondary focus:border-primary">
-                            </div>
-                        </div>
-                        <p class="mt-2 text-xs text-amber-700">Cardul va fi trimis automat la data și ora selectată.</p>
-                    </div>
-
-                    <!-- Recipient Email -->
-                    <div class="mb-5">
-                        <label class="block mb-2 text-sm font-semibold text-gray-600">Email destinatar</label>
-                        <input type="email" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="email@exemplu.com">
-                        <p class="text-xs text-gray-400 mt-1.5">Aici va fi trimis cardul cadou</p>
-                    </div>
-
-                    <!-- Your Email -->
-                    <div class="mb-5">
-                        <label class="block mb-2 text-sm font-semibold text-gray-600">Email-ul tău (pentru confirmare)</label>
-                        <input type="email" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="email-ul@tau.com">
-                    </div>
-
-                    <!-- Order Summary -->
                     <div class="p-6 mt-6 bg-gray-50 rounded-2xl">
                         <h4 class="mb-4 text-base font-bold text-secondary">Sumar comandă</h4>
-                        <div class="flex justify-between py-3 text-sm border-b border-gray-200">
-                            <span class="text-gray-500">Card cadou Ambilet</span>
-                            <span class="font-semibold text-secondary amount-display">250 LEI</span>
-                        </div>
-                        <div class="flex justify-between py-3 text-sm border-b border-gray-200">
-                            <span class="text-gray-500">Livrare email</span>
-                            <span class="font-semibold text-secondary">Gratuit</span>
-                        </div>
-                        <div class="flex justify-between py-3 text-lg font-bold">
-                            <span class="text-gray-500">Total</span>
-                            <span class="text-xl text-primary amount-display">250 LEI</span>
-                        </div>
+                        <div class="flex justify-between py-3 text-sm border-b border-gray-200"><span class="text-gray-500">Card cadou Ambilet</span><span class="font-semibold text-secondary amount-display"><?= $h((int) $selAmount) ?> LEI</span></div>
+                        <div class="flex justify-between py-3 text-sm border-b border-gray-200"><span class="text-gray-500">Trimitere pe email</span><span class="font-semibold text-secondary" id="gc-when"><?= $scheduled ? 'Programată' : 'Imediat' ?></span></div>
+                        <div class="flex justify-between py-3 text-lg font-bold"><span class="text-gray-500">Total</span><span class="text-xl text-primary amount-display"><?= $h((int) $selAmount) ?> LEI</span></div>
                     </div>
 
-                    <!-- Submit Button -->
-                    <button class="w-full mt-5 py-4 bg-gradient-to-r from-primary to-primary-dark rounded-2xl text-white font-bold flex items-center justify-center gap-2 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/35 transition-all">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
-                        </svg>
-                        Plătește acum
+                    <label class="flex items-start gap-2 mt-5 text-sm text-gray-600"><input type="checkbox" name="accept_terms" value="1" required class="mt-1"> <span>Accept <a href="/termeni" target="_blank" rel="noopener" class="underline">termenii <?= $h(SITE_NAME) ?></a>. Cardul e valabil 12 luni de la cumpărare și se poate returna în 14 zile, dacă nu a fost folosit.</span></label>
+                    <?php if ($isTester): ?>
+                        <label class="flex items-start gap-2 p-3 mt-3 text-sm border rounded-xl border-amber-300"><input type="checkbox" name="simulate" value="1" checked class="mt-1"> <span><b>Simulează plata</b> (fără card). Debifează ca să testezi plata reală.</span></label>
+                    <?php endif; ?>
+
+                    <button type="submit" id="gc-submit" class="w-full mt-5 py-4 bg-gradient-to-r from-primary to-primary-dark rounded-2xl text-white font-bold flex items-center justify-center gap-2 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/35 transition-all">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                        <span><?= $isTester ? 'Simulează plata' : 'Plătește acum' ?></span>
                     </button>
                 </div>
             </div>
         </div>
+        </form>
+    <?php endif; ?>
 
         <!-- How it Works -->
         <section class="mt-20">
@@ -316,89 +446,73 @@ $cssBundle = 'static';
     <?php include 'includes/scripts.php'; ?>
 
     <script>
-        document.querySelectorAll('.amount-card').forEach(card => {
-            card.addEventListener('click', () => {
-                document.querySelectorAll('.amount-card').forEach(c => {
-                    c.classList.remove('selected', '!border-primary', '!bg-red-50');
-                    const value = c.querySelector('.text-3xl');
-                    if (value) value.classList.remove('!text-primary');
-                });
-                card.classList.add('selected', '!border-primary', '!bg-red-50');
-                const value = card.querySelector('.text-3xl');
-                if (value) value.classList.add('!text-primary');
-
-                const amount = card.dataset.amount;
-                updateAmount(amount);
-            });
-        });
-
-        document.getElementById('customAmount').addEventListener('input', function() {
-            const amount = parseInt(this.value) || 0;
-            if (amount >= 25 && amount <= 2000) {
-                document.querySelectorAll('.amount-card').forEach(c => {
-                    c.classList.remove('selected', '!border-primary', '!bg-red-50');
-                    const value = c.querySelector('.text-3xl');
-                    if (value) value.classList.remove('!text-primary');
-                });
-                updateAmount(amount);
-            }
-        });
-
-        function updateAmount(amount) {
-            document.querySelectorAll('.amount-display').forEach(el => {
-                el.textContent = amount + ' LEI';
+    (function () {
+        var form = document.getElementById('gc-form');
+        if (!form) return;
+        var set = function (n, v) { form.querySelector('[name="' + n + '"]').value = v; };
+        function amount(v) {
+            set('amount', v);
+            document.querySelectorAll('.amount-display').forEach(function (el) { el.textContent = v + ' LEI'; });
+        }
+        function pick(group, el) {
+            document.querySelectorAll(group).forEach(function (o) {
+                var on = o === el;
+                o.setAttribute('aria-checked', on ? 'true' : 'false');
+                o.classList.toggle('selected', on);
+                o.classList.toggle('!border-primary', on);
+                if (group !== '.design-option') { o.classList.toggle('!bg-red-50', on); o.classList.toggle('bg-gray-50', !on); o.classList.toggle('border-gray-200', !on); }
+                else { o.classList.toggle('border-transparent', !on); var c = o.querySelector('.check'); if (c) c.hidden = !on; }
+                var big = o.querySelector('.text-3xl'); if (big) big.classList.toggle('!text-primary', on);
             });
         }
-
-        document.querySelectorAll('.design-option').forEach(option => {
-            option.addEventListener('click', () => {
-                document.querySelectorAll('.design-option').forEach(o => {
-                    o.classList.remove('selected', '!border-primary');
-                    const checkmark = o.querySelector('span');
-                    if (checkmark) checkmark.remove();
-                });
-                option.classList.add('selected', '!border-primary');
-                const checkmark = document.createElement('span');
-                checkmark.className = 'absolute top-2 right-2 w-5 h-5 bg-white rounded-full flex items-center justify-center text-xs text-primary';
-                checkmark.textContent = '✓';
-                option.appendChild(checkmark);
+        document.querySelectorAll('.amount-card').forEach(function (card) {
+            card.addEventListener('click', function () { pick('.amount-card', card); document.getElementById('customAmount').value = ''; amount(card.dataset.amount); });
+        });
+        var custom = document.getElementById('customAmount'), hint = document.getElementById('customHint');
+        custom.addEventListener('input', function () {
+            var v = parseInt(custom.value.replace(/\D/g, ''), 10) || 0;
+            var ok = v >= 25 && v <= 2000;
+            hint.textContent = custom.value === '' || ok ? 'Între 25 LEI și 2000 LEI' : 'Alege o sumă între 25 și 2000 de lei';
+            hint.style.color = custom.value === '' || ok ? '' : '#b91c1c';
+            if (ok) { pick('.amount-card', null); amount(v); }
+        });
+        document.querySelectorAll('.design-option').forEach(function (o) {
+            o.addEventListener('click', function () { pick('.design-option', o); set('design', o.dataset.design); });
+        });
+        var box = document.getElementById('scheduledDelivery'), date = document.getElementById('deliveryDate');
+        var local = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+        date.min = local(new Date());
+        document.querySelectorAll('.delivery-option').forEach(function (o) {
+            o.addEventListener('click', function () {
+                pick('.delivery-option', o);
+                var sch = o.dataset.delivery === 'scheduled';
+                set('delivery', o.dataset.delivery);
+                box.hidden = !sch;
+                document.getElementById('gc-when').textContent = sch ? 'Programată' : 'Imediat';
+                if (sch && !date.value) { var t = new Date(); t.setDate(t.getDate() + 1); date.value = local(t); }
             });
         });
-
-        const scheduledDelivery = document.getElementById('scheduledDelivery');
-        const deliveryDateInput = document.getElementById('deliveryDate');
-
-        const today = new Date().toISOString().split('T')[0];
-        if (deliveryDateInput) deliveryDateInput.min = today;
-
-        document.querySelectorAll('.delivery-option').forEach(option => {
-            option.addEventListener('click', () => {
-                document.querySelectorAll('.delivery-option').forEach(o => {
-                    o.classList.remove('selected', '!border-primary', '!bg-red-50');
-                    const icon = o.querySelector('.w-10');
-                    if (icon) {
-                        icon.classList.remove('bg-primary', 'text-white');
-                        icon.classList.add('bg-gray-200', 'text-gray-500');
-                    }
-                });
-                option.classList.add('selected', '!border-primary', '!bg-red-50');
-                const icon = option.querySelector('.w-10');
-                if (icon) {
-                    icon.classList.remove('bg-gray-200', 'text-gray-500');
-                    icon.classList.add('bg-primary', 'text-white');
-                }
-
-                const deliveryType = option.dataset.delivery;
-                if (deliveryType === 'scheduled') {
-                    scheduledDelivery.classList.remove('hidden');
-                    const tomorrow = new Date();
-                    tomorrow.setDate(tomorrow.getDate() + 1);
-                    deliveryDateInput.value = tomorrow.toISOString().split('T')[0];
-                } else {
-                    scheduledDelivery.classList.add('hidden');
-                }
-            });
+        var msg = document.getElementById('gc-msg'), cnt = document.getElementById('gc-msg-count');
+        var count = function () { cnt.textContent = msg.value.length; };
+        msg.addEventListener('input', count); count();
+        var company = document.getElementById('gc-company');
+        company.addEventListener('change', function () { document.getElementById('gc-cui-wrap').hidden = !company.checked; });
+        var sim = form.querySelector('[name="simulate"]');
+        if (sim) sim.addEventListener('change', function () { document.querySelector('#gc-submit span').textContent = sim.checked ? 'Simulează plata' : 'Plătește acum'; });
+        form.addEventListener('submit', function (e) {
+            if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); return; }
+            var b = document.getElementById('gc-submit');
+            setTimeout(function () { b.disabled = true; b.querySelector('span').textContent = 'Se trimite...'; }, 0);
         });
+        try {
+            if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) {
+                var c = AmbiletAuth.getCustomerData() || {};
+                [['first_name', c.first_name], ['last_name', c.last_name], ['email', c.email], ['phone', c.phone]].forEach(function (p) {
+                    var i = form.querySelector('[name="' + p[0] + '"]'); if (i && !i.value && p[1]) i.value = p[1];
+                });
+            }
+        } catch (e) {}
+    })();
     </script>
 </body>
 </html>
