@@ -47,203 +47,270 @@ class PassProductResource extends Resource
             ->where('marketplace_client_id', static::getMarketplaceClientId() ?? 0);
     }
 
-    public static function eventOptions(?int $organizerId): array
+    public static function organizerOptions(): array
     {
-        if (!$organizerId) {
+        return MarketplaceOrganizer::where('marketplace_client_id', static::getMarketplaceClientId())
+            ->orderBy('name')->get()
+            ->mapWithKeys(fn ($o) => [$o->id => $o->name . ' (#' . $o->id . ')'])->all();
+    }
+
+    /** Evenimentele viitoare ale organizatorilor (principal + celelalte societăți). */
+    public static function eventOptions(int|array|null $organizerIds): array
+    {
+        $organizerIds = array_values(array_filter(array_map('intval', (array) $organizerIds)));
+        if (!$organizerIds) {
             return [];
         }
 
         $today = now()->toDateString();
+        $many = count($organizerIds) > 1;
 
         return Event::where('marketplace_client_id', static::getMarketplaceClientId())
-            ->where('marketplace_organizer_id', $organizerId)
+            ->whereIn('marketplace_organizer_id', $organizerIds)
             ->where(fn ($q) => $q
                 ->whereDate('event_date', '>=', $today)
                 ->orWhereDate('range_end_date', '>=', $today)
                 ->orWhere(fn ($w) => $w->whereNull('event_date')->whereNull('range_end_date')))
+            ->with($many ? ['marketplaceOrganizer:id,name'] : [])
             ->orderBy('event_date')
             ->get()
-            ->mapWithKeys(function (Event $event) {
+            ->mapWithKeys(function (Event $event) use ($many) {
                 $title = (string) ($event->getTranslation('title', 'ro') ?: $event->getTranslation('title', 'en'));
                 $date = $event->event_date ?? $event->range_start_date;
+                $org = $many && $event->marketplaceOrganizer ? ' · ' . $event->marketplaceOrganizer->name : '';
 
-                return [$event->id => $title . ($date ? ' · ' . $date->format('d.m.Y') : '') . ' (#' . $event->id . ')'];
+                return [$event->id => $title . ($date ? ' · ' . $date->format('d.m.Y') : '') . $org . ' (#' . $event->id . ')'];
             })
             ->all();
     }
 
+    /** Primul organizator ales e principalul; restul sunt societățile suplimentare. */
+    public static function saveOrganizers(MarketplacePassProduct $record, array $ids): void
+    {
+        if (!MarketplacePassProduct::hasExtraOrganizersTable()) {
+            return;
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        $allowed = array_keys(static::organizerOptions());
+        $extra = array_values(array_intersect(array_slice($ids, 1), $allowed));
+        $record->extraOrganizers()->sync(array_values(array_diff($extra, [(int) $record->marketplace_organizer_id])));
+    }
+
     public static function form(Schema $schema): Schema
     {
+        $tip = 'heroicon-o-information-circle';
+
         return $schema->components([
-            SC\Section::make('Abonament')->schema([
-                Forms\Components\Select::make('marketplace_organizer_id')
-                    ->label('Organizator (firma care vinde)')
-                    ->options(fn () => MarketplaceOrganizer::where('marketplace_client_id', static::getMarketplaceClientId())
-                        ->orderBy('name')->get()
-                        ->mapWithKeys(fn ($o) => [$o->id => $o->name . ' (#' . $o->id . ')'])->all())
-                    ->searchable()
-                    ->required()
-                    ->live(),
+            SC\Tabs::make('pass')
+                ->persistTabInQueryString()
+                ->columnSpanFull()
+                ->tabs([
+                    SC\Tabs\Tab::make('General')
+                        ->icon('heroicon-o-identification')
+                        ->schema([
+                            SC\Section::make('Abonament')->schema([
+                                Forms\Components\Select::make('organizer_ids')
+                                    ->label('Organizatori')
+                                    ->multiple()
+                                    ->options(fn () => static::organizerOptions())
+                                    ->searchable()
+                                    ->required()
+                                    ->live()
+                                    ->hintIcon($tip, tooltip: 'Poți alege mai multe societăți ale aceluiași organizator. Abonamentul merge la evenimentele oricăreia. Prima aleasă e firma care vinde abonamentul (comisionul și numele de pe pagină).')
+                                    ->columnSpanFull(),
 
-                Forms\Components\Select::make('status')
-                    ->label('Stare')
-                    ->options(self::STATUSES)
-                    ->default('draft')
-                    ->required(),
+                                Forms\Components\TextInput::make('name')
+                                    ->label('Nume')
+                                    ->placeholder('Pachet 10 + 3')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                        if (!$get('slug')) {
+                                            $set('slug', Str::slug((string) $state));
+                                        }
+                                    }),
 
-                Forms\Components\TextInput::make('name')
-                    ->label('Nume')
-                    ->placeholder('Pachet 10 + 3')
-                    ->required()
-                    ->maxLength(255)
-                    ->live(onBlur: true)
-                    ->afterStateUpdated(function ($state, Set $set, Get $get) {
-                        if (!$get('slug')) {
-                            $set('slug', Str::slug((string) $state));
-                        }
-                    }),
+                                Forms\Components\Select::make('status')
+                                    ->label('Stare')
+                                    ->options(self::STATUSES)
+                                    ->default('draft')
+                                    ->required(),
 
-                Forms\Components\TextInput::make('slug')
-                    ->label('Adresă în pagină')
-                    ->helperText('Linkul direct: /abonamente?pachet=adresa')
-                    ->required()
-                    ->alphaDash()
-                    ->maxLength(255)
-                    ->unique(
-                        ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule) => $rule->where('marketplace_client_id', static::getMarketplaceClientId())
-                    ),
+                                Forms\Components\TextInput::make('slug')
+                                    ->label('Adresă în pagină')
+                                    ->prefix('/abonamente?pachet=')
+                                    ->hintIcon($tip, tooltip: 'Linkul direct către abonament.')
+                                    ->required()
+                                    ->alphaDash()
+                                    ->maxLength(255)
+                                    ->unique(
+                                        ignoreRecord: true,
+                                        modifyRuleUsing: fn (Unique $rule) => $rule->where('marketplace_client_id', static::getMarketplaceClientId())
+                                    )
+                                    ->columnSpanFull(),
+                            ])->columns(2),
 
-                Forms\Components\Textarea::make('description')->label('Descriere')->rows(3)->columnSpanFull(),
-                Forms\Components\Textarea::make('terms')->label('Termeni și condiții (bifă obligatorie la cumpărare)')
-                    ->rows(6)->required()->columnSpanFull(),
-            ])->columns(2),
+                            SC\Section::make('Descriere și termeni')->schema([
+                                Forms\Components\Textarea::make('description')->label('Descriere')->rows(3),
+                                Forms\Components\Textarea::make('terms')->label('Termeni și condiții')
+                                    ->hintIcon($tip, tooltip: 'Cumpărătorul bifează că îi acceptă.')
+                                    ->rows(6)->required(),
+                            ]),
+                        ]),
 
-            SC\Section::make('Prezentare pe pagina publică')
-                ->description('Cum arată abonamentul pe /abonamente. Ce lași gol se ia de la organizator (siglă, copertă) sau nu se afișează.')
-                ->schema([
-                    Forms\Components\Select::make('kind')
-                        ->label('Tip')
-                        ->options(MarketplacePassProduct::KINDS)
-                        ->helperText('Filtrul de pe pagina publică și eticheta de pe card.'),
-                    Forms\Components\ColorPicker::make('accent_color')
-                        ->label('Culoarea abonamentului')
-                        ->regex('/^#[0-9a-fA-F]{6}$/')
-                        ->helperText('Culoarea organizatorului. Gol = roșul AmBilet.'),
-                    Forms\Components\TextInput::make('tagline')
-                        ->label('Descriere scurtă')
-                        ->placeholder('Un an de spectacole pentru copii, cu 3 intrări cadou.')
-                        ->maxLength(160)
-                        ->columnSpanFull(),
-                    Forms\Components\TextInput::make('audience')
-                        ->label('Pentru cine e')
-                        ->placeholder('Familii cu copii între 3 și 10 ani')
-                        ->maxLength(120),
-                    Forms\Components\TextInput::make('gift_text')
-                        ->label('Cadou inclus')
-                        ->placeholder('Invitație la petrecerea de Crăciun, pentru toată familia')
-                        ->maxLength(200),
-                    Forms\Components\TagsInput::make('highlights')
-                        ->label('Ce primești (câte un punct, Enter după fiecare)')
-                        ->placeholder('Alegi spectacolele când vrei')
-                        ->reorderable()
-                        ->columnSpanFull(),
-                    Forms\Components\FileUpload::make('cover_image')
-                        ->label('Copertă')
-                        ->image()
-                        ->imageResizeMode('cover')
-                        ->imageCropAspectRatio('16:9')
-                        ->imageResizeTargetWidth('1280')
-                        ->imageResizeTargetHeight('720')
-                        ->directory('pass-covers')
-                        ->disk('public')
-                        ->helperText('16:9, recomandat 1280×720 px. Gol = coperta organizatorului sau culoarea abonamentului.'),
-                    Forms\Components\FileUpload::make('logo_image')
-                        ->label('Siglă')
-                        ->image()
-                        ->imageResizeMode('cover')
-                        ->imageCropAspectRatio('1:1')
-                        ->imageResizeTargetWidth('300')
-                        ->imageResizeTargetHeight('300')
-                        ->directory('pass-logos')
-                        ->disk('public')
-                        ->helperText('Pătrată. Gol = sigla organizatorului.'),
-                    Forms\Components\TextInput::make('reference_ticket_price')
-                        ->label('Preț obișnuit al unui bilet (RON)')
-                        ->numeric()
-                        ->minValue(0)
-                        ->helperText('Pentru „economisești”. Gol = media prețurilor din spectacolele incluse.'),
-                    Forms\Components\TextInput::make('sort_order')
-                        ->label('Ordine în listă')
-                        ->numeric()
-                        ->integer()
-                        ->default(0)
-                        ->helperText('Mai mic = mai sus.'),
-                ])
-                ->columns(2)
-                ->collapsible(),
+                    SC\Tabs\Tab::make('Intrări și prețuri')
+                        ->icon('heroicon-o-ticket')
+                        ->schema([
+                            SC\Section::make('Intrări și valabilitate')->schema([
+                                Forms\Components\TextInput::make('entries_paid')->label('Intrări plătite')
+                                    ->numeric()->integer()->minValue(1)->maxValue(1000)->required(),
+                                Forms\Components\TextInput::make('entries_bonus')->label('Intrări cadou')
+                                    ->numeric()->integer()->minValue(0)->maxValue(1000)->default(0)->required(),
+                                Forms\Components\TextInput::make('max_entries_per_event')->label('Maximum intrări pe eveniment')
+                                    ->numeric()->integer()->minValue(1)->maxValue(1000)->default(1)->required(),
+                                Forms\Components\DatePicker::make('valid_until')->label('Valabil până la')->required(),
+                            ])->columns(4),
 
-            SC\Section::make('Intrări și valabilitate')->schema([
-                Forms\Components\TextInput::make('entries_paid')->label('Intrări plătite')
-                    ->numeric()->integer()->minValue(1)->maxValue(1000)->required(),
-                Forms\Components\TextInput::make('entries_bonus')->label('Intrări cadou')
-                    ->numeric()->integer()->minValue(0)->maxValue(1000)->default(0)->required(),
-                Forms\Components\TextInput::make('max_entries_per_event')->label('Maximum intrări pe eveniment')
-                    ->numeric()->integer()->minValue(1)->maxValue(1000)->default(1)->required(),
-                Forms\Components\DatePicker::make('valid_until')->label('Valabil până la')->required(),
-            ])->columns(4),
+                            SC\Section::make('Categorii și prețuri')
+                                ->description('Un preț pentru fiecare categorie de locuri.')
+                                ->schema([
+                                    Forms\Components\Repeater::make('variants')
+                                        ->hiddenLabel()
+                                        ->relationship('variants')
+                                        ->orderColumn('sort_order')
+                                        ->schema([
+                                            Forms\Components\TextInput::make('category')->label('Categorie')->placeholder('Categoria I')
+                                                ->required()->maxLength(255),
+                                            Forms\Components\TextInput::make('price')->label('Preț abonament')
+                                                ->suffix('RON')->numeric()->minValue(1)->required(),
+                                        ])
+                                        ->columns(2)
+                                        ->minItems(1)
+                                        ->defaultItems(1)
+                                        ->addActionLabel('Adaugă categorie'),
+                                ]),
+                        ]),
 
-            SC\Section::make('Reguli de rezervare')->schema([
-                Forms\Components\TextInput::make('cancel_hours')->label('Anulare până la (ore înainte)')
-                    ->numeric()->integer()->minValue(0)->default(24)->required(),
-                Forms\Components\TextInput::make('max_active_events')->label('Spectacole rezervate în avans')
-                    ->numeric()->integer()->minValue(0)->default(3)->required()->helperText('0 = fără limită'),
-            ])->columns(2),
+                    SC\Tabs\Tab::make('Spectacole')
+                        ->icon('heroicon-o-calendar-days')
+                        ->schema([
+                            SC\Section::make('Spectacole care acceptă abonamentul')->schema([
+                                Forms\Components\Radio::make('eligibility')
+                                    ->hiddenLabel()
+                                    ->options([
+                                        'all'      => 'Toate evenimentele viitoare ale organizatorilor, până la data de valabilitate',
+                                        'selected' => 'Doar evenimentele alese',
+                                    ])
+                                    ->default('all')
+                                    ->required()
+                                    ->live(),
+                                Forms\Components\Select::make('event_ids')
+                                    ->label('Evenimente')
+                                    ->multiple()
+                                    ->searchable()
+                                    ->options(fn (Get $get) => static::eventOptions((array) $get('organizer_ids')))
+                                    ->hintIcon($tip, tooltip: 'Evenimentele viitoare ale tuturor organizatorilor aleși în General.')
+                                    ->dehydrated(false)
+                                    ->visible(fn (Get $get) => $get('eligibility') === 'selected'),
+                            ]),
+                        ]),
 
-            SC\Section::make('Categorii și prețuri')->schema([
-                Forms\Components\Repeater::make('variants')
-                    ->hiddenLabel()
-                    ->relationship('variants')
-                    ->orderColumn('sort_order')
-                    ->schema([
-                        Forms\Components\TextInput::make('category')->label('Categorie')->placeholder('Categoria I')
-                            ->required()->maxLength(255),
-                        Forms\Components\TextInput::make('price')->label('Preț abonament (RON)')
-                            ->numeric()->minValue(1)->required(),
-                    ])
-                    ->columns(2)
-                    ->minItems(1)
-                    ->defaultItems(1)
-                    ->addActionLabel('Adaugă categorie'),
-            ]),
+                    SC\Tabs\Tab::make('Vânzare și rezervări')
+                        ->icon('heroicon-o-shopping-cart')
+                        ->schema([
+                            SC\Section::make('Vânzare')->schema([
+                                Forms\Components\DateTimePicker::make('sales_start_at')->label('Vânzare de la')
+                                    ->timezone(config('app.timezone'))->format('Y-m-d H:i:s')->seconds(false),
+                                Forms\Components\DateTimePicker::make('sales_end_at')->label('Vânzare până la')
+                                    ->timezone(config('app.timezone'))->format('Y-m-d H:i:s')->seconds(false),
+                                Forms\Components\TextInput::make('max_sales')->label('Număr maxim de abonamente')
+                                    ->numeric()->integer()->minValue(1)
+                                    ->hintIcon($tip, tooltip: 'Gol = fără limită.'),
+                            ])->columns(3),
 
-            SC\Section::make('Vânzare')->schema([
-                Forms\Components\DateTimePicker::make('sales_start_at')->label('Vânzare de la')
-                    ->timezone(config('app.timezone'))->format('Y-m-d H:i:s')->seconds(false),
-                Forms\Components\DateTimePicker::make('sales_end_at')->label('Vânzare până la')
-                    ->timezone(config('app.timezone'))->format('Y-m-d H:i:s')->seconds(false),
-                Forms\Components\TextInput::make('max_sales')->label('Număr maxim de abonamente')
-                    ->numeric()->integer()->minValue(1)->helperText('Gol = fără limită'),
-            ])->columns(3),
+                            SC\Section::make('Reguli de rezervare')->schema([
+                                Forms\Components\TextInput::make('cancel_hours')->label('Anulare până la')
+                                    ->suffix('ore înainte')
+                                    ->numeric()->integer()->minValue(0)->default(24)->required(),
+                                Forms\Components\TextInput::make('max_active_events')->label('Spectacole rezervate în avans')
+                                    ->numeric()->integer()->minValue(0)->default(3)->required()
+                                    ->hintIcon($tip, tooltip: '0 = fără limită.'),
+                            ])->columns(2),
+                        ]),
 
-            SC\Section::make('Spectacole care acceptă abonamentul')->schema([
-                Forms\Components\Radio::make('eligibility')
-                    ->hiddenLabel()
-                    ->options([
-                        'all'      => 'Toate evenimentele viitoare ale organizatorului, până la data de valabilitate',
-                        'selected' => 'Doar evenimentele alese',
-                    ])
-                    ->default('all')
-                    ->required()
-                    ->live(),
-                Forms\Components\Select::make('event_ids')
-                    ->label('Evenimente')
-                    ->multiple()
-                    ->searchable()
-                    ->options(fn (Get $get) => static::eventOptions((int) $get('marketplace_organizer_id')))
-                    ->dehydrated(false)
-                    ->visible(fn (Get $get) => $get('eligibility') === 'selected'),
-            ]),
+                    SC\Tabs\Tab::make('Prezentare')
+                        ->icon('heroicon-o-photo')
+                        ->schema([
+                            SC\Section::make('Pe pagina publică')
+                                ->description('Cum arată abonamentul pe /abonamente. Ce lași gol se ia de la organizator (siglă, copertă) sau nu se afișează.')
+                                ->schema([
+                                    Forms\Components\Select::make('kind')
+                                        ->label('Tip')
+                                        ->options(MarketplacePassProduct::KINDS)
+                                        ->hintIcon($tip, tooltip: 'Filtrul de pe pagina publică și eticheta de pe card.'),
+                                    Forms\Components\ColorPicker::make('accent_color')
+                                        ->label('Culoarea abonamentului')
+                                        ->regex('/^#[0-9a-fA-F]{6}$/')
+                                        ->hintIcon($tip, tooltip: 'Culoarea organizatorului. Gol = roșul AmBilet.'),
+                                    Forms\Components\TextInput::make('tagline')
+                                        ->label('Descriere scurtă')
+                                        ->placeholder('Un an de spectacole pentru copii, cu 3 intrări cadou.')
+                                        ->maxLength(160)
+                                        ->columnSpanFull(),
+                                    Forms\Components\TextInput::make('audience')
+                                        ->label('Pentru cine e')
+                                        ->placeholder('Familii cu copii între 3 și 10 ani')
+                                        ->maxLength(120),
+                                    Forms\Components\TextInput::make('gift_text')
+                                        ->label('Cadou inclus')
+                                        ->placeholder('Invitație la petrecerea de Crăciun, pentru toată familia')
+                                        ->maxLength(200),
+                                    Forms\Components\TagsInput::make('highlights')
+                                        ->label('Ce primești')
+                                        ->placeholder('Alegi spectacolele când vrei')
+                                        ->hintIcon($tip, tooltip: 'Câte un punct; Enter după fiecare.')
+                                        ->reorderable()
+                                        ->columnSpanFull(),
+                                    Forms\Components\TextInput::make('reference_ticket_price')
+                                        ->label('Preț obișnuit al unui bilet')
+                                        ->suffix('RON')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->hintIcon($tip, tooltip: 'Pentru „economisești”. Gol = media prețurilor din spectacolele incluse.'),
+                                    Forms\Components\TextInput::make('sort_order')
+                                        ->label('Ordine în listă')
+                                        ->numeric()
+                                        ->integer()
+                                        ->default(0)
+                                        ->hintIcon($tip, tooltip: 'Mai mic = mai sus.'),
+                                ])
+                                ->columns(2),
+
+                            SC\Section::make('Imagini')->schema([
+                                Forms\Components\FileUpload::make('cover_image')
+                                    ->label('Copertă')
+                                    ->image()
+                                    ->imageResizeMode('cover')
+                                    ->imageCropAspectRatio('16:9')
+                                    ->imageResizeTargetWidth('1280')
+                                    ->imageResizeTargetHeight('720')
+                                    ->directory('pass-covers')
+                                    ->disk('public')
+                                    ->hintIcon($tip, tooltip: '16:9, recomandat 1280×720 px. Gol = coperta organizatorului sau culoarea abonamentului.'),
+                                Forms\Components\FileUpload::make('logo_image')
+                                    ->label('Siglă')
+                                    ->image()
+                                    ->imageResizeMode('cover')
+                                    ->imageCropAspectRatio('1:1')
+                                    ->imageResizeTargetWidth('300')
+                                    ->imageResizeTargetHeight('300')
+                                    ->directory('pass-logos')
+                                    ->disk('public')
+                                    ->hintIcon($tip, tooltip: 'Pătrată. Gol = sigla organizatorului.'),
+                            ])->columns(2),
+                        ]),
+                ]),
         ])->columns(1);
     }
 
@@ -252,7 +319,9 @@ class PassProductResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Nume')->searchable()
-                    ->description(fn (MarketplacePassProduct $r) => $r->organizer?->name),
+                    ->description(fn (MarketplacePassProduct $r) => collect([$r->organizer?->name])
+                        ->merge(MarketplacePassProduct::hasExtraOrganizersTable() ? $r->extraOrganizers->pluck('name') : [])
+                        ->filter()->implode(', ')),
                 Tables\Columns\TextColumn::make('entries')->label('Intrări')
                     ->state(fn (MarketplacePassProduct $r) => $r->entries_paid . ' + ' . $r->entries_bonus),
                 Tables\Columns\TextColumn::make('valid_until')->label('Valabil până la')->date('d.m.Y'),

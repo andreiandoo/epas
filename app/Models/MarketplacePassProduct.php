@@ -61,6 +61,31 @@ class MarketplacePassProduct extends Model
         return $this->belongsTo(MarketplaceOrganizer::class, 'marketplace_organizer_id');
     }
 
+    /** Alte societăți ale aceluiași organizator; principalul rămâne marketplace_organizer_id. */
+    public function extraOrganizers(): BelongsToMany
+    {
+        return $this->belongsToMany(MarketplaceOrganizer::class, 'marketplace_pass_product_organizers', 'pass_product_id', 'marketplace_organizer_id')
+            ->withTimestamps();
+    }
+
+    public static function hasExtraOrganizersTable(): bool
+    {
+        static $exists = null;
+
+        return $exists ??= \Illuminate\Support\Facades\Schema::hasTable('marketplace_pass_product_organizers');
+    }
+
+    /** Organizatorul principal, apoi celelalte societăți. */
+    public function organizerIds(): array
+    {
+        $ids = [(int) $this->marketplace_organizer_id];
+        if (static::hasExtraOrganizersTable()) {
+            $ids = array_merge($ids, $this->extraOrganizers->pluck('id')->map(fn ($id) => (int) $id)->all());
+        }
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
     public function variants(): HasMany
     {
         return $this->hasMany(MarketplacePassVariant::class, 'pass_product_id')->orderBy('sort_order')->orderBy('id');
@@ -103,7 +128,7 @@ class MarketplacePassProduct extends Model
             return $this->events->contains('id', $event->id);
         }
 
-        return (int) $event->marketplace_organizer_id === (int) $this->marketplace_organizer_id;
+        return in_array((int) $event->marketplace_organizer_id, $this->organizerIds(), true);
     }
 
     /** Se poate cumpăra acum? Statusul nu contează aici: "hidden" se vinde prin link direct. */

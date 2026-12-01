@@ -283,7 +283,7 @@ class PassAccountController extends BaseController
         $query = $product->eligibility === 'selected'
             ? Event::whereIn('id', $product->events->pluck('id'))
             : Event::where('marketplace_client_id', $pass->marketplace_client_id)
-                ->where('marketplace_organizer_id', $pass->marketplace_organizer_id);
+                ->whereIn('marketplace_organizer_id', $product->organizerIds() ?: [(int) $pass->marketplace_organizer_id]);
 
         return $query->with('venue')->whereDate('event_date', '>=', now()->toDateString())
             ->whereDate('event_date', '<=', $pass->valid_until->toDateString())

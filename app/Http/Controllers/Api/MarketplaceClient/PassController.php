@@ -56,8 +56,13 @@ class PassController extends BaseController
         $products = MarketplacePassProduct::where('marketplace_client_id', $client->id)
             ->whereIn('status', $statuses)
             ->when($slug !== '', fn ($q) => $q->where('slug', $slug))
-            ->when($organizer !== '', fn ($q) => $q->whereHas('organizer', fn ($o) => $o->where('slug', $organizer)))
-            ->with(['variants', 'organizer', 'events'])
+            ->when($organizer !== '', fn ($q) => $q->where(function ($w) use ($organizer) {
+                $w->whereHas('organizer', fn ($o) => $o->where('slug', $organizer));
+                if (MarketplacePassProduct::hasExtraOrganizersTable()) {
+                    $w->orWhereHas('extraOrganizers', fn ($o) => $o->where('slug', $organizer));
+                }
+            }))
+            ->with(array_merge(['variants', 'organizer', 'events'], MarketplacePassProduct::hasExtraOrganizersTable() ? ['extraOrganizers'] : []))
             ->orderBy('sort_order')->orderBy('entries_paid')
             ->get()
             ->filter(fn (MarketplacePassProduct $p) => $p->isOnSale()
@@ -295,13 +300,13 @@ class PassController extends BaseController
     protected function showcase(MarketplacePassProduct $product, bool $tester = false): array
     {
         // In test mode unpublished events count too, so the demo looks like the real page.
-        $key = 'pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp . ($tester ? ':test' : '');
+        $key = 'pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp . ':' . implode('-', $product->organizerIds()) . ($tester ? ':test' : '');
 
         return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($product, $tester) {
             $query = $product->eligibility === 'selected'
                 ? Event::whereIn('id', $product->events->pluck('id'))
                 : Event::where('marketplace_client_id', $product->marketplace_client_id)
-                    ->where('marketplace_organizer_id', $product->marketplace_organizer_id);
+                    ->whereIn('marketplace_organizer_id', $product->organizerIds());
 
             $events = $query->whereDate('event_date', '>=', now()->toDateString())
                 ->whereDate('event_date', '<=', $product->valid_until->toDateString())

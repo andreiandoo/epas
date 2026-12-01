@@ -145,16 +145,16 @@ class PassesDemoCommand extends Command
             }
 
             foreach ([
-                // nume, slug, plătite, cadou, maximum pe eveniment, prețuri
-                ['DEMO 5 intrari', 'demo-5-intrari', 5, 0, 2, ['Categoria I' => 5, 'Categoria II' => 4]],
-                ['DEMO 3 + 1 cadou', 'demo-3-plus-1', 3, 1, 4, ['Categoria I' => 6]],
-            ] as [$name, $slug, $paid, $bonus, $max, $prices]) {
+                // nume, slug, plătite, cadou, maximum pe eveniment, prețuri, tip
+                ['DEMO 5 intrari', 'demo-5-intrari', 5, 0, 2, ['Categoria I' => 5, 'Categoria II' => 4], 'teatru'],
+                ['DEMO 3 + 1 cadou', 'demo-3-plus-1', 3, 1, 4, ['Categoria I' => 6], 'copii'],
+            ] as [$name, $slug, $paid, $bonus, $max, $prices, $kind]) {
                 $product = MarketplacePassProduct::firstOrNew(['marketplace_client_id' => $client->id, 'slug' => $slug]);
                 $product->fill([
                     'marketplace_organizer_id' => $organizer->id, 'name' => $name, 'description' => 'Abonament de test.',
                     'terms' => 'Abonament de test. Nu are valoare.', 'entries_paid' => $paid, 'entries_bonus' => $bonus,
                     'max_entries_per_event' => $max, 'valid_until' => $day(60), 'eligibility' => 'all', 'status' => 'active',
-                    'currency' => 'RON', 'cancel_hours' => 24, 'max_active_events' => 3,
+                    'currency' => 'RON', 'cancel_hours' => 24, 'max_active_events' => 3, 'kind' => $kind,
                 ])->save();
 
                 if (!$product->variants()->exists()) {

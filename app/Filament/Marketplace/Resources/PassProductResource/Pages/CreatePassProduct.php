@@ -14,13 +14,19 @@ class CreatePassProduct extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['marketplace_client_id'] = PassProductResource::getMarketplaceClient()?->id;
+        $ids = array_values(array_filter(array_map('intval', (array) ($data['organizer_ids'] ?? []))));
+        $data['marketplace_organizer_id'] = $ids[0] ?? null;
+        unset($data['organizer_ids']);
 
         return $data;
     }
 
     protected function afterCreate(): void
     {
-        $allowed = array_keys(PassProductResource::eventOptions((int) $this->record->marketplace_organizer_id));
+        PassProductResource::saveOrganizers($this->record, (array) ($this->data['organizer_ids'] ?? []));
+        $this->record->unsetRelation('extraOrganizers');
+
+        $allowed = array_keys(PassProductResource::eventOptions($this->record->organizerIds()));
         $this->record->events()->sync(array_intersect(array_map('intval', (array) ($this->data['event_ids'] ?? [])), $allowed));
     }
 
