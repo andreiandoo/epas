@@ -128,6 +128,77 @@ class SalesForecastService
     }
 
     /**
+     * How far the real month usually landed from what this model predicted at
+     * the end of day $d, from the nightly snapshots of the last 12 closed
+     * months (days $d-2..$d+2 pooled). Returned as factors to multiply the
+     * prediction by: the real total fell between lo and hi in 8 cases of 10.
+     * Null with fewer than 3 closed months.
+     *
+     * @return array{sales: array{0: float, 1: float}, tickets: array{0: float, 1: float}, months: int, samples: int}|null
+     */
+    public function errorBand(int $marketplaceId, int $d, string $model = self::MODEL): ?array
+    {
+        $thisMonth = Carbon::now(self::TZ)->format('Y-m');
+        $since = Carbon::now(self::TZ)->startOfMonth()->subMonths(12)->format('Y-m');
+
+        $rows = \App\Models\MarketplaceForecastSnapshot::where('marketplace_client_id', $marketplaceId)
+            ->where('model', $model)
+            ->where('month', '>=', $since)
+            ->where('month', '<', $thisMonth)
+            ->get(['month', 'as_of_day', 'predicted_sales', 'predicted_tickets'])
+            ->groupBy('month');
+
+        $lo = max(1, $d - 2);
+        $hi = $d + 2;
+        $sales = [];
+        $tickets = [];
+        $months = 0;
+        foreach ($rows as $month => $snaps) {
+            $days = (int) Carbon::createFromFormat('!Y-m', $month, self::TZ)->daysInMonth;
+            // The last day's snapshot holds the real month (nothing left to predict).
+            $final = $snaps->firstWhere('as_of_day', $days);
+            if (!$final || (float) $final->predicted_sales <= 0) {
+                continue;
+            }
+            $months++;
+            foreach ($snaps as $s) {
+                if ($s->as_of_day < $lo || $s->as_of_day > $hi || $s->as_of_day >= $days) {
+                    continue;
+                }
+                $sales[] = (float) $s->predicted_sales / (float) $final->predicted_sales;
+                if ((int) $final->predicted_tickets > 0) {
+                    $tickets[] = (float) $s->predicted_tickets / (float) $final->predicted_tickets;
+                }
+            }
+        }
+
+        if ($months < 3 || count($sales) < 5) {
+            return null;
+        }
+
+        // predicted = real × r, so real = predicted ÷ r: the high ratios give the low end.
+        $band = function (array $ratios): array {
+            if (count($ratios) < 5) {
+                return [1.0, 1.0];
+            }
+
+            return [1 / $this->quantile($ratios, 0.9), 1 / $this->quantile($ratios, 0.1)];
+        };
+
+        return ['sales' => $band($sales), 'tickets' => $band($tickets), 'months' => $months, 'samples' => count($sales)];
+    }
+
+    private function quantile(array $vals, float $q): float
+    {
+        sort($vals);
+        $pos = ($count = count($vals)) > 1 ? $q * ($count - 1) : 0;
+        $low = (int) floor($pos);
+        $high = min($count - 1, $low + 1);
+
+        return max(0.01, $vals[$low] + ($vals[$high] - $vals[$low]) * ($pos - $low));
+    }
+
+    /**
      * The month's series as they were known at the end of day $asOfDay:
      * later days zeroed, then run through the model with a full day elapsed.
      *

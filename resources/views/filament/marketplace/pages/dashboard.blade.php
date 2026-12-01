@@ -645,24 +645,40 @@
                             {{-- Predicție (ascunsă pentru luni trecute — valorile reale sunt cunoscute) --}}
                             @if(!$isPast)
                             <div>
+                                @php
+                                    // Interval de încredere: unde a căzut totalul real în 8 din 10 cazuri.
+                                    $band = $chartSummary['band'] ?? null;
+                                    $bandText = function (?array $r, bool $money = true) {
+                                        if (!$r) return null;
+                                        $step = $money ? ($r[1] >= 50000 ? 1000 : 100) : ($r[1] >= 1000 ? 10 : 1);
+                                        $f = fn ($v) => number_format(round($v / $step) * $step, 0, ',', '.');
+                                        return __('între') . ' ' . $f($r[0]) . ' ' . __('și') . ' ' . $f($r[1]);
+                                    };
+                                @endphp
                                 <div class="ep-grp" style="color: var(--ep-g3);">{{ __('Predicție pentru toată luna') }}</div>
                                 <div class="ep-kpis ep-k3">
                                     <div class="ep-mini pred">
                                         <span class="l">{{ __('Vânzări') }}</span>
                                         <span class="v">{{ number_format($chartSummary['predicted_sales'], 0, ',', '.') }} <small>{{ __('RON') }}</small></span>
+                                        @if($t = $bandText($band['sales'] ?? null))<span class="s">{{ $t }} {{ __('RON') }}</span>@endif
                                         <span class="s">total {{ $monthLabel }}{!! $pctText($pct($chartSummary['predicted_sales'] ?? 0, $chartSummary['prev_year_sales'] ?? 0)) !!}</span>
                                     </div>
                                     <div class="ep-mini pred">
                                         <span class="l">{{ __('Bilete') }}</span>
                                         <span class="v">{{ number_format($chartSummary['predicted_tickets'], 0, ',', '.') }}</span>
+                                        @if($t = $bandText($band['tickets'] ?? null, false))<span class="s">{{ $t }}</span>@endif
                                         <span class="s">total {{ $monthLabel }}{!! $pctText($pct($chartSummary['predicted_tickets'] ?? 0, $chartSummary['prev_year_tickets'] ?? 0)) !!}</span>
                                     </div>
                                     <div class="ep-mini pred">
                                         <span class="l">{{ __('Comisioane') }}</span>
                                         <span class="v">{{ number_format($chartSummary['predicted_commission'] ?? 0, 0, ',', '.') }} <small>{{ __('RON') }}</small></span>
+                                        @if($t = $bandText($band['commission'] ?? null))<span class="s">{{ $t }} {{ __('RON') }}</span>@endif
                                         <span class="s">total {{ $monthLabel }}{!! $pctText($pct($chartSummary['predicted_commission'] ?? 0, $chartSummary['prev_year_commission'] ?? 0)) !!}</span>
                                     </div>
                                 </div>
+                                @if($band)
+                                    <div class="ep-grp" style="text-transform: none; letter-spacing: 0; font-weight: 400; padding: 6px 2px 0; opacity: .7;">{{ __('Intervalul arată unde a ajuns totalul real în 8 din 10 cazuri, la aceeași zi a lunii, în ultimele :n luni. La început de lună e larg, apoi se strânge.', ['n' => $band['months']]) }}</div>
+                                @endif
                             </div>
                             @endif
 

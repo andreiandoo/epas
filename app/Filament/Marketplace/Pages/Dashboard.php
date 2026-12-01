@@ -312,6 +312,35 @@ class Dashboard extends Page
             $chartSummary['prev_year_commission'] = round((float) ($chartSummary['prev_year_sales'] ?? 0) * $effRate, 2);
             $chartSummary['predicted_commission'] = round((float) ($chartSummary['predicted_sales'] ?? 0) * $effRate, 2);
 
+            // Confidence band: where the real month landed vs this model's
+            // prediction at the same day in past months (8 cases of 10).
+            // The live forecast is as of the end of yesterday.
+            $chartSummary['band'] = null;
+            if ($chartMonthMode === 'current') {
+                $bandDay = max(1, $currentDayInView - 1);
+                $svc = app(\App\Services\Marketplace\SalesForecastService::class);
+                $band = Cache::remember(
+                    'mp_dash_fc_band_' . \App\Services\Marketplace\SalesForecastService::MODEL . "_{$marketplaceId}_{$bandDay}",
+                    21600,
+                    fn () => $svc->errorBand($marketplaceId, $bandDay)
+                );
+                if ($band) {
+                    $range = function (float $value, array $f, float $floor): ?array {
+                        if (abs($f[1] - $f[0]) < 0.001) {
+                            return null;
+                        }
+
+                        return [max($floor, $value * $f[0]), max($floor, $value * $f[1])];
+                    };
+                    $chartSummary['band'] = [
+                        'sales' => $range((float) $chartSummary['predicted_sales'], $band['sales'], $salesSoFar),
+                        'tickets' => $range((float) $chartSummary['predicted_tickets'], $band['tickets'], (float) ($chartSummary['tickets_so_far'] ?? 0)),
+                        'commission' => $range((float) $chartSummary['predicted_commission'], $band['sales'], (float) $chartSummary['commission_so_far']),
+                        'months' => $band['months'],
+                    ];
+                }
+            }
+
             // Navigation bounds — keep clamp consistent with shiftChartMonth().
             $minMonth = Carbon::create(2024, 1, 1, 0, 0, 0, $tz);
             $maxMonth = $nowRo->copy()->addMonths(12)->startOfMonth();
