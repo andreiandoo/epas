@@ -73,6 +73,7 @@
             .ep-kpis { display: grid; gap: 1px; background: var(--ep-bd); border: 1px solid var(--ep-bd); border-radius: 12px; overflow: hidden; }
             .ep-k6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
             .ep-k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .ep-kevo { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
             .ep-k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
             .ep-kpi { background: var(--ep-card); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
             .ep-kpi .l { font-size: 12px; color: var(--ep-mu); }
@@ -556,6 +557,9 @@
                             @if($chartMonthMeta && $chartMonthMeta['mode'] !== 'past')
                                 <span><span class="sw" style="width: 14px; border-top: 2px dashed rgba(16, 185, 129, .85);"></span>{{ __('Predicție') }}</span>
                             @endif
+                            @if($chartMonthMeta && !empty($chartMonthMeta['verify']))
+                                <span><span class="sw" style="width: 14px; border-top: 1.5px solid rgba(16, 185, 129, .6);"></span>{{ __('Prezis cu o zi înainte') }}</span>
+                            @endif
                         @endif
                     </div>
 
@@ -659,6 +663,41 @@
                                         <span class="s">total {{ $monthLabel }}{!! $pctText($pct($chartSummary['predicted_commission'] ?? 0, $chartSummary['prev_year_commission'] ?? 0)) !!}</span>
                                     </div>
                                 </div>
+                            </div>
+                            @endif
+
+                            {{-- Evoluția predicției: totalul lunii prezis la final de zi (snapshot-uri înghețate) --}}
+                            @php
+                                $evo = $chartSummary['forecast_evolution'] ?? null;
+                                $evoPoints = [];
+                                if (is_array($evo)) {
+                                    foreach ([1, 3, 7, 10, 14, 21, 28] as $d) {
+                                        if (isset($evo[$d - 1]) && $evo[$d - 1] !== null) {
+                                            $evoPoints[$d] = (float) $evo[$d - 1];
+                                        }
+                                    }
+                                }
+                                $evoActual = $isPast ? (float) ($chartSummary['sales_so_far'] ?? 0) : null;
+                                $evoBackfilled = $chartSummary['forecast_backfilled_until'] ?? null;
+                            @endphp
+                            @if(!$isFuture && count($evoPoints) > 0)
+                            <div>
+                                <div class="ep-grp" style="color: var(--ep-g3);">{{ $isPast ? __('Cât de bine a prezis (vânzări)') : __('Evoluția predicției (vânzări)') }}</div>
+                                <div class="ep-kpis ep-kevo">
+                                    @foreach($evoPoints as $d => $v)
+                                        <div class="ep-mini pred">
+                                            <span class="l">{{ __('Ziua') }} {{ $d }}</span>
+                                            <span class="v">{{ number_format($v, 0, ',', '.') }}</span>
+                                            @if($evoActual)
+                                                @php $err = round(($v - $evoActual) / $evoActual * 100); @endphp
+                                                <span class="s"><span class="ep-pct {{ $err >= 0 ? 'pos' : 'neg' }}">{{ $err >= 0 ? '+' : '' }}{{ $err }}%</span> {{ __('față de real') }}</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                                @if($evoBackfilled)
+                                    <div class="ep-grp" style="text-transform: none; letter-spacing: 0; font-weight: 400; padding: 6px 2px 0; opacity: .7;">{{ __('Zilele 1–:d sunt recalculate ulterior din datele de azi, nu salvate în seara respectivă.', ['d' => $evoBackfilled]) }}</div>
+                                @endif
                             </div>
                             @endif
                         </div>
@@ -1084,184 +1123,49 @@
                 });
             }
 
-            // Prediction line (only for month view).
-            // PAST month: skip entirely — actuals are known, nothing to predict.
-            // CURRENT month: per-DOW capped/geomean with MTD pacing fallback
-            //   for early-month (matches PHP predictMonthlySeries).
-            // FUTURE month: prev[i + dowShift] × (capped overall growth from
-            //   current month MTD, passed via chartMeta.futureGrowth).
-            if (prevSalesData && chartMode !== 'past' && chartMeta) {
-                const totalDays = salesData.labels.length;
-                // monthStart driven by chartMeta — NOT new Date() — so that
-                // navigating to a different month sees the right reference.
-                const monthStart = new Date(chartMeta.monthStart + 'T00:00:00');
-                const today = new Date();
-                const currentDay = chartMeta.currentDay; // 1-based; meaningful only for 'current' mode
+            // Prediction lines (month view). Both series come from PHP, so the
+            // line always matches the cards below the chart:
+            // - chartMeta.forecast: the current model's month (today + future days)
+            // - chartMeta.verify:   what was predicted for each day at the end of
+            //   the day before (nightly snapshots, never recomputed)
+            if (chartMeta && chartMode !== null) {
+                const forecast = Array.isArray(chartMeta.forecast) ? chartMeta.forecast : null;
+                const verify = Array.isArray(chartMeta.verify) ? chartMeta.verify : null;
+                const currentDay = chartMeta.currentDay;
 
-                const prevMonthStart = new Date(monthStart.getFullYear() - 1, monthStart.getMonth(), 1);
-                const prevDaysInMonth = new Date(monthStart.getFullYear() - 1, monthStart.getMonth() + 1, 0).getDate();
-                const dowShift = ((monthStart.getDay() - prevMonthStart.getDay()) + 7) % 7;
-                const prevAt = (i) => {
-                    const idx = i + dowShift;
-                    if (idx < 0 || idx >= prevSalesData.data.length || idx >= prevDaysInMonth) return 0;
-                    return prevSalesData.data[idx] || 0;
-                };
+                if (verify && chartMode !== 'future' && verify.some(v => v !== null)) {
+                    datasets.push({
+                        type: 'line',
+                        label: 'Predicție verificare',
+                        data: verify,
+                        borderColor: isDark ? 'rgba(16, 185, 129, 0.55)' : 'rgba(5, 150, 105, 0.55)',
+                        backgroundColor: 'transparent',
+                        borderWidth: 1.5, fill: false, tension: 0.3,
+                        pointRadius: 2, pointHoverRadius: 4,
+                        spanGaps: false,
+                        yAxisID: 'y',
+                        order: 0,
+                    });
+                }
 
-                // FUTURE month — single uniform growth applied to prev year.
-                if (chartMode === 'future') {
-                    const clampFuture = (x) => Math.max(0.3, Math.min(3.5, x));
-                    const growth = chartMeta.futureGrowth !== null && chartMeta.futureGrowth !== undefined
-                        ? clampFuture(chartMeta.futureGrowth)
-                        : 1;
-                    const predictionData = [];
-                    for (let i = 0; i < totalDays; i++) {
-                        predictionData.push(Math.round(prevAt(i) * growth));
-                    }
+                if (forecast && chartMode !== 'past') {
+                    const predFuture = chartMode === 'future'
+                        ? forecast
+                        : forecast.map((v, i) => i >= currentDay - 1 ? v : null);
                     datasets.push({
                         type: 'line',
                         label: 'Predicție (RON)',
-                        data: predictionData,
+                        data: predFuture,
                         borderColor: isDark ? 'rgba(16, 185, 129, 0.7)' : 'rgba(5, 150, 105, 0.7)',
                         backgroundColor: isDark ? 'rgba(16, 185, 129, 0.05)' : 'rgba(5, 150, 105, 0.05)',
                         borderWidth: 2, borderDash: [6, 3], fill: true, tension: 0.3,
                         pointRadius: 0, pointHoverRadius: 4,
+                        spanGaps: false,
                         yAxisID: 'y',
                         order: 0,
                     });
-                } else if (salesData.data.length > 0) {
-                    // CURRENT month — per-DOW capped/geomean + MTD pacing fallback.
-
-                // Smoothing helpers — see PHP predictMonthlySeries comments
-                // for the backtest rationale. Caps prevent a single big
-                // launch-day spike from sending growth ratios to 4× or
-                // 0.2×; geometric mean dampens outliers far more than
-                // arithmetic.
-                const clamp = (x) => Math.max(0.3, Math.min(3.5, x));
-                const geomean = (vals) => {
-                    const filtered = vals.filter(v => v > 0);
-                    if (filtered.length === 0) return null;
-                    if (filtered.length === 1) return filtered[0];
-                    let sumLog = 0;
-                    for (const v of filtered) sumLog += Math.log(v);
-                    return Math.exp(sumLog / filtered.length);
-                };
-
-                // Collect ratios from completed days
-                const dowRatios = {};
-                const allRatios = [];
-                let completedTotal = 0, completedDays = 0;
-                for (let i = 0; i < currentDay - 1 && i < salesData.data.length; i++) {
-                    const d = new Date(monthStart);
-                    d.setDate(i + 1);
-                    const dow = d.getDay();
-                    const curr = salesData.data[i];
-                    const prev = prevAt(i);
-                    if (!dowRatios[dow]) dowRatios[dow] = [];
-                    if (prev > 0 && curr > 0) {
-                        dowRatios[dow].push(curr / prev);
-                        allRatios.push(curr / prev);
-                    }
-                    completedTotal += curr;
-                    if (curr > 0) completedDays++;
                 }
-
-                const dowGrowth = {};
-                for (let dow = 0; dow < 7; dow++) {
-                    const g = geomean(dowRatios[dow] || []);
-                    dowGrowth[dow] = g !== null ? clamp(g) : null;
-                }
-                const overallGeoGrowth = geomean(allRatios);
-                const overallGrowth = overallGeoGrowth !== null ? clamp(overallGeoGrowth) : null;
-                const overallAvg = completedDays > 0 ? completedTotal / completedDays : 0;
-
-                // Estimate today's full-day total based on hours elapsed
-                const hoursElapsed = today.getHours() + today.getMinutes() / 60;
-                const todayActual = salesData.data[currentDay - 1] || 0;
-                const todayEstimated = hoursElapsed > 1 ? Math.round(todayActual * (24 / hoursElapsed)) : todayActual;
-
-                // MTD pacing fallback for early-month (< 7 completed days).
-                // Per-DOW ratios with 1 sample/day are pure noise; project
-                // month total from MTD vs same-pace point in prev year and
-                // distribute remaining proportionally to prev days.
-                const useMtdPacing = (currentDay - 1) < 7;
-                let mtdRemaining = null;
-                if (useMtdPacing) {
-                    const currMtd = completedTotal + todayEstimated;
-                    let prevMtdAligned = 0;
-                    for (let j = 0; j < currentDay; j++) prevMtdAligned += prevAt(j);
-                    let prevTotalAligned = 0;
-                    for (let j = 0; j < totalDays; j++) prevTotalAligned += prevAt(j);
-                    if (prevMtdAligned > 0 && prevTotalAligned > 0) {
-                        const pacePct = prevMtdAligned / prevTotalAligned;
-                        const projectedTotal = currMtd / pacePct;
-                        mtdRemaining = Math.max(0, projectedTotal - currMtd);
-                    }
-                }
-
-                // Pre-compute prev remaining sum for proportional distribution
-                let prevRemainingSum = 0;
-                for (let j = currentDay; j < totalDays; j++) prevRemainingSum += prevAt(j);
-
-                // Build prediction for ALL days (past + today + future).
-                // Past days use per-day capped/geomean ratios so the chart
-                // shows a "model verification" line over actual past sales.
-                // Future days use MTD pacing when in early-month mode.
-                const predictionData = [];
-                for (let i = 0; i < totalDays; i++) {
-                    if (i === currentDay - 1) {
-                        predictionData.push(todayEstimated);
-                        continue;
-                    }
-                    const isFuture = i >= currentDay;
-                    if (isFuture && useMtdPacing && mtdRemaining !== null && prevRemainingSum > 0) {
-                        const weight = prevAt(i) / prevRemainingSum;
-                        predictionData.push(Math.round(mtdRemaining * weight));
-                        continue;
-                    }
-                    const dayDate = new Date(monthStart);
-                    dayDate.setDate(i + 1);
-                    const dow = dayDate.getDay();
-                    const prevVal = prevAt(i);
-                    const ratio = dowGrowth[dow] !== null ? dowGrowth[dow] : (overallGrowth !== null ? overallGrowth : 1);
-                    let predicted;
-                    if (prevVal > 0 && (dowGrowth[dow] !== null || overallGrowth !== null)) {
-                        predicted = prevVal * ratio;
-                    } else {
-                        predicted = overallAvg;
-                    }
-                    predictionData.push(Math.round(predicted));
-                }
-
-                // Split prediction into past (solid) and future (dashed) segments
-                const predPast = predictionData.map((v, i) => i < currentDay ? v : null);
-                const predFuture = predictionData.map((v, i) => i >= currentDay - 1 ? v : null);
-
-                datasets.push({
-                    type: 'line',
-                    label: 'Predicție verificare',
-                    data: predPast,
-                    borderColor: isDark ? 'rgba(16, 185, 129, 0.4)' : 'rgba(5, 150, 105, 0.4)',
-                    backgroundColor: 'transparent',
-                    borderWidth: 1.5, fill: false, tension: 0.3,
-                    pointRadius: 0, pointHoverRadius: 3,
-                    spanGaps: false,
-                    yAxisID: 'y',
-                    order: 0,
-                });
-                datasets.push({
-                    type: 'line',
-                    label: 'Predicție (RON)',
-                    data: predFuture,
-                    borderColor: isDark ? 'rgba(16, 185, 129, 0.7)' : 'rgba(5, 150, 105, 0.7)',
-                    backgroundColor: isDark ? 'rgba(16, 185, 129, 0.05)' : 'rgba(5, 150, 105, 0.05)',
-                    borderWidth: 2, borderDash: [6, 3], fill: true, tension: 0.3,
-                    pointRadius: 0, pointHoverRadius: 4,
-                    spanGaps: false,
-                    yAxisID: 'y',
-                    order: 0,
-                });
-                } // end CURRENT-month branch
-            } // end prediction block (chartMode !== 'past')
+            }
 
             new Chart(ctx, {
                 type: 'bar',
@@ -1325,13 +1229,23 @@
                                         }
                                     }
 
-                                    // Show prediction (future or verification)
+                                    // Prediction: frozen (made the day before) and/or current model
                                     const predFutureDs = chart.data.datasets.find(d => d.label === 'Predicție (RON)');
                                     const predPastDs = chart.data.datasets.find(d => (d.label || '').includes('verificare'));
-                                    const predVal = predFutureDs?.data[idx] ?? predPastDs?.data[idx] ?? null;
-                                    if (predVal !== null && predVal !== undefined) {
+                                    const frozenVal = predPastDs?.data[idx] ?? null;
+                                    const predVal = predFutureDs?.data[idx] ?? null;
+                                    const evo = chartMeta && Array.isArray(chartMeta.evolution) ? chartMeta.evolution[idx] : null;
+                                    if (frozenVal !== null || predVal !== null || (evo !== null && evo !== undefined)) {
                                         lines.push('');
+                                    }
+                                    if (frozenVal !== null) {
+                                        lines.push('🟢 Prezis cu o zi înainte: ' + fmt(frozenVal) + ' ' + currency);
+                                    }
+                                    if (predVal !== null) {
                                         lines.push('🟢 Predicție: ' + fmt(predVal) + ' ' + currency);
+                                    }
+                                    if (evo !== null && evo !== undefined) {
+                                        lines.push('Total lună prezis la final de zi: ' + fmt(evo) + ' ' + currency);
                                     }
 
                                     return lines;

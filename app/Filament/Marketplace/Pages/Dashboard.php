@@ -262,7 +262,7 @@ class Dashboard extends Page
             }
 
             // Cards under chart — uses cache window that varies per mode.
-            $summaryKey = "mp_dash_chart_summary_{$marketplaceId}_{$monthRef}_" . ($chartMonthMode === 'current' ? $nowRo->format('Y-m-d-H') : 'static');
+            $summaryKey = "mp_dash_chart_summary_v2_{$marketplaceId}_{$monthRef}_" . ($chartMonthMode === 'current' ? $nowRo->format('Y-m-d-H') : 'static');
             $summaryTtl = $chartMonthMode === 'current' ? 300 : 86400;
             $chartSummary = Cache::remember(
                 $summaryKey,
@@ -302,8 +302,22 @@ class Dashboard extends Page
             $minMonth = Carbon::create(2024, 1, 1, 0, 0, 0, $tz);
             $maxMonth = $nowRo->copy()->addMonths(12)->startOfMonth();
 
+            // Snapshot-urile nopții: ce a prezis modelul atunci, nu recalculat azi.
+            $forecastHistory = $chartMonthMode === 'future'
+                ? ['verify' => null, 'evolution' => null, 'backfilled_until' => null]
+                : Cache::remember(
+                    "mp_dash_forecast_hist_{$marketplaceId}_{$monthRef}",
+                    600,
+                    fn () => $this->forecastHistory($marketplaceId, $monthRef, $chartDays)
+                );
+            $chartSummary['forecast_evolution'] = $forecastHistory['evolution'];
+            $chartSummary['forecast_backfilled_until'] = $forecastHistory['backfilled_until'];
+
             $chartMonthMeta = [
                 'mode' => $chartMonthMode,
+                'forecast' => $chartMonthMode === 'past' ? null : ($chartSummary['predicted_sales_series'] ?? null),
+                'verify' => $forecastHistory['verify'],
+                'evolution' => $forecastHistory['evolution'],
                 'monthRef' => $monthRef,
                 'monthStart' => $chartMonthDate->format('Y-m-d'),
                 'monthLabel' => $chartMonthDate->locale('ro')->translatedFormat('F Y'),
@@ -934,8 +948,44 @@ class Dashboard extends Page
             'prev_year_sales' => array_sum($prevSalesArr),
             'prev_year_tickets' => array_sum($prevTicketsArr),
             'predicted_sales' => (float) array_sum($predicted),
+            'predicted_sales_series' => array_map(fn ($v) => round((float) $v, 2), $predicted),
             'predicted_tickets' => (int) round(array_sum($predictedTickets)),
         ];
+    }
+
+    /**
+     * Frozen forecast history of a month, from the nightly snapshots.
+     * verify[i]    = what was predicted for day i+1 at the end of the day before
+     * evolution[i] = month total predicted at the end of day i+1
+     *
+     * @return array{verify: ?array, evolution: ?array, backfilled_until: ?int}
+     */
+    private function forecastHistory(int $marketplaceId, string $month, int $daysInMonth): array
+    {
+        $snaps = \App\Models\MarketplaceForecastSnapshot::where('marketplace_client_id', $marketplaceId)
+            ->where('month', $month)
+            ->where('model', \App\Services\Marketplace\SalesForecastService::MODEL)
+            ->get(['as_of_day', 'predicted_sales', 'sales_series', 'backfilled'])
+            ->keyBy('as_of_day');
+
+        if ($snaps->isEmpty()) {
+            return ['verify' => null, 'evolution' => null, 'backfilled_until' => null];
+        }
+
+        $verify = [];
+        $evolution = [];
+        for ($i = 0; $i < $daysInMonth; $i++) {
+            $prevDay = $snaps->get($i);
+            $verify[] = $prevDay ? round((float) ($prevDay->sales_series[$i] ?? 0)) : null;
+            $own = $snaps->get($i + 1);
+            $evolution[] = $own ? round((float) $own->predicted_sales) : null;
+        }
+        if (count(array_filter($verify, fn ($v) => $v !== null)) === 0) {
+            $verify = null;
+        }
+        $backfilled = $snaps->filter(fn ($s) => $s->backfilled)->keys()->max();
+
+        return ['verify' => $verify, 'evolution' => $evolution, 'backfilled_until' => $backfilled ? (int) $backfilled : null];
     }
 
     /**
@@ -997,14 +1047,9 @@ class Dashboard extends Page
     }
 
     /**
-     * Day-by-day prediction matching the chart JS in dashboard.blade.php.
-     * Returns the full-month series (past actuals + today extrapolation +
-     * future predicted). Sum it for the predicted monthly total.
-     *
-     * @param array<int, float|int> $current Daily actuals for the month so far
-     *                                       (length = days in current month)
-     * @param array<int, float|int> $prev    Daily actuals for the same month
-     *                                       last year (length = days in that month)
+     * Day-by-day prediction for the month (past actuals + today extrapolated +
+     * future forecast). Sum it for the predicted monthly total. The model lives
+     * in SalesForecastService so snapshots and the backtest run the same code.
      */
     private function predictMonthlySeries(
         array $current,
@@ -1013,152 +1058,20 @@ class Dashboard extends Page
         int $daysInMonth,
         string $tz,
         ?Carbon $monthDate = null,
-        string $mode = 'current',
+        string $mode = current,
         ?float $futureGrowth = null,
     ): array {
         $now = Carbon::now($tz);
-        $monthStart = ($monthDate ?? $now)->copy()->startOfMonth();
-        $prevMonthStart = $monthStart->copy()->subYear();
-        $prevDaysInMonth = $prevMonthStart->daysInMonth;
 
-        // DOW shift between adjacent years — see backtest analysis on
-        // payout dashboards. Without this, "Wednesday ratio" at index i
-        // actually compared current Wednesday vs prev Tuesday.
-        $currDowAtFirst = (int) $monthStart->dayOfWeek;
-        $prevDowAtFirst = (int) $prevMonthStart->dayOfWeek;
-        $dowShift = (($currDowAtFirst - $prevDowAtFirst) + 7) % 7;
-
-        $prevAt = function (int $i) use ($prev, $dowShift, $prevDaysInMonth): float {
-            $prevIdx = $i + $dowShift;
-            if ($prevIdx < 0 || $prevIdx >= count($prev) || $prevIdx >= $prevDaysInMonth) {
-                return 0.0;
-            }
-            return (float) ($prev[$prevIdx] ?? 0);
-        };
-
-        $clampGlobal = fn (float $x): float => max(0.3, min(3.5, $x));
-
-        // PAST month: month is done, no prediction — return actuals.
-        if ($mode === 'past') {
-            $out = [];
-            for ($i = 0; $i < $daysInMonth; $i++) {
-                $out[] = (float) ($current[$i] ?? 0);
-            }
-            return $out;
-        }
-
-        // FUTURE month: no current observations exist. Predict every day
-        // as prev[i+shift] × (growth from current month MTD vs prev year
-        // MTD). If no growth basis available, assume parity.
-        if ($mode === 'future') {
-            $growth = $futureGrowth !== null ? $clampGlobal($futureGrowth) : 1.0;
-            $out = [];
-            for ($i = 0; $i < $daysInMonth; $i++) {
-                $out[] = round($prevAt($i) * $growth);
-            }
-            return $out;
-        }
-
-        // Smoothing helpers — backtest on May+April 2025 showed that
-        // arithmetic mean + uncapped growth ratios let one big early-
-        // month day (event launch, promo spike) poison the whole month's
-        // prediction. April day-5 cutoff went from +70% off to +51% off
-        // just from adding these two, and to +51% with MTD pacing on top.
-        //
-        // Caps reflect realistic year-over-year growth for marketplace
-        // ticketing: nothing should grow 4× or shrink to 30% on a single
-        // DOW. Anything outside that band is signal-too-weak; fall back
-        // to overall growth (also capped).
-        $clamp = fn (float $x): float => max(0.3, min(3.5, $x));
-
-        // Geometric mean dampens single-day outliers far better than
-        // arithmetic. sqrt(0.5 × 5) = 1.58 vs arithmetic (0.5 + 5) / 2 = 2.75.
-        $geomean = function (array $vals) {
-            $vals = array_filter($vals, fn ($v) => $v > 0);
-            if (empty($vals)) return null;
-            if (count($vals) === 1) return reset($vals);
-            $sumLog = 0.0;
-            foreach ($vals as $v) $sumLog += log($v);
-            return exp($sumLog / count($vals));
-        };
-
-        // Collect ratios from completed days (excludes today which is partial).
-        $dowRatios = [];
-        $allRatios = [];
-        $completedTotal = 0.0;
-        $completedDays = 0;
-        for ($i = 0; $i < $currentDay - 1 && $i < count($current); $i++) {
-            $dow = (int) $monthStart->copy()->addDays($i)->dayOfWeek;
-            $curr = (float) ($current[$i] ?? 0);
-            $prv = $prevAt($i);
-            if ($prv > 0 && $curr > 0) {
-                $dowRatios[$dow][] = $curr / $prv;
-                $allRatios[] = $curr / $prv;
-            }
-            $completedTotal += $curr;
-            if ($curr > 0) $completedDays++;
-        }
-        $dowGrowth = [];
-        for ($dow = 0; $dow < 7; $dow++) {
-            $g = $geomean($dowRatios[$dow] ?? []);
-            $dowGrowth[$dow] = $g !== null ? $clamp($g) : null;
-        }
-        $overallGeoGrowth = $geomean($allRatios);
-        $overallGrowth = $overallGeoGrowth !== null ? $clamp($overallGeoGrowth) : null;
-        $overallAvg = $completedDays > 0 ? $completedTotal / $completedDays : 0.0;
-
-        // Today: extrapolate by hours-elapsed.
-        $hoursElapsed = $now->hour + $now->minute / 60;
-        $todayActual = (float) ($current[$currentDay - 1] ?? 0);
-        $todayEstimated = $hoursElapsed > 1 ? round($todayActual * (24 / $hoursElapsed)) : $todayActual;
-
-        // MTD pacing fallback for cutoff < 7 — with so few completed
-        // days, per-DOW ratios are 1-sample noise. Project total month
-        // from current month-to-date vs same-pace point in prev year,
-        // then distribute the remaining proportionally to prev days
-        // (preserves DOW shape without the per-day amplification).
-        $useMtdPacing = ($currentDay - 1) < 7;
-        $mtdRemaining = null;
-        if ($useMtdPacing) {
-            $currMtd = $completedTotal + (float) $todayEstimated;
-            $prevMtdAligned = 0.0;
-            for ($j = 0; $j < $currentDay; $j++) $prevMtdAligned += $prevAt($j);
-            $prevTotalAligned = 0.0;
-            for ($j = 0; $j < $daysInMonth; $j++) $prevTotalAligned += $prevAt($j);
-            if ($prevMtdAligned > 0 && $prevTotalAligned > 0) {
-                $pacePct = $prevMtdAligned / $prevTotalAligned;
-                $projectedTotal = $currMtd / $pacePct;
-                $mtdRemaining = max(0.0, $projectedTotal - $currMtd);
-            }
-        }
-
-        // Pre-compute prev remaining sum for proportional distribution.
-        $prevRemainingSum = 0.0;
-        for ($j = $currentDay; $j < $daysInMonth; $j++) $prevRemainingSum += $prevAt($j);
-
-        $out = [];
-        for ($i = 0; $i < $daysInMonth; $i++) {
-            if ($i < $currentDay - 1) {
-                $out[] = (float) ($current[$i] ?? 0);
-            } elseif ($i === $currentDay - 1) {
-                $out[] = (float) $todayEstimated;
-            } else {
-                if ($useMtdPacing && $mtdRemaining !== null && $prevRemainingSum > 0) {
-                    $weight = $prevAt($i) / $prevRemainingSum;
-                    $out[] = round($mtdRemaining * $weight);
-                    continue;
-                }
-                $dow = (int) $monthStart->copy()->addDays($i)->dayOfWeek;
-                $growth = $dowGrowth[$dow] ?? $overallGrowth ?? 1.0;
-                $prv = $prevAt($i);
-                if ($prv > 0 && ($dowGrowth[$dow] !== null || $overallGrowth !== null)) {
-                    $out[] = round($prv * $growth);
-                } else {
-                    $out[] = round($overallAvg);
-                }
-            }
-        }
-        return $out;
+        return app(\App\Services\Marketplace\SalesForecastService::class)->predict(
+            $current,
+            $prev,
+            ($monthDate ?? $now)->copy()->startOfMonth(),
+            $currentDay,
+            $now->hour + $now->minute / 60,
+            $mode,
+            $futureGrowth,
+        );
     }
 
     private function getTicketChartData(int $marketplaceId, Carbon $startDate, Carbon $endDate, int $days, bool $fullMonth = false, bool $excludeLegacy = true): array

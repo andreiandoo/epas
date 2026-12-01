@@ -29,6 +29,13 @@ Schedule::command('dashboard:warm')
     ->withoutOverlapping()
     ->timezone('Europe/Bucharest');
 
+// Predicția lunii la finalul zilei de ieri, salvată ca să se poată verifica
+// ulterior (linia „Predicție verificare” din dashboard citește de aici).
+Schedule::command('marketplace:forecast-snapshot')
+    ->dailyAt('00:15')
+    ->withoutOverlapping()
+    ->timezone('Europe/Bucharest');
+
 // Refresh dynamic contact lists nightly so newsletter targeting stays
 // accurate without admins clicking the per-list "Sync" button. Daily
 // 03:00 Europe/Bucharest is the off-peak window the rest of the
