@@ -1605,9 +1605,18 @@ class OrderResource extends Resource
             $html .= "<div style='{$subStyle}'>💳 Suma revine AmBilet (transferat furnizorului plată card cultural)</div>";
         }
 
+        // === CARD CADOU (încasat de marketplace; organizatorul primește prețul întreg) ===
+        $giftCardAmount = (float) ($record->gift_card_amount ?? 0);
+        if ($giftCardAmount > 0) {
+            $giftCode = (string) (((array) ($record->gift_card_codes ?? []))[0] ?? '');
+            $html .= "<div style='{$headStyle}'>Card cadou</div>";
+            $html .= "<div style='{$rowStyle}'><span style='{$labelStyle}'>Plătit cu cardul cadou" . ($giftCode !== '' ? ' (' . e($giftCode) . ')' : '') . "</span><span style='font-size:12px;font-weight:600;color:#10B981;'>-" . number_format($giftCardAmount, 2) . " {$currency}</span></div>";
+            $html .= "<div style='{$subStyle}'>Nu e reducere: organizatorul primește prețul întreg al biletelor.</div>";
+        }
+
         // === TOTAL ===
         $html .= "<div style='display:flex;justify-content:space-between;align-items:center;padding:12px 0 0;margin-top:6px;border-top:2px solid rgba(51,65,85,0.5);'>
-            <span style='font-size:13px;font-weight:600;color:white;'>Total plătit</span>
+            <span style='font-size:13px;font-weight:600;color:white;'>" . ($giftCardAmount > 0 ? 'Total plătit cu cardul bancar' : 'Total plătit') . "</span>
             <span style='font-size:18px;font-weight:700;color:white;'>" . number_format($orderTotal, 2) . " {$currency}</span>
         </div>";
         if ($vatTotal > 0) {
@@ -1772,12 +1781,23 @@ class OrderResource extends Resource
             ";
         }
 
+        // Card cadou: partea plătită cu cardul nu intră în „Total plătit” cu cardul bancar
+        $giftCardPaid = (float) ($record->gift_card_amount ?? 0);
+        if ($giftCardPaid > 0) {
+            $html .= "
+                <div style='display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5);'>
+                    <span style='font-size: 13px; color: #94A3B8;'>Plătit cu cardul cadou</span>
+                    <span style='font-size: 13px; font-weight: 600; color: #10B981;'>-" . number_format($giftCardPaid, 2) . " {$currency}</span>
+                </div>
+            ";
+        }
+
         // Calculate final total
         // POS orders: customer pays the ticket face value only (no commission added on top)
         $finalTotal = $isPosOrder
             ? ($ticketsValue - $discount + $insuranceAmount)
             : ($isOnTop
-                ? ($ticketsValue + $commission + $commissionVat - $discount + $insuranceAmount)
+                ? ($ticketsValue + $commission + $commissionVat - $discount + $insuranceAmount - $giftCardPaid)
                 : $total);
 
         // Total
