@@ -18,6 +18,7 @@ class MarketplacePassProduct extends Model
         'cancel_hours', 'max_active_events',
         'kind', 'tagline', 'audience', 'highlights', 'gift_text', 'accent_color', 'cover_image', 'logo_image',
         'reference_ticket_price', 'sort_order',
+        'reservations_open_at', 'booking_window_days', 'gift_event_id', 'gift_ticket_type_id', 'gift_tickets',
     ];
 
     /** Tipurile de abonament, pentru filtrele de pe pagina publică. */
@@ -42,6 +43,8 @@ class MarketplacePassProduct extends Model
         'highlights'            => 'array',
         'reference_ticket_price' => 'decimal:2',
         'sort_order'            => 'integer',
+        'booking_window_days'   => 'integer',
+        'gift_tickets'          => 'integer',
     ];
 
     /** Ecranele de eveniment arată câmpurile de abonament doar dacă există abonamente. */
@@ -84,6 +87,39 @@ class MarketplacePassProduct extends Model
         }
 
         return array_values(array_unique(array_filter($ids)));
+    }
+
+    public function giftEvent(): BelongsTo
+    {
+        return $this->belongsTo(Event::class, 'gift_event_id');
+    }
+
+    public function giftTicketType(): BelongsTo
+    {
+        return $this->belongsTo(TicketType::class, 'gift_ticket_type_id');
+    }
+
+    public function hasGift(): bool
+    {
+        return $this->gift_event_id && $this->gift_ticket_type_id && (int) $this->gift_tickets > 0;
+    }
+
+    /**
+     * De când se poate rezerva la un spectacol care începe la $start: cea mai
+     * târzie dintre deschiderea rezervărilor și fereastra de zile. Ora locală.
+     */
+    public function bookingOpensAt(?Carbon $start = null): ?Carbon
+    {
+        $tz = MarketplaceTz::DEFAULT_TIMEZONE;
+        $dates = [];
+        if ($this->reservations_open_at) {
+            $dates[] = Carbon::parse($this->reservations_open_at, $tz);
+        }
+        if ($start && (int) $this->booking_window_days > 0) {
+            $dates[] = $start->copy()->setTimezone($tz)->subDays((int) $this->booking_window_days)->startOfDay();
+        }
+
+        return $dates ? max($dates) : null;
     }
 
     public function variants(): HasMany

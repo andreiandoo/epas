@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Order;
+use App\Services\Passes\PassGifts;
 use App\Services\Passes\PassOrders;
 use App\Services\Passes\PassReservations;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +34,10 @@ class PassOrderObserver
 
                 if (in_array($status, ['paid', 'confirmed', 'completed'], true)) {
                     PassOrders::activate($order);
+                    PassGifts::issueForOrder($order);
                 } elseif (in_array($status, ['cancelled', 'refunded'], true)) {
                     PassOrders::cancel($order);
+                    PassGifts::cancelForOrder($order);
                 }
             } catch (\Throwable $e) {
                 Log::error('Pass order sync failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);

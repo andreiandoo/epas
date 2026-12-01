@@ -235,6 +235,7 @@ class PassController extends BaseController
             } catch (\Throwable $e) {
                 Log::channel('marketplace')->warning('Test pass e-mail failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
             }
+            \App\Services\Passes\PassGifts::issueForOrder($order);
         }
 
         return $this->success([
@@ -396,6 +397,15 @@ class PassController extends BaseController
             'audience'              => $product->audience,
             'highlights'            => array_values(array_filter((array) $product->highlights)),
             'gift_text'             => $product->gift_text,
+            // biletele cadou emise la cumpărare
+            'gift'                  => $product->hasGift() && $product->giftEvent ? [
+                'tickets' => (int) $product->gift_tickets,
+                'event'   => $title($product->giftEvent),
+                'date'    => $product->giftEvent->event_date?->format('Y-m-d'),
+            ] : null,
+            // reguli de rezervare
+            'reservations_open_at'  => $product->reservations_open_at ? \Carbon\Carbon::parse($product->reservations_open_at)->format('Y-m-d H:i') : null,
+            'booking_window_days'   => $product->booking_window_days ?: null,
             'accent_color'          => $product->accent_color ?: null,
             'cover_url'             => $this->imageUrl($product->cover_image ?: $product->organizer->cover_image),
             'logo_url'              => $this->imageUrl($product->logo_image ?: $product->organizer->logo),

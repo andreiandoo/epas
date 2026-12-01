@@ -84,6 +84,23 @@ class PassProductResource extends Resource
             ->all();
     }
 
+    /** Tipurile de bilet fără loc pe hartă ale evenimentului cadou. */
+    public static function giftTicketTypeOptions(int $eventId): array
+    {
+        if (!$eventId) {
+            return [];
+        }
+
+        return \App\Models\TicketType::where('event_id', $eventId)
+            ->whereHas('event', fn ($q) => $q->where('marketplace_client_id', static::getMarketplaceClientId()))
+            ->with(['seatingRows', 'seatingSections'])
+            ->orderBy('sort_order')
+            ->get()
+            ->reject(fn ($t) => \App\Services\Passes\PassReservations::isSeated($t))
+            ->mapWithKeys(fn ($t) => [$t->id => $t->name . ' (#' . $t->id . ')'])
+            ->all();
+    }
+
     /** Primul organizator ales e principalul; restul sunt societățile suplimentare. */
     public static function saveOrganizers(MarketplacePassProduct $record, array $ids): void
     {
@@ -192,6 +209,29 @@ class PassProductResource extends Resource
                                         ->defaultItems(1)
                                         ->addActionLabel('Adaugă categorie'),
                                 ]),
+
+                            SC\Section::make('Bilete cadou')
+                                ->description('Bilete reale la un eveniment, emise automat la fiecare abonament cumpărat. Nu scad intrări din abonament.')
+                                ->schema([
+                                    Forms\Components\Select::make('gift_event_id')
+                                        ->label('Eveniment')
+                                        ->options(fn (Get $get) => static::eventOptions((array) $get('organizer_ids')))
+                                        ->searchable()
+                                        ->live()
+                                        ->afterStateUpdated(fn (Set $set) => $set('gift_ticket_type_id', null))
+                                        ->hintIcon($tip, tooltip: 'Ex. petrecerea de Crăciun. Evenimentele viitoare ale organizatorilor aleși, publicate sau nu.')
+                                        ->columnSpan(2),
+                                    Forms\Components\Select::make('gift_ticket_type_id')
+                                        ->label('Tip de bilet')
+                                        ->options(fn (Get $get) => static::giftTicketTypeOptions((int) $get('gift_event_id')))
+                                        ->required(fn (Get $get) => (bool) $get('gift_event_id'))
+                                        ->hintIcon($tip, tooltip: 'Doar tipuri fără loc pe hartă: biletele se emit fără ca clientul să aleagă locul.'),
+                                    Forms\Components\TextInput::make('gift_tickets')->label('Bilete pe abonament')
+                                        ->numeric()->integer()->minValue(0)->maxValue(20)->default(0)
+                                        ->required(fn (Get $get) => (bool) $get('gift_event_id')),
+                                ])
+                                ->columns(4)
+                                ->collapsible(),
                         ]),
 
                     SC\Tabs\Tab::make('Spectacole')
@@ -232,6 +272,13 @@ class PassProductResource extends Resource
                             ])->columns(3),
 
                             SC\Section::make('Reguli de rezervare')->schema([
+                                Forms\Components\DateTimePicker::make('reservations_open_at')->label('Rezervările se deschid pe')
+                                    ->timezone(config('app.timezone'))->format('Y-m-d H:i:s')->seconds(false)
+                                    ->hintIcon($tip, tooltip: 'Până atunci abonamentul se poate cumpăra, dar nu se pot rezerva spectacole. Gol = imediat după cumpărare.'),
+                                Forms\Components\TextInput::make('booking_window_days')->label('Rezervare cu cel mult')
+                                    ->suffix('zile înainte de spectacol')
+                                    ->numeric()->integer()->minValue(1)->maxValue(730)
+                                    ->hintIcon($tip, tooltip: 'Ex. 30: la un spectacol din 15 martie se poate rezerva de pe 13 februarie. Gol = oricând.'),
                                 Forms\Components\TextInput::make('cancel_hours')->label('Anulare până la')
                                     ->suffix('ore înainte')
                                     ->numeric()->integer()->minValue(0)->default(24)->required(),

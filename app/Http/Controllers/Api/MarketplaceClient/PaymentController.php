@@ -1259,7 +1259,8 @@ class PaymentController extends BaseController
             $adminHtml = $banner . $html;
 
             // Rezervările de probă din abonamente nu anunță echipa
-            if (\App\Services\Passes\PassReservations::isReservationOrder($order) && !empty($order->meta['pass_test'])) {
+            if ((\App\Services\Passes\PassReservations::isReservationOrder($order) || \App\Services\Passes\PassGifts::isGiftOrder($order))
+                && !empty($order->meta['pass_test'])) {
                 return;
             }
 

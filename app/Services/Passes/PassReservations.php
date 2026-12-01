@@ -125,6 +125,14 @@ class PassReservations
             return 'Nu mai ai intrări pe acest abonament.';
         }
 
+        // Deschiderea rezervărilor și fereastra de zile înainte de spectacol
+        $opens = $product->bookingOpensAt($start);
+        if ($opens && now()->lt($opens)) {
+            $when = $opens->format('d.m.Y') . ($opens->format('H:i') !== '00:00' ? ', ora ' . $opens->format('H:i') : '');
+
+            return 'Rezervările la acest spectacol se deschid pe ' . $when . '.';
+        }
+
         $active = $this->upcoming($pass);
         $others = $active->reject(fn ($r) => $r->event_id === $event->id);
 
@@ -559,7 +567,7 @@ class PassReservations
     }
 
     /** Aceleași limite de stoc ca la vânzarea normală. */
-    protected function takeStock(Event $event, TicketType $type, int $quantity): void
+    public function takeStock(Event $event, TicketType $type, int $quantity): void
     {
         $soldOut = new \DomainException('Nu mai sunt destule locuri în categoria ta la acest spectacol.');
 

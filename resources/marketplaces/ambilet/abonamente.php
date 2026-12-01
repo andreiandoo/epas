@@ -256,12 +256,17 @@ if ($detail) {
 
         <div class="ap-gut ap-dwrap" style="--acc:<?= $h($acc) ?>;--accsoft:<?= $h($soft($acc)) ?>">
             <div class="ap-main">
-                <?php if (!empty($p['highlights']) || $p['gift_text'] || $p['description']): ?>
+                <?php
+                $gift = $p['gift'] ?? null;
+                $giftLine = $p['gift_text'] ?: ($gift ? $gift['tickets'] . ' ' . ($gift['tickets'] === 1 ? 'bilet' : 'bilete') . ' la ' . $gift['event'] . (!empty($gift['date']) ? ', ' . $date($gift['date']) : '') : '');
+                $opensAt = !empty($p['reservations_open_at']) ? strtotime($p['reservations_open_at']) : null;
+                ?>
+                <?php if (!empty($p['highlights']) || $giftLine || $p['description']): ?>
                 <section class="ap-sec"><h2>Ce primești</h2>
                     <?php if (!empty($p['highlights'])): ?>
                         <div class="ap-high"><?php foreach ($p['highlights'] as $line): ?><div><?= $ic('check') ?><span><?= $h($line) ?></span></div><?php endforeach; ?></div>
                     <?php endif; ?>
-                    <?php if ($p['gift_text']): ?><div class="ap-gift"><?= $ic('gift') ?><span><b>Cadou:</b> <?= $h($p['gift_text']) ?></span></div><?php endif; ?>
+                    <?php if ($giftLine): ?><div class="ap-gift"><?= $ic('gift') ?><span><b>Cadou:</b> <?= $h($giftLine) ?><?= $gift ? '. Biletele vin pe email după cumpărare.' : '' ?></span></div><?php endif; ?>
                     <?php if (!empty($p['description_html'])): ?><div class="desc ap-rich"><?= $p['description_html'] ?></div><?php elseif ($p['description']): ?><p class="desc"><?= nl2br($h($p['description'])) ?></p><?php endif; ?>
                 </section>
                 <?php endif; ?>
@@ -287,6 +292,8 @@ if ($detail) {
                         <div><b>Rezervi din contul tău</b><span>Alegi spectacolul și locurile pe hartă, când vrei.</span></div>
                         <div><b>Valabil până la <?= $h($date($p['valid_until'])) ?></b><span>Intrările nefolosite până atunci se pierd.</span></div>
                         <div><b>Fără rambursare</b><span>Abonamentul nu se rambursează după cumpărare.</span></div>
+                        <?php if ($opensAt && $opensAt > time()): ?><div><b>Rezervările se deschid pe <?= $h(date('d.m.Y', $opensAt)) ?></b><span>Până atunci îl poți cumpăra; spectacolele le rezervi de la această dată.</span></div><?php endif; ?>
+                        <?php if (!empty($p['booking_window_days'])): $wd = (int) $p['booking_window_days']; $wdl = $wd === 1 ? '1 zi' : ($wd % 100 >= 1 && $wd % 100 <= 19 ? $wd . ' zile' : $wd . ' de zile'); ?><div><b>Rezervi cu cel mult <?= $wdl ?> înainte</b><span>Rezervarea la fiecare spectacol se deschide cu <?= $wdl ?> înainte de data lui.</span></div><?php endif; ?>
                     </div>
                     <details class="ap-faq"><summary>Cum rezerv un spectacol?</summary><p>Pe pagina spectacolului apeși „Folosește abonamentul” și alegi locurile pe hartă. Biletele vin pe email și apar în contul tău.</p></details>
                     <details class="ap-faq"><summary>Ce se întâmplă dacă un spectacol se anulează?</summary><p>Intrările rezervate se întorc în abonament.</p></details>
