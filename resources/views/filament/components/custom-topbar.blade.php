@@ -101,7 +101,8 @@
     </a>
 </div>
 @endif
-<div class="sticky top-0 z-20 px-4 py-3 mb-4 bg-white border-b border-gray-200 fi-custom-topbar dark:bg-gray-900 dark:border-gray-700">
+{{-- wire:ignore: inside a page (tenant panel) a Livewire update would re-render it from /livewire/update, without the panel's data. --}}
+<div wire:ignore class="sticky top-0 z-20 px-4 py-3 mb-4 bg-white border-b border-gray-200 fi-custom-topbar dark:bg-gray-900 dark:border-gray-700">
     <div class="flex items-center justify-between max-w-full gap-4 ep-topbar-row" @if($panelType === 'marketplace') x-data="{ searchOpen: false }" @endif>
         {{-- Sidebar toggle. Mobile: open the drawer. Desktop: collapse/expand the
              sidebar to an icon-only rail. Filament's native isOpenDesktop state is

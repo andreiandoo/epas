@@ -103,8 +103,9 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(false)
             ->userMenu(false)
 
-            // Custom topbar above fi-main (same placement as marketplace panel)
-            ->renderHook('panels::page.start', fn (): string => view('filament.components.custom-topbar')->render())
+            // Custom topbar above fi-main (same placement as marketplace panel): in the layout, outside the page
+            // component, so Livewire updates don't morph it (inside the page it shifted the morph and rebuilt forms).
+            ->renderHook('panels::content.before', fn (): string => view('filament.components.custom-topbar')->render())
 
             // Sticky / floating save button for long forms
             ->renderHook('panels::body.end', fn (): string => view('filament.sticky-actions')->render())
