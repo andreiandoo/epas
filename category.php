@@ -140,19 +140,19 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <div class="px-4 mx-auto max-w-7xl">
         <div class="flex flex-wrap items-center gap-3">
             <select id="filterCity" class="px-4 py-2.5 pr-10 text-sm font-medium bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <option value="">Toate orasele</option>
+                <option value="">Toate orașele</option>
             </select>
             <select id="filterDate" class="px-4 py-2.5 pr-10 text-sm font-medium bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <option value="">Oricand</option>
-                <option value="today">Astazi</option>
-                <option value="tomorrow">Maine</option>
+                <option value="">Oricând</option>
+                <option value="today">Astăzi</option>
+                <option value="tomorrow">Mâine</option>
                 <option value="weekend">Weekend</option>
-                <option value="this_week">Saptamana aceasta</option>
+                <option value="this_week">Săptămâna aceasta</option>
                 <option value="this_month">Luna aceasta</option>
                 <option value="next_month">Luna viitoare</option>
             </select>
             <select id="filterPrice" class="px-4 py-2.5 pr-10 text-sm font-medium bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary">
-                <option value="">Orice pret</option>
+                <option value="">Orice preț</option>
                 <option value="0-50">Sub 50 lei</option>
                 <option value="50-100">50 - 100 lei</option>
                 <option value="100-200">100 - 200 lei</option>
@@ -164,8 +164,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                 <select id="sortEvents" class="px-4 py-2.5 pr-10 text-sm font-medium bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary">
                     <option value="date_asc">Data (aproape)</option>
                     <option value="date_desc">Data (departe)</option>
-                    <option value="price_asc">Pret (mic)</option>
-                    <option value="price_desc">Pret (mare)</option>
+                    <option value="price_asc">Preț (mic)</option>
+                    <option value="price_desc">Preț (mare)</option>
                     <option value="popularity">Popularitate</option>
                 </select>
             </div>
@@ -186,17 +186,17 @@ require_once __DIR__ . '/includes/header.php'; ?>
         <div>
             <label class="block mb-2 text-sm font-medium text-gray-700">Oraș</label>
             <select id="filterCityMobile" class="w-full px-4 py-3 text-sm font-medium border border-gray-200 bg-gray-50 rounded-xl" onchange="document.getElementById('filterCity').value = this.value;">
-                <option value="">Toate orasele</option>
+                <option value="">Toate orașele</option>
             </select>
         </div>
         <div>
             <label class="block mb-2 text-sm font-medium text-gray-700">Dată</label>
             <select id="filterDateMobile" class="w-full px-4 py-3 text-sm font-medium border border-gray-200 bg-gray-50 rounded-xl" onchange="document.getElementById('filterDate').value = this.value;">
-                <option value="">Oricand</option>
-                <option value="today">Astazi</option>
-                <option value="tomorrow">Maine</option>
+                <option value="">Oricând</option>
+                <option value="today">Astăzi</option>
+                <option value="tomorrow">Mâine</option>
                 <option value="weekend">Weekend</option>
-                <option value="this_week">Saptamana aceasta</option>
+                <option value="this_week">Săptămâna aceasta</option>
                 <option value="this_month">Luna aceasta</option>
                 <option value="next_month">Luna viitoare</option>
             </select>
@@ -204,7 +204,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
         <div>
             <label class="block mb-2 text-sm font-medium text-gray-700">Preț</label>
             <select id="filterPriceMobile" class="w-full px-4 py-3 text-sm font-medium border border-gray-200 bg-gray-50 rounded-xl" onchange="document.getElementById('filterPrice').value = this.value;">
-                <option value="">Orice pret</option>
+                <option value="">Orice preț</option>
                 <option value="0-50">Sub 50 lei</option>
                 <option value="50-100">50 - 100 lei</option>
                 <option value="100-200">100 - 200 lei</option>

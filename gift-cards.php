@@ -30,6 +30,37 @@ $noIndex = !$isOpen || $isTester;
 
 // de unde a venit cumpărătorul (?src= din promo-uri); trece prin formular până la comandă
 $gcSrc = preg_replace('/[^a-z0-9-]/', '', strtolower((string) ($_POST['src'] ?? $_GET['src'] ?? '')));
+
+// Hero după sursă: titlul (partea din <span> e accentuată) și textul de sub el.
+// Sursele fără intrare aici (meniu, acasă, listări, blog, cont) păstrează textul general.
+$gcHero = ['Dăruiește o seară', 'în oraș', 'Pui o sumă pe card, iar cine îl primește își alege singur concertul sau piesa, oricând în următorul an.'];
+$gcHeroBySrc = [
+    'eveniment'    => ['Nu știi ce i-ar plăcea?', 'Lasă-l să aleagă', 'Pui o sumă pe card, iar cine îl primește își alege singur biletele, la orice concert sau spectacol, oricând în următorul an.'],
+    'soldout'      => ['S-au terminat biletele?', 'Dăruiește altă seară', 'Pentru evenimentul ăsta nu mai sunt locuri, dar cu un card cadou își alege alt concert sau altă piesă, oricând în următorul an.'],
+    'artist'       => ['Pentru fanul', 'din viața ta', 'Pui o sumă pe card și își ia bilete la concertul pe care îl așteaptă, oricând în următorul an.'],
+    'organizator'  => ['Pentru cine nu ratează', 'nicio seară', 'Pui o sumă pe card și își alege singur următorul eveniment, oricând în următorul an.'],
+    'locatie'      => ['Pentru cine iese des', 'în oraș', 'Pui o sumă pe card și își alege singur seara, la locul preferat sau oriunde altundeva, oricând în următorul an.'],
+    'multumim'     => ['Ai biletele.', 'Ia și pentru altcineva', 'Dacă cineva ar fi vrut să vină cu tine, trimite-i un card cadou. Își alege singur biletele, oricând în următorul an.'],
+    'comanda'      => ['Ai biletele.', 'Ia și pentru altcineva', 'Dacă cineva ar fi vrut să vină cu tine, trimite-i un card cadou. Își alege singur biletele, oricând în următorul an.'],
+    'cautare'      => ['N-ai găsit ce căutai?', 'Lasă-l să aleagă', 'Pui o sumă pe card, iar cine îl primește își alege singur concertul sau piesa, oricând în următorul an.'],
+    '404'          => ['N-ai găsit ce căutai?', 'Lasă-l să aleagă', 'Pui o sumă pe card, iar cine îl primește își alege singur concertul sau piesa, oricând în următorul an.'],
+    'secret-santa' => ['Pentru Secret Santa,', 'un cadou sigur', 'Alegi suma din bugetul stabilit, iar colegul își ia bilete la ce vrea el, oricând în următorul an.'],
+];
+$gcHeroBySeason = [
+    'craciun'   => ['De Crăciun, dăruiește', 'o seară în oraș', 'Îl comanzi azi și ajunge pe 24 decembrie dimineața. Cine îl primește își alege singur concertul sau piesa, oricând în următorul an.'],
+    'valentine' => ['De Valentine’s,', 'alegeți împreună', 'Pui o sumă pe card și decideți voi unde ieșiți: concert, teatru sau stand-up, oricând în următorul an.'],
+    'martie'    => ['De 8 Martie,', 'alege ea', 'Pui o sumă pe card, iar ea își alege spectacolul sau concertul, oricând în următorul an.'],
+    'iunie'     => ['De 1 Iunie,', 'un spectacol ales de ei', 'Pui o sumă pe card și copiii își aleg singuri spectacolul, oricând în următorul an.'],
+];
+if (isset($gcHeroBySrc[$gcSrc])) {
+    $gcHero = $gcHeroBySrc[$gcSrc];
+} elseif (preg_match('/-(craciun|valentine|martie|iunie)$/', $gcSrc, $gcSeasonMatch)) {
+    // linkurile de sezon (ex. acasa-banda-craciun) folosesc textul de sezon doar cât ține sezonul
+    $gcSeasonNow = function_exists('amb_gc_season') ? amb_gc_season() : null;
+    if ($gcSeasonNow && ($gcSeasonNow['key'] ?? '') === $gcSeasonMatch[1]) {
+        $gcHero = $gcHeroBySeason[$gcSeasonMatch[1]];
+    }
+}
 $gcSrc = substr($gcSrc, 0, 40);
 
 $error = '';
@@ -156,8 +187,8 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
     <section class="gcx-hero">
         <span class="gcx-hero__glow" aria-hidden="true"></span>
         <div class="gcx-hero__in">
-            <h1 class="gcx-hero__title">Dăruiește o seară <span>în oraș</span></h1>
-            <p class="gcx-hero__lede">Pui o sumă pe card, iar cine îl primește își alege singur concertul sau piesa, oricând în următorul an.</p>
+            <h1 class="gcx-hero__title"><?= $h($gcHero[0]) ?> <span><?= $h($gcHero[1]) ?></span></h1>
+            <p class="gcx-hero__lede"><?= $h($gcHero[2]) ?></p>
             <a href="#buy" class="gcp-btn">Alege cardul <?= amb_gc_svg('arrow', 18, ' style="transform:rotate(90deg)"') ?></a>
         </div>
         <div class="gch gcx-hero__cards" aria-hidden="true">
