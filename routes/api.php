@@ -424,36 +424,37 @@ Route::prefix('public')->middleware(['seating.session'])->group(function () {
 |
 */
 
+// Closed except track-click, used by tenant sites (audit, family A).
 Route::prefix('affiliates')->middleware(['throttle:api'])->group(function () {
     // Tenant admin endpoints
     Route::post('/', [AffiliateController::class, 'store'])
-        ->name('api.affiliates.create');
+        ->middleware('marketplace.closed')->name('api.affiliates.create');
 
     Route::get('/{id}/dashboard', [AffiliateController::class, 'dashboard'])
-        ->name('api.affiliates.dashboard');
+        ->middleware('marketplace.closed')->name('api.affiliates.dashboard');
 
     Route::get('/{id}/export', [AffiliateController::class, 'export'])
-        ->name('api.affiliates.export');
+        ->middleware('marketplace.closed')->name('api.affiliates.export');
 
     // Affiliate self-service endpoint
     Route::get('/me', [AffiliateController::class, 'me'])
-        ->name('api.affiliates.me');
+        ->middleware('marketplace.closed')->name('api.affiliates.me');
 
     // Tracking endpoints
     Route::post('/track-click', [AffiliateController::class, 'trackClick'])
         ->name('api.affiliates.track-click');
 
     Route::post('/attribute-order', [AffiliateController::class, 'attributeOrder'])
-        ->name('api.affiliates.attribute-order');
+        ->middleware('marketplace.closed')->name('api.affiliates.attribute-order');
 
     Route::post('/confirm-order', [AffiliateController::class, 'confirmOrder'])
-        ->name('api.affiliates.confirm-order');
+        ->middleware('marketplace.closed')->name('api.affiliates.confirm-order');
 
     Route::post('/approve-order', [AffiliateController::class, 'approveOrder'])
-        ->name('api.affiliates.approve-order');
+        ->middleware('marketplace.closed')->name('api.affiliates.approve-order');
 
     Route::post('/reverse-order', [AffiliateController::class, 'reverseOrder'])
-        ->name('api.affiliates.reverse-order');
+        ->middleware('marketplace.closed')->name('api.affiliates.reverse-order');
 });
 
 /*
@@ -542,10 +543,11 @@ Route::prefix('marketplace-tracking')->middleware(['throttle:300,1', 'marketplac
 |
 */
 
+// Only validate / preview / presets stay open: the /admin ticket editor calls validate and preview (audit, family A).
 Route::prefix('tickets/templates')->middleware(['throttle:api'])->group(function () {
     // Get available variables and sample data
     Route::get('/variables', [TicketTemplateController::class, 'getVariables'])
-        ->name('api.tickets.templates.variables');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.variables');
 
     // Validate template JSON
     Route::post('/validate', [TicketTemplateController::class, 'validate'])
@@ -561,31 +563,31 @@ Route::prefix('tickets/templates')->middleware(['throttle:api'])->group(function
 
     // List templates for a tenant
     Route::get('/', [TicketTemplateController::class, 'index'])
-        ->name('api.tickets.templates.index');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.index');
 
     // Create a new template
     Route::post('/', [TicketTemplateController::class, 'store'])
-        ->name('api.tickets.templates.store');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.store');
 
     // Get a specific template
     Route::get('/{id}', [TicketTemplateController::class, 'show'])
-        ->name('api.tickets.templates.show');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.show');
 
     // Update a template
     Route::put('/{id}', [TicketTemplateController::class, 'update'])
-        ->name('api.tickets.templates.update');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.update');
 
     // Delete a template
     Route::delete('/{id}', [TicketTemplateController::class, 'destroy'])
-        ->name('api.tickets.templates.destroy');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.destroy');
 
     // Set template as default
     Route::post('/{id}/set-default', [TicketTemplateController::class, 'setDefault'])
-        ->name('api.tickets.templates.set-default');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.set-default');
 
     // Create a new version of a template
     Route::post('/{id}/create-version', [TicketTemplateController::class, 'createVersion'])
-        ->name('api.tickets.templates.create-version');
+        ->middleware('marketplace.closed')->name('api.tickets.templates.create-version');
 });
 
 /*
@@ -748,20 +750,21 @@ Route::prefix('efactura')->middleware(['throttle:api', 'marketplace.closed'])->g
 |
 */
 
+// Closed except the Twilio webhook (signature checked); nothing calls the rest (audit, family A).
 Route::prefix('wa')->middleware(['throttle:api'])->group(function () {
     // Template management
     Route::post('/templates', [WhatsAppController::class, 'storeTemplate'])
-        ->name('api.wa.templates.store');
+        ->middleware('marketplace.closed')->name('api.wa.templates.store');
 
     // Send messages
     Route::post('/send/confirm', [WhatsAppController::class, 'sendConfirmation'])
-        ->name('api.wa.send.confirm');
+        ->middleware('marketplace.closed')->name('api.wa.send.confirm');
 
     Route::post('/schedule/reminders', [WhatsAppController::class, 'scheduleReminders'])
-        ->name('api.wa.schedule.reminders');
+        ->middleware('marketplace.closed')->name('api.wa.schedule.reminders');
 
     Route::post('/send/promo', [WhatsAppController::class, 'sendPromo'])
-        ->name('api.wa.send.promo');
+        ->middleware('marketplace.closed')->name('api.wa.send.promo');
 
     // Webhook (with signature verification)
     Route::post('/webhook', [WhatsAppController::class, 'webhook'])
@@ -771,17 +774,17 @@ Route::prefix('wa')->middleware(['throttle:api'])->group(function () {
 
     // Opt-in management
     Route::post('/optin', [WhatsAppController::class, 'manageOptIn'])
-        ->name('api.wa.optin');
+        ->middleware('marketplace.closed')->name('api.wa.optin');
 
     // Statistics and lists
     Route::get('/stats/{tenantId}', [WhatsAppController::class, 'stats'])
-        ->name('api.wa.stats');
+        ->middleware('marketplace.closed')->name('api.wa.stats');
 
     Route::get('/messages/{tenantId}', [WhatsAppController::class, 'listMessages'])
-        ->name('api.wa.messages');
+        ->middleware('marketplace.closed')->name('api.wa.messages');
 
     Route::get('/schedules/{tenantId}', [WhatsAppController::class, 'listSchedules'])
-        ->name('api.wa.schedules');
+        ->middleware('marketplace.closed')->name('api.wa.schedules');
 });
 
 /*
@@ -837,22 +840,22 @@ Route::prefix('webhooks')->middleware(['throttle:api'])->group(function () {
         ->withoutMiddleware(['throttle:api']);
 
     Route::get('/{tenantId}', [WebhookController::class, 'index'])
-        ->name('api.webhooks.index');
+        ->middleware('marketplace.closed')->name('api.webhooks.index');
     
     Route::post('/{tenantId}', [WebhookController::class, 'store'])
-        ->name('api.webhooks.store');
+        ->middleware('marketplace.closed')->name('api.webhooks.store');
     
     Route::put('/{tenantId}/{webhookId}', [WebhookController::class, 'update'])
-        ->name('api.webhooks.update');
+        ->middleware('marketplace.closed')->name('api.webhooks.update');
     
     Route::delete('/{tenantId}/{webhookId}', [WebhookController::class, 'destroy'])
-        ->name('api.webhooks.destroy');
+        ->middleware('marketplace.closed')->name('api.webhooks.destroy');
     
     Route::get('/{tenantId}/{webhookId}/deliveries', [WebhookController::class, 'deliveries'])
-        ->name('api.webhooks.deliveries');
+        ->middleware('marketplace.closed')->name('api.webhooks.deliveries');
     
     Route::post('/{tenantId}/deliveries/{deliveryId}/retry', [WebhookController::class, 'retryDelivery'])
-        ->name('api.webhooks.retry');
+        ->middleware('marketplace.closed')->name('api.webhooks.retry');
 });
 
 /*
@@ -898,16 +901,16 @@ Route::prefix('feature-flags')->middleware(['throttle:api', 'auth:sanctum', 'ten
 
 Route::prefix('notifications')->middleware(['throttle:api'])->group(function () {
     Route::get('/{tenantId}', [NotificationController::class, 'index'])
-        ->name('api.notifications.index');
+        ->middleware('marketplace.closed')->name('api.notifications.index');
     
     Route::post('/{tenantId}/{notificationId}/read', [NotificationController::class, 'markAsRead'])
-        ->name('api.notifications.mark-read');
+        ->middleware('marketplace.closed')->name('api.notifications.mark-read');
     
     Route::post('/{tenantId}/read-all', [NotificationController::class, 'markAllAsRead'])
-        ->name('api.notifications.mark-all-read');
+        ->middleware('marketplace.closed')->name('api.notifications.mark-all-read');
     
     Route::delete('/{tenantId}/{notificationId}', [NotificationController::class, 'destroy'])
-        ->name('api.notifications.destroy');
+        ->middleware('marketplace.closed')->name('api.notifications.destroy');
 });
 
 /*
@@ -922,45 +925,45 @@ Route::prefix('notifications')->middleware(['throttle:api'])->group(function () 
 Route::prefix('promo-codes')->middleware(['throttle:api'])->group(function () {
     // Tenant admin endpoints
     Route::get('/{tenantId}', [App\Http\Controllers\Api\PromoCodeController::class, 'index'])
-        ->name('api.promo-codes.index');
+        ->middleware('marketplace.closed')->name('api.promo-codes.index');
 
     Route::post('/{tenantId}', [App\Http\Controllers\Api\PromoCodeController::class, 'store'])
-        ->name('api.promo-codes.store');
+        ->middleware('marketplace.closed')->name('api.promo-codes.store');
 
     Route::get('/{id}/show', [App\Http\Controllers\Api\PromoCodeController::class, 'show'])
-        ->name('api.promo-codes.show');
+        ->middleware('marketplace.closed')->name('api.promo-codes.show');
 
     Route::put('/{id}', [App\Http\Controllers\Api\PromoCodeController::class, 'update'])
-        ->name('api.promo-codes.update');
+        ->middleware('marketplace.closed')->name('api.promo-codes.update');
 
     Route::post('/{id}/deactivate', [App\Http\Controllers\Api\PromoCodeController::class, 'deactivate'])
-        ->name('api.promo-codes.deactivate');
+        ->middleware('marketplace.closed')->name('api.promo-codes.deactivate');
 
     Route::delete('/{id}', [App\Http\Controllers\Api\PromoCodeController::class, 'destroy'])
-        ->name('api.promo-codes.destroy');
+        ->middleware('marketplace.closed')->name('api.promo-codes.destroy');
 
     Route::get('/{id}/stats', [App\Http\Controllers\Api\PromoCodeController::class, 'stats'])
-        ->name('api.promo-codes.stats');
+        ->middleware('marketplace.closed')->name('api.promo-codes.stats');
 
     Route::post('/{id}/duplicate', [App\Http\Controllers\Api\PromoCodeController::class, 'duplicate'])
-        ->name('api.promo-codes.duplicate');
+        ->middleware('marketplace.closed')->name('api.promo-codes.duplicate');
 
     // Usage history and analytics
     Route::get('/{id}/usage-history', [App\Http\Controllers\Api\PromoCodeController::class, 'usageHistory'])
-        ->name('api.promo-codes.usage-history');
+        ->middleware('marketplace.closed')->name('api.promo-codes.usage-history');
 
     Route::get('/{id}/fraud-detection', [App\Http\Controllers\Api\PromoCodeController::class, 'fraudDetection'])
-        ->name('api.promo-codes.fraud-detection');
+        ->middleware('marketplace.closed')->name('api.promo-codes.fraud-detection');
 
     Route::get('/{id}/usage-timeline', [App\Http\Controllers\Api\PromoCodeController::class, 'usageTimeline'])
-        ->name('api.promo-codes.usage-timeline');
+        ->middleware('marketplace.closed')->name('api.promo-codes.usage-timeline');
 
     // Export/Import
     Route::get('/{tenantId}/export', [App\Http\Controllers\Api\PromoCodeController::class, 'export'])
-        ->name('api.promo-codes.export');
+        ->middleware('marketplace.closed')->name('api.promo-codes.export');
 
     Route::post('/{tenantId}/import', [App\Http\Controllers\Api\PromoCodeController::class, 'import'])
-        ->name('api.promo-codes.import');
+        ->middleware('marketplace.closed')->name('api.promo-codes.import');
 
     Route::get('/{id}/export-usage', [App\Http\Controllers\Api\PromoCodeController::class, 'exportUsage'])
         ->name('api.promo-codes.export-usage');
@@ -4218,7 +4221,8 @@ Route::prefix('web-templates')->middleware('throttle:120,1')->group(function () 
 | Auth via vendor API token or sanctum.
 |
 */
-Route::prefix('cashless')->middleware(['throttle:120,1', 'cashless.active'])->group(function () {
+// Staff / POS operations had no auth (audit, family A): closed until the cashless apps get their own auth.
+Route::prefix('cashless')->middleware(['throttle:120,1', 'marketplace.closed', 'cashless.active'])->group(function () {
 
     // Account operations (stand operators, admin)
     Route::prefix('accounts')->group(function () {
