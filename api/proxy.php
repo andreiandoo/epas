@@ -917,6 +917,7 @@ switch ($action) {
         $params = [];
         if (isset($_GET['type'])) $params['type'] = $_GET['type'];
         if (isset($_GET['category'])) $params['category'] = $_GET['category'];
+        if (isset($_GET['genre'])) $params['genre'] = $_GET['genre'];
         if (isset($_GET['city'])) $params['city'] = $_GET['city'];
         if (isset($_GET['require_image'])) $params['require_image'] = $_GET['require_image'];
         if (isset($_GET['limit'])) $params['limit'] = min((int)$_GET['limit'], 50);

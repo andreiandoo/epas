@@ -73,8 +73,6 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<?= amb_gc_promo('strip', ['src' => 'acasa-banda']) ?>
-
 <?php if ($todayCount > 0): ?>
 <!-- Azi pe Ambilet: promotes /azi (server-rendered, no lazy flash) -->
 <section class="bg-gray-900" aria-label="Evenimente azi">
@@ -113,6 +111,8 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 <?php endif; ?>
+
+<?= amb_gc_promo('home_season', ['src' => 'acasa-banda']) ?>
 
 <?php // require_once __DIR__ . '/includes/featured-carousel.php'; ?>
 
