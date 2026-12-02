@@ -229,6 +229,9 @@ goto :eof
 :: Subroutine: Minify a single JS file
 :: ============================================================
 :minify_one_js
+:: icons.js must stay as written: includes/icons.php (amb_icon) reads the JSON
+:: between its /*AMB_ICONS_JSON*/ markers, which terser would strip.
+if /i "%~2"=="icons.js" goto :eof
 call terser "%~1" --compress --mangle -o "%~1.tmp" 2>nul
 if exist "%~1.tmp" (
     move /y "%~1.tmp" "%~1" >nul

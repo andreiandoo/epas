@@ -170,7 +170,7 @@ const GenrePage = {
             if (cities.length > 0) {
                 const select = document.getElementById(this.elements.filterCity);
                 if (select) {
-                    select.innerHTML = '<option value="">Toate orasele</option>';
+                    select.innerHTML = '<option value="">Toate orașele</option>';
                     cities.forEach(city => {
                         select.innerHTML += '<option value="' + (city.slug || city.name) + '">' + AmbiletEventCard.escapeHtml(city.name) + '</option>';
                     });

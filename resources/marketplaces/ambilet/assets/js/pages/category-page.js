@@ -136,7 +136,7 @@ const CategoryPage = {
             const response = await AmbiletAPI.get('/events/cities' + params);
             const cities = response.data?.cities || (Array.isArray(response.data) ? response.data : []);
             if (cities.length > 0) {
-                const optionsHtml = '<option value="">Toate orasele</option>' +
+                const optionsHtml = '<option value="">Toate orașele</option>' +
                     cities.map(city => '<option value="' + city.name + '">' + city.name + ' (' + (city.event_count || 0) + ')</option>').join('');
                 const select = document.getElementById(this.elements.filterCity);
                 if (select) {

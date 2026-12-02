@@ -55,13 +55,13 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <!-- Hero Banner -->
-<section class="relative pt-40 pb-8 overflow-hidden bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+<section class="relative pt-[104px] pb-6 overflow-hidden bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 mobile:pt-[96px]">
     <div class="absolute inset-0 opacity-10">
         <div class="absolute inset-0"></div>
     </div>
     <div class="relative px-4 mx-auto max-w-7xl mobile:px-0">
         <div class="flex flex-col items-center text-center mobile:px-4">
-            <h1 class="mb-4 text-4xl font-extrabold text-white md:text-5xl">
+            <h1 class="mb-2 text-3xl font-extrabold text-white md:text-4xl">
                 <?php if ($searchQuery): ?>
                     Rezultate pentru "<?= htmlspecialchars($searchQuery) ?>"
                 <?php elseif ($filterCategory): ?>
@@ -70,7 +70,7 @@ require_once __DIR__ . '/includes/header.php';
                     Descoperă Evenimente
                 <?php endif; ?>
             </h1>
-            <p class="max-w-2xl mb-8 text-lg text-gray-300">
+            <p class="max-w-2xl mb-5 text-base text-gray-300">
                 Găsește și cumpără bilete pentru cele mai tari concerte, festivaluri, spectacole de teatru și multe altele.
             </p>
         </div>
