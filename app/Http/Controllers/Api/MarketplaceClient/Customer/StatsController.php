@@ -41,31 +41,37 @@ class StatsController extends BaseController
             ->get()
             ->sum('tickets_count');
 
-        // Upcoming events
-        $upcomingEvents = Order::where('marketplace_customer_id', $customer->id)
-            ->whereIn('status', $paidStatuses)
-            ->whereHas('marketplaceEvent', function ($q) {
-                $q->where('starts_at', '>=', now());
+        // Upcoming / past events and active tickets: same tickets and same past rule as
+        // the "Bilete" page (owned tickets, Event::isPast()). Orders on AmBilet carry
+        // event_id, not marketplace_event_id, so the old whereHas('marketplaceEvent') counted 0.
+        $ownedTickets = Ticket::where(function ($q) use ($customer) {
+                $q->where('current_owner_customer_id', $customer->id)
+                    ->orWhere(fn ($qq) => $qq->whereNull('current_owner_customer_id')
+                        ->where('marketplace_customer_id', $customer->id));
             })
-            ->count();
+            ->whereHas('order', fn ($q) => $q->whereIn('status', $paidStatuses))
+            ->with(['event', 'order.event', 'order.marketplaceEvent'])
+            ->get();
 
-        // Past events
-        $pastEvents = Order::where('marketplace_customer_id', $customer->id)
-            ->whereIn('status', $paidStatuses)
-            ->whereHas('marketplaceEvent', function ($q) {
-                $q->where('starts_at', '<', now());
-            })
-            ->count();
-
-        // Active tickets (for upcoming events)
-        $activeTickets = Order::where('marketplace_customer_id', $customer->id)
-            ->whereIn('status', $paidStatuses)
-            ->whereHas('marketplaceEvent', function ($q) {
-                $q->where('starts_at', '>=', now());
-            })
-            ->withCount('tickets')
-            ->get()
-            ->sum('tickets_count');
+        $eventPast = [];
+        $activeTickets = 0;
+        foreach ($ownedTickets as $ticket) {
+            if ($ticket->order?->marketplaceEvent) {
+                $key = 'm' . $ticket->order->marketplaceEvent->id;
+                $isPast = $ticket->order->marketplaceEvent->starts_at?->isPast() ?? false;
+            } elseif ($event = $ticket->event ?? $ticket->order?->event) {
+                $key = 'e' . $event->id;
+                $isPast = $event->isPast();
+            } else {
+                continue;
+            }
+            $eventPast[$key] = $isPast;
+            if (! $isPast) {
+                $activeTickets++;
+            }
+        }
+        $pastEvents = count(array_filter($eventPast));
+        $upcomingEvents = count($eventPast) - $pastEvents;
 
         // Points/Rewards (if gamification is enabled)
         $points = 0;

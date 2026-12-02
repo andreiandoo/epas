@@ -125,17 +125,19 @@ const UserTickets = {
         if (event.end_date && event.end_date !== event.date) {
             return ''; // multi-day: hide time, the date range tells the story
         }
+        // The API sends "19:00:00"; only hours and minutes are shown.
+        const hm = (t) => String(t).slice(0, 5);
         let timeStr = '';
         if (event.time) {
-            timeStr = event.time;
+            timeStr = hm(event.time);
             if (event.doors_time) {
-                timeStr += ` (Porti: ${event.doors_time})`;
+                timeStr += ` (Porți: ${hm(event.doors_time)})`;
             }
             if (event.end_time) {
-                timeStr += ` - ${event.end_time}`;
+                timeStr += ` - ${hm(event.end_time)}`;
             }
         } else if (event.doors_time) {
-            timeStr = `Porti: ${event.doors_time}`;
+            timeStr = `Porți: ${hm(event.doors_time)}`;
         }
         return timeStr;
     },
