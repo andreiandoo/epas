@@ -82,7 +82,7 @@ const CategoryPage = {
                     const descEl = document.getElementById(this.elements.pageDescription);
                     const bannerEl = document.getElementById(this.elements.categoryBanner);
 
-                    if (titleEl) titleEl.innerHTML = ambIcon((cat.icon_emoji || '').replace(/\uFE0F/g, '') || 'ticket', 'w-10 h-10') + ' ' + cat.name;
+                    if (titleEl) titleEl.textContent = cat.name;
                     if (breadcrumbEl) breadcrumbEl.textContent = cat.name;
                     if (descEl && cat.description) descEl.textContent = cat.description;
                     if (bannerEl && cat.image) bannerEl.src = cat.image;
@@ -98,8 +98,13 @@ const CategoryPage = {
      */
     async loadGenres() {
         const section = document.getElementById(this.elements.genresSection);
-        if (!this.category || !section) {
+        const genresStat = document.getElementById('genresStat');
+        const hideGenres = () => {
             if (section) section.style.display = 'none';
+            if (genresStat) genresStat.style.display = 'none';
+        };
+        if (!this.category || !section) {
+            hideGenres();
             return;
         }
 
@@ -109,17 +114,16 @@ const CategoryPage = {
             if (genres.length > 0) {
                 const container = document.getElementById(this.elements.genresPills);
                 if (container) {
-                    container.innerHTML = '<button class="genre-pill active px-5 py-2.5 bg-white border border-border rounded-full font-medium text-sm transition-all" data-genre="">Toate</button>';
-
-                    genres.forEach(genre => {
-                        container.innerHTML += '<a href="/gen/' + genre.slug + '" class="genre-pill px-5 py-2.5 bg-white border border-border rounded-full font-medium text-sm transition-all hover:border-primary">' + genre.name + '</a>';
-                    });
+                    container.innerHTML = '<button type="button" class="genre-pill active" data-genre="">Toate</button>' +
+                        genres.map(genre => '<a href="/gen/' + encodeURIComponent(genre.slug) + '" class="genre-pill">' + this.escapeHtml(genre.name) + '</a>').join('');
                 }
+                const genresCount = document.getElementById('genresCount');
+                if (genresCount) genresCount.textContent = genres.length;
             } else {
-                section.style.display = 'none';
+                hideGenres();
             }
         } catch (e) {
-            section.style.display = 'none';
+            hideGenres();
         }
     },
 
@@ -146,7 +150,7 @@ const CategoryPage = {
                 // Update cities count
                 const citiesCountEl = document.getElementById(this.elements.citiesCount);
                 if (citiesCountEl) {
-                    citiesCountEl.textContent = cities.length + ' orase';
+                    citiesCountEl.textContent = cities.length;
                 }
             }
         } catch (e) {
@@ -155,7 +159,9 @@ const CategoryPage = {
     },
 
     /**
-     * Load category featured events (is_category_featured checkbox)
+     * Promoted events band (is_category_featured).
+     * 1 = billboard, 2 = pair, 3 = big card + two side cards (big slot rotates per view), 4+ = grid.
+     * Below 769px, 2+ events become a horizontal carousel.
      */
     async loadCategoryFeaturedEvents() {
         const section = document.getElementById(this.elements.categoryFeaturedSection);
@@ -171,69 +177,228 @@ const CategoryPage = {
             });
 
             const response = await AmbiletAPI.get('/events/featured?' + params.toString());
-            // Events can be in response.data.events or directly in response.data (array)
-            const events = response.data?.events || (Array.isArray(response.data) ? response.data : []);
-            if (events.length > 0) {
-                section.classList.remove('hidden');
-                container.innerHTML = events.map(event => this.renderCategoryFeaturedCard(event)).join('');
-            } else {
+            let events = response.data?.events || (Array.isArray(response.data) ? response.data : []);
+            events = events.filter(e => e && !e.is_cancelled);
+            if (events.length === 0) {
                 section.classList.add('hidden');
+                return;
             }
+
+            // Paid slots: rotate the order so each promoted event gets the big slot in turn.
+            if (events.length > 1) {
+                events = this.rotateFeatured(events);
+            }
+
+            if (events.length === 1) {
+                container.innerHTML = this.renderFeaturedBillboard(events[0]);
+            } else {
+                const layout = events.length === 2 ? 'cx-n2' : (events.length === 3 ? 'cx-n3' : 'cx-nmany');
+                container.innerHTML = '<div class="cx-grid ' + layout + '">' +
+                    events.map(e => this.renderFeaturedCard(e)).join('') + '</div>';
+            }
+
+            this.setFeaturedBackdrop(events[0]);
+            section.classList.remove('hidden');
+            this.bindFeaturedCarousel(events);
         } catch (e) {
             console.warn('Failed to load category featured events:', e);
             section.classList.add('hidden');
         }
     },
 
+    rotateFeatured(events) {
+        let offset = 0;
+        try {
+            const key = 'amb_cat_feat_' + this.category;
+            const seen = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+            offset = seen % events.length;
+            localStorage.setItem(key, String(seen + 1));
+        } catch (e) {
+            offset = Math.floor(Math.random() * events.length);
+        }
+        return events.slice(offset).concat(events.slice(0, offset));
+    },
+
+    featuredImage(event) {
+        return event.featured_image || event.hero_image_url || event.image || '/assets/images/default-event.png';
+    },
+
+    setFeaturedBackdrop(event) {
+        const bg = document.getElementById('categoryFeaturedBg');
+        if (!bg || !event) return;
+        const src = this.featuredImage(event);
+        if (bg.getAttribute('src') !== src) bg.setAttribute('src', src);
+    },
+
     /**
-     * Render premium card for category featured events
+     * Mobile carousel: dots + backdrop follow the card in view.
      */
-    renderCategoryFeaturedCard(event) {
-        const months = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const days = ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm'];
+    bindFeaturedCarousel(events) {
+        const dots = document.getElementById('categoryFeaturedDots');
+        const track = document.querySelector('#categoryFeaturedEvents .cx-grid');
+        if (dots) dots.innerHTML = '';
+        if (!dots || !track || events.length < 2) return;
+
+        dots.innerHTML = events.map((_, i) => '<span' + (i === 0 ? ' class="is-active"' : '') + '></span>').join('');
+        const dotEls = dots.querySelectorAll('span');
+        let current = 0;
+        let ticking = false;
+
+        track.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => {
+                ticking = false;
+                const first = track.firstElementChild;
+                if (!first) return;
+                const step = first.getBoundingClientRect().width + 14;
+                const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+                const idx = atEnd ? events.length - 1 : Math.max(0, Math.min(events.length - 1, Math.round(track.scrollLeft / step)));
+                if (idx === current) return;
+                current = idx;
+                dotEls.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+                this.setFeaturedBackdrop(events[idx]);
+            });
+        }, { passive: true });
+    },
+
+    /**
+     * Date pieces for a featured event (local time).
+     */
+    featuredDate(event) {
         const dateStr = event.starts_at || event.date;
-        const date = dateStr ? new Date(dateStr) : new Date();
-        const day = date.getDate();
-        const month = months[date.getMonth()];
-        const weekday = days[date.getDay()];
+        const date = dateStr ? new Date(dateStr) : null;
+        if (!date || isNaN(date.getTime())) return null;
 
-        // Use featured_image if available, otherwise fall back to regular image
-        const image = event.featured_image || event.image || '/assets/images/default-event.png';
+        const wdShort = ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm'];
+        const wdLong = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+        const moShort = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const moLong = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+
+        const hasTime = !(date.getHours() === 0 && date.getMinutes() === 0);
+        const time = hasTime ? String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0') : '';
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const day = new Date(date);
+        day.setHours(0, 0, 0, 0);
+        const diff = Math.round((day - today) / 86400000);
+        const soon = diff === 0 ? 'Azi' : (diff === 1 ? 'Mâine' : '');
+
+        return {
+            wd: wdShort[date.getDay()],
+            day: date.getDate(),
+            mo: moShort[date.getMonth()],
+            longDate: wdLong[date.getDay()] + ', ' + date.getDate() + ' ' + moLong[date.getMonth()],
+            shortDate: wdLong[date.getDay()],
+            time: time,
+            soon: soon
+        };
+    },
+
+    featuredPrice(event) {
+        const p = parseFloat(event.price_from);
+        if (!p || isNaN(p)) return '';
+        const txt = Number.isInteger(p) ? String(p) : p.toFixed(2).replace('.', ',');
+        return txt + ' lei';
+    },
+
+    featuredPlace(event) {
+        const venue = event.venue_name || (event.venue ? event.venue.name : '') || '';
+        const city = event.venue_city || (event.venue ? event.venue.city : '') || '';
+        if (venue && city && venue.indexOf(city) === -1) return venue + ', ' + city;
+        return venue || city;
+    },
+
+    escAttr(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    },
+
+    featuredIcons: {
+        calendar: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>',
+        clock: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        pin: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>',
+        arrow: '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>',
+        star: '<svg width="13" height="13" fill="#E67E22" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>'
+    },
+
+    featuredChips(d) {
+        if (!d) return '';
+        return '<div class="cx-chips">' +
+            '<div class="cx-date"><div class="cx-date__wd">' + d.wd + '</div><div class="cx-date__day">' + d.day + '</div><div class="cx-date__mo">' + d.mo + '</div></div>' +
+            (d.soon ? '<span class="cx-soon">' + d.soon + '</span>' : '') +
+        '</div>';
+    },
+
+    featuredCta(event, long) {
+        if (event.is_sold_out) {
+            return '<span class="cx-cta cx-cta--off">Sold out</span>';
+        }
+        return '<span class="cx-cta"><span>Cumpără' + (long ? '<span class="cx-cta__more"> bilete</span>' : '') + '</span>' + this.featuredIcons.arrow + '</span>';
+    },
+
+    /**
+     * One promoted event: big image + full details. No "Recomandat" pill (the band already says it).
+     */
+    renderFeaturedBillboard(event) {
+        const url = '/bilete/' + encodeURIComponent(event.slug || '');
         const title = event.name || event.title || 'Eveniment';
-        const venue = event.venue_name || (event.venue ? event.venue.name : '');
-        const city = event.venue_city || (event.venue ? event.venue.city : '');
-        const location = city ? (venue ? venue + ', ' + city : city) : venue;
-        const priceFrom = event.price_from ? event.price_from + ' lei' : '';
+        const d = this.featuredDate(event);
+        const place = this.featuredPlace(event);
+        const price = this.featuredPrice(event);
+        const desc = (event.short_description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        const when = d ? d.longDate + (d.time ? ' · ' + d.time : '') : '';
 
-        return '<a href="/bilete/' + (event.slug || '') + '" class="group relative block overflow-hidden transition-all duration-500 bg-white rounded-2xl hover:shadow-2xl hover:shadow-primary/20 hover:-translate-y-1">' +
-            // Image container with premium badge
-            '<div class="relative overflow-hidden aspect-[16/10]">' +
-                '<img src="' + image + '" alt="' + this.escapeHtml(title) + '" class="object-cover w-full h-full transition-transform duration-700 group-hover:scale-110" loading="lazy">' +
-                '<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>' +
-                // Premium badge
-                '<div class="absolute top-3 left-3">' +
-                    '<span class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white uppercase rounded-full bg-gradient-to-r from-primary to-accent shadow-lg">' +
-                        '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>' +
-                        'Premium' +
-                    '</span>' +
+        return '<div class="cx-bill">' +
+            '<a href="' + url + '" class="cx-bill__media" tabindex="-1" aria-hidden="true">' +
+                '<img src="' + this.escAttr(this.featuredImage(event)) + '" alt="" loading="lazy" decoding="async">' +
+                this.featuredChips(d) +
+            '</a>' +
+            '<div class="cx-bill__body">' +
+                '<h3 class="cx-bill__title"><a href="' + url + '">' + this.escapeHtml(title) + '</a></h3>' +
+                '<div class="cx-meta">' +
+                    (when ? '<span>' + this.featuredIcons.calendar + this.escapeHtml(when) + '</span>' : '') +
+                    (place ? '<span>' + this.featuredIcons.pin + this.escapeHtml(place) + '</span>' : '') +
                 '</div>' +
-                // Date badge
-                '<div class="absolute bottom-3 right-3 bg-white/95 backdrop-blur-sm rounded-xl px-3 py-2 text-center shadow-lg transform transition-transform duration-300 group-hover:scale-105">' +
-                    '<div class="text-xs font-medium text-primary uppercase">' + weekday + '</div>' +
-                    '<div class="text-xl font-extrabold text-secondary leading-none">' + day + '</div>' +
-                    '<div class="text-xs font-semibold text-muted uppercase">' + month + '</div>' +
+                (desc ? '<p class="cx-bill__desc">' + this.escapeHtml(desc) + '</p>' : '') +
+                '<div class="cx-bill__buy">' +
+                    '<a href="' + url + '" class="' + (event.is_sold_out ? 'cx-cta cx-cta--off' : 'cx-cta') + '">' +
+                        (event.is_sold_out ? 'Sold out' : 'Cumpără bilete' + this.featuredIcons.arrow) +
+                    '</a>' +
+                    (price ? '<div class="cx-price"><div class="cx-price__label">Bilete de la</div><div class="cx-price__value">' + price + '</div></div>' : '') +
                 '</div>' +
             '</div>' +
-            // Content
-            '<div class="p-5">' +
-                '<h3 class="mb-2 text-lg font-bold text-secondary line-clamp-2 group-hover:text-primary transition-colors">' + this.escapeHtml(title) + '</h3>' +
-                (location ? '<p class="flex items-center gap-1.5 mb-3 text-sm text-muted"><svg class="w-4 h-4 text-primary/60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>' + this.escapeHtml(location) + '</p>' : '') +
-                '<div class="flex items-center justify-between pt-3 border-t border-border">' +
-                    (priceFrom ? '<div class="text-sm text-muted">de la <span class="text-lg font-bold text-primary">' + priceFrom + '</span></div>' : '<div></div>') +
-                    '<span class="inline-flex items-center gap-1 px-4 py-2 text-sm font-semibold text-white transition-all rounded-full bg-secondary group-hover:bg-primary group-hover:shadow-lg">' +
-                        'Cumpără' +
-                        '<svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>' +
-                    '</span>' +
+        '</div>';
+    },
+
+    /**
+     * Card for 2+ promoted events. Layout (overlay / side / carousel) is decided by CSS.
+     */
+    renderFeaturedCard(event) {
+        const url = '/bilete/' + encodeURIComponent(event.slug || '');
+        const title = event.name || event.title || 'Eveniment';
+        const d = this.featuredDate(event);
+        const place = this.featuredPlace(event);
+        const price = this.featuredPrice(event);
+        const when = d ? d.shortDate + (d.time ? ' · ' + d.time : '') : '';
+
+        return '<a href="' + url + '" class="cx-card">' +
+            '<div class="cx-card__media">' +
+                '<img src="' + this.escAttr(this.featuredImage(event)) + '" alt="" loading="lazy" decoding="async">' +
+                this.featuredChips(d) +
+            '</div>' +
+            '<div class="cx-card__body">' +
+                '<span class="cx-pill">' + this.featuredIcons.star + 'Recomandat</span>' +
+                '<h3 class="cx-card__title">' + this.escapeHtml(title) + '</h3>' +
+                '<div class="cx-meta">' +
+                    (when ? '<span>' + this.featuredIcons.clock + this.escapeHtml(when) + '</span>' : '') +
+                    (place ? '<span>' + this.featuredIcons.pin + this.escapeHtml(place) + '</span>' : '') +
+                '</div>' +
+                '<div class="cx-card__foot">' +
+                    (price ? '<div class="cx-price"><div class="cx-price__label">Bilete de la</div><div class="cx-price__value">' + price + '</div></div>' : '<div></div>') +
+                    this.featuredCta(event, true) +
                 '</div>' +
             '</div>' +
         '</a>';
@@ -281,7 +446,7 @@ const CategoryPage = {
                 // Update events count
                 const eventsCountEl = document.getElementById(this.elements.eventsCount);
                 if (eventsCountEl) {
-                    eventsCountEl.textContent = this.totalEvents + ' evenimente';
+                    eventsCountEl.textContent = this.totalEvents;
                 }
 
                 if (events.length > 0) {
