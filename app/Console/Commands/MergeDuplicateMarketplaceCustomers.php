@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\DB;
  * capitals or spaces ("Ion@x.ro" / "ion@x.ro"). Login picked one of them at random,
  * so the client did not see the tickets bought on the other.
  *
- * Moves everything onto one account (the one already saved in lowercase, then the one
- * with a password, then the one that logged in, then more orders, then the oldest; the
- * kept account takes over the password if only the other had one), keeps the duplicate
+ * Moves everything onto one account (the one with a password, then the one already in
+ * lowercase, then the one that logged in, then more orders, then the oldest) and saves
+ * its email in lowercase; keeps the duplicate
  * as a soft-deleted row with a placeholder email, then lowercases the remaining emails.
  *
  * Dry run by default; --apply writes.
@@ -63,9 +63,10 @@ class MergeDuplicateMarketplaceCustomers extends Command
                 ->whereRaw('LOWER(TRIM(email)) = ?', [$g->norm])
                 ->get()
                 ->sortBy([
-                    // The account already saved in lowercase is the one kept (owner's decision).
-                    fn ($a, $b) => (int) ($a->email !== $g->norm) <=> (int) ($b->email !== $g->norm),
+                    // The account with a password wins; between equals, the one already in lowercase.
+                    // Either way the kept email is saved in lowercase below.
                     fn ($a, $b) => (int) ! ($a->password || $a->wp_password_hash) <=> (int) ! ($b->password || $b->wp_password_hash),
+                    fn ($a, $b) => (int) ($a->email !== $g->norm) <=> (int) ($b->email !== $g->norm),
                     fn ($a, $b) => (int) ! $a->last_login_at <=> (int) ! $b->last_login_at,
                     fn ($a, $b) => (int) $b->total_orders <=> (int) $a->total_orders,
                     fn ($a, $b) => $a->id <=> $b->id,
