@@ -53,6 +53,12 @@ const UserTickets = {
         this.renderUpcoming();
         this.renderPast();
 
+        // /cont/bilete#intrare (butonul din Panou): ecranul de intrare pentru următorul eveniment
+        if (location.hash === '#intrare' && this.eventGroups?.length) {
+            history.replaceState(null, '', location.pathname);
+            this.showEntry(0, 0);
+        }
+
         const sub = document.getElementById('tickets-summary');
         if (sub) {
             const events = this.group(this.tickets.upcoming).length;
