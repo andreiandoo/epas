@@ -35,34 +35,58 @@ if ($genreConfig) {
 $currentPage = 'events';
 $transparentHeader = false;
 $cssBundle = 'listing';
+$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/category-showcase.css') . '">';
 require_once __DIR__ . '/includes/head.php';
 require_once __DIR__ . '/includes/header.php'; ?>
 
-<!-- Hero Banner -->
-<section class="relative overflow-hidden  h-[420px] md:h-[480px]">
-    <img id="genreBanner" src="<?= htmlspecialchars($genreHeroImage) ?>" alt="<?= htmlspecialchars($pageTitle) ?>" class="absolute inset-0 object-cover w-full h-full">
-    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/30"></div>
-    <div class="relative flex flex-col justify-end h-full px-4 pb-10 mx-auto max-w-7xl">
-        <nav class="flex items-center gap-2 mb-4 text-sm text-white/90">
-            <a href="/" class="transition-colors hover:text-white">Acasa</a>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-            <a href="/<?= htmlspecialchars($parentCategory) ?>" id="parentCategoryLink" class="transition-colors hover:text-white"><?= htmlspecialchars($parentCategoryConfig['name'] ?? 'Concerte') ?></a>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-            <span class="text-white" id="genreBreadcrumb"><?= htmlspecialchars($pageTitle) ?></span>
-        </nav>
-        <div class="flex items-center gap-4 mb-4">
-            <span id="genreIcon" class="flex items-center justify-center w-16 h-16 text-3xl shadow-lg rounded-2xl text-white" style="background-color: <?= htmlspecialchars($genreColor) ?>"><?= amb_icon($genreIcon, 'w-8 h-8') ?></span>
-            <div>
-                <span class="text-sm font-medium tracking-wider uppercase text-white/90">Gen muzical</span>
-                <h1 id="pageTitle" class="text-4xl font-extrabold text-white md:text-5xl"><?= htmlspecialchars($pageTitle) ?></h1>
+<!-- Hero (compact, same as category pages) -->
+<section class="cx-hero">
+    <div class="cx-wrap">
+        <div class="cx-hero__grid">
+            <div class="cx-hero__text">
+                <h1 id="pageTitle" class="cx-hero__title"><?= htmlspecialchars($pageTitle) ?></h1>
+                <p id="pageDescription" class="cx-hero__lede"><?= htmlspecialchars($pageDescription) ?></p>
+            </div>
+            <div class="cx-stats">
+                <div class="cx-stat">
+                    <div class="cx-stat__num" id="eventsCount">--</div>
+                    <div class="cx-stat__label">evenimente</div>
+                </div>
+                <div class="cx-stat" id="artistsStat">
+                    <div class="cx-stat__num" id="artistsCount">--</div>
+                    <div class="cx-stat__label">artiști</div>
+                </div>
+                <div class="cx-stat">
+                    <div class="cx-stat__num" id="citiesCount">--</div>
+                    <div class="cx-stat__label">de orașe</div>
+                </div>
+            </div>
+            <div class="cx-hero__media">
+                <img id="genreBanner" src="<?= htmlspecialchars($genreHeroImage) ?>" alt="<?= htmlspecialchars($pageTitle) ?>" fetchpriority="high">
             </div>
         </div>
-        <p id="pageDescription" class="max-w-2xl mb-6 text-lg text-white/80">Descopera cele mai electrizante evenimente din acest gen.</p>
-        <div class="flex flex-wrap items-center gap-3">
-            <span id="eventsCount" class="px-4 py-2 text-sm font-medium text-white rounded-full bg-white/10 backdrop-blur-sm">-- evenimente</span>
-            <span id="artistsCount" class="px-4 py-2 text-sm font-medium text-white rounded-full bg-white/10 backdrop-blur-sm">-- artisti</span>
-            <span id="citiesCount" class="px-4 py-2 text-sm font-medium text-white rounded-full bg-white/10 backdrop-blur-sm">-- orase</span>
+        <div id="subgenresSection" class="cx-pills" data-cx-pills>
+            <button type="button" class="cx-pills__btn cx-pills__btn--prev" aria-label="Subgenurile anterioare"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg></button>
+            <div id="subgenresPills" class="cx-genres">
+                <button type="button" class="genre-pill active" data-subgenre="">Toate</button>
+            </div>
+            <button type="button" class="cx-pills__btn cx-pills__btn--next" aria-label="Mai multe subgenuri"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
+    </div>
+</section>
+
+<!-- Promoted events of this genre (category-promoted events tagged with the genre) -->
+<section id="categoryFeaturedSection" class="cx-feat hidden" aria-labelledby="categoryFeaturedTitle">
+    <img id="categoryFeaturedBg" class="cx-feat__bg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" aria-hidden="true">
+    <div class="cx-feat__shade"></div>
+    <div class="cx-feat__glow"></div>
+    <div class="cx-wrap cx-feat__inner">
+        <div class="cx-feat__head">
+            <h2 id="categoryFeaturedTitle" class="cx-feat__title">Nu rata aceste evenimente</h2>
+            <span class="cx-feat__label">Promovat</span>
+        </div>
+        <div id="categoryFeaturedEvents" class="cx-feat__list"></div>
+        <div id="categoryFeaturedDots" class="cx-feat__dots" aria-hidden="true"></div>
     </div>
 </section>
 
@@ -84,17 +108,6 @@ require_once __DIR__ . '/includes/header.php'; ?>
                 <div class="w-20 h-20 mx-auto mb-3 rounded-full skeleton"></div>
                 <div class="w-16 mx-auto skeleton skeleton-text"></div>
             </div>
-        </div>
-    </div>
-</section>
-
-<!-- Subgenres -->
-<section class="py-8 bg-white border-b border-border" id="subgenresSection">
-    <div class="px-4 mx-auto max-w-7xl">
-        <h3 class="mb-4 text-sm font-semibold tracking-wider uppercase text-muted">Subgenuri</h3>
-        <div class="flex flex-wrap gap-2" id="subgenresPills">
-            <button class="px-4 py-2 text-sm font-medium text-white rounded-full bg-primary" data-subgenre="">Toate</button>
-            <!-- Subgenres will be loaded dynamically -->
         </div>
     </div>
 </section>
@@ -300,7 +313,8 @@ function clearGenreFilters() {
 <?php
 // Page controller script
 $genreSlugJS = json_encode($genreSlug);
-$scriptsExtra = '<script src="' . asset('assets/js/pages/genre-page.js') . '"></script>
+$scriptsExtra = '<script src="' . asset('assets/js/components/category-showcase.js') . '"></script>
+<script src="' . asset('assets/js/pages/genre-page.js') . '"></script>
 <script>document.addEventListener(\'DOMContentLoaded\', () => { GenrePage.init(' . $genreSlugJS . '); FeaturedCarousel.init({ genre: ' . $genreSlugJS . ' }); });</script>';
 
 require_once __DIR__ . '/includes/scripts.php';

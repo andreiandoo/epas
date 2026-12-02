@@ -683,6 +683,12 @@ class MarketplaceEventsController extends BaseController
             $query->inMarketplaceCategories($matchedCategoryIds);
         }
 
+        // Filter by event genre (genre pages show the category-promoted events of that genre)
+        $genreSlug = $request->filled('genre') ? (string) $request->input('genre') : null;
+        if ($genreSlug !== null) {
+            $query->whereHas('eventGenres', fn ($q) => $q->where('slug', $genreSlug));
+        }
+
         $events = $query->with([
                 'marketplaceOrganizer:id,name,slug,logo,verified_at,default_commission_mode,commission_rate',
                 'venue:id,name,city',
@@ -723,7 +729,13 @@ class MarketplaceEventsController extends BaseController
             return $this->success(['events' => $events, 'banners' => $banners]);
         }
 
-        return $this->success(['events' => $events]);
+        $payload = ['events' => $events];
+        if ($genreSlug !== null) {
+            // Lets the site tell a genre-filtered answer from an older backend that ignored the param.
+            $payload['genre'] = $genreSlug;
+        }
+
+        return $this->success($payload);
     }
 
     /**

@@ -63,11 +63,6 @@ require_once __DIR__ . '/includes/header.php'; ?>
 <!-- Hero -->
 <section class="cx-hero">
     <div class="cx-wrap">
-        <nav class="cx-crumb" aria-label="Breadcrumb">
-            <a href="/">Acasă</a>
-            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-            <span class="cx-crumb__current" id="breadcrumbTitle"><?= htmlspecialchars($pageTitle) ?></span>
-        </nav>
         <div class="cx-hero__grid">
             <div class="cx-hero__text">
                 <h1 id="pageTitle" class="cx-hero__title"><?= htmlspecialchars($pageTitle) ?></h1>
@@ -91,10 +86,12 @@ require_once __DIR__ . '/includes/header.php'; ?>
                 <img id="categoryBanner" src="<?= htmlspecialchars($categoryHeroImage) ?>" alt="<?= htmlspecialchars($pageTitle) ?>" width="1536" height="1024" fetchpriority="high">
             </div>
         </div>
-        <div id="genresSection">
+        <div id="genresSection" class="cx-pills" data-cx-pills>
+            <button type="button" class="cx-pills__btn cx-pills__btn--prev" aria-label="Stilurile anterioare"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg></button>
             <div id="genresPills" class="cx-genres">
                 <button type="button" class="genre-pill active" data-genre="">Toate</button>
             </div>
+            <button type="button" class="cx-pills__btn cx-pills__btn--next" aria-label="Mai multe stiluri"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
     </div>
 </section>
@@ -306,7 +303,8 @@ function clearCatFilters() {
 <?php
 // Page controller script
 $categorySlugJS = json_encode($categorySlug);
-$scriptsExtra = '<script src="' . asset('assets/js/pages/category-page.js') . '"></script>
+$scriptsExtra = '<script src="' . asset('assets/js/components/category-showcase.js') . '"></script>
+<script src="' . asset('assets/js/pages/category-page.js') . '"></script>
 <script>document.addEventListener(\'DOMContentLoaded\', () => { CategoryPage.init(' . $categorySlugJS . '); FeaturedCarousel.init({ category: ' . $categorySlugJS . ' }); });</script>';
 
 require_once __DIR__ . '/includes/scripts.php';

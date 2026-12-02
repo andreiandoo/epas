@@ -64,6 +64,7 @@ const GenrePage = {
             this.loadArtists(),
             this.loadSubgenres(),
             this.loadCities(),
+            this.loadFeaturedEvents(),
             this.loadEvents()
         ]);
 
@@ -75,6 +76,18 @@ const GenrePage = {
      * Note: Genre info is already rendered server-side by PHP, so this method
      * only updates dynamic counts that may change
      */
+    /**
+     * Promoted band: category-promoted events tagged with this genre (CxShowcase).
+     */
+    async loadFeaturedEvents() {
+        if (typeof CxShowcase === 'undefined') return;
+        await CxShowcase.loadBand({
+            params: { type: 'category', require_image: 'true', genre: this.genre, limit: 6 },
+            rotateKey: 'gen_' + this.genre,
+            expectGenre: this.genre
+        });
+    },
+
     async loadGenreInfo() {
         // Genre static info (name, description, icon, banner) is rendered server-side
         // No API call needed - the data comes from category-config.php
@@ -85,6 +98,7 @@ const GenrePage = {
      */
     async loadArtists() {
         const section = document.getElementById(this.elements.artistsSection);
+        const artistsStat = document.getElementById('artistsStat');
         if (!section) return;
 
         try {
@@ -96,12 +110,14 @@ const GenrePage = {
                 }
 
                 const countEl = document.getElementById(this.elements.artistsCount);
-                if (countEl) countEl.textContent = response.data.length + ' artisti';
+                if (countEl) countEl.textContent = response.meta?.total || response.data.length;
             } else {
                 section.style.display = 'none';
+                if (artistsStat) artistsStat.style.display = 'none';
             }
         } catch (e) {
             section.style.display = 'none';
+            if (artistsStat) artistsStat.style.display = 'none';
         }
     },
 
@@ -132,11 +148,8 @@ const GenrePage = {
             if (response.data && response.data.length > 0) {
                 const container = document.getElementById(this.elements.subgenresPills);
                 if (container) {
-                    container.innerHTML = '<button class="px-4 py-2 text-sm font-medium text-white rounded-full bg-primary" data-subgenre="">Toate</button>';
-
-                    response.data.forEach(sub => {
-                        container.innerHTML += '<button class="px-4 py-2 text-sm font-medium transition-all border rounded-full bg-surface border-border hover:bg-primary hover:text-white hover:border-primary" data-subgenre="' + sub.slug + '">' + AmbiletEventCard.escapeHtml(sub.name) + '</button>';
-                    });
+                    container.innerHTML = '<button type="button" class="genre-pill active" data-subgenre="">Toate</button>' +
+                        response.data.map(sub => '<button type="button" class="genre-pill" data-subgenre="' + AmbiletEventCard.escapeHtml(sub.slug) + '">' + AmbiletEventCard.escapeHtml(sub.name) + '</button>').join('');
                 }
             } else {
                 section.style.display = 'none';
@@ -164,7 +177,7 @@ const GenrePage = {
                 }
 
                 const countEl = document.getElementById(this.elements.citiesCount);
-                if (countEl) countEl.textContent = cities.length + ' orase';
+                if (countEl) countEl.textContent = cities.length;
             }
         } catch (e) {
             console.warn('Failed to load cities:', e);
@@ -208,7 +221,7 @@ const GenrePage = {
                 // Update counts
                 const eventsCountEl = document.getElementById(this.elements.eventsCount);
                 const resultsCountEl = document.getElementById(this.elements.resultsCount);
-                if (eventsCountEl) eventsCountEl.textContent = this.totalEvents + ' evenimente';
+                if (eventsCountEl) eventsCountEl.textContent = this.totalEvents;
                 if (resultsCountEl) resultsCountEl.textContent = this.totalEvents + ' rezultate';
 
                 if (events.length > 0) {
@@ -320,15 +333,9 @@ const GenrePage = {
         if (sortEl) sortEl.value = 'date_asc';
 
         // Reset subgenre filter
-        document.querySelectorAll('#' + this.elements.subgenresPills + ' button').forEach(b => {
-            b.classList.remove('bg-primary', 'text-white');
-            b.classList.add('bg-surface', 'border', 'border-border');
-        });
+        document.querySelectorAll('#' + this.elements.subgenresPills + ' button').forEach(b => b.classList.remove('active'));
         const allBtn = document.querySelector('#' + this.elements.subgenresPills + ' button[data-subgenre=""]');
-        if (allBtn) {
-            allBtn.classList.remove('bg-surface', 'border', 'border-border');
-            allBtn.classList.add('bg-primary', 'text-white');
-        }
+        if (allBtn) allBtn.classList.add('active');
 
         // Keep genre filter
         this.filters = { genre: this.genre };
@@ -342,14 +349,10 @@ const GenrePage = {
         // Subgenre pills
         document.querySelectorAll('#' + this.elements.subgenresPills + ' button').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                document.querySelectorAll('#' + this.elements.subgenresPills + ' button').forEach(b => {
-                    b.classList.remove('bg-primary', 'text-white');
-                    b.classList.add('bg-surface', 'border', 'border-border');
-                });
-                e.target.classList.remove('bg-surface', 'border', 'border-border');
-                e.target.classList.add('bg-primary', 'text-white');
+                document.querySelectorAll('#' + this.elements.subgenresPills + ' button').forEach(b => b.classList.remove('active'));
+                e.currentTarget.classList.add('active');
 
-                const subgenre = e.target.dataset.subgenre;
+                const subgenre = e.currentTarget.dataset.subgenre;
                 if (subgenre) {
                     this.filters.subgenre = subgenre;
                 } else {
