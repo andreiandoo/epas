@@ -68,6 +68,9 @@ class TixelloWidgetStatsService
             'secondary_currency' => config('tixello-widget.secondary_currency'),
             'poll_interval_seconds' => (int) config('tixello-widget.poll_interval_seconds', 60),
             'stats' => $this->stats(),
+            /* Blocul aplicaţiei v2 (0.2.x). Cheile de mai sus rămân pentru
+               APK-urile vechi. */
+            'v2' => $this->v2(),
             'commissions' => $recent,
             /* Doar comisioanele pe care telefonul NU le-a văzut încă. Ele
                declanşează sunetul/vibraţia; restul listei e doar afişaj. */
@@ -398,6 +401,212 @@ class TixelloWidgetStatsService
     }
 
     /**
+     * Cifrele aplicaţiei v2: trei perioade (azi, luna, total), fiecare cu
+     * comparaţia ei, plus vânzările pe ore pentru grafic.
+     *
+     * „Azi" se compară cu ieri până la aceeaşi oră, „Luna" cu aceleaşi zile
+     * din luna trecută. Înainte, luna curentă (două zile) stătea lângă o lună
+     * întreagă şi ieşea mereu în jur de −90%.
+     *
+     * @return array<string, mixed>
+     */
+    public function v2(): array
+    {
+        $tz = $this->timezone();
+        $now = Carbon::now($tz);
+        $todayTtl = (int) config('tixello-widget.cache_ttl', 20);
+        $monthTtl = (int) config('tixello-widget.cache_ttl_month_to_date', 120);
+        $allTimeTtl = (int) config('tixello-widget.cache_ttl_all_time', 120);
+        $monthlyTtl = (int) config('tixello-widget.cache_ttl_monthly', 300);
+
+        $today = $this->cached('tixello_widget:v2:today', $todayTtl, function () use ($now) {
+            $start = $now->copy()->startOfDay();
+
+            return [
+                'current' => $this->periodSlice($start->copy()->utc(), $now->copy()->utc()),
+                'previous' => $this->periodSlice($start->copy()->subDay()->utc(), $now->copy()->subDay()->utc()),
+            ];
+        });
+
+        $month = $this->cached('tixello_widget:v2:month', $monthTtl, function () use ($now) {
+            $start = $now->copy()->startOfMonth();
+            $prevStart = $start->copy()->subMonthNoOverflow();
+            $prevEnd = $prevStart->copy()->addSeconds((int) abs($start->diffInSeconds($now)));
+            $prevMonthEnd = $prevStart->copy()->endOfMonth();
+
+            if ($prevEnd->gt($prevMonthEnd)) {
+                $prevEnd = $prevMonthEnd;
+            }
+
+            return [
+                'current' => $this->periodSlice($start->copy()->utc(), $now->copy()->utc()),
+                'previous' => $this->periodSlice($prevStart->copy()->utc(), $prevEnd->copy()->utc()),
+                'previous_end_day' => $prevEnd->day,
+            ];
+        });
+
+        $monthly = $this->cached('tixello_widget:stats:monthly', $monthlyTtl, fn () => $this->buildMonthlyStats());
+        $allTime = $this->cached('tixello_widget:stats:all-time', $allTimeTtl, fn () => $this->buildAllTimeStats());
+        $allCommissions = $this->cached(
+            'tixello_widget:v2:all-commissions',
+            $allTimeTtl,
+            fn () => $this->commissionOrdersQuery()->count()
+        );
+
+        $hourly = $this->cached('tixello_widget:v2:hourly', 60, fn () => $this->hourlySales());
+
+        $events = $this->cached('tixello_widget:v2:events', 300, function () {
+            /* Evenimentele nu au voie să pice tot payload-ul. */
+            try {
+                [$dayStart, $dayEnd] = $this->todayRange();
+
+                return [
+                    'active' => \App\Models\Event::query()->upcoming()->where('is_published', true)->count(),
+                    'new_today' => \App\Models\Event::query()
+                        ->where('is_published', true)
+                        ->whereBetween('created_at', [$dayStart, $dayEnd])
+                        ->count(),
+                ];
+            } catch (\Throwable $e) {
+                report($e);
+
+                return null;
+            }
+        });
+
+        $monthName = self::RO_MONTHS[$now->month - 1];
+        $prevMonthName = self::RO_MONTHS[$now->copy()->subMonthNoOverflow()->month - 1];
+        $prevEndDay = (int) $month['previous_end_day'];
+
+        return [
+            'periods' => [
+                'today' => [
+                    'label' => 'Azi',
+                    'compare_label' => 'ieri la ' . $now->format('H:i'),
+                    'current' => $today['current'],
+                    'previous' => $today['previous'],
+                ],
+                'month' => [
+                    'label' => ($now->day === 1 ? '1' : '1–' . $now->day) . ' ' . $monthName,
+                    'compare_label' => ($prevEndDay === 1 ? '1' : '1–' . $prevEndDay) . ' ' . $prevMonthName,
+                    'current' => $month['current'],
+                    'previous' => $month['previous'],
+                    'previous_month_label' => $prevMonthName,
+                    'previous_month_revenue' => (float) ($monthly['previous']['revenue']['total'] ?? 0),
+                ],
+                'total' => [
+                    'label' => 'Total',
+                    'compare_label' => null,
+                    'current' => [
+                        'revenue' => $allTime['revenue']['total'],
+                        'revenue_tickets' => $allTime['revenue']['tickets'],
+                        'revenue_services' => $allTime['revenue']['services'],
+                        'revenue_one_time' => $allTime['revenue']['one_time'],
+                        'sales' => $allTime['sales']['value'],
+                        'orders' => $allTime['sales']['orders'],
+                        'tickets' => $allTime['tickets'],
+                        'customers' => $allTime['customers_tenant'] + $allTime['customers_marketplace'],
+                        'commissions' => $allCommissions,
+                    ],
+                    'previous' => null,
+                ],
+            ],
+            'hourly' => [
+                'today' => $hourly['today'],
+                'yesterday' => $hourly['yesterday'],
+                'current_hour' => $now->hour,
+            ],
+            'events' => $events,
+        ];
+    }
+
+    private const RO_MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+    /**
+     * Aceleaşi cifre pentru orice interval: venit Tixello (cu defalcare),
+     * vânzări, comenzi, bilete, clienţi noi, comenzi cu comision.
+     *
+     * @return array<string, float|int>
+     */
+    private function periodSlice(Carbon $from, Carbon $to): array
+    {
+        $money = $this->orderMoney($from, $to);
+        $revenue = $this->revenueFor($from, $to);
+
+        return [
+            'revenue' => $revenue['total'],
+            'revenue_tickets' => $revenue['tickets'],
+            'revenue_services' => $revenue['services'],
+            'revenue_one_time' => $revenue['one_time'],
+            'sales' => $money['value'],
+            'orders' => $money['orders'],
+            'tickets' => $this->ticketsQuery()->whereBetween('created_at', [$from, $to])->count(),
+            'customers' => Customer::whereBetween('created_at', [$from, $to])->count()
+                + MarketplaceCustomer::whereBetween('created_at', [$from, $to])->count(),
+            'commissions' => $this->commissionOrdersQuery()
+                ->whereBetween($this->todayColumn(), [$from, $to])
+                ->count(),
+        ];
+    }
+
+    /**
+     * Vânzările pe ore, azi şi ieri, în fusul configurat. Gruparea se face în
+     * PHP, ca să nu depindem de funcţiile de dată ale bazei.
+     *
+     * @return array{today: array<int, float>, yesterday: array<int, float>}
+     */
+    private function hourlySales(): array
+    {
+        $tz = $this->timezone();
+        $todayStart = Carbon::now($tz)->startOfDay();
+        $yesterdayStart = $todayStart->copy()->subDay();
+        $column = $this->todayColumn();
+        $currency = $this->currency();
+
+        $rows = Order::query()
+            ->whereIn('status', $this->saleStatuses())
+            ->tap(fn ($q) => \App\Support\TestPos::excludeOrders($q, 'orders.source'))
+            ->whereBetween($column, [$yesterdayStart->copy()->utc(), $todayStart->copy()->endOfDay()->utc()])
+            ->toBase()
+            ->get([$column . ' as at', 'currency', 'total', 'total_cents']);
+
+        $today = array_fill(0, 24, 0.0);
+        $yesterday = array_fill(0, 24, 0.0);
+        $todayKey = $todayStart->toDateString();
+        $yesterdayKey = $yesterdayStart->toDateString();
+
+        foreach ($rows as $row) {
+            if ($row->at === null) {
+                continue;
+            }
+
+            $rate = $this->rate(strtoupper((string) ($row->currency ?: $currency)), $currency);
+
+            if ($rate === null) {
+                continue;
+            }
+
+            $amount = (float) ($row->total ?? 0) != 0.0
+                ? (float) $row->total
+                : (float) ($row->total_cents ?? 0) / 100;
+
+            $at = Carbon::parse($row->at, 'UTC')->setTimezone($tz);
+            $day = $at->toDateString();
+
+            if ($day === $todayKey) {
+                $today[$at->hour] += $amount * $rate;
+            } elseif ($day === $yesterdayKey) {
+                $yesterday[$at->hour] += $amount * $rate;
+            }
+        }
+
+        return [
+            'today' => array_map(fn ($v) => round($v, 2), $today),
+            'yesterday' => array_map(fn ($v) => round($v, 2), $yesterday),
+        ];
+    }
+
+    /**
      * Ultimele comisioane câştigate, cu evenimentul din care vin.
      *
      * Nu trece prin cache: e semnalul care declanşează alerta pe telefon.
@@ -408,7 +617,33 @@ class TixelloWidgetStatsService
     {
         $limit = max(1, min($limit, (int) config('tixello-widget.commissions_max_limit', 50)));
 
-        $orders = Order::query()
+        $orders = $this->commissionOrdersQuery()
+            ->when($sinceId !== null, fn ($q) => $q->where('id', '>', $sinceId))
+            ->with([
+                'event:id,title',
+                'marketplaceEvent:id,name',
+                'tenant:id,name,commission_rate',
+                'marketplaceClient:id,name,commission_rate',
+                'items:id,order_id,name',
+            ])
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get([
+                'id', 'order_number', 'currency', 'total', 'total_cents',
+                'event_id', 'marketplace_event_id', 'tenant_id', 'marketplace_client_id',
+                'paid_at', 'created_at',
+            ]);
+
+        return $this->mapCommissions($orders);
+    }
+
+    /**
+     * Comenzile din care Tixello ia comision: vânzare reală, fără importuri,
+     * la un client cu rată > 0.
+     */
+    private function commissionOrdersQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Order::query()
             ->whereIn('status', $this->saleStatuses())
             /* Comisioanele istorice (import legacy/external) sunt excluse din
                lista de „ultimele comisioane" pentru că n-au adus venit real
@@ -429,23 +664,15 @@ class TixelloWidgetStatsService
                         ->from('marketplace_clients')
                         ->whereColumn('marketplace_clients.id', 'orders.marketplace_client_id')
                         ->where('marketplace_clients.commission_rate', '>', 0));
-            })
-            ->when($sinceId !== null, fn ($q) => $q->where('id', '>', $sinceId))
-            ->with([
-                'event:id,title',
-                'marketplaceEvent:id,name',
-                'tenant:id,name,commission_rate',
-                'marketplaceClient:id,name,commission_rate',
-                'items:id,order_id,name',
-            ])
-            ->orderByDesc('id')
-            ->limit($limit)
-            ->get([
-                'id', 'order_number', 'currency', 'total', 'total_cents',
-                'event_id', 'marketplace_event_id', 'tenant_id', 'marketplace_client_id',
-                'paid_at', 'created_at',
-            ]);
+            });
+    }
 
+    /**
+     * @param  \Illuminate\Support\Collection<int, Order>  $orders
+     * @return array<int, array<string, mixed>>
+     */
+    private function mapCommissions($orders): array
+    {
         $currency = $this->currency();
 
         return $orders->map(function (Order $order) use ($currency) {
@@ -467,6 +694,8 @@ class TixelloWidgetStatsService
                 /* null când nu există curs — aplicaţia afişează atunci suma
                    în moneda ei originală, nu o cifră inventată. */
                 'amount_converted' => $rate === null ? null : round($amount * $rate, 2),
+                'base' => $cut['base'],
+                'base_converted' => $rate === null ? null : round($cut['base'] * $rate, 2),
                 'currency' => $currency,
                 'at' => ($order->paid_at ?? $order->created_at)?->toIso8601String(),
             ];

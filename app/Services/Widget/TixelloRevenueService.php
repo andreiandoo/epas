@@ -251,6 +251,8 @@ class TixelloRevenueService
             'currency' => strtoupper((string) ($order->currency ?: config('tixello-widget.currency', 'EUR'))),
             'rate' => $rate,
             'source' => $source,
+            /* Valoarea biletelor pe care s-a aplicat rata („2% din 620 €"). */
+            'base' => round($value, 2),
         ];
     }
 }
