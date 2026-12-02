@@ -82,3 +82,9 @@ De confirmat la Etapa 3: dacă un buton plin se poate „retrograda” la gri pe
 - Pagini doar cu apăsarea pe butoane (`html.ep-motion-lite`): `/designer`, `ticket-customizer`, `page-builder`, `theme-editor`, `chat-console`.
 - Butonul plutitor „Salvat!” (sticky-actions): cu stratul pornit apare doar dacă răspunsul nu are erori de validare; fără strat rămâne ca înainte (și în /admin, /tenant).
 - Căutări recente: `localStorage` cheia `ep-recent-search:marketplace:<id>`, se salvează la Enter sau la click pe un rezultat.
+
+## Etapa 3 (2026-12-02) — doar A8 și A20; butoanele (A3, A11) amânate
+
+- Artefact aprobat: https://claude.ai/artifact/KZnD5tmzVtgFd5KCyrfAnP
+- A20: `app/Support/Marketplace/MoneyNotice.php` (rambursare, cerere aprobată, decont plătit, factură pe firmă emisă, factură organizator achitată), 8 s, link spre document. Folosit în ViewOrder, RefundRequestResource + ViewRefundRequest, OrganizerBalance, PayoutResource, PendingPaymentResource, EditOrganizerInvoice.
+- A8: „Crează decont manual” (ListPayouts): rezumat bilete + cont bancar sus; „Decont parțial sau la o dată” și „Mai multe opțiuni” pliate. Filament deschide singur secțiunea pliată la eroare de validare.
