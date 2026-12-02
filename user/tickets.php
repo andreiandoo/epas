@@ -13,8 +13,8 @@ require_once dirname(__DIR__) . '/includes/header.php';
         .ab-stub { break-inside: avoid; page-break-inside: avoid; }
     }
 </style>
-<!-- QRCode.js library for local QR generation (with fallback) -->
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" onerror="window._qrLibFailed=true"></script>
+<!-- QR desenat în pagină (codul biletului nu pleacă la un serviciu extern); aceeași bibliotecă ca aplicația de scanare -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 
 <?php require_once dirname(__DIR__) . '/includes/user-wrap.php'; ?>
     <div class="ab" id="tickets-root">
