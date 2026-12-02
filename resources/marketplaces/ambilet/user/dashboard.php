@@ -159,6 +159,8 @@ require_once dirname(__DIR__) . '/includes/header.php';
 
         <!-- Right Column -->
         <div class="space-y-6 lg:col-span-2 mobile:hidden">
+            <?php require_once dirname(__DIR__) . '/includes/gift-card-ui.php'; ?>
+            <?= amb_gc_promo('account', ['src' => 'cont']) ?>
             <!-- Quick Actions -->
             <div class="p-4 bg-white border rounded-xl lg:rounded-2xl border-border lg:p-6">
                 <h2 class="mb-4 font-bold text-secondary">Actiuni rapide</h2>

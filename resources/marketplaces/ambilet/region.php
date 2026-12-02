@@ -193,6 +193,8 @@ require_once __DIR__ . '/includes/header.php';
 
 <?php require_once __DIR__ . '/includes/featured-carousel.php'; ?>
 
+<?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+<?= amb_gc_grid_tile('#eventsGrid', 'grila-regiune') ?>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 
 <?php

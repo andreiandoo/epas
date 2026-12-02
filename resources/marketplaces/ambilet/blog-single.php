@@ -216,6 +216,11 @@ require_once __DIR__ . '/includes/header.php';
             </section>
             <?php endif; ?>
 
+            <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+            <?php if ($gcArticle = amb_gc_promo('article', ['src' => 'blog'])): ?>
+            <div class="mt-12"><?= $gcArticle ?></div>
+            <?php endif; ?>
+
             <?php if (!empty($article['event']['slug'])): ?>
             <!-- Linked event -->
             <a href="/bilete/<?= htmlspecialchars($article['event']['slug']) ?>" class="mt-12 flex items-center justify-between gap-4 p-6 bg-gradient-to-br from-primary to-red-600 rounded-2xl text-white hover:-translate-y-0.5 transition-all">

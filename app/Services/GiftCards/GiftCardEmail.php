@@ -23,7 +23,15 @@ class GiftCardEmail
         'gold'   => ['#f59e0b', '#d97706'],
         'green'  => ['#10b981', '#059669'],
         'pink'   => ['#ec4899', '#db2777'],
+        // treptele după sumă (cardurile noi); fundalul e o imagine, culoarea rămâne de rezervă
+        'bilet'    => ['#A51C30', '#8B1728'],
+        'scena'    => ['#C41E3A', '#8B1728'],
+        'concert'  => ['#160B10', '#160B10'],
+        'premiera' => ['#160B10', '#8B1728'],
+        'gala'     => ['#0F172A', '#1E293B'],
     ];
+
+    private const TIER_IMAGES = ['bilet', 'scena', 'concert', 'premiera', 'gala'];
 
     public function confirmation(Order $order): void
     {
@@ -81,6 +89,9 @@ class GiftCardEmail
         $from = trim((string) $card->purchaser_name) ?: 'Cineva drag';
         $amount = $this->money($card->initial_amount, $card->currency);
         [$c1, $c2] = self::DESIGNS[$card->design_template] ?? self::DESIGNS['red'];
+        $bgImage = in_array($card->design_template, self::TIER_IMAGES, true)
+            ? url('/images/gift-cards/' . $card->design_template . '.png')
+            : null;
 
         $message = $card->personal_message
             ? '<table style="width:100%;margin:0 0 24px" cellpadding="0" cellspacing="0"><tr><td style="background:#fdf2f4;border-left:4px solid ' . self::PRIMARY . ';border-radius:8px;padding:18px 20px">'
@@ -90,7 +101,9 @@ class GiftCardEmail
             : '';
 
         $giftCard = '<table style="width:100%;margin:0 0 24px" cellpadding="0" cellspacing="0"><tr>'
-            . '<td style="background:' . $c1 . ';background:linear-gradient(135deg,' . $c1 . ',' . $c2 . ');border-radius:16px;padding:24px 26px;color:#ffffff">'
+            . ($bgImage
+                ? '<td background="' . e($bgImage) . '" bgcolor="' . $c1 . '" style="background-color:' . $c1 . ';background-image:url(' . e($bgImage) . ');background-size:cover;background-position:center;border-radius:16px;padding:24px 26px;color:#ffffff">'
+                : '<td style="background:' . $c1 . ';background:linear-gradient(135deg,' . $c1 . ',' . $c2 . ');border-radius:16px;padding:24px 26px;color:#ffffff">')
             . '<p style="margin:0;font-size:15px;font-weight:700">' . e($client->name) . '</p>'
             . '<p style="margin:22px 0 0;font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.75">Card cadou</p>'
             . '<p style="margin:2px 0 0;font-size:34px;font-weight:800;line-height:1.1">' . $amount . '</p>'

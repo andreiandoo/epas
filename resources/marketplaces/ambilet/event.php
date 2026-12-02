@@ -439,6 +439,33 @@ require_once __DIR__ . '/includes/head.php';
                         <div class="mt-4 space-y-3 empty:hidden" data-pass-mine></div>
                         <div class="mt-4 space-y-3 empty:hidden" data-pass-offers></div>
 
+                        <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+                        <?php if ($gcEventLine = amb_gc_promo('event', ['src' => 'eveniment'])): ?>
+                        <!-- Card cadou: rândul de sub bilete, sau caseta în locul lor la sold-out -->
+                        <div id="gcEvent" class="mt-4" hidden><?= $gcEventLine ?></div>
+                        <div id="gcSoldout" class="mt-4" hidden><?= amb_gc_promo('soldout', ['src' => 'soldout']) ?></div>
+                        <script>
+                        (function () {
+                            function check() {
+                                var P = window.EventPage;
+                                if (!P || !P.event) return;
+                                var e = P.event, tts = P.ticketTypes || [];
+                                var off = e.is_cancelled || P.eventEnded;
+                                var sold = !off && (e.is_sold_out || (tts.length > 0 && tts.every(function (t) { return t.is_sold_out; })));
+                                document.getElementById('gcSoldout').hidden = !sold;
+                                document.getElementById('gcEvent').hidden = off || sold || tts.length === 0;
+                            }
+                            function start() {
+                                var box = document.getElementById('ticket-types');
+                                if (!box) return;
+                                new MutationObserver(check).observe(box, { childList: true });
+                                check();
+                            }
+                            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+                        })();
+                        </script>
+                        <?php endif; ?>
+
                         <!-- Cart Summary -->
                         <div id="cartSummary" class="hidden border-t border-border">
                             <div class="p-4 bg-surface/50">

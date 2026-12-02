@@ -4759,6 +4759,8 @@ Route::prefix('partner/v1')->group(function () {
 Route::prefix('marketplace-client/gift-cards/shop')->middleware(['throttle:300,1,gc-shop', 'marketplace.auth'])->group(function () {
     Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'options'])
         ->name('api.marketplace-client.gift-cards.shop');
+    Route::get('/ideas', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'ideas'])
+        ->name('api.marketplace-client.gift-cards.shop.ideas');
     Route::post('/checkout', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'checkout'])
         ->middleware('throttle:120,1,gc-checkout')
         ->name('api.marketplace-client.gift-cards.shop.checkout');

@@ -107,6 +107,9 @@ require_once __DIR__ . '/includes/header.php'; ?>
     </div>
 </section>
 
+<?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+<?= amb_gc_promo('strip', ['src' => 'listare-banda']) ?>
+
 <!-- Mobile Filters Button -->
 <section class="sticky top-[72px] z-20 py-3 bg-white border-b border-gray-200 shadow-sm lg:hidden">
     <div class="flex items-center justify-between gap-3 px-4">
@@ -289,6 +292,8 @@ function clearCatFilters() {
 
 <?php require_once __DIR__ . '/includes/featured-carousel.php'; ?>
 
+<?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+<?= amb_gc_grid_tile('#eventsGrid', 'grila-categorie') ?>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 
 <?php

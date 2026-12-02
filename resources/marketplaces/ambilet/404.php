@@ -96,6 +96,11 @@ $darkPage = true;
                 </a>
             </div>
 
+            <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+            <?php if ($gcWide = amb_gc_promo('wide', ['src' => '404'])): ?>
+            <div class="mt-14"><?= $gcWide ?></div>
+            <?php endif; ?>
+
             <!-- Suggestions -->
             <div class="pt-10 border-t mt-14 border-white/10">
                 <div class="mb-5 text-sm font-semibold tracking-wider uppercase text-white/40">Link-uri utile</div>

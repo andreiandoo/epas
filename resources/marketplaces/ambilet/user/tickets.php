@@ -42,6 +42,8 @@ require_once dirname(__DIR__) . '/includes/header.php';
             <b>Nu ai bilete încă</b>
             <p style="color:#64748B">Descoperă evenimente și cumpără primul tău bilet.</p>
             <a href="/evenimente" class="ab-btn primary">Descoperă evenimente</a>
+            <?php require_once dirname(__DIR__) . '/includes/gift-card-ui.php'; ?>
+            <?= amb_gc_promo('tickets_empty', ['src' => 'cont-gol']) ?>
         </div>
     </div>
 <?php

@@ -9,6 +9,7 @@ require_once __DIR__ . '/includes/page-cache.php';
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/api.php';
+require_once __DIR__ . '/includes/gift-card-ui.php';
 
 // "Azi" strip — promotes /azi with today's count + a few posters. Same
 // cache key/query as includes/when-events-page.php, so /azi and the
@@ -72,6 +73,8 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<?= amb_gc_promo('strip', ['src' => 'acasa-banda']) ?>
+
 <?php if ($todayCount > 0): ?>
 <!-- Azi pe Ambilet: promotes /azi (server-rendered, no lazy flash) -->
 <section class="bg-gray-900" aria-label="Evenimente azi">
@@ -132,6 +135,13 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 </section>
+
+<?php if ($gcHome = amb_gc_promo('home', ['src' => 'acasa'])): ?>
+<!-- Card cadou (în sezon îi ține locul banda de sus) -->
+<section class="py-10 bg-white md:py-14" id="gcHome"<?= amb_gc_season() ? ' hidden' : '' ?>>
+    <div class="px-4 mx-auto max-w-7xl"><?= $gcHome ?></div>
+</section>
+<?php endif; ?>
 
 <!-- Categories -->
 <section class="py-8 bg-primary lazy-section" id="categoriesSection" data-lazy-load="categories">

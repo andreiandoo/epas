@@ -5,6 +5,7 @@
  */
 require_once 'includes/config.php';
 require_once 'includes/api.php';
+require_once 'includes/gift-card-ui.php';
 
 $pageTitle = 'Carduri cadou';
 $pageDescription = 'Dăruiește experiențe, nu obiecte. Cardurile cadou Ambilet sunt valabile pentru biletele la concerte, festivaluri, teatru și multe altele.';
@@ -116,20 +117,10 @@ $amounts = [
     ['value' => 500, 'description' => 'Pentru experiențe premium']
 ];
 
-// Card designs
-$designs = [
-    ['slug' => 'red', 'gradient' => 'bg-gradient-to-br from-primary to-[#7f1627]'],
-    ['slug' => 'dark', 'gradient' => 'bg-gradient-to-br from-slate-800 to-slate-700'],
-    ['slug' => 'purple', 'gradient' => 'bg-gradient-to-br from-purple-600 to-purple-800'],
-    ['slug' => 'gold', 'gradient' => 'bg-gradient-to-br from-amber-500 to-amber-600'],
-    ['slug' => 'green', 'gradient' => 'bg-gradient-to-br from-emerald-500 to-emerald-600'],
-    ['slug' => 'pink', 'gradient' => 'bg-gradient-to-br from-pink-500 to-pink-600']
-];
-
 // How it works steps
 $steps = [
     ['icon' => 'clock', 'title' => 'Alege valoarea', 'description' => 'Selectează suma dorită între 25 și 2000 LEI'],
-    ['icon' => 'edit', 'title' => 'Personalizează', 'description' => 'Adaugă un mesaj special și alege designul'],
+    ['icon' => 'edit', 'title' => 'Personalizează', 'description' => 'Adaugă un mesaj; designul cardului vine din sumă'],
     ['icon' => 'activity', 'title' => 'Trimite instant', 'description' => 'Cardul ajunge pe email imediat sau la data aleasă'],
     ['icon' => 'heart', 'title' => 'Bucură-te!', 'description' => 'Destinatarul alege evenimentul preferat']
 ];
@@ -143,6 +134,7 @@ $faqs = [
     ['question' => 'Pot primi factură pe firmă?', 'answer' => 'Da. Bifează „Vreau factură pe firmă” și scrie CUI-ul; datele firmei se iau de la ANAF.']
 ];
 $cssBundle = 'static';
+$headExtra = ($headExtra ?? '') . amb_gc_css();
 ?>
 <!DOCTYPE html>
 <html lang="ro">
@@ -177,25 +169,10 @@ $cssBundle = 'static';
 
     <!-- Gift Card Preview -->
     <div class="relative z-10 px-6 -mt-16">
-        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-center items-center gap-4 md:gap-[-30px]">
-            <div class="gift-card w-72 h-44 md:w-80 md:h-48 rounded-2xl p-6 relative overflow-hidden bg-gradient-to-br from-primary to-[#7f1627] shadow-2xl transition-all hover:rotate-0 hover:-translate-y-3 hover:scale-105 hover:z-10 md:-rotate-6 md:translate-y-5">
-                <div class="mb-10 text-xl font-extrabold text-white">Ambilet</div>
-                <div class="text-xs tracking-widest uppercase text-white/90">Card Cadou</div>
-                <div class="text-3xl font-extrabold text-white">100 LEI</div>
-                <div class="absolute w-12 h-10 rounded-md bottom-6 right-6 bg-gradient-to-br from-amber-500 to-amber-600"></div>
-            </div>
-            <div class="gift-card w-72 h-44 md:w-80 md:h-48 rounded-2xl p-6 relative overflow-hidden bg-gradient-to-br from-slate-800 to-slate-700 shadow-2xl transition-all hover:rotate-0 hover:-translate-y-3 hover:scale-105 z-[2]">
-                <div class="mb-10 text-xl font-extrabold text-white">Ambilet</div>
-                <div class="text-xs tracking-widest uppercase text-white/90">Card Cadou</div>
-                <div class="text-3xl font-extrabold text-white">250 LEI</div>
-                <div class="absolute w-12 h-10 rounded-md bottom-6 right-6 bg-gradient-to-br from-amber-500 to-amber-600"></div>
-            </div>
-            <div class="relative p-6 overflow-hidden transition-all shadow-2xl gift-card w-72 h-44 md:w-80 md:h-48 rounded-2xl bg-gradient-to-br from-purple-600 to-purple-800 hover:rotate-0 hover:-translate-y-3 hover:scale-105 hover:z-10 md:rotate-6 md:translate-y-5">
-                <div class="mb-10 text-xl font-extrabold text-white">Ambilet</div>
-                <div class="text-xs tracking-widest uppercase text-white/90">Card Cadou</div>
-                <div class="text-3xl font-extrabold text-white">500 LEI</div>
-                <div class="absolute w-12 h-10 rounded-md bottom-6 right-6 bg-gradient-to-br from-amber-500 to-amber-600"></div>
-            </div>
+        <div class="gch">
+            <?= amb_gc_card(100) ?>
+            <?= amb_gc_card(250) ?>
+            <?= amb_gc_card(500) ?>
         </div>
     </div>
 
@@ -215,11 +192,10 @@ $cssBundle = 'static';
                 <h2 class="mb-2 text-2xl font-extrabold text-secondary">Mulțumim! Cardul cadou e plătit</h2>
                 <p class="mb-5 text-gray-500">Comanda <?= $h($orderInfo['order_number']) ?>. Confirmarea a plecat pe emailul tău.</p>
                 <?php foreach ($orderInfo['cards'] as $c): ?>
-                    <div class="p-5 mb-3 text-white rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900">
-                        <div class="text-xs tracking-widest uppercase text-white/70">Card cadou</div>
-                        <div class="text-3xl font-extrabold"><?= $h($money($c['amount'])) ?></div>
-                        <div class="mt-2 text-sm text-white/80">Pentru <?= $h($c['recipient_name'] ?: $c['recipient']) ?> · <?= $c['send_at'] && strtotime($c['send_at']) > time() ? 'pleacă pe ' . $h(date('d.m.Y, H:i', strtotime($c['send_at']))) : 'trimis pe email' ?></div>
-                        <div class="mt-1 text-xs text-white/60">Valabil până la <?= $h(date('d.m.Y', strtotime($c['expires_at']))) ?></div>
+                    <div class="mb-5" style="--gcd-notch:#ffffff">
+                        <?= amb_gc_card((float) $c['amount'], null, 'max-width:340px;margin:0 auto 12px') ?>
+                        <div class="text-sm text-center text-gray-600">Pentru <?= $h($c['recipient_name'] ?: $c['recipient']) ?> · <?= $c['send_at'] && strtotime($c['send_at']) > time() ? 'pleacă pe ' . $h(date('d.m.Y, H:i', strtotime($c['send_at']))) : 'trimis pe email' ?></div>
+                        <div class="mt-1 text-xs text-center text-gray-500">Valabil până la <?= $h(date('d.m.Y', strtotime($c['expires_at']))) ?></div>
                     </div>
                 <?php endforeach; ?>
                 <a href="/evenimente" class="inline-flex items-center gap-2 px-6 py-3 mt-3 font-bold text-white rounded-xl bg-primary">Descoperă evenimente</a>
@@ -241,12 +217,10 @@ $cssBundle = 'static';
     <?php else:
         $selAmount = $old['amount'] ?? 250;
         $isPreset = in_array((int) $selAmount, array_column($amounts, 'value'), true) && floor($selAmount) == $selAmount;
-        $selDesign = in_array($old['design'] ?? '', array_column($designs, 'slug'), true) ? $old['design'] : 'red';
         $scheduled = ($old['delivery'] ?? '') === 'scheduled';
         ?>
         <form method="POST" id="gc-form" novalidate>
         <input type="hidden" name="amount" value="<?= $h($selAmount) ?>">
-        <input type="hidden" name="design" value="<?= $h($selDesign) ?>">
         <input type="hidden" name="delivery" value="<?= $scheduled ? 'scheduled' : 'instant' ?>">
         <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
 
@@ -280,6 +254,25 @@ $cssBundle = 'static';
             <span class="text-sm text-gray-400" id="customHint">Între 25 LEI și 2000 LEI</span>
         </div>
 
+        <!-- Cardul ales și ce încape în sumă -->
+        <div class="gcsel">
+            <div class="gcsel__card">
+                <div id="gc-preview">
+                    <?php foreach (amb_gc_tiers() as $slug => $t): ?>
+                        <div data-preview-tier="<?= $slug ?>"<?= amb_gc_tier((float) $selAmount) === $slug ? '' : ' hidden' ?>>
+                            <?= amb_gc_card((float) $t['from'], null) ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <p class="gcsel__note">Designul se schimbă cu suma: Bilet, Scenă, Concert, Premieră, Gală.</p>
+            </div>
+            <div id="gc-ideas" class="gci" style="margin-top:0" hidden>
+                <div class="gci__head" id="gc-ideas-head" aria-live="polite"></div>
+                <div class="gci__note">Socotit cu prețul obișnuit al unui bilet acum pe AmBilet, pentru o persoană.</div>
+                <div class="gci__list" id="gc-ideas-list"></div>
+            </div>
+        </div>
+
         <!-- Gift Form Section -->
         <div class="p-8 bg-white border border-gray-200 rounded-3xl md:p-12">
             <div class="grid grid-cols-1 gap-12 lg:grid-cols-2">
@@ -288,16 +281,6 @@ $cssBundle = 'static';
                         <span class="flex items-center justify-center text-sm font-bold text-white rounded-lg w-7 h-7 bg-gradient-to-r from-primary to-primary-dark">1</span>
                         Personalizează cardul
                     </h3>
-                    <div class="mb-5">
-                        <span class="block mb-2 text-sm font-semibold text-gray-600">Alege designul</span>
-                        <div class="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Designul cardului">
-                            <?php foreach ($designs as $design): $on = $design['slug'] === $selDesign; ?>
-                            <button type="button" class="design-option relative h-20 rounded-xl border-2 cursor-pointer transition-all <?= $design['gradient'] ?> <?= $on ? 'selected !border-primary' : 'border-transparent' ?>" data-design="<?= $design['slug'] ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>" aria-label="Design <?= $design['slug'] ?>">
-                                <span class="absolute flex items-center justify-center w-5 h-5 bg-white rounded-full text-primary top-2 right-2 check"<?= $on ? '' : ' hidden' ?>><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span>
-                            </button>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
                     <div class="mb-5">
                         <label for="gc-rname" class="block mb-2 text-sm font-semibold text-gray-600">Numele destinatarului</label>
                         <input id="gc-rname" name="recipient_name" type="text" maxlength="120" value="<?= $h($old['recipient_name'] ?? '') ?>" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="Ex: Maria Popescu">
@@ -450,9 +433,84 @@ $cssBundle = 'static';
         var form = document.getElementById('gc-form');
         if (!form) return;
         var set = function (n, v) { form.querySelector('[name="' + n + '"]').value = v; };
+        var tiers = [['bilet', 25], ['scena', 100], ['concert', 250], ['premiera', 500], ['gala', 1000]];
+        var fmt = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+        function preview(v) {
+            var tier = 'bilet';
+            tiers.forEach(function (t) { if (v >= t[1]) tier = t[0]; });
+            document.querySelectorAll('[data-preview-tier]').forEach(function (box) {
+                var on = box.dataset.previewTier === tier;
+                var was = !box.hidden;
+                box.hidden = !on;
+                if (!on) return;
+                var amt = box.querySelector('.gcd__amt');
+                if (amt) amt.textContent = fmt(v) + ' LEI';
+                var card = box.querySelector('.gcd');
+                if (card) {
+                    card.setAttribute('aria-label', 'Card cadou AmBilet de ' + fmt(v) + ' lei');
+                    if (!was) { card.classList.remove('gcd--swap'); void card.offsetWidth; card.classList.add('gcd--swap'); }
+                }
+            });
+        }
+        // ce încape în sumă: categorii + evenimente viitoare
+        var ideasTimer = null, ideasSeq = 0;
+        var esc = function (t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
+        var ro = function (n, one, many) { var r = n % 100; return n === 1 ? '1 ' + one : n + ((n >= 20 && (r === 0 || r >= 20)) ? ' de ' : ' ') + many; };
+        var units = [
+            [/moto/, 'festival moto', 'festivaluri moto'], [/festival/, 'festival', 'festivaluri'],
+            [/concert|muzic/, 'concert', 'concerte'], [/teatru/, 'piesă de teatru', 'piese de teatru'],
+            [/stand-up|standup|comedy/, 'show de stand-up', 'show-uri de stand-up'],
+            [/copii/, 'spectacol pentru copii', 'spectacole pentru copii'], [/dans/, 'spectacol de dans', 'spectacole de dans'],
+            [/spectacol/, 'spectacol', 'spectacole'], [/sport/, 'eveniment sportiv', 'evenimente sportive'],
+            [/expozit/, 'expoziție', 'expoziții'], [/conferint/, 'conferință', 'conferințe'], [/workshop/, 'workshop', 'workshop-uri']
+        ];
+        var unitFor = function (slug) { for (var i = 0; i < units.length; i++) if (units[i][0].test(slug || '')) return units[i]; return null; };
+        var months = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        function ideas(v) {
+            clearTimeout(ideasTimer);
+            ideasTimer = setTimeout(function () {
+                var seq = ++ideasSeq;
+                fetch('/api/proxy.php?action=gift-cards.ideas&amount=' + encodeURIComponent(v), { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (seq !== ideasSeq) return;
+                        var d = res && res.data, box = document.getElementById('gc-ideas');
+                        if (!d || (!d.categories.length && !d.suggestions.length)) { box.hidden = true; return; }
+                        var parts = [], seen = {};
+                        d.categories.forEach(function (c) {
+                            var u = unitFor(c.slug);
+                            if (!u || seen[u[2]] || parts.length >= 2) return;
+                            seen[u[2]] = 1;
+                            parts.push('<b>' + esc(ro(c.count, u[1], u[2])) + '</b>');
+                        });
+                        if (d.any && d.any.count > 0) parts.push('<b>' + esc(ro(d.any.count, 'eveniment', 'evenimente')) + '</b> de tot felul');
+                        var sum = ro(Math.round(d.amount), 'leu', 'lei');
+                        var head = parts.length
+                            ? 'Cu <b>' + esc(sum) + '</b> poți merge la ' + parts.map(function (p, i) { return (i ? (i === parts.length - 1 ? ' sau la ' : ', la ') : '') + p; }).join('') + '.'
+                            : 'Cu <b>' + esc(sum) + '</b> ajungi la evenimentele de mai jos.';
+                        if (d.suggestions.length) head += ' Câteva care se încadrează acum:';
+                        document.getElementById('gc-ideas-head').innerHTML = head;
+                        document.getElementById('gc-ideas-list').innerHTML = d.suggestions.map(function (e) {
+                            var dt = e.starts_at ? new Date(String(e.starts_at).slice(0, 10) + 'T12:00:00') : null;
+                            var when = dt && !isNaN(dt) ? dt.getDate() + ' ' + months[dt.getMonth()] : '';
+                            var where = [when, e.venue_city].filter(Boolean).join(' · ');
+                            var fit = e.tickets > 1 ? 'ajunge pentru ' + ro(e.tickets, 'bilet', 'bilete') : 'ajunge pentru un bilet';
+                            return '<a class="gci__ev" href="/bilete/' + encodeURIComponent(e.slug) + '">'
+                                + (e.image ? '<img class="gci__img" src="' + esc(e.image) + '" alt="" loading="lazy">' : '<span class="gci__img"></span>')
+                                + '<span class="gci__meta"><span class="gci__name">' + esc(e.name) + '</span>'
+                                + '<span class="gci__when">' + esc(where) + '</span>'
+                                + '<span class="gci__price">de la ' + esc(fmt(e.price)) + ' lei · ' + esc(fit) + '</span></span></a>';
+                        }).join('');
+                        box.hidden = false;
+                    })
+                    .catch(function () {});
+            }, 350);
+        }
         function amount(v) {
             set('amount', v);
             document.querySelectorAll('.amount-display').forEach(function (el) { el.textContent = v + ' LEI'; });
+            preview(+v);
+            ideas(+v);
         }
         function pick(group, el) {
             document.querySelectorAll(group).forEach(function (o) {
@@ -460,8 +518,7 @@ $cssBundle = 'static';
                 o.setAttribute('aria-checked', on ? 'true' : 'false');
                 o.classList.toggle('selected', on);
                 o.classList.toggle('!border-primary', on);
-                if (group !== '.design-option') { o.classList.toggle('!bg-red-50', on); o.classList.toggle('bg-gray-50', !on); o.classList.toggle('border-gray-200', !on); }
-                else { o.classList.toggle('border-transparent', !on); var c = o.querySelector('.check'); if (c) c.hidden = !on; }
+                o.classList.toggle('!bg-red-50', on); o.classList.toggle('bg-gray-50', !on); o.classList.toggle('border-gray-200', !on);
                 var big = o.querySelector('.text-3xl'); if (big) big.classList.toggle('!text-primary', on);
             });
         }
@@ -476,9 +533,6 @@ $cssBundle = 'static';
             hint.style.color = custom.value === '' || ok ? '' : '#b91c1c';
             if (ok) { pick('.amount-card', null); amount(v); }
         });
-        document.querySelectorAll('.design-option').forEach(function (o) {
-            o.addEventListener('click', function () { pick('.design-option', o); set('design', o.dataset.design); });
-        });
         var box = document.getElementById('scheduledDelivery'), date = document.getElementById('deliveryDate');
         var local = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
         date.min = local(new Date());
@@ -492,6 +546,7 @@ $cssBundle = 'static';
                 if (sch && !date.value) { var t = new Date(); t.setDate(t.getDate() + 1); date.value = local(t); }
             });
         });
+        amount(form.querySelector('[name="amount"]').value);
         var msg = document.getElementById('gc-msg'), cnt = document.getElementById('gc-msg-count');
         var count = function () { cnt.textContent = msg.value.length; };
         msg.addEventListener('input', count); count();

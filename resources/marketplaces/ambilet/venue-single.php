@@ -256,6 +256,9 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </section>
 
+            <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+            <?= amb_gc_promo('profile', ['for' => 'venue', 'name' => $venueName, 'src' => 'locatie']) ?>
+
             <!-- ─── STATS (compact tiles) ─── -->
             <section class="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <div class="flex items-center gap-3 p-4 bg-white rounded-xl venue-card-shadow">

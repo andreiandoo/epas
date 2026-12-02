@@ -295,6 +295,8 @@ require_once __DIR__ . '/header.php';
 
 </main>
 
+<?php require_once __DIR__ . '/gift-card-ui.php'; ?>
+<?= amb_gc_grid_tile('main', 'grila-' . ($dateMode ?? 'zi')) ?>
 <?php require_once __DIR__ . '/footer.php'; ?>
 
 <?php

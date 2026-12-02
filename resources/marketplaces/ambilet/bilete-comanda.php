@@ -218,6 +218,10 @@ $h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     <?php endforeach; ?>
 
     <p class="bc-note">Biletele sunt și în contul tău AmBilet, la <a href="/cont/bilete" style="color:#A51C30;font-weight:700;">Biletele mele</a>.</p>
+    <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+    <?php if ($gcLine = amb_gc_promo('thanks_compact', ['src' => 'comanda'])): ?>
+    <div class="no-print" style="margin-top:16px"><?= $gcLine ?></div>
+    <?php endif; ?>
 <?php endif; ?>
 </main>
 

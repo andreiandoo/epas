@@ -1978,6 +1978,67 @@ class MarketplaceEventsController extends BaseController
     }
 
     /**
+     * Evenimentele viitoare cu bilete de vânzare, pentru ideile de pe pagina
+     * cardului cadou. Prețul e cel minim pe care îl plătește clientul (cu
+     * comisionul adăugat când e peste preț).
+     *
+     * @return array<int, array>
+     */
+    public function giftCardPool($client, int $limit = 400): array
+    {
+        $language = $client->language ?? 'ro';
+
+        $query = Event::where('marketplace_client_id', $client->id)
+            ->where('is_published', true)
+            ->where(fn ($q) => $q->where('is_cancelled', false)->orWhereNull('is_cancelled'))
+            ->where(fn ($q) => $q->where('is_sold_out', false)->orWhereNull('is_sold_out'))
+            ->whereNull('access_password')
+            ->where(fn ($q) => $q->whereNull('redirect_url')->orWhere('redirect_url', ''))
+            ->with([
+                'marketplaceOrganizer:id,name,slug,logo,verified_at,default_commission_mode,commission_rate',
+                'marketplaceEventCategory',
+                'venue:id,name,city,address',
+                'ticketTypes' => function ($query) {
+                    $query->select('id', 'event_id', 'price_cents', 'sale_price_cents', 'is_entry_ticket', 'meta', 'status', 'currency')
+                        ->where('status', 'active')
+                        ->where(function ($q) {
+                            $q->where('is_entry_ticket', false)->orWhereNull('is_entry_ticket');
+                        });
+                },
+                'parent.ticketTypes' => fn ($q) => $q->where('status', 'active'),
+                'parent.performances' => fn ($q) => $q->where(fn ($q2) => $q2->where('status', 'active')->orWhereNull('status')),
+            ]);
+        $this->applyUpcomingFilter($query);
+
+        $events = $query->orderBy('event_date')->orderBy('range_start_date')->limit($limit)->get();
+
+        $out = [];
+        foreach ($events as $event) {
+            $e = $this->formatEvent($event, $language, $client);
+            $price = $e['price_from'];
+            if ($price === null || $price <= 0) {
+                continue;
+            }
+            if (in_array($e['commission_mode'], ['on_top', 'added_on_top', 'add_on_top'], true)) {
+                $price = $price * (1 + (float) $e['commission_rate'] / 100);
+            }
+            $out[] = [
+                'id' => $e['id'],
+                'name' => $e['name'],
+                'slug' => $e['slug'],
+                'image' => $e['image'],
+                'starts_at' => $e['starts_at'],
+                'venue_name' => $e['venue_name'],
+                'venue_city' => $e['venue_city'],
+                'category' => $e['category'],
+                'price' => round($price, 2),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
      * Format event for API response
      */
     protected function formatEvent(Event $event, string $language, $client = null): array

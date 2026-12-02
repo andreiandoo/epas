@@ -23,6 +23,21 @@ class GiftCardShopController extends BaseController
 {
     public const DESIGNS = ['red', 'dark', 'purple', 'gold', 'green', 'pink'];
 
+    /** Designul cardului vine din sumă: Bilet, Scenă, Concert, Premieră, Gală. */
+    public const TIERS = ['bilet' => 25, 'scena' => 100, 'concert' => 250, 'premiera' => 500, 'gala' => 1000];
+
+    public static function tierFor(float $amount): string
+    {
+        $tier = 'bilet';
+        foreach (self::TIERS as $slug => $from) {
+            if ($amount >= $from) {
+                $tier = $slug;
+            }
+        }
+
+        return $tier;
+    }
+
     public function options(Request $request): JsonResponse
     {
         $client = $this->requireClient($request);
@@ -46,7 +61,8 @@ class GiftCardShopController extends BaseController
 
         $data = $request->validate([
             'amount'              => 'required|numeric|min:' . GiftCardOrders::MIN_AMOUNT . '|max:' . GiftCardOrders::MAX_AMOUNT,
-            'design'              => 'nullable|string|in:' . implode(',', self::DESIGNS),
+            // vechiul câmp de culoare se mai acceptă, dar designul îl dă suma
+            'design'              => 'nullable|string|max:20',
             'recipient_name'      => 'nullable|string|max:120',
             'recipient_email'     => ['required', 'email', 'max:255', 'regex:/^[\x21-\x7E]+@/'],
             'message'             => 'nullable|string|max:200',
@@ -164,7 +180,7 @@ class GiftCardShopController extends BaseController
                     'status'                => MarketplaceGiftCard::STATUS_PENDING,
                     // 12 luni de la cumpărare
                     'expires_at'            => now()->addMonths(GiftCardOrders::VALIDITY_MONTHS),
-                    'design_template'       => $data['design'] ?? 'red',
+                    'design_template'       => self::tierFor($amount),
                     'metadata'              => array_filter([
                         'test'           => $simulate ?: null,
                         'terms_accepted' => now()->toIso8601String(),
@@ -202,6 +218,75 @@ class GiftCardShopController extends BaseController
     }
 
     /** Starea comenzii, pentru pagina de întoarcere de la plată (fără cod și PIN). */
+    /**
+     * Ce încape în suma cardului: câte bilete pe categorii, la prețul obișnuit
+     * de acum, și evenimente viitoare care costă cel mult suma.
+     */
+    public function ideas(Request $request): JsonResponse
+    {
+        $client = $this->requireClient($request);
+        $amount = (float) $request->query('amount', 0);
+        $amount = max(GiftCardOrders::MIN_AMOUNT, min(GiftCardOrders::MAX_AMOUNT, $amount));
+
+        $pool = collect(\Illuminate\Support\Facades\Cache::remember('gc_ideas_pool_' . $client->id, 1800,
+            fn () => app(MarketplaceEventsController::class)->giftCardPool($client)));
+
+        $median = function ($prices) {
+            $sorted = collect($prices)->sort()->values();
+
+            return $sorted->isEmpty() ? null : (float) $sorted[intdiv($sorted->count(), 2)];
+        };
+
+        // doar categoriile cu destule evenimente, ca prețul obișnuit să însemne ceva
+        $categories = $pool->filter(fn ($e) => !empty($e['category']['slug']))
+            ->groupBy(fn ($e) => $e['category']['slug'])
+            ->filter(fn ($g) => $g->count() >= 3)
+            ->map(function ($g, $slug) use ($amount, $median) {
+                $typical = $median($g->pluck('price'));
+
+                return [
+                    'slug' => $slug,
+                    'name' => $g->first()['category']['name'],
+                    'events' => $g->count(),
+                    'typical_price' => round($typical, 2),
+                    'count' => (int) floor($amount / $typical),
+                ];
+            })
+            ->filter(fn ($c) => $c['count'] >= 1)
+            ->sortByDesc('events')
+            ->values();
+
+        $typicalAll = $median($pool->pluck('price'));
+
+        // propuneri: cel mult suma, pe rând din fiecare categorie, cele mai apropiate întâi
+        $fits = $pool->filter(fn ($e) => $e['price'] <= $amount + 0.001);
+        $byCategory = $fits->groupBy(fn ($e) => $e['category']['slug'] ?? '-')->map->values();
+        $suggestions = [];
+        for ($i = 0; count($suggestions) < 8 && $byCategory->contains(fn ($g) => isset($g[$i])); $i++) {
+            foreach ($byCategory as $g) {
+                if (isset($g[$i]) && count($suggestions) < 8) {
+                    $e = $g[$i];
+                    $e['tickets'] = (int) min(10, floor($amount / $e['price']));
+                    $suggestions[] = $e;
+                }
+            }
+        }
+        usort($suggestions, fn ($a, $b) => strcmp($a['starts_at'], $b['starts_at']));
+
+        return $this->success([
+            'amount' => $amount,
+            'tier' => self::tierFor($amount),
+            'categories' => $categories,
+            'any' => $typicalAll ? [
+                'typical_price' => round($typicalAll, 2),
+                'count' => (int) floor($amount / $typicalAll),
+                'events' => $pool->count(),
+            ] : null,
+            'fitting_events' => $fits->count(),
+            'suggestions' => $suggestions,
+        ]);
+    }
+
     public function order(Request $request, string $orderNumber): JsonResponse
     {
         $client = $this->requireClient($request);

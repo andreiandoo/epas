@@ -206,6 +206,10 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                         <?php endfor; ?>
                     </div>
+                    <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+                    <?php if ($gcProfile = amb_gc_promo('profile', ['for' => 'artist', 'src' => 'artist'])): ?>
+                    <div class="mt-4"><?= $gcProfile ?></div>
+                    <?php endif; ?>
                 </section>
                 
                 <!-- About Card -->

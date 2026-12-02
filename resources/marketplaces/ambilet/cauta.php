@@ -105,6 +105,8 @@ require_once __DIR__ . '/includes/header.php';
                 <h2 class="mb-2 text-xl font-bold text-gray-900">Nu am găsit rezultate</h2>
                 <p class="max-w-md mx-auto text-gray-500">Nu am găsit nimic pentru "<span id="noResultsQuery"></span>". Încearcă alți termeni de căutare.</p>
             </div>
+            <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+            <div style="max-width:720px;margin:0 auto 48px"><?= amb_gc_promo('wide', ['src' => 'cautare']) ?></div>
         </div>
 
         <!-- Results Content -->

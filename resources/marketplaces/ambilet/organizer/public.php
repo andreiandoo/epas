@@ -166,6 +166,10 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
                     <?php endfor; ?>
                 </div>
+                <?php require_once __DIR__ . '/../includes/gift-card-ui.php'; ?>
+                <?php if ($gcProfile = amb_gc_promo('profile', ['for' => 'organizer', 'src' => 'organizator'])): ?>
+                <div class="mt-6"><?= $gcProfile ?></div>
+                <?php endif; ?>
             </section>
 
             <!-- Tab: Past Events -->
