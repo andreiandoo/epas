@@ -3,7 +3,7 @@ package com.tixello.widget
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Formatarea cifrelor din widget — separatori romanesti si scurtari. */
+/** Formatarea cifrelor din widget — separatori romanesti, numere complete. */
 class FormatTest {
 
     @Test
@@ -13,16 +13,16 @@ class FormatTest {
     }
 
     @Test
-    fun `sumele mari se scurteaza in widget`() {
-        assertEquals("€1,25 mil", Format.moneyCompact(1_250_000.0, "EUR"))
-        assertEquals("€123,4 mii", Format.moneyCompact(123_400.0, "EUR"))
-        assertEquals("€999,99", Format.moneyCompact(999.99, "EUR"))
+    fun `sumele mari raman complete, fara prescurtari`() {
+        assertEquals("€1.250.000,00", Format.moneyCompact(1_250_000.0, "EUR"))
+        assertEquals("1.284 €", Format.whole(1284.4, "EUR"))
+        assertEquals("+12,40 €", Format.plusCents(12.4, "EUR"))
     }
 
     @Test
     fun `numerele intregi primesc separator de mii`() {
         assertEquals("9.312", Format.count(9312))
-        assertEquals("123,5 mii", Format.count(123_456))
+        assertEquals("397.439", Format.count(397_439))
     }
 
     @Test

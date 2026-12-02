@@ -71,10 +71,18 @@ object SyncEngine {
                 )
                 app.lastCommissionId = newCursor
 
+                /* Pragul scoate doar alerta, nu si comisionul din liste. */
+                val toAlert = if (app.alertOnlyAbove) {
+                    fresh.filter { it.displayAmount >= Prefs.MIN_ALERT_AMOUNT }
+                } else {
+                    fresh
+                }
+
                 var alerted = 0
-                if (fresh.isNotEmpty() && allowAlerts && app.alertsEnabled) {
-                    Notifier.notifyCommissions(app, fresh)
-                    alerted = fresh.size
+                if (toAlert.isNotEmpty() && allowAlerts && app.alertsEnabled) {
+                    /* Noaptea alertele vin fara sunet: se aduna in bara de stare. */
+                    Notifier.notifyCommissions(app, toAlert, silent = app.isQuietNow())
+                    alerted = toAlert.size
                 }
 
                 WidgetRenderer.refreshAll(app)

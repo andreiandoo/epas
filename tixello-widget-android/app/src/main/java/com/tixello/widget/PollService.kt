@@ -82,8 +82,8 @@ class PollService : Service() {
                 }
                 /* Dupa o eroare asteptam cel putin un minut: daca serverul e
                    picat, nu-l batem la 15 secunde. */
-                is SyncEngine.Outcome.Failed -> maxOf(pollSeconds, 60)
-                is SyncEngine.Outcome.Ok -> pollSeconds
+                is SyncEngine.Outcome.Failed -> maxOf(effectivePollSeconds(), 60)
+                is SyncEngine.Outcome.Ok -> effectivePollSeconds()
             }
 
             delay(seconds * 1000L)
@@ -121,7 +121,7 @@ class PollService : Service() {
             error != null -> getString(R.string.service_notification_error, error)
             snapshot != null -> getString(
                 R.string.service_notification_text,
-                Format.money(snapshot.revenueToday, snapshot.currency),
+                Format.cents(snapshot.revenueToday, snapshot.currency),
                 Format.relativeTime(syncedAt)
             )
             else -> getString(R.string.service_notification_waiting)

@@ -70,11 +70,56 @@
     <string name="setup_version">versiunea %1$s</string>
     <string name="setup_battery_help">Dacă alertele întârzie, scoate aplicația din optimizarea bateriei.</string>
 
-    <!-- Cifrele din aplicație -->
-    <string name="numbers_sales">Vânzări: %1$s (azi %2$s)</string>
-    <string name="numbers_orders">Comenzi: %1$s (azi %2$s)</string>
-    <string name="numbers_tickets">Bilete: %1$s (azi %2$s)</string>
-    <string name="numbers_customers">Clienți: %1$s (azi %2$s)</string>
-    <string name="numbers_revenue">Venituri Tixello: %1$s (azi %2$s)</string>
-    <string name="numbers_last_commissions">Ultimele comisioane:</string>
+    <!-- v2: widget-uri -->
+    <string name="widget_today_label">Tixello — azi</string>
+    <string name="widget_month_label">Tixello — luna</string>
+    <string name="widget_tickets_label">Tixello — bilete</string>
+    <string name="widget_chart_desc">Vânzări pe ore, azi</string>
+    <string name="widget_vs_yesterday_now">față de ieri la ora asta</string>
+    <string name="widget_month_so_far">%1$s, până azi</string>
+    <string name="widget_month_previous_full">%1$s întreg: %2$s</string>
+    <string name="widget_plus_today">%1$s azi</string>
+    <string name="widget_customers_total">Clienți %1$s</string>
+    <string name="widget_sales_orders">Vânzări · %1$s comenzi</string>
+    <string name="widget_since_start">De la început</string>
+    <string name="widget_since_start_short">de la început</string>
+    <string name="widget_today_vs">Azi față de %1$s</string>
+    <string name="widget_period_vs">%1$s față de %2$s</string>
+
+    <!-- v2: aplicația -->
+    <string name="app_settings">Setări</string>
+    <string name="app_back">Înapoi</string>
+    <string name="app_last_commissions">Ultimele comisioane</string>
+    <string name="app_all">Toate</string>
+    <string name="app_less">Mai puține</string>
+    <string name="app_tracking_on">urmărire pornită · %1$s</string>
+    <string name="app_tracking_off">urmărire oprită · %1$s</string>
+    <string name="app_not_configured">neconfigurat · deschide setările</string>
+    <string name="app_revenue_today">Venit Tixello azi</string>
+    <string name="app_revenue_period">Venit Tixello · %1$s</string>
+    <string name="app_revenue_total">Venit Tixello total</string>
+    <string name="app_vs">%1$s față de %2$s</string>
+    <string name="app_orders">%1$s comenzi</string>
+    <string name="app_in_total">%1$s în total</string>
+    <string name="app_tickets_total_hint">valide, fără Test POS</string>
+    <string name="app_customers_total_hint">tenanți + marketplace</string>
+    <string name="app_new_today">+%1$s noi azi</string>
+    <string name="app_events_active">Evenimente active</string>
+    <string name="app_customers_new">Clienți noi</string>
+    <string name="app_customers">Clienți</string>
+    <string name="app_compare_title">%1$s față de %2$s</string>
+
+    <!-- v2: setări -->
+    <string name="setup_change">Schimbă</string>
+    <string name="setup_token_ok">Token valid · „%1$s”</string>
+    <string name="setup_token_ok_plain">Token valid</string>
+    <string name="setup_night_note">Noaptea (01–07) verifică la 5 minute, ca să țină bateria.</string>
+    <string name="setup_tracking_hint">Notificare permanentă discretă; fără ea, cifrele vin doar la 15 minute.</string>
+    <string name="setup_sound_hint">Sunetul de notificare al telefonului</string>
+    <string name="setup_threshold_hint">Comisioanele mici intră doar în listă</string>
+    <string name="setup_quiet_hint">Fără sunet, alertele se adună</string>
+    <string name="def_scope"><b>Toată platforma:</b> toți tenanții și toate marketplace-urile, nu doar AmBilet.</string>
+    <string name="def_tickets"><b>Bilete:</b> valide, folosite sau scanate. Fără anulate, rambursate și Test POS. În admin e rândul „X valide”, nu cifra mare.</string>
+    <string name="def_revenue"><b>Venit Tixello:</b> comisionul platformei, servicii și taxe unice.</string>
+    <string name="def_compare"><b>Comparații:</b> azi față de ieri până la aceeași oră; luna față de aceleași zile din luna trecută.</string>
 </resources>

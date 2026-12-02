@@ -15,6 +15,8 @@ object Prefs {
     const val DEFAULT_POLL_SECONDS = 60
     const val MIN_POLL_SECONDS = 15
     const val MAX_POLL_SECONDS = 3600
+    const val MIN_ALERT_AMOUNT = 5.0
+    val INTERVALS = listOf(15, 30, 60, 300)
 }
 
 private const val FILE = "tixello_widget"
@@ -30,6 +32,10 @@ private const val KEY_SNAPSHOT = "snapshot_json"
 private const val KEY_SYNCED_AT = "synced_at"
 private const val KEY_LAST_ERROR = "last_error"
 private const val KEY_SERVICE_ON = "service_enabled"
+private const val KEY_MIN_ALERT = "alert_min_amount_on"
+private const val KEY_QUIET = "quiet_hours_on"
+private const val KEY_TOKEN_NAME = "token_name"
+private const val KEY_WIDGET_PERIOD = "widget_period_"
 
 private fun Context.prefs(): SharedPreferences =
     applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -94,3 +100,40 @@ fun Context.isConfigured(): Boolean = baseUrl.isNotEmpty() && token.isNotEmpty()
 
 /** Snapshot-ul salvat, deja parsat. Null cand nu s-a sincronizat niciodata. */
 fun Context.cachedSnapshot(): Snapshot? = snapshotJson?.let { Snapshot.parse(it) }
+
+/** Pragul de alerta: doar comisioanele peste [Prefs.MIN_ALERT_AMOUNT] suna. */
+var Context.alertOnlyAbove: Boolean
+    get() = prefs().getBoolean(KEY_MIN_ALERT, false)
+    set(value) = prefs().edit().putBoolean(KEY_MIN_ALERT, value).apply()
+
+/** Ore de liniste 23:00–08:00: alertele vin fara sunet si vibratie. */
+var Context.quietHours: Boolean
+    get() = prefs().getBoolean(KEY_QUIET, true)
+    set(value) = prefs().edit().putBoolean(KEY_QUIET, value).apply()
+
+/** Numele token-ului, primit la verificare („Telefonul meu"). */
+var Context.tokenName: String?
+    get() = prefs().getString(KEY_TOKEN_NAME, null)
+    set(value) = prefs().edit().putString(KEY_TOKEN_NAME, value).apply()
+
+/** Perioada aleasa pe fiecare widget „Cifre", separat. */
+fun Context.widgetPeriod(widgetId: Int): PeriodKey =
+    PeriodKey.from(prefs().getString(KEY_WIDGET_PERIOD + widgetId, null))
+
+fun Context.setWidgetPeriod(widgetId: Int, period: PeriodKey) =
+    prefs().edit().putString(KEY_WIDGET_PERIOD + widgetId, period.id).apply()
+
+fun Context.clearWidgetPeriod(widgetId: Int) =
+    prefs().edit().remove(KEY_WIDGET_PERIOD + widgetId).apply()
+
+private fun hourNow(): Int = java.time.LocalTime.now().hour
+
+/** 23:00–08:00, cand liniștea e pornita. */
+fun Context.isQuietNow(): Boolean = quietHours && hourNow().let { it >= 23 || it < 8 }
+
+/**
+ * Intervalul efectiv: noaptea (01–07) cel putin 5 minute, ca sa tina
+ * bateria. Comisioanele nu se pierd, doar vin mai tarziu.
+ */
+fun Context.effectivePollSeconds(): Int =
+    if (hourNow() in 1..6) maxOf(pollSeconds, 300) else pollSeconds

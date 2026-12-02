@@ -63,16 +63,13 @@ $env:GRADLE_USER_HOME = $gradleHome
 Write-Host "GRADLE_USER_HOME = $env:GRADLE_USER_HOME" -ForegroundColor DarkGray
 
 # ---- Truststore (ocoleste interceptarea TLS a Avast) ----
-# Widget-ul n-are truststore propriu, il refolosim pe cel din tics-app -
-# aceleasi CA-uri, aceeasi parola. Cale relativa din tixello-widget-android/.
-$truststore = Resolve-Path (Join-Path $root '..\tics-app\mobile\android\tixello-cacerts.jks') -ErrorAction SilentlyContinue
-if ($truststore) {
-  $env:GRADLE_OPTS = "-Djavax.net.ssl.trustStore=$($truststore.Path) -Djavax.net.ssl.trustStorePassword=changeit"
-  Write-Host "TRUSTSTORE       = $($truststore.Path)" -ForegroundColor DarkGray
-}
-else {
-  Write-Host "TRUSTSTORE       = lipseste - daca apar erori PKIX vezi tics-app README-BUILD.md" -ForegroundColor Yellow
-}
+# Avast isi schimba CA-ul; tixello-cacerts.jks din tics-app ramane in urma
+# (PKIX fail). Magazinul de certificate Windows are mereu CA-ul curent, deci
+# Java il foloseste direct (Windows-ROOT). JAVA_TOOL_OPTIONS ajunge si in
+# JVM-ul de build pe care Gradle il porneste separat.
+$env:JAVA_TOOL_OPTIONS = '-Djavax.net.ssl.trustStoreType=Windows-ROOT'
+$env:GRADLE_OPTS = '-Djavax.net.ssl.trustStoreType=Windows-ROOT'
+Write-Host "TRUSTSTORE       = Windows-ROOT" -ForegroundColor DarkGray
 
 # ---- 1/2: teste unitare JVM ----
 Push-Location $androidDir
@@ -87,7 +84,7 @@ try {
   Write-Host ''
   Write-Host '[2/2] Gradle assembleDebug...' -ForegroundColor Cyan
   if ($Clean) { Invoke-Native '.\gradlew.bat' @('clean', '--no-daemon') 'Gradle clean esuat.' }
-  Invoke-Native '.\gradlew.bat' @('assembleDebug', '--no-daemon') 'Build Gradle esuat.'
+  Invoke-Native '.\gradlew.bat' @('assembleDebug', '--no-daemon', "-PappVersion=$Version") 'Build Gradle esuat.'
 }
 finally { Pop-Location }
 
@@ -111,7 +108,7 @@ Write-Host ("  copiat si la: {0}" -f $copy)
 # public/, deci accesibil la https://core.tixello.com/andrei-apk).
 # Pagina de descarcare (index.html) citeste apk.json la load. Metadata
 # (versiune, marime, sha256, publicat_la) e generata aici, nu batuta de
-# mana — asa pagina nu ramane in urma de build.
+# mana - asa pagina nu ramane in urma de build.
 if ($Publish) {
   $publicDir = Resolve-Path (Join-Path $root '..\public\andrei-apk') -ErrorAction SilentlyContinue
   if (-not $publicDir) { throw "Nu gasesc epas\public\andrei-apk (esti in afara repo-ului epas?)" }
@@ -119,7 +116,7 @@ if ($Publish) {
   $fileName = "tixello-widget-$Version.apk"
   $target = Join-Path $publicDir.Path $fileName
 
-  # APK-urile vechi din folderul de publicare se sterg — evita confuzia
+  # APK-urile vechi din folderul de publicare se sterg - evita confuzia
   # cand cineva descarca versiunea gresita dintr-un folder cu 3 APK-uri.
   Get-ChildItem -Path $publicDir.Path -Filter 'tixello-widget-*.apk' -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -ne $fileName } |

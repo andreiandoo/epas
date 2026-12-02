@@ -90,7 +90,7 @@ object Notifier {
      * multe. Asa vezi din prima de la ce eveniment a venit fiecare, nu doar
      * „ai 3 comisioane noi".
      */
-    fun notifyCommissions(context: Context, commissions: List<Commission>) {
+    fun notifyCommissions(context: Context, commissions: List<Commission>, silent: Boolean = false) {
         if (commissions.isEmpty()) return
 
         ensureChannels(context)
@@ -98,7 +98,7 @@ object Notifier {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
 
-        val channel = channelFor(context)
+        val channel = if (silent) CHANNEL_SILENT else channelFor(context)
         val currency = commissions.first().displayCurrency
         val total = commissions.sumOf { it.displayAmount }
 
@@ -111,7 +111,7 @@ object Notifier {
                 .setContentTitle(
                     context.getString(
                         R.string.notif_commission_title,
-                        Format.money(commission.displayAmount, commission.displayCurrency)
+                        Format.cents(commission.displayAmount, commission.displayCurrency)
                     )
                 )
                 .setContentText(text)
@@ -136,7 +136,7 @@ object Notifier {
                     context.getString(
                         R.string.notif_commission_summary_title,
                         commissions.size,
-                        Format.money(total, currency)
+                        Format.cents(total, currency)
                     )
                 )
                 .setGroup(GROUP_COMMISSIONS)
@@ -184,7 +184,7 @@ object Notifier {
     }
 
     fun openAppIntent(context: Context): PendingIntent {
-        val intent = Intent(context, SetupActivity::class.java)
+        val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
         return PendingIntent.getActivity(

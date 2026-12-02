@@ -11,6 +11,16 @@ plugins {
 // calculata separat si atribuire cu `=`, fara comenzi DSL ambigue.
 def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
 
+// Versiunea publicata (build-apk.ps1 -Version 0.2.0 o trimite ca -PappVersion).
+// Din ea iese si versionCode (0.2.0 -> 200), ca fiecare APK publicat sa fie
+// mai nou decat cel dinainte.
+def appVersion = project.findProperty('appVersion')?.toString()
+def appVersionCode = buildNumber
+if (appVersion != null && appVersion ==~ /\d+\.\d+\.\d+/) {
+    def parts = appVersion.tokenize('.').collect { it.toInteger() }
+    appVersionCode = parts[0] * 10000 + parts[1] * 100 + parts[2]
+}
+
 android {
     namespace 'com.tixello.widget'
     compileSdk 35
@@ -25,8 +35,8 @@ android {
         // Numarul rularii de CI ca versionCode: fiecare APK construit e „mai
         // nou" decat cel de dinainte, deci se instaleaza peste el fara sa
         // dezinstalezi. Local, fara CI, ramane 1.
-        versionCode = buildNumber
-        versionName = "1.0.${buildNumber}".toString()
+        versionCode = appVersionCode
+        versionName = (appVersion ?: "1.0.${buildNumber}").toString()
     }
 
     signingConfigs {

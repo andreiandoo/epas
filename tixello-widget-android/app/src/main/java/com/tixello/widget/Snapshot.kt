@@ -17,7 +17,11 @@ data class Commission(
     val amountCurrency: String,
     val amountConverted: Double?,
     val currency: String,
-    val at: String?
+    val at: String?,
+    /* Rata si valoarea biletelor pe care s-a aplicat (v2, pot lipsi). */
+    val rate: Double? = null,
+    val base: Double? = null,
+    val baseConverted: Double? = null
 ) {
     /** Suma de afisat, in moneda de raportare cand exista curs. */
     val displayAmount: Double get() = amountConverted ?: amount
@@ -60,7 +64,8 @@ data class Snapshot(
     val monthlyPrevious: MonthlySlice?,
     val commissions: List<Commission>,
     val newCommissions: List<Commission>,
-    val lastCommissionId: Long
+    val lastCommissionId: Long,
+    val v2: V2? = null
 ) {
     companion object {
 
@@ -104,7 +109,8 @@ data class Snapshot(
                 ),
                 commissions = json.optJSONArray("commissions").toCommissions(),
                 newCommissions = json.optJSONArray("new_commissions").toCommissions(),
-                lastCommissionId = json.optJSONObject("cursor")?.optLong("last_commission_id", 0L) ?: 0L
+                lastCommissionId = json.optJSONObject("cursor")?.optLong("last_commission_id", 0L) ?: 0L,
+                v2 = json.optJSONObject("v2")?.let { V2.parse(it) }
             )
         }
 
@@ -156,19 +162,24 @@ data class Snapshot(
                         amountCurrency = o.optString("amount_currency", "EUR"),
                         amountConverted = o.optDoubleOrNull("amount_converted"),
                         currency = o.optString("currency", "EUR"),
-                        at = o.optStringOrNull("at")
+                        at = o.optStringOrNull("at"),
+                        rate = o.optDoubleOrNull("rate"),
+                        base = o.optDoubleOrNull("base"),
+                        baseConverted = o.optDoubleOrNull("base_converted")
                     )
                 )
             }
             return out
         }
 
-        private fun JSONObject.optStringOrNull(key: String): String? =
-            if (isNull(key)) null else optString(key, "").ifEmpty { null }
-
-        private fun JSONObject.optDoubleOrNull(key: String): Double? =
-            if (isNull(key)) null else optDouble(key).let { if (it.isNaN()) null else it }
-
-        private fun Double.orZero(): Double = if (isNaN()) 0.0 else this
     }
 }
+
+internal fun JSONObject.optStringOrNull(key: String): String? =
+    if (!has(key) || isNull(key)) null else optString(key, "").ifEmpty { null }
+
+internal fun JSONObject.optDoubleOrNull(key: String): Double? =
+    if (!has(key) || isNull(key)) null else optDouble(key).let { if (it.isNaN()) null else it }
+
+internal fun Double.orZero(): Double = if (isNaN()) 0.0 else this
+

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/cifre_period" style="@style/W.Pill" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <TextView android:id="@+id/widget_updated" style="@style/W.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"  />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/W.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Venit Tixello"  />
+            <TextView android:id="@+id/cifre_revenue" style="@style/W.Hero" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="24sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:id="@+id/cifre_sales_label" style="@style/W.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"  />
+            <TextView android:id="@+id/cifre_sales" style="@style/W.Hero" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="24sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/widget_line" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+        
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bilete"  />
+            <TextView android:id="@+id/cifre_count1" style="@style/W.Value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Clienți"  />
+            <TextView android:id="@+id/cifre_count2" style="@style/W.Value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Comenzi"  />
+            <TextView android:id="@+id/cifre_count3" style="@style/W.Value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Comisioane"  />
+            <TextView android:id="@+id/cifre_count4" style="@style/W.Value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

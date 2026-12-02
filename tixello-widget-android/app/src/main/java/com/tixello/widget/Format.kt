@@ -83,8 +83,8 @@ object Format {
         val seconds = (now - millis) / 1000
 
         return when {
-            seconds < 0 -> "acum"
-            seconds < 60 -> "acum"
+            seconds < 10 -> "acum"
+            seconds < 60 -> "acum $seconds s"
             seconds < 3600 -> "acum ${seconds / 60} min"
             seconds < 86_400 -> "acum ${seconds / 3600} h"
             seconds < 172_800 -> "ieri"
@@ -110,4 +110,69 @@ object Format {
             null
         }
     }
+
+    /* ---- Stilul din macheta v2: simbolul dupa suma ---- */
+
+    private fun suffix(amount: String, currency: String): String = "$amount ${currencySymbol(currency)}"
+
+    /** `1.284 €` — suma intreaga, pentru cifrele mari. */
+    fun whole(value: Double, currency: String): String = suffix(moneyNoDecimals.format(value), currency)
+
+    /** `12,40 €` — cu zecimale, pentru comisioane. */
+    fun cents(value: Double, currency: String): String = suffix(money.format(value), currency)
+
+    /** `+12,40 €`. */
+    fun plusCents(value: Double, currency: String): String =
+        (if (value > 0) "+" else "") + cents(value, currency)
+
+    /** `+1.326` pentru perioade, `397.439` pentru total. */
+    fun countFor(value: Long, signed: Boolean): String = if (signed) delta(value) else count(value)
+
+    /** Procentul schimbarii, rotunjit; null cand nu exista baza. */
+    fun pct(current: Double, previous: Double): Int? {
+        if (previous <= 0.0) return null
+        return Math.round((current - previous) / previous * 100.0).toInt()
+    }
+
+    /** `▲ 18%` / `▼ 7%` / `nou` / `—`. */
+    fun arrowPct(current: Double, previous: Double): String {
+        val p = pct(current, previous) ?: return if (current > 0.0) "nou" else "—"
+        return when {
+            p > 0 -> "▲ $p%"
+            p < 0 -> "▼ ${abs(p)}%"
+            else -> "= 0%"
+        }
+    }
+
+    /** `+9%` / `−7%` pentru tabele. */
+    fun signedPct(current: Double, previous: Double): String {
+        val p = pct(current, previous) ?: return if (current > 0.0) "nou" else "—"
+        return when {
+            p > 0 -> "+$p%"
+            p < 0 -> "−${abs(p)}%"
+            else -> "0%"
+        }
+    }
+
+    /** Scaderea se vede altfel decat cresterea. */
+    fun isDrop(current: Double, previous: Double): Boolean = (pct(current, previous) ?: 0) < 0
+
+    /** `2%` / `2,5%`. */
+    fun rate(value: Double): String = "${percent.format(value)}%"
+
+    /** Ora locala a unui moment, `21:45`. */
+    fun clock(millis: Long): String {
+        if (millis <= 0) return "—"
+        return java.time.format.DateTimeFormatter.ofPattern("HH:mm", Locale("ro", "RO"))
+            .withZone(java.time.ZoneId.systemDefault())
+            .format(java.time.Instant.ofEpochMilli(millis))
+    }
+
+    private val MONTHS = listOf(
+        "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
+        "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie"
+    )
+
+    /** „Decembrie" pentru luna curenta a telefonului. */
+    fun currentMonthName(): String = MONTHS[java.time.LocalDate.now().monthValue - 1]
 }

@@ -33,8 +33,12 @@ nativ și serviciu de fundal — lucruri pe care un WebView nu le poate face.
 | `TixelloApi.kt`            | clientul HTTP (HttpURLConnection, fără dependințe)                   |
 | `Snapshot.kt`              | parsarea payload-ului de la server                                   |
 | `Format.kt`                | formatare românească a cifrelor                                      |
-| `widget/WidgetRenderer.kt` | desenează ambele widget-uri din ultimul snapshot salvat              |
-| `SetupActivity.kt`         | singurul ecran: adresă, token, interval, comutatoare                 |
+| `V2.kt`                    | blocul `v2`: perioadele Azi / Luna / Total, ore, evenimente           |
+| `ChartRenderer.kt`         | graficul pe ore, desenat ca imagine (widget-urile nu pot avea grafice) |
+| `widget/WidgetRenderer.kt` | desenează cele 5 widget-uri din ultimul snapshot salvat              |
+| `widget/Providers.kt`      | Cifre (adaptiv 2×2/4×2/4×4), Azi, Comisioane, Luna, Bilete           |
+| `MainActivity.kt`          | ecranul principal: perioade, grafic, comparație, comisioane          |
+| `SetupActivity.kt`         | setări: conexiune, interval, alerte (prag, liniște), definiții       |
 
 ## Reguli de care depinde comportamentul
 

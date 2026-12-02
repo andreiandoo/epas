@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="12dp">
+
+    <TextView style="@style/W.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bilete valide"  />
+    <TextView android:id="@+id/tickets_total" style="@style/W.Hero" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="24sp" />
+    <TextView android:id="@+id/tickets_today" style="@style/W.Delta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
+    <FrameLayout android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/customers_total" style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content"  />
+    <TextView android:id="@+id/customers_today" style="@style/W.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
+
+</LinearLayout>

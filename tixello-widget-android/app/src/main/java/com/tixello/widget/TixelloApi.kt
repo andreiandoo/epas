@@ -26,8 +26,7 @@ object TixelloApi {
         return when (val res = get(baseUrl, token, "/api/tixello-widget/ping")) {
             is Result.Err -> res
             is Result.Ok -> {
-                val name = res.value.optString("token_name", "")
-                Result.Ok(if (name.isEmpty()) "Token valid" else "Token valid: $name")
+                Result.Ok(res.value.optString("token_name", ""))
             }
         }
     }
@@ -43,7 +42,7 @@ object TixelloApi {
         baseUrl: String,
         token: String,
         sinceCommissionId: Long?,
-        limit: Int = 5
+        limit: Int = 20
     ): Result<Pair<String, Snapshot>> {
         val query = buildString {
             append("?limit=").append(limit)
