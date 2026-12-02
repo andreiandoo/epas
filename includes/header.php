@@ -480,8 +480,9 @@ $ambiletBackendDown = isBackendUnreachable();
                 </div>
 
                 <?php if (GIFT_CARDS_PUBLIC): ?>
-                <!-- Card cadou -->
-                <div class="relative">
+                <!-- Card cadou: doar de la 1280px, sub atât meniul nu mai încape -->
+                <style>.amb-nav-gift{display:none}@media (min-width:1280px){.amb-nav-gift{display:block}}</style>
+                <div class="relative amb-nav-gift">
                     <a href="/card-cadou?src=meniu" class="nav-btn flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium rounded-lg transition-all <?= $transparentHeader ? 'text-white/90 hover:text-white hover:bg-white/10' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100' ?>">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
                         Card cadou
