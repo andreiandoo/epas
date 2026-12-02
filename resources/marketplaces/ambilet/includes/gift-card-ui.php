@@ -258,7 +258,7 @@ if (!function_exists('amb_gc_tier')) {
 
             case 'event':
                 return $css . '<a class="gcp-line" href="' . $url . '">' . amb_gc_svg('gift', 18)
-                    . '<span>Vrei să-l faci cadou? Dă-i un card și își alege singur data.</span></a>';
+                    . '<span>Vrei să faci cadou un bilet? Click și alege cardul-cadou.</span></a>';
 
             case 'soldout':
                 return $css . '<div class="gcp-dark">' . amb_gc_card(null, 'scena')
