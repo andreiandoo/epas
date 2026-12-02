@@ -96,8 +96,10 @@ html.ep-motion .fi-no-notification .fi-no-notification-icon {
 }
 
 /* ── Table rows: only rows that are new in the DOM (B3, B6) ─────── */
+/* backwards, not both: a translate left on the row after the animation makes the row
+   the containing block of the fixed "⋯" dropdown, which then opens off-screen. */
 html.ep-motion .fi-ta-row:not(.fi-ta-summary-row):not(.fi-ta-summary-header-row):not(.fi-ta-individual-search-row):not([x-sortable-item]) {
-    animation: ep-row-in 280ms var(--ep-ease-out) var(--ep-row-delay, 0ms) both;
+    animation: ep-row-in 280ms var(--ep-ease-out) var(--ep-row-delay, 0ms) backwards;
 }
 html.ep-motion .fi-ta-row:nth-child(2) { --ep-row-delay: calc(var(--ep-stagger) * 1); }
 html.ep-motion .fi-ta-row:nth-child(3) { --ep-row-delay: calc(var(--ep-stagger) * 2); }
@@ -129,7 +131,7 @@ html.ep-motion .fi-section.fi-collapsible > .fi-section-header .fi-section-colla
     transition: rotate 240ms var(--ep-ease-in-out), scale var(--ep-press) var(--ep-ease-out);
 }
 html.ep-motion .fi-section.fi-collapsible:not(.fi-collapsed) > .fi-section-content-ctn {
-    animation: ep-row-in 240ms var(--ep-ease-out) both;
+    animation: ep-row-in 240ms var(--ep-ease-out) backwards;
 }
 
 /* ── Our redesign pills ─────────────────────────────────────────── */

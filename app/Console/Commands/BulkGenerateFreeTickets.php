@@ -136,7 +136,7 @@ class BulkGenerateFreeTickets extends Command
         $customerId = null;
         if ($clientId) {
             $customer = MarketplaceCustomer::firstOrCreate(
-                ['marketplace_client_id' => $clientId, 'email' => $email],
+                ['marketplace_client_id' => $clientId, 'email' => MarketplaceCustomer::normalizeEmail($email)],
                 [
                     'first_name' => $firstName,
                     'last_name' => $lastName,

@@ -36,6 +36,7 @@ class AuthController extends BaseController
             'accepts_marketing' => 'boolean',
             'referral_code' => 'nullable|string|max:20',
         ]);
+        $validated['email'] = MarketplaceCustomer::normalizeEmail($validated['email']);
 
         // Check if email already exists for this marketplace
         $existing = MarketplaceCustomer::where('marketplace_client_id', $client->id)
@@ -558,6 +559,7 @@ class AuthController extends BaseController
         $validated = $request->validate([
             'email' => 'required|email',
         ]);
+        $validated['email'] = MarketplaceCustomer::normalizeEmail($validated['email']);
 
         // Include guests (imported from WP without password) so they can
         // set their password via the reset flow
@@ -605,6 +607,7 @@ class AuthController extends BaseController
             'token' => 'required|string',
             'password' => ['required', 'confirmed', PasswordRules::min(8)],
         ]);
+        $validated['email'] = MarketplaceCustomer::normalizeEmail($validated['email']);
 
         // Find the reset record (support both normal and bulk tokens)
         $record = DB::table('marketplace_password_resets')
@@ -669,6 +672,7 @@ class AuthController extends BaseController
             'email' => 'required|email',
             'token' => 'required|string',
         ]);
+        $validated['email'] = MarketplaceCustomer::normalizeEmail($validated['email']);
 
         $customer = MarketplaceCustomer::where('marketplace_client_id', $client->id)
             ->where('email', $validated['email'])
@@ -704,6 +708,7 @@ class AuthController extends BaseController
         $validated = $request->validate([
             'email' => 'required|email',
         ]);
+        $validated['email'] = MarketplaceCustomer::normalizeEmail($validated['email']);
 
         $customer = MarketplaceCustomer::where('marketplace_client_id', $client->id)
             ->where('email', $validated['email'])
@@ -884,6 +889,7 @@ class AuthController extends BaseController
             'name' => 'nullable|string|max:200',
             'city' => 'nullable|string|max:100',
         ]);
+        $validated['email'] = MarketplaceCustomer::normalizeEmail($validated['email']);
 
         $existing = MarketplaceCustomer::where('marketplace_client_id', $client->id)
             ->where('email', $validated['email'])

@@ -340,13 +340,13 @@ class EventImportService
             // Upsert MarketplaceCustomer (for marketplace panel visibility)
             if ($marketplaceClientId) {
                 $mktCustomer = \App\Models\MarketplaceCustomer::where('marketplace_client_id', $marketplaceClientId)
-                    ->where('email', $customerEmail)
+                    ->where('email', \App\Models\MarketplaceCustomer::normalizeEmail($customerEmail))
                     ->first();
 
                 if (!$mktCustomer) {
                     $mktCustomer = \App\Models\MarketplaceCustomer::create([
                         'marketplace_client_id' => $marketplaceClientId,
-                        'email' => $customerEmail,
+                        'email' => \App\Models\MarketplaceCustomer::normalizeEmail($customerEmail),
                         'first_name' => $firstName,
                         'last_name' => $lastName,
                         'phone' => $customerPhone,

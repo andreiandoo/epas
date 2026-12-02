@@ -122,14 +122,14 @@ class PosTicketClaimController extends Controller
         // login flow).
         $customer = $loggedInCustomer;
         if (!$customer && $client) {
-            $customer = MarketplaceCustomer::where('email', $validated['email'])
+            $customer = MarketplaceCustomer::where('email', MarketplaceCustomer::normalizeEmail($validated['email']))
                 ->where('marketplace_client_id', $client->id)
                 ->first();
 
             if (!$customer) {
                 $customer = MarketplaceCustomer::create([
                     'marketplace_client_id' => $client->id,
-                    'email' => $validated['email'],
+                    'email' => MarketplaceCustomer::normalizeEmail($validated['email']),
                     'first_name' => $validated['first_name'],
                     'last_name' => $validated['last_name'],
                     'status' => 'active',

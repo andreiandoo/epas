@@ -383,6 +383,14 @@ class MarketplaceCustomer extends Authenticatable
     }
 
     /**
+     * Emails are stored trimmed and lowercase; look them up the same way.
+     */
+    public static function normalizeEmail(?string $email): string
+    {
+        return mb_strtolower(trim((string) $email));
+    }
+
+    /**
      * Record login
      */
     public function recordLogin(): void

@@ -273,6 +273,11 @@ class MarketplaceCustomerResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // Last order date, for the "Ultima activitate" column of guests.
+            ->modifyQueryUsing(fn (Builder $query) => $query->addSelect([
+                'last_order_at' => \App\Models\Order::selectRaw('MAX(created_at)')
+                    ->whereColumn('orders.marketplace_customer_id', 'marketplace_customers.id'),
+            ]))
             ->columns([
                 // Name with e-mail and phone as the muted line; the separate columns stay in "Coloane".
                 Tables\Columns\TextColumn::make('full_name')
@@ -379,14 +384,26 @@ class MarketplaceCustomerResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 // Last login with the registration date under it (Registered stays in "Coloane").
+                // Accounts: last login. Guests (and accounts that never logged in): last order.
                 Tables\Columns\TextColumn::make('last_login_at')
-                    ->label(__('Last Login'))
+                    ->label(__('Ultima activitate'))
+                    ->state(fn (MarketplaceCustomer $record) => $record->last_login_at ?? $record->last_order_at)
                     ->dateTime(timezone: MarketplaceTz::tz())
                     ->placeholder('—')
-                    ->description(fn (MarketplaceCustomer $record): ?string => $record->created_at
-                        ? __('Înregistrat') . ' ' . $record->created_at->copy()->setTimezone(MarketplaceTz::tz())->format('d.m.Y')
-                        : null)
-                    ->sortable()
+                    ->description(function (MarketplaceCustomer $record): ?string {
+                        $kind = $record->last_login_at
+                            ? __('autentificare')
+                            : ($record->last_order_at ? __('ultima comandă') : null);
+                        $registered = $record->created_at
+                            ? __('Înregistrat') . ' ' . $record->created_at->copy()->setTimezone(MarketplaceTz::tz())->format('d.m.Y')
+                            : null;
+
+                        return implode(' · ', array_filter([$kind, $registered])) ?: null;
+                    })
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
+                        'COALESCE(last_login_at, (SELECT MAX(o.created_at) FROM orders o WHERE o.marketplace_customer_id = marketplace_customers.id)) '
+                        . ($direction === 'asc' ? 'ASC' : 'DESC') . ' NULLS LAST'
+                    ))
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('created_at')

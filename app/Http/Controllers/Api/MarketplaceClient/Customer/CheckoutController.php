@@ -81,6 +81,10 @@ class CheckoutController extends BaseController
             'customer.email.regex' => 'Adresa de email nu poate conține diacritice (ă, â, î, ș, ț) înainte de @. Verifică adresa, ca să primești biletele.',
         ]);
 
+        // "Ion@x.ro" and "ion@x.ro" are the same client; without this the first capital
+        // typed by a phone keyboard created a second account.
+        $validated['customer']['email'] = MarketplaceCustomer::normalizeEmail($validated['customer']['email']);
+
         // B6: Captura locale-ului efectiv pentru order-urile create in acest flow.
         // Whitelist strict din config → zero risc de injection. NULL daca nu e valid.
         $availableLocales = config('locales.available', []);

@@ -139,7 +139,7 @@ class PassController extends BaseController
                 }
 
                 $customer = MarketplaceCustomer::firstOrCreate(
-                    ['marketplace_client_id' => $client->id, 'email' => $data['customer']['email']],
+                    ['marketplace_client_id' => $client->id, 'email' => MarketplaceCustomer::normalizeEmail($data['customer']['email'])],
                     [
                         'first_name' => $data['customer']['first_name'],
                         'last_name'  => $data['customer']['last_name'],
