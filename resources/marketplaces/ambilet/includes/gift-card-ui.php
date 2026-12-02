@@ -161,16 +161,16 @@ if (!function_exists('amb_gc_tier')) {
     {
         $md = (new DateTime('now', new DateTimeZone('Europe/Bucharest')))->format('m-d');
         if ($md >= '12-01' && $md <= '12-23') {
-            return ['key' => 'craciun', 'text' => 'Card cadou de Crăciun: îl comanzi azi, ajunge pe 24 decembrie dimineața.', 'link' => 'Programează-l'];
+            return ['key' => 'craciun', 'text' => 'Card cadou de Crăciun: îl comanzi azi, ajunge pe 24 decembrie dimineața.', 'link' => 'Programează-l', 'title' => 'Card cadou de Crăciun', 'sub' => 'Îl comanzi azi, ajunge pe 24 decembrie dimineața.'];
         }
         if ($md >= '02-01' && $md <= '02-14') {
-            return ['key' => 'valentine', 'text' => 'De Valentine’s, un card cadou și alegeți împreună unde ieșiți.', 'link' => 'Vezi cardurile'];
+            return ['key' => 'valentine', 'text' => 'De Valentine’s, un card cadou și alegeți împreună unde ieșiți.', 'link' => 'Vezi cardurile', 'title' => 'Card cadou de Valentine’s', 'sub' => 'Alegeți împreună unde ieșiți.'];
         }
         if ($md >= '02-20' && $md <= '03-08') {
-            return ['key' => 'martie', 'text' => 'De 8 Martie, lasă-o pe ea să aleagă spectacolul.', 'link' => 'Vezi cardurile'];
+            return ['key' => 'martie', 'text' => 'De 8 Martie, lasă-o pe ea să aleagă spectacolul.', 'link' => 'Vezi cardurile', 'title' => 'Card cadou de 8 Martie', 'sub' => 'Lasă-o pe ea să aleagă spectacolul.'];
         }
         if ($md >= '05-15' && $md <= '06-01') {
-            return ['key' => 'iunie', 'text' => 'De 1 Iunie, un card cadou pentru un spectacol de copii.', 'link' => 'Vezi cardurile'];
+            return ['key' => 'iunie', 'text' => 'De 1 Iunie, un card cadou pentru un spectacol de copii.', 'link' => 'Vezi cardurile', 'title' => 'Card cadou de 1 Iunie', 'sub' => 'Pentru un spectacol de copii, ales de ei.'];
         }
 
         return null;
@@ -231,6 +231,26 @@ if (!function_exists('amb_gc_tier')) {
                     . '<span>' . $h($season['text']) . ' <a href="' . $h(amb_gc_url(($o['src'] ?? 'banda') . '-' . $season['key'])) . '">' . $h($season['link']) . '</a></span>'
                     . '<button type="button" class="gcp-strip__x" aria-label="Închide" data-gc-close>' . amb_gc_svg('x', 16) . '</button>'
                     . '</div></div>'
+                    . '<script>(function(){var s=document.getElementById("gcStrip");if(!s)return;var k=s.dataset.key;'
+                    . 'function off(){s.remove();var b=document.getElementById("gcHome");if(b)b.hidden=false;}'
+                    . 'if(document.cookie.indexOf("amb_gc_strip="+k)>-1){off();return;}'
+                    . 's.querySelector("[data-gc-close]").addEventListener("click",function(){document.cookie="amb_gc_strip="+k+";path=/;max-age=604800;samesite=lax";off();});})();</script>';
+
+            case 'home_season':
+                // pe acasă: casetă în zona închisă de sub carusel, ca „Azi pe AmBilet”
+                $season = amb_gc_season();
+                if (!$season) {
+                    return '';
+                }
+
+                return $css . '<section class="gcp-hs" id="gcStrip" data-key="' . $h($season['key']) . '" aria-label="Card cadou">'
+                    . '<div class="gcp-hs__in"><div class="gcp-hs__card">'
+                    . '<a class="gcp-hs__link" href="' . $h(amb_gc_url(($o['src'] ?? 'acasa-banda') . '-' . $season['key'])) . '">'
+                    . '<span class="gcp-hs__art" aria-hidden="true">' . amb_gc_card(null, 'gala') . '</span>'
+                    . '<span class="gcp-hs__txt"><b>' . $h($season['title']) . '</b><span>' . $h($season['sub']) . '</span></span>'
+                    . '<span class="gcp-hs__go">' . $h($season['link']) . ' ' . amb_gc_svg('arrow', 16) . '</span></a>'
+                    . '<button type="button" class="gcp-hs__x" aria-label="Închide" data-gc-close>' . amb_gc_svg('x', 14) . '</button>'
+                    . '</div></div></section>'
                     . '<script>(function(){var s=document.getElementById("gcStrip");if(!s)return;var k=s.dataset.key;'
                     . 'function off(){s.remove();var b=document.getElementById("gcHome");if(b)b.hidden=false;}'
                     . 'if(document.cookie.indexOf("amb_gc_strip="+k)>-1){off();return;}'

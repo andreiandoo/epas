@@ -3594,6 +3594,16 @@ const EventPage = {
         var MONTHS_SHORT = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Noi', 'Dec'];
         var now = new Date();
 
+        // doar datele care n-au trecut (cele de azi rămân până la finalul zilei)
+        var todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        tourEvents = tourEvents.filter(function (te) {
+            return !te.event_date || String(te.event_date).slice(0, 10) >= todayStr;
+        });
+        if (tourEvents.length === 0) {
+            section.style.display = 'none';
+            return;
+        }
+
         // Sort: upcoming first (closest date first), then past (most recent first)
         tourEvents.sort(function(a, b) {
             var aDate = a.event_date ? new Date(a.event_date) : new Date(0);
@@ -3608,7 +3618,7 @@ const EventPage = {
         for (var i = 0; i < tourEvents.length; i++) {
             var te = tourEvents[i];
             var date = te.event_date ? new Date(te.event_date) : null;
-            var isPast = date && date < now;
+            var isPast = !!te.event_date && String(te.event_date).slice(0, 10) < todayStr;
             var dayNum = date ? date.getDate() : '';
             var monthStr = date ? MONTHS_SHORT[date.getMonth()] : '';
             var yearNum = date ? date.getFullYear() : '';
