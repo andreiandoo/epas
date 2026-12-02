@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="ro" prefix="og: https://ogp.me/ns#">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+    <style>
+        img[src*="qrserver.com"],
+        img[src*="/qr-code"],
+        img[src*="qrcode"],
+        img[alt*="QR" i],
+        img[alt*="cod" i],
+        .qr-modal-qr,
+        .ticket-qr,
+        #qr-code,
+        #qr-section > div:first-child {
+            color-scheme: light !important;
+            background-color: #ffffff !important;
+            forced-color-adjust: none !important;
+            -webkit-forced-color-adjust: none !important;
+        }
+    </style>
+
+    <!-- Preconnect to API/storage origins for faster first call -->
+    <link rel="preconnect" href="https://core.tixello.com" crossorigin>
+    <link rel="dns-prefetch" href="https://core.tixello.com">
+
+    <!-- Primary Meta Tags -->
+    <title>Bilete Evenimente Romania — AmBilet</title>
+    <meta name="title" content="Bilete Evenimente Romania — AmBilet">
+    <meta name="description" content="Cumpara bilete online pentru concerte, festivaluri, teatru, sport si multe altele. Platforma de ticketing pentru evenimente din Romania.">
+    <meta name="author" content="AmBilet">
+    <meta name="keywords" content="bilete, evenimente, concerte, festivaluri, teatru, sport, romania, bilete evenimente romania">
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+        <link rel="canonical" href="https://ambilet.ro/">
+
+    <!-- Language & Locale -->
+    <meta property="og:locale" content="ro_RO">
+    <meta name="language" content="Romanian">
+    <link rel="alternate" hreflang="ro" href="https://ambilet.ro/">
+    <link rel="alternate" hreflang="x-default" href="https://ambilet.ro/">
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta name="theme-color" content="#A51C30">
+    <meta name="msapplication-TileColor" content="#A51C30">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://ambilet.ro/">
+    <meta property="og:title" content="Bilete Evenimente Romania">
+    <meta property="og:description" content="Cumpara bilete online pentru concerte, festivaluri, teatru, sport si multe altele. Platforma de ticketing pentru evenimente din Romania.">
+    <meta property="og:image" content="https://ambilet.ro/assets/images/og-default.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Bilete Evenimente Romania">
+    <meta property="og:site_name" content="AmBilet">
+    
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://ambilet.ro/">
+    <meta name="twitter:title" content="Bilete Evenimente Romania">
+    <meta name="twitter:description" content="Cumpara bilete online pentru concerte, festivaluri, teatru, sport si multe altele. Platforma de ticketing pentru evenimente din Romania.">
+    <meta name="twitter:image" content="https://ambilet.ro/assets/images/og-default.jpg">
+    <meta name="twitter:image:alt" content="Bilete Evenimente Romania">
+    <meta name="twitter:site" content="@ambilet">
+    <meta name="twitter:creator" content="@ambilet">
+
+        <script type="application/ld+json">{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "Organization",
+            "@id": "https://ambilet.ro/#organization",
+            "name": "AmBilet",
+            "url": "https://ambilet.ro",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "https://ambilet.ro/assets/images/ambilet-logo.webp"
+            },
+            "sameAs": [
+                "https://facebook.com/ambilet",
+                "https://instagram.com/ambilet",
+                "https://twitter.com/ambilet"
+            ],
+            "contactPoint": {
+                "@type": "ContactPoint",
+                "email": "contact@ambilet.ro",
+                "telephone": "+40 726 13 15 16",
+                "contactType": "customer service",
+                "availableLanguage": [
+                    "Romanian",
+                    "English"
+                ]
+            }
+        },
+        {
+            "@type": "WebSite",
+            "@id": "https://ambilet.ro/#website",
+            "name": "AmBilet",
+            "url": "https://ambilet.ro",
+            "description": "Cumpără bilete online pentru concerte, festivaluri, teatru, sport si multe altele.",
+            "publisher": {
+                "@id": "https://ambilet.ro/#organization"
+            },
+            "potentialAction": {
+                "@type": "SearchAction",
+                "target": {
+                    "@type": "EntryPoint",
+                    "urlTemplate": "https://ambilet.ro/cauta?q={search_term_string}"
+                },
+                "query-input": "required name=search_term_string"
+            }
+        }
+    ]
+}</script>
+
+    <!-- Critical CSS (inline above-the-fold styles) -->
+    <style>
+    :root{--color-primary:#A51C30;--color-primary-dark:#8B1728;--color-primary-light:#C41E3A;--color-secondary:#1E293B;--color-accent:#E67E22;--color-surface:#F8FAFC;--color-muted:#64748B;--color-border:#E2E8F0;--color-success:#10B981;--color-warning:#F59E0B;--color-error:#EF4444}*,::after,::before{box-sizing:border-box;border:0 solid #e5e7eb;margin:0;padding:0}html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:'Plus Jakarta Sans',sans-serif;scroll-behavior:smooth}body{margin:0;line-height:inherit;background:#fff;color:#1e293b;-webkit-font-smoothing:antialiased}img,video{max-width:100%;height:auto;display:block}a{color:inherit;text-decoration:inherit}button,[role=button]{cursor:pointer}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}ul,ol,menu{list-style:none;margin:0;padding:0}.hidden{display:none}.flex{display:flex}.block{display:block}.relative{position:relative}.absolute{position:absolute}.fixed{position:fixed}.sticky{position:sticky}.items-center{align-items:center}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.gap-2{gap:.5rem}.gap-4{gap:1rem}.w-full{width:100%}.h-full{height:100%}.overflow-hidden{overflow:hidden}.bg-white{background-color:#fff}.bg-secondary{background-color:#1e293b}.text-white{color:#fff}.text-gray-900{color:#111827}.font-bold{font-weight:700}.font-semibold{font-weight:600}.font-medium{font-weight:500}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.rounded-xl{border-radius:.75rem}.rounded-lg{border-radius:.5rem}.rounded-full{border-radius:9999px}.p-4{padding:1rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.mb-2{margin-bottom:.5rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mt-18{margin-top:4.5rem}.mx-auto{margin-left:auto;margin-right:auto}.max-w-7xl{max-width:80rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-border{border-color:#e2e8f0}.shadow-sm{box-shadow:0 1px 2px 0 rgb(0 0 0/.05)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.opacity-0{opacity:0}.z-\[1000\]{z-index:1000}.z-\[2000\]{z-index:2000}.inset-0{inset:0}.top-0{top:0}.left-0{left:0}.right-0{right:0}.object-cover{object-fit:cover}.bg-gradient-to-b{background-image:linear-gradient(to bottom,var(--tw-gradient-stops))}.text-primary{color:#a51c30}.bg-primary{background-color:#a51c30}.bg-surface{background-color:#F8FAFC}.container{width:100%;margin-left:auto;margin-right:auto}@media(min-width:782px){.container{max-width:782px}.md\:flex{display:flex}}@media(min-width:1024px){.container{max-width:1024px}.lg\:flex{display:flex}.lg\:hidden{display:none}}@media(min-width:1280px){.container{max-width:1280px}}@media(min-width:1440px){.container{max-width:1440px}}@media(max-width:768px){.mobile\:hidden{display:none}.mobile\:px-4{padding-left:1rem;padding-right:1rem}}
+    .invisible{visibility:hidden}.-translate-y-full{transform:translateY(-100%)}.translate-y-0{transform:translateY(0)}.translate-x-full{transform:translateX(100%)}.translate-x-0{transform:translateX(0)}.z-\[2001\]{z-index:2001}.z-\[1001\]{z-index:1001}.z-\[1002\]{z-index:1002}
+    .site-header{position:fixed;top:0;left:0;right:0;z-index:1000;transition:all .3s ease}.site-header.scrolled{background:rgba(255,255,255,.98);backdrop-filter:blur(12px);box-shadow:0 1px 3px rgba(0,0,0,.08)}.mega-menu{position:absolute;top:100%;left:50%;transform:translateX(-50%);opacity:0;visibility:hidden;pointer-events:none;transition:all .2s ease}.nav-item:hover .mega-menu{opacity:1;visibility:visible;pointer-events:auto}.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-weight:600;border-radius:.75rem;transition:all .2s ease;cursor:pointer;border:none;text-decoration:none}.btn-primary{background:linear-gradient(135deg,#a51c30,#c41e3a);color:#fff;padding:.625rem 1.25rem;font-size:.875rem}.btn-primary:hover{background:linear-gradient(135deg,#8b1728,#a51c30);box-shadow:0 4px 12px rgba(165,28,48,.3)}
+    </style>
+        <!-- Full CSS (preload for early discovery, render-blocking to prevent CLS) -->
+    <link rel="preload" as="style" href="/assets/css/styles.css?v=1796203902">
+    <link rel="stylesheet" href="/assets/css/styles.css?v=1796203902">
+
+    <!-- Preconnect for Performance -->
+    <link rel="preconnect" href="https://core.tixello.com">
+    <link rel="dns-prefetch" href="https://core.tixello.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="//images.unsplash.com">
+
+    <!-- Fonts (non-render-blocking: preload + print swap) -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+
+    <!-- Google Consent Mode v2 — MUST be before any tracking scripts -->
+    <script>
+    window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+    (function(){
+        var c=null;
+        try{c=JSON.parse(localStorage.getItem('ambilet_cookie_consent'))}catch(e){}
+        var m=c&&c.marketing,a=c&&c.analytics,f=c&&c.functional;
+        gtag('consent','default',{
+            'ad_storage':m?'granted':'denied',
+            'ad_user_data':m?'granted':'denied',
+            'ad_personalization':m?'granted':'denied',
+            'analytics_storage':a?'granted':'denied',
+            'functionality_storage':f?'granted':'denied',
+            'personalization_storage':f?'granted':'denied',
+            'security_storage':'granted',
+            'wait_for_update':c?0:500
+        });
+        gtag('set','ads_data_redaction',true);
+        gtag('set','url_passthrough',true);
+    })();
+    </script>
+
+    
+    <!-- Clean tracking params from URL after GA has read them -->
+    <script>
+    setTimeout(function(){
+        if(!window.location.search)return;
+        var p=new URLSearchParams(window.location.search),del=[];
+        p.forEach(function(v,k){if(/^(_gl|_ga|_up|_gac|utm_)/.test(k))del.push(k)});
+        if(del.length){
+            del.forEach(function(k){p.delete(k)});
+            var s=p.toString();
+            history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash);
+        }
+    },15000);
+    </script>
+
+    <!-- Iconite SVG comune: ambIcon('ticket', 'w-4 h-4') -->
+    <style>:where(.amb-icon){display:inline-block;width:1em;height:1em;vertical-align:-0.125em;flex-shrink:0}</style>
+    <script src="/assets/js/utils/icons.js?v=1794499370"></script>
+
+    <!-- Page-specific head content -->
+    <link rel="stylesheet" href="/assets/css/homepage.css?v=1792272710"></head>
+<body class="bg-white" style="background:#fff">
+<script>
+(function(){
+    var p=new URLSearchParams(window.location.search);
+    var t=p.get('_admin_token');
+    var ct=p.get('_admin_customer_token');
+    // Venue owner impersonation (super-admin / marketplace admin
+    // logging in as a venue-owner via /marketplace/tenants). Same
+    // cookie mechanism the /venue/* shell reads at every request, so
+    // after this handler runs the current page is fully authenticated
+    // as that venue owner without any further round-trip.
+    var vt=p.get('_admin_venue_token');
+    if(t||ct||vt||p.get('_admin_artist_token')){try{sessionStorage.setItem('ambilet_impersonating','1');}catch(e){}}
+    if(vt){
+        try{
+            var maxAge=60*60*24*30; // 30 days
+            var secureFlag=window.location.protocol==='https:'?'; Secure':'';
+            document.cookie='ambilet_venue_token='+encodeURIComponent(vt)+'; Path=/; Max-Age='+maxAge+'; SameSite=Lax'+secureFlag;
+            document.cookie='ambilet_active_role=venue-owner; Path=/; Max-Age='+maxAge+'; SameSite=Lax'+secureFlag;
+            // Wipe the "other role" markers so the switcher doesn't
+            // confuse the admin into thinking the impersonated account
+            // holds multi-role state.
+            document.cookie='ambilet_token=; Path=/; Max-Age=-1';
+            document.cookie='ambilet_organizer_token=; Path=/; Max-Age=-1';
+        }catch(e){}
+        p.delete('_admin_venue_token');
+        history.replaceState(null,'',location.pathname+(p.toString()?'?'+p.toString():'')+location.hash);
+        return;
+    }
+    if(ct){
+        try{
+            localStorage.setItem('ambilet_customer_token',ct);
+            localStorage.setItem('ambilet_user_type','customer');
+            localStorage.removeItem('ambilet_organizer_token');
+            localStorage.removeItem('ambilet_organizer_data');
+            // Stale customer_data from a previous customer (or demo) would render
+            // first and confuse the admin doing impersonation. auth.js init()
+            // self-heals by fetching /customer/me when data is missing.
+            localStorage.removeItem('ambilet_customer_data');
+        }catch(e){}
+        p.delete('_admin_customer_token');
+        history.replaceState(null,'',location.pathname+(p.toString()?'?'+p.toString():'')+location.hash);
+        return;
+    }
+    var at=p.get('_admin_artist_token');
+    if(at){
+        try{
+            localStorage.setItem('ambilet_artist_token',at);
+            localStorage.setItem('ambilet_user_type','artist');
+            localStorage.removeItem('ambilet_customer_token');
+            localStorage.removeItem('ambilet_customer_data');
+            localStorage.removeItem('ambilet_organizer_token');
+            localStorage.removeItem('ambilet_organizer_data');
+            localStorage.removeItem('ambilet_artist_data');
+        }catch(e){}
+        p.delete('_admin_artist_token');
+        history.replaceState(null,'',location.pathname+(p.toString()?'?'+p.toString():'')+location.hash);
+        return;
+    }
+    if(!t)return;
+    try{
+        localStorage.setItem('ambilet_organizer_token',t);
+        localStorage.setItem('ambilet_user_type','organizer');
+        localStorage.removeItem('ambilet_customer_token');
+        localStorage.removeItem('ambilet_customer_data');
+    }catch(e){}
+    p.delete('_admin_token');
+    history.replaceState(null,'',location.pathname+(p.toString()?'?'+p.toString():'')+location.hash);
+})();
+</script>
+
+<div id="ambilet-status-banner" class="ambilet-status-banner" role="status" aria-live="polite" style="position:sticky;top:0;z-index:9999;background:linear-gradient(90deg,#fef3c7 0%,#fde68a 100%);border-bottom:1px solid #f59e0b;color:#78350f;padding:10px 16px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span><strong>Probleme temporare de conectare.</strong> Unele evenimente și informații pot să nu apară corect. Lucrăm la rezolvare — încearcă din nou peste câteva minute.</span>
+    <button type="button" onclick="document.getElementById('ambilet-status-banner').style.display='none'" aria-label="Închide notificarea" style="background:transparent;border:0;cursor:pointer;color:#78350f;font-size:18px;line-height:1;padding:4px 8px;">&times;</button>
+</div>
+
+
+<!-- Search Overlay -->
+<div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[2000] opacity-0 invisible transition-all duration-300" id="searchOverlay" style="visibility:hidden"></div>
+
+<!-- Search Container -->
+<div class="fixed top-0 left-0 right-0 bg-white z-[2001] -translate-y-full transition-transform duration-300" id="searchContainer" style="visibility:hidden">
+    <div class="max-w-[800px] mx-auto p-6">
+        <div class="flex items-center gap-4 px-5 pr-1 transition-colors border-2 border-gray-200 bg-gray-50 rounded-2xl focus-within:border-primary mobile:px-2">
+            <svg class="flex-shrink-0 w-6 h-6 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input type="text" class="flex-1 py-4 text-lg text-gray-900 bg-transparent border-none outline-none placeholder:text-gray-400 mobile:placeholder:text-sm" placeholder="Caută evenimente, artiști, locații..." id="searchInput" autocomplete="off">
+            <button class="flex items-center justify-center flex-shrink-0 w-12 h-12 text-white transition-colors bg-gray-900 rounded-xl hover:bg-gray-800" id="searchCloseBtn" aria-label="Închide căutarea">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="max-w-[800px] mx-auto px-6 pb-6 max-h-[calc(100vh-120px)] overflow-y-auto">
+        <!-- Search Results Container -->
+        <div id="searchResults" class="hidden">
+            <!-- Loading state -->
+            <div id="searchLoading" class="hidden py-8 text-center">
+                <div class="inline-block w-8 h-8 border-gray-200 rounded-full border-3 border-t-primary animate-spin"></div>
+                <p class="mt-3 text-sm text-gray-500">Se caută...</p>
+            </div>
+
+            <!-- No results -->
+            <div id="searchNoResults" class="hidden py-8 text-center">
+                <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                    <path d="M8 8l6 6M14 8l-6 6"/>
+                </svg>
+                <p class="text-gray-500">Nu am găsit rezultate pentru căutarea ta.</p>
+                <p class="mt-1 text-sm text-gray-400">Încearcă cu alți termeni.</p>
+            </div>
+
+            <!-- Results by category -->
+            <div id="searchResultsContent">
+                <!-- Events Section -->
+                <div id="searchEventsSection" class="hidden mb-6">
+                    <div class="flex items-center gap-2 px-1 mb-3">
+                        <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Evenimente</span>
+                        <span id="searchEventsCount" class="text-[11px] text-gray-400"></span>
+                    </div>
+                    <div id="searchEventsList" class="space-y-2"></div>
+                </div>
+
+                <!-- Artists Section -->
+                <div id="searchArtistsSection" class="hidden mb-6">
+                    <div class="flex items-center gap-2 px-1 mb-3">
+                        <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"/>
+                            <circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                        </svg>
+                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Artiști</span>
+                        <span id="searchArtistsCount" class="text-[11px] text-gray-400"></span>
+                    </div>
+                    <div id="searchArtistsList" class="space-y-2"></div>
+                </div>
+
+                <!-- Locations Section -->
+                <div id="searchLocationsSection" class="hidden mb-6">
+                    <div class="flex items-center gap-2 px-1 mb-3">
+                        <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Locații</span>
+                        <span id="searchLocationsCount" class="text-[11px] text-gray-400"></span>
+                    </div>
+                    <div id="searchLocationsList" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- View all results link -->
+            <div id="searchViewAll" class="hidden pt-4 border-t border-gray-200">
+                <a href="#" id="searchViewAllLink" class="flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-all rounded-lg bg-gray-50 text-primary hover:bg-primary hover:text-white">
+                    Vezi toate rezultatele
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        <!-- Min chars hint -->
+        <div id="searchMinChars" class="hidden py-6 text-sm text-center text-gray-400">
+            Introdu cel puțin 2 caractere pentru a căuta
+        </div>
+    </div>
+</div>
+
+
+<!-- Header -->
+<header class="fixed top-0 left-0 right-0 z-[1000] transition-all duration-300 bg-white border-b border-gray-200" id="header" data-transparent="false">
+    <!-- Top Bar (default) -->
+    <div class="mobile:hidden bg-secondary text-white text-sm py-2.5 transition-all duration-200 ease-in-out " id="headerTopBar" style="display:none">
+        <div class="flex items-center justify-between px-4 mx-auto max-w-7xl">
+            <p class="items-center hidden gap-2 sm:flex">
+                <svg class="w-4 h-4 text-primary-light" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                </svg>
+                Peste 500+ evenimente disponibile în toată România
+            </p>
+            <div class="flex items-center gap-6 ml-auto">
+                <a href="/ajutor" class="hover:text-primary-light transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Ajutor
+                </a>
+                <a href="/ghid-organizatori" class="hover:text-primary-light transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    Organizatori
+                </a>
+            </div>
+        </div>
+    </div>
+    <!-- Top Bar (cart timer - replaces default when cart has items) -->
+    <div class="mobile:hidden hidden text-sm py-2.5 transition-all duration-200 ease-in-out bg-warning border-b border-warning/20" id="headerTimerBar">
+        <div class="flex items-center justify-center gap-3 px-4 mx-auto max-w-7xl">
+            <svg class="w-5 h-5 text-warning" id="headerTimerIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span class="text-secondary" id="headerTimerText">Rezervare expiră în</span>
+            <span class="font-bold text-white tabular-nums" id="headerTimerCountdown">--:--</span>
+            <a href="/cos" class="ml-2 font-medium text-primary hover:underline">Vezi coșul →</a>
+        </div>
+    </div>
+    <div class="mx-auto max-w-7xl mobile:px-4">
+        <div class="flex items-center justify-between h-[67px]">
+            <!-- Logo -->
+            <a href="/" class="flex items-center gap-2.5 no-underline flex-shrink-0">
+                <img src="/assets/images/ambilet_logo.webp" width="88" height="40" alt="AmBilet" class="h-10 w-auto header-logo ">
+                
+                <svg class="hidden w-8 h-8" viewBox="0 0 48 48" fill="none">
+                    <defs>
+                        <linearGradient id="logoGrad" x1="6" y1="10" x2="42" y2="38">
+                            <stop stop-color="#A51C30"/>
+                            <stop offset="1" stop-color="#C41E3A"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M8 13C8 10.79 9.79 9 12 9H36C38.21 9 40 10.79 40 13V19C37.79 19 36 20.79 36 23V25C36 27.21 37.79 29 40 29V35C40 37.21 38.21 39 36 39H12C9.79 39 8 37.21 8 35V29C10.21 29 12 27.21 12 25V23C12 20.79 10.21 19 8 19V13Z" fill="url(#logoGrad)"/>
+                    <line x1="17" y1="15" x2="31" y2="15" stroke="white" stroke-opacity="0.25" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="15" y1="19" x2="33" y2="19" stroke="white" stroke-opacity="0.35" stroke-width="1.5" stroke-linecap="round"/>
+                    <rect x="20" y="27" width="8" height="8" rx="1.5" fill="white"/>
+                </svg>
+                <div class="text-[22px] font-extrabold flex mobile:hidden">
+                    <span id="logoTextAm" class="text-slate-800">Am</span>
+                    <span id="logoTextBilet" class="text-primary">Bilet</span>
+                </div>
+            </a>
+
+            <!-- Desktop Navigation -->
+            <nav class="items-center hidden gap-1 lg:flex" id="headerNav">
+                <!-- Cities Dropdown -->
+                <div class="relative group">
+                    <button class="nav-btn flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium rounded-lg transition-all cursor-pointer border-none bg-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100">
+                        Orașe
+                        <svg class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </button>
+                                        <div class="absolute invisible pt-3 transition-all duration-200 -translate-x-1/2 opacity-0 pointer-events-none top-full left-1/2 group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto">
+                        <div class="w-[700px] bg-white border border-gray-200 rounded-2xl shadow-xl py-3 px-2 rounded-tl-none rounded-tr-none pb-2">
+                            <div class="flex items-center justify-between px-1 mb-2">
+                                <span class="text-[13px] font-semibold text-gray-400 uppercase tracking-wider">Alege orașul</span>
+                                <a href="/orase" class="flex items-center gap-1 text-sm font-semibold transition-all text-primary hover:gap-2">
+                                    Toate orașele
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                                    </svg>
+                                </a>
+                            </div>
+                            <div class="grid grid-cols-5 gap-3">
+                                                                <a href="/bucuresti" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 col-span-2 row-span-2">
+                                    <img src="https://core.tixello.com/storage/cities/01KE7FA673F2Q4EPAQGYCZ0616.jpg" alt="București" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-3.5">
+                                        <div class="text-[22px] font-bold text-white mb-0.5">București</div>
+                                        <div class="text-sm text-white/85 flex items-center gap-1.5 hidden">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            74 evenimente
+                                        </div>
+                                    </div>
+                                </a>
+                                                                <a href="/cluj-napoca" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ">
+                                    <img src="https://core.tixello.com/storage/cities/01KE7F7GJRGBMPFWCJWVRR5DV2.jpg" alt="Cluj-Napoca" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-3.5">
+                                        <div class="text-[15px] font-bold text-white mb-0.5">Cluj-Napoca</div>
+                                        <div class="text-xs text-white/85 flex items-center gap-1.5 hidden">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            0 evenimente
+                                        </div>
+                                    </div>
+                                </a>
+                                                                <a href="/brasov" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ">
+                                    <img src="https://core.tixello.com/storage/cities/01KE7F7V7A4VTH7N93PQFCMWDH.jpg" alt="Brașov" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-3.5">
+                                        <div class="text-[15px] font-bold text-white mb-0.5">Brașov</div>
+                                        <div class="text-xs text-white/85 flex items-center gap-1.5 hidden">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            3 evenimente
+                                        </div>
+                                    </div>
+                                </a>
+                                                                <a href="/sibiu" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ">
+                                    <img src="https://core.tixello.com/storage/cities/01KE7F86QEBVDC8R6NYB49A2EX.jpg" alt="Sibiu" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-3.5">
+                                        <div class="text-[15px] font-bold text-white mb-0.5">Sibiu</div>
+                                        <div class="text-xs text-white/85 flex items-center gap-1.5 hidden">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            4 evenimente
+                                        </div>
+                                    </div>
+                                </a>
+                                                                <a href="/timisoara" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ">
+                                    <img src="https://core.tixello.com/storage/cities/01KE7FAKG47NGSS3KTEAGN8WBG.jpg" alt="Timișoara" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-3.5">
+                                        <div class="text-[15px] font-bold text-white mb-0.5">Timișoara</div>
+                                        <div class="text-xs text-white/85 flex items-center gap-1.5 hidden">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            10 evenimente
+                                        </div>
+                                    </div>
+                                </a>
+                                                                <a href="/iasi" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ">
+                                    <img src="https://core.tixello.com/storage/cities/01KE7F8HN7VCD7EC1A49HPBCWD.jpg" alt="Iași" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-3.5">
+                                        <div class="text-[15px] font-bold text-white mb-0.5">Iași</div>
+                                        <div class="text-xs text-white/85 flex items-center gap-1.5 hidden">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            10 evenimente
+                                        </div>
+                                    </div>
+                                </a>
+                                                                <a href="/constanta" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 ">
+                                    <img src="https://core.tixello.com/storage/cities/01KE7F8XA5PEN45E2VGS70M0AQ.jpg" alt="Constanța" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-3.5">
+                                        <div class="text-[15px] font-bold text-white mb-0.5">Constanța</div>
+                                        <div class="text-xs text-white/85 flex items-center gap-1.5 hidden">
+                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                            2 evenimente
+                                        </div>
+                                    </div>
+                                </a>
+                                                            </div>
+                        </div>
+                    </div>
+                                    </div>
+
+                <!-- Events Dropdown -->
+                <div class="relative group">
+                    <button class="nav-btn flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium rounded-lg transition-all cursor-pointer border-none bg-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100">
+                        Evenimente
+                        <svg class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="absolute invisible pt-3 transition-all duration-200 -translate-x-1/2 opacity-0 pointer-events-none top-full left-1/2 group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto">
+                        <div class="w-[820px] bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden flex rounded-tl-none rounded-tr-none pb-2">
+                            <!-- Categories -->
+                            <div class="w-[250px] px-3 py-2 bg-gray-50 border-r border-gray-200">
+                                                                <div class="flex flex-col items-center justify-center py-8 text-sm text-gray-400">
+                                    <a href="/evenimente" class="flex items-center gap-2 text-primary hover:underline">
+                                        Toate evenimentele
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                                    </a>
+                                </div>
+                                                            </div>
+
+                            <!-- Featured Events -->
+                            <div class="flex flex-col justify-between flex-1 pt-3 pb-2">
+                                <div class="flex items-center justify-between px-3 mb-4">
+                                    <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5 text-red-500" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 23c-1.1 0-1.99-.89-1.99-1.99h3.98c0 1.1-.89 1.99-1.99 1.99zm8.29-4.71L19 17V11c0-3.35-2.36-6.15-5.5-6.83V3c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v1.17C7.36 4.85 5 7.65 5 11v6l-1.29 1.29c-.63.63-.19 1.71.7 1.71h15.17c.9 0 1.34-1.08.71-1.71z"/>
+                                        </svg>
+                                        Trending acum
+                                    </span>
+                                    <a href="/evenimente" class="flex items-center gap-1 text-sm font-semibold transition-all text-primary hover:gap-2">
+                                        Toate evenimentele
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                                        </svg>
+                                    </a>
+                                </div>
+
+                                <div class="flex flex-col px-3">
+                                                                                                    <a href="/bilete/folkn-pub-5019" class="flex gap-3.5 p-3 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-200 transition-all mb-2 justify-between">
+                                        <div class="w-[72px] h-[72px] rounded-lg overflow-hidden flex-shrink-0 flex-none bg-gray-100">
+                                                                                        <img src="https://core.tixello.com/storage/events/posters/01M3W10FRWK2W0NHXWA2NW5X4Q.webp" alt="FOLK&#039;n PUB - O seară. O scenă. O poveste" class="object-cover w-full h-full">
+                                                                                    </div>
+                                        <div class="flex flex-col justify-center flex-1 ml-0">
+                                                                                        <div class="text-[11px] font-semibold text-primary uppercase tracking-wide mb-1">Festivaluri</div>
+                                                                                        <div class="text-sm font-bold text-gray-900 mb-1.5 leading-tight">FOLK&#039;n PUB - O seară. O scenă. O poveste</div>
+                                            <div class="flex gap-3 text-xs text-gray-500">
+                                                <span>25 Nov 2026</span>                                                <span>The Pub - Universitatii</span>                                            </div>
+                                        </div>
+                                                                                <div class="mr-0 text-sm font-bold text-emerald-500">de la 50 lei</div>
+                                                                            </a>
+                                                                    <a href="/bilete/artur-menezes-the-pub-universitatii-4686" class="flex gap-3.5 p-3 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-200 transition-all mb-2 justify-between">
+                                        <div class="w-[72px] h-[72px] rounded-lg overflow-hidden flex-shrink-0 flex-none bg-gray-100">
+                                                                                        <img src="https://core.tixello.com/storage/events/posters/01KXFYBY2E0HGP6NCJ7YYP56F7.webp" alt="Artur Menezes la The Pub Universităţii" class="object-cover w-full h-full">
+                                                                                    </div>
+                                        <div class="flex flex-col justify-center flex-1 ml-0">
+                                                                                        <div class="text-[11px] font-semibold text-primary uppercase tracking-wide mb-1">Concerte</div>
+                                                                                        <div class="text-sm font-bold text-gray-900 mb-1.5 leading-tight">Artur Menezes la The Pub Universităţii</div>
+                                            <div class="flex gap-3 text-xs text-gray-500">
+                                                <span>2 Dec 2026</span>                                                <span>The Pub - Universitatii</span>                                            </div>
+                                        </div>
+                                                                                <div class="mr-0 text-sm font-bold text-emerald-500">de la 89 lei</div>
+                                                                            </a>
+                                                                    <a href="/bilete/balkan-balamuc-sukar-nation-legend-pub-5351" class="flex gap-3.5 p-3 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-200 transition-all mb-2 justify-between">
+                                        <div class="w-[72px] h-[72px] rounded-lg overflow-hidden flex-shrink-0 flex-none bg-gray-100">
+                                                                                        <img src="https://core.tixello.com/storage/events/posters/01M74SYZ0TKJ5882HHNH2QR57H.webp" alt="Balkan Balamuc • Sukar Nation Live • Legend Pub" class="object-cover w-full h-full">
+                                                                                    </div>
+                                        <div class="flex flex-col justify-center flex-1 ml-0">
+                                                                                        <div class="text-[11px] font-semibold text-primary uppercase tracking-wide mb-1">Concerte</div>
+                                                                                        <div class="text-sm font-bold text-gray-900 mb-1.5 leading-tight">Balkan Balamuc • Sukar Nation Live • Legend Pub</div>
+                                            <div class="flex gap-3 text-xs text-gray-500">
+                                                <span>4 Dec 2026</span>                                                <span>Legend</span>                                            </div>
+                                        </div>
+                                                                                <div class="mr-0 text-sm font-bold text-emerald-500">de la 38 lei</div>
+                                                                            </a>
+                                                                                                </div>
+
+                                <div class="flex gap-2 px-3 pt-2 mt-4 border-t border-gray-200">
+                                                                        <a href="/azi" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-gray-50 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-primary hover:text-white transition-all">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                        Azi                                    </a>
+                                                                        <a href="/maine" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-gray-50 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-primary hover:text-white transition-all">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><polyline points="12 5 19 12 12 19"/></svg>
+                                        Mâine                                    </a>
+                                                                        <a href="/weekend" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-gray-50 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-primary hover:text-white transition-all">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                        Weekend                                    </a>
+                                                                    </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Artists -->
+                <div class="relative">
+                    <a href="/artisti" class="nav-btn flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium rounded-lg transition-all text-gray-500 hover:text-gray-900 hover:bg-gray-100 ">Artiști</a>
+                </div>
+
+                <!-- Locations Dropdown -->
+                <div class="relative group">
+                    <button class="nav-btn flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium rounded-lg transition-all cursor-pointer border-none bg-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100">
+                        Locații
+                        <svg class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </button>
+                    <div class="absolute invisible pt-3 transition-all duration-200 -translate-x-1/2 opacity-0 pointer-events-none top-full left-1/2 group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto">
+                        <div class="w-[780px] bg-white border border-gray-200 rounded-2xl shadow-xl py-3 px-2 rounded-tl-none rounded-tr-none pb-2">
+                            <div class="flex items-center justify-between px-1 mb-2">
+                                <span class="text-[13px] font-semibold text-gray-400 uppercase tracking-wider">Locații populare</span>
+                                <a href="/locatii" class="flex items-center gap-1 text-sm font-semibold transition-all text-primary hover:gap-2">
+                                    Toate locațiile
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                                    </svg>
+                                </a>
+                            </div>
+                                                        <div class="grid grid-cols-3 gap-4">
+                                                                <a href="/locatie/thepubuniversitatii" class="flex gap-3.5 p-4 bg-gray-50 rounded-xl border border-transparent hover:bg-white hover:border-gray-200 hover:shadow-md transition-all">
+                                    <div class="flex-shrink-0 w-16 h-16 overflow-hidden bg-gray-100 rounded-lg">
+                                                                                <img src="https://core.tixello.com/storage/venues/01M5X06XPPFTAVAEQ939T463HC.jpg" alt="The Pub - Universitatii" class="object-cover w-full h-full">
+                                                                            </div>
+                                    <div class="flex flex-col justify-center flex-1">
+                                        <div class="mb-1 text-sm font-bold text-gray-900">The Pub - Universitatii</div>
+                                        <div class="text-xs text-gray-500 mb-1.5 leading-tight">București</div>
+                                        <div class="text-[11px] font-semibold text-primary hidden">8 evenimente</div>
+                                    </div>
+                                </a>
+                                                                <a href="/locatie/urban-by-werk" class="flex gap-3.5 p-4 bg-gray-50 rounded-xl border border-transparent hover:bg-white hover:border-gray-200 hover:shadow-md transition-all">
+                                    <div class="flex-shrink-0 w-16 h-16 overflow-hidden bg-gray-100 rounded-lg">
+                                                                                <img src="https://core.tixello.com/storage/venues/01KFBYV2NA891MYC4VJFHSZPXY.jpg" alt="Urban by WERK" class="object-cover w-full h-full">
+                                                                            </div>
+                                    <div class="flex flex-col justify-center flex-1">
+                                        <div class="mb-1 text-sm font-bold text-gray-900">Urban by WERK</div>
+                                        <div class="text-xs text-gray-500 mb-1.5 leading-tight">Hunedoara</div>
+                                        <div class="text-[11px] font-semibold text-primary hidden">0 evenimente</div>
+                                    </div>
+                                </a>
+                                                                <a href="/locatie/porto-arte" class="flex gap-3.5 p-4 bg-gray-50 rounded-xl border border-transparent hover:bg-white hover:border-gray-200 hover:shadow-md transition-all">
+                                    <div class="flex-shrink-0 w-16 h-16 overflow-hidden bg-gray-100 rounded-lg">
+                                                                                <img src="https://core.tixello.com/storage/venues/01KJG29YN79MYV9H5KD2721WH5.jpg" alt="Porto Arte" class="object-cover w-full h-full">
+                                                                            </div>
+                                    <div class="flex flex-col justify-center flex-1">
+                                        <div class="mb-1 text-sm font-bold text-gray-900">Porto Arte</div>
+                                        <div class="text-xs text-gray-500 mb-1.5 leading-tight">Timișoara</div>
+                                        <div class="text-[11px] font-semibold text-primary hidden">2 evenimente</div>
+                                    </div>
+                                </a>
+                                                                <a href="/locatie/the-station" class="flex gap-3.5 p-4 bg-gray-50 rounded-xl border border-transparent hover:bg-white hover:border-gray-200 hover:shadow-md transition-all">
+                                    <div class="flex-shrink-0 w-16 h-16 overflow-hidden bg-gray-100 rounded-lg">
+                                                                                <img src="https://core.tixello.com/storage/venues/01KJFD2J1ET6FKAVSB353Z1PM1.jpg" alt="The Station" class="object-cover w-full h-full">
+                                                                            </div>
+                                    <div class="flex flex-col justify-center flex-1">
+                                        <div class="mb-1 text-sm font-bold text-gray-900">The Station</div>
+                                        <div class="text-xs text-gray-500 mb-1.5 leading-tight">Petroșani</div>
+                                        <div class="text-[11px] font-semibold text-primary hidden">1 evenimente</div>
+                                    </div>
+                                </a>
+                                                                <a href="/locatie/machines" class="flex gap-3.5 p-4 bg-gray-50 rounded-xl border border-transparent hover:bg-white hover:border-gray-200 hover:shadow-md transition-all">
+                                    <div class="flex-shrink-0 w-16 h-16 overflow-hidden bg-gray-100 rounded-lg">
+                                                                                <img src="https://core.tixello.com/storage/venues/01KPZTFC3EAAFBEE747JHB8RNP.jpg" alt="Machines" class="object-cover w-full h-full">
+                                                                            </div>
+                                    <div class="flex flex-col justify-center flex-1">
+                                        <div class="mb-1 text-sm font-bold text-gray-900">Machines</div>
+                                        <div class="text-xs text-gray-500 mb-1.5 leading-tight">Cluj-Napoca</div>
+                                        <div class="text-[11px] font-semibold text-primary hidden">9 evenimente</div>
+                                    </div>
+                                </a>
+                                                            </div>
+                                                                                    <div class="flex gap-2.5 mt-5 pt-5 border-t border-gray-200">
+                                                                <a href="/locatii?category=arene-stadioane" class="flex-1 flex items-center gap-2.5 px-4 py-3 bg-gray-50 rounded-lg text-gray-600 hover:bg-primary hover:text-white transition-all group/type">
+                                    <div class="flex items-center justify-center transition-all bg-white rounded-lg w-9 h-9 group-hover/type:bg-white/20 group-hover/type:text-white">
+                                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="text-[13px] font-semibold">Arene &amp; Stadioane</div>
+                                        <div class="text-[11px] opacity-70">3 locații</div>
+                                    </div>
+                                </a>
+                                                                <a href="/locatii?category=cluburi-baruri" class="flex-1 flex items-center gap-2.5 px-4 py-3 bg-gray-50 rounded-lg text-gray-600 hover:bg-primary hover:text-white transition-all group/type">
+                                    <div class="flex items-center justify-center transition-all bg-white rounded-lg w-9 h-9 group-hover/type:bg-white/20 group-hover/type:text-white">
+                                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="text-[13px] font-semibold">Cluburi &amp; Baruri</div>
+                                        <div class="text-[11px] opacity-70">83 locații</div>
+                                    </div>
+                                </a>
+                                                                <a href="/locatii?category=open-air" class="flex-1 flex items-center gap-2.5 px-4 py-3 bg-gray-50 rounded-lg text-gray-600 hover:bg-primary hover:text-white transition-all group/type">
+                                    <div class="flex items-center justify-center transition-all bg-white rounded-lg w-9 h-9 group-hover/type:bg-white/20 group-hover/type:text-white">
+                                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="text-[13px] font-semibold">Open Air</div>
+                                        <div class="text-[11px] opacity-70">38 locații</div>
+                                    </div>
+                                </a>
+                                                                <a href="/locatii?category=teatre-sali" class="flex-1 flex items-center gap-2.5 px-4 py-3 bg-gray-50 rounded-lg text-gray-600 hover:bg-primary hover:text-white transition-all group/type">
+                                    <div class="flex items-center justify-center transition-all bg-white rounded-lg w-9 h-9 group-hover/type:bg-white/20 group-hover/type:text-white">
+                                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2" y2="20"/></svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="text-[13px] font-semibold">Teatre &amp; Sali</div>
+                                        <div class="text-[11px] opacity-70">44 locații</div>
+                                    </div>
+                                </a>
+                                                            </div>
+                                                    </div>
+                    </div>
+                </div>
+
+                                <!-- Card cadou: doar de la 1280px, sub atât meniul nu mai încape -->
+                <style>.amb-nav-gift{display:none}@media (min-width:1280px){.amb-nav-gift{display:block}}</style>
+                <div class="relative amb-nav-gift">
+                    <a href="/card-cadou?src=meniu" class="nav-btn flex items-center gap-1.5 px-4 py-2.5 text-[15px] font-medium rounded-lg transition-all text-gray-500 hover:text-gray-900 hover:bg-gray-100">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                        Card cadou
+                    </a>
+                </div>
+                            </nav>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-3" id="headerActions">
+                <button class="action-btn flex items-center justify-center w-10 h-10 transition-all rounded-lg text-gray-500 bg-gray-100 hover:bg-gray-200 hover:text-gray-900" id="searchBtn" aria-label="Caută">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                </button>
+
+                <!-- Cart Button -->
+                <button type="button" id="cartBtn" class="action-btn p-2.5 rounded-xl transition-colors relative hover:bg-gray-100" aria-label="Coș de cumpărături">
+                    <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" id="cartIcon">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                    </svg>
+                    <span class="cart-badge absolute -top-0.5 -right-0.5 w-5 h-5 bg-primary text-white text-[10px] font-bold rounded-full items-center justify-center shadow-sm hidden" id="cartBadge">0</span>
+                </button>
+
+                <!-- Login -->
+                <a href="/autentificare" class="login-btn hidden sm:flex items-center gap-2 px-4 py-2.5 border-2 rounded-xl font-semibold transition-all border-border hover:border-primary hover:text-primary" id="loginBtn">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                    <span class="hidden md:inline">Contul meu</span>
+                </a>
+
+                <div data-account-switcher="auto" class="amb-acct amb-acct--hide-mobile" hidden></div>
+
+                <!-- User Menu (shown when logged in) -->
+                <div id="headerUserMenu" class="" style="display: none;">
+                    <div class="relative dropdown">
+                        <button onclick="this.parentElement.classList.toggle('active')" class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-surface transition-colors" name="userMenuBtn">
+                            <div class="flex items-center justify-center rounded-full w-9 h-9 bg-primary/10">
+                                <span id="headerUserInitials" class="text-sm font-bold text-primary">--</span>
+                            </div>
+                            <svg class="hidden w-4 h-4 text-muted sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </button>
+                        <div class="absolute right-0 w-56 py-2 mt-2 overflow-hidden bg-white border shadow-lg dropdown-menu top-full rounded-xl border-border">
+                            <div class="px-4 py-3 border-b border-border">
+                                <p id="headerUserName" class="font-semibold text-secondary">Utilizator</p>
+                                <p id="headerUserEmail" class="text-xs text-muted">email@example.com</p>
+                            </div>
+                            <!-- Customer Links (hidden when organizer) -->
+                            <div id="headerCustomerLinks">
+                                <a href="/cont/dashboard" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                                    </svg>
+                                    Contul meu
+                                </a>
+                                <a href="/cont/bilete" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                                    </svg>
+                                    Biletele mele
+                                </a>
+                                <a href="/cont/comenzi" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                    </svg>
+                                    Comenzile mele
+                                </a>
+                                <a href="/cont/setari" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                    Setări
+                                </a>
+                            </div>
+                            <!-- Organizer Links (hidden by default, shown when organizer) -->
+                            <div id="headerOrganizerLinks" style="display: none;">
+                                <a href="/organizator/panou" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                    </svg>
+                                    Panoul meu
+                                </a>
+                                <a href="/organizator/events" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                    Evenimentele mele
+                                </a>
+                                <a href="/organizator/sold" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    Sold & Plăți
+                                </a>
+                                <a href="/organizator/setari" class="flex items-center gap-2 px-4 py-2 text-sm text-secondary hover:bg-surface">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                    Setări
+                                </a>
+                            </div>
+                            <hr class="my-2 border-border">
+                            <button onclick="AmbiletAuth.logout();" class="flex items-center w-full gap-2 px-4 py-2 text-sm text-error hover:bg-surface" name="logoutBtn">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                </svg>
+                                Deconectare
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="action-btn flex items-center justify-center w-10 h-10 rounded-lg lg:hidden text-primary bg-gray-100" id="mobileMenuBtn" aria-label="Meniu">
+                    <svg viewBox="0 0 24 24" style="enable-background:new 0 0 512 512" class="w-6 h-6"><g><g fill="currentColor"><path d="M11.25 7.75A.75.75 0 0 1 12 7h5.25a.75.75 0 0 1 0 1.5H12a.75.75 0 0 1-.75-.75zM11.25 12a.75.75 0 0 1 .75-.75h5.25a.75.75 0 0 1 0 1.5H12a.75.75 0 0 1-.75-.75zM6.75 15.5a.75.75 0 0 0 0 1.5h10.5a.75.75 0 0 0 0-1.5zM9.5 8a.75.75 0 0 0-1.28-.53l-2 2a.75.75 0 0 0 0 1.06l2 2A.75.75 0 0 0 9.5 12z" fill="currentColor"  class=""></path></g></g></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+    </header>
+
+<!-- Mobile Menu -->
+<div class="hidden fixed top-[72px] left-0 right-0 bottom-0 bg-white z-[999] overflow-y-auto lg:hidden" id="mobileMenu">
+    <!-- Cities -->
+        <div class="px-4 border-b border-gray-200" data-dropdown>
+        <div class="flex items-center justify-between py-4 text-base font-semibold text-gray-900 cursor-pointer mobile-nav-link">
+            Orașe
+            <svg class="w-5 h-5 text-gray-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6"/>
+            </svg>
+        </div>
+        <div class="hidden pb-4 mobile-dropdown">
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+                                <a href="/bucuresti" class="relative overflow-hidden rounded-lg aspect-video">
+                    <img src="https://core.tixello.com/storage/cities/01KE7FA673F2Q4EPAQGYCZ0616.jpg" alt="București" class="object-cover w-full h-full">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                    <div class="absolute bottom-0 left-0 p-2.5">
+                        <div class="text-base font-bold text-white">București</div>
+                        <div class="text-sm text-white/85 flex items-center gap-1.5 hidden">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                            74 evenimente
+                        </div>
+                    </div>
+                </a>
+                                <a href="/cluj-napoca" class="relative overflow-hidden rounded-lg aspect-video">
+                    <img src="https://core.tixello.com/storage/cities/01KE7F7GJRGBMPFWCJWVRR5DV2.jpg" alt="Cluj-Napoca" class="object-cover w-full h-full">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                    <div class="absolute bottom-0 left-0 p-2.5">
+                        <div class="text-base font-bold text-white">Cluj-Napoca</div>
+                        <div class="text-sm text-white/85 flex items-center gap-1.5 hidden">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                            0 evenimente
+                        </div>
+                    </div>
+                </a>
+                                <a href="/brasov" class="relative overflow-hidden rounded-lg aspect-video">
+                    <img src="https://core.tixello.com/storage/cities/01KE7F7V7A4VTH7N93PQFCMWDH.jpg" alt="Brașov" class="object-cover w-full h-full">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                    <div class="absolute bottom-0 left-0 p-2.5">
+                        <div class="text-base font-bold text-white">Brașov</div>
+                        <div class="text-sm text-white/85 flex items-center gap-1.5 hidden">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                            3 evenimente
+                        </div>
+                    </div>
+                </a>
+                                <a href="/sibiu" class="relative overflow-hidden rounded-lg aspect-video">
+                    <img src="https://core.tixello.com/storage/cities/01KE7F86QEBVDC8R6NYB49A2EX.jpg" alt="Sibiu" class="object-cover w-full h-full">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                    <div class="absolute bottom-0 left-0 p-2.5">
+                        <div class="text-base font-bold text-white">Sibiu</div>
+                        <div class="text-sm text-white/85 flex items-center gap-1.5 hidden">
+                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                            4 evenimente
+                        </div>
+                    </div>
+                </a>
+                            </div>
+            <a href="/orase" class="block py-3 text-sm font-semibold text-center text-white rounded-lg bg-primary">Vezi toate orașele →</a>
+        </div>
+    </div>
+    
+    <!-- Events -->
+    <div class="px-4 border-b border-gray-200" >
+                <a href="/evenimente" class="block py-4 text-base font-semibold text-gray-900">Evenimente</a>
+            </div>
+
+    <!-- Artists -->
+    <div class="px-4 border-b border-gray-200">
+        <a href="/artisti" class="block py-4 text-base font-semibold text-gray-900">Artiști</a>
+    </div>
+
+    <!-- Locations -->
+    <div class="px-4 border-b border-gray-200" data-dropdown>
+                <div class="flex items-center justify-between py-4 text-base font-semibold text-gray-900 cursor-pointer mobile-nav-link">
+            Locații
+            <svg class="w-5 h-5 text-gray-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6"/>
+            </svg>
+        </div>
+        <div class="hidden pb-4 mobile-dropdown">
+                        <a href="/locatii?category=arene-stadioane" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
+                <div class="flex items-center justify-center text-gray-500 bg-white rounded-lg shadow-sm w-9 h-9">
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+                </div>
+                <span class="text-base font-semibold">Arene &amp; Stadioane</span>
+            </a>
+                        <a href="/locatii?category=cluburi-baruri" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
+                <div class="flex items-center justify-center text-gray-500 bg-white rounded-lg shadow-sm w-9 h-9">
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                </div>
+                <span class="text-base font-semibold">Cluburi &amp; Baruri</span>
+            </a>
+                        <a href="/locatii?category=open-air" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
+                <div class="flex items-center justify-center text-gray-500 bg-white rounded-lg shadow-sm w-9 h-9">
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                </div>
+                <span class="text-base font-semibold">Open Air</span>
+            </a>
+                        <a href="/locatii?category=teatre-sali" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
+                <div class="flex items-center justify-center text-gray-500 bg-white rounded-lg shadow-sm w-9 h-9">
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2" y2="20"/></svg>
+                </div>
+                <span class="text-base font-semibold">Teatre &amp; Sali</span>
+            </a>
+                        <a href="/locatii" class="block py-3 mt-2 text-sm font-semibold text-center text-white rounded-lg bg-primary">Toate locațiile →</a>
+        </div>
+                        <a href="/card-cadou?src=meniu" class="block py-4 text-base font-semibold text-gray-900">Card cadou</a>
+            </div>
+
+    <!-- Mobile Actions -->
+    <div class="flex flex-col gap-3 px-4 pt-6 mt-6">
+        <a href="/autentificare" class="w-full py-3.5 text-center border border-gray-200 rounded-lg text-gray-900 text-[15px] font-semibold hover:bg-gray-50 transition-all">Autentificare</a>
+        <a href="/inregistrare" class="w-full py-3.5 text-center bg-gradient-to-br from-primary to-primary-light rounded-lg text-white text-[15px] font-semibold">Înregistrare</a>
+    </div>
+</div>
+
+<!-- Cart Drawer Overlay -->
+<div id="cartOverlay" class="fixed inset-0 z-[1001] bg-black/50 opacity-0 invisible transition-all duration-300" style="visibility:hidden"></div>
+
+<!-- Cart Drawer -->
+<div id="cartDrawer" class="fixed top-0 right-0 bottom-0 w-96 max-w-[90vw] bg-white z-[1002] translate-x-full transition-transform duration-300 flex flex-col" style="visibility:hidden">
+    <!-- Header -->
+    <div class="flex items-center justify-between flex-shrink-0 p-4 border-b border-gray-200">
+        <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+            </svg>
+            <span class="text-lg font-bold text-gray-900">Biletele mele</span>
+            <span id="cartDrawerCount" class="px-2 py-0.5 bg-primary/10 text-primary text-xs font-bold rounded-full hidden">0</span>
+        </div>
+        <button id="cartCloseBtn" class="p-2 transition-colors rounded-lg hover:bg-gray-100" aria-label="Închide coșul">
+            <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Cart Content - Scrollable -->
+    <div class="flex-1 overflow-y-auto">
+        <!-- Empty State -->
+        <div id="cartEmpty" class="flex flex-col items-center justify-center h-full p-6 text-center">
+            <div class="flex items-center justify-center w-20 h-20 mb-4 bg-gray-100 rounded-full">
+                <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                </svg>
+            </div>
+            <h3 class="mb-2 text-lg font-bold text-gray-900">Coșul tău este gol</h3>
+            <p class="mb-6 text-gray-500">Adaugă bilete pentru a continua</p>
+            <a href="/evenimente" class="px-6 py-3 font-semibold text-white transition-all bg-gradient-to-br from-primary to-primary-light rounded-xl hover:shadow-lg">
+                Explorează evenimente
+            </a>
+        </div>
+
+        <!-- Cart Items -->
+        <div id="cartItems" class="hidden p-4 space-y-3">
+            <!-- Items will be populated by JS -->
+        </div>
+    </div>
+
+    <!-- Footer with Total and Buttons -->
+    <div id="cartFooter" class="flex-shrink-0 hidden p-4 border-t border-gray-200 bg-gray-50">
+        <!-- Subtotal -->
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-gray-600">Subtotal</span>
+            <span id="cartSubtotal" class="text-base font-semibold text-gray-900">0 lei</span>
+        </div>
+
+        <div id="cartDiscountRow" class="flex items-center justify-between mb-2" style="display:none">
+            <span class="text-sm text-gray-600">
+                Reducere
+                <span id="cartDiscountCode" class="ml-1 inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-emerald-100 text-emerald-700"></span>
+            </span>
+            <span id="cartDiscountAmount" class="text-sm font-semibold text-emerald-600"></span>
+        </div>
+
+        <!-- Grand total (shown only when discount applied; otherwise subtotal covers it) -->
+        <div id="cartTotalRow" class="flex items-center justify-between pt-2 mb-4 border-t border-gray-200" style="display:none">
+            <span class="text-gray-700">Total de plată</span>
+            <span id="cartTotal" class="text-lg font-bold text-primary"></span>
+        </div>
+        <div id="cartSpacer" class="mb-4"></div>
+
+        <!-- Action Buttons -->
+        <div class="space-y-2">
+            <a href="/finalizare" class="flex items-center justify-center w-full gap-2 px-4 py-3 font-semibold text-white transition-all bg-gradient-to-br from-primary to-primary-light rounded-xl hover:shadow-lg">
+                Finalizează comanda
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </a>
+            <a href="/cos" class="flex items-center justify-center w-full gap-2 px-4 py-3 font-semibold text-gray-700 transition-all bg-white border border-gray-200 rounded-xl hover:bg-gray-50">
+                Vezi coșul complet
+            </a>
+        </div>
+    </div>
+</div>
+
+
+<script defer src="/assets/js/header.js?v=1795509744"></script>
+
+<!-- Hero Carousel - 3D Poster Stack -->
+<section class="relative pt-0 pb-4 overflow-hidden bg-gradient-to-b from-gray-900 via-gray-800 to-gray-900 mt-17 mobile:pt-10" id="heroSlider">
+    <div class="px-4 mx-auto max-w-7xl">
+        <div class="hero-carousel-wrapper">
+            <!-- 3D Carousel Container -->
+            <div id="heroCarousel" class="hero-carousel">
+                <!-- Loading Skeleton -->
+                <div class="hero-skeleton-item skeleton" style="transform: rotateY(20deg) translateX(240px); opacity: 0.4;"></div>
+                <div class="hero-skeleton-item skeleton" style="transform: rotateY(10deg) translateX(120px); opacity: 0.6;"></div>
+                <div class="hero-skeleton-item skeleton" style="z-index: 3;"></div>
+                <div class="hero-skeleton-item skeleton" style="transform: rotateY(-10deg) translateX(-120px); opacity: 0.6;"></div>
+                <div class="hero-skeleton-item skeleton" style="transform: rotateY(-20deg) translateX(-240px); opacity: 0.4;"></div>
+            </div>
+            <!-- Dot Indicators -->
+            <div id="heroDots" class="hidden hero-dots">
+                                <button class="hero-dot active" name="heroDot0"></button>
+                                <button class="hero-dot " name="heroDot1"></button>
+                                <button class="hero-dot " name="heroDot2"></button>
+                                <button class="hero-dot " name="heroDot3"></button>
+                                <button class="hero-dot " name="heroDot4"></button>
+                            </div>
+        </div>
+    </div>
+</section>
+
+<link rel="stylesheet" href="/assets/css/gift-cards.css?v=1796203888"><div class="gcp-strip" id="gcStrip" data-key="craciun"><div class="gcp-strip__in"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>Card cadou de Crăciun: îl comanzi azi, ajunge pe 24 decembrie dimineața. <a href="/card-cadou?src=acasa-banda-craciun">Programează-l</a></span><button type="button" class="gcp-strip__x" aria-label="Închide" data-gc-close><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div></div><script>(function(){var s=document.getElementById("gcStrip");if(!s)return;var k=s.dataset.key;function off(){s.remove();var b=document.getElementById("gcHome");if(b)b.hidden=false;}if(document.cookie.indexOf("amb_gc_strip="+k)>-1){off();return;}s.querySelector("[data-gc-close]").addEventListener("click",function(){document.cookie="amb_gc_strip="+k+";path=/;max-age=604800;samesite=lax";off();});})();</script>
+
+
+<!-- Promoted & Recommended Events -->
+<section class="py-10 bg-primary/20 md:py-14">
+    <div class="px-4 mx-auto max-w-7xl">
+        <h2 class="mb-6 text-lg font-bold text-center text-primary md:text-2xl">Nu rata aceste evenimente</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-6 md:gap-5" id="promotedEventsGrid">
+            <!-- Promoted events will be loaded dynamically -->
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                        <div class="overflow-hidden bg-white border rounded-xl border-border">
+                <div class="skeleton aspect-[2/3]"></div>
+                <div class="h-8 skeleton"></div>
+                <div class="p-3">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                </div>
+            </div>
+                    </div>
+    </div>
+</section>
+
+<!-- Card cadou (în sezon îi ține locul banda de sus) -->
+<section class="py-10 bg-white md:py-14" id="gcHome" hidden>
+    <div class="px-4 mx-auto max-w-7xl"><section class="gcp-banner" aria-label="Card cadou"><span class="gcp-banner__glow"></span><div class="gcp-banner__txt"><h2 class="gcp-banner__title">Tu pui banii de bilet.<br>El alege unde merge.</h2><p class="gcp-banner__lede">Cardul cadou AmBilet are între 25 și 2.000 de lei. Cine îl primește are un an să-și aleagă concertul sau piesa care îi place.</p><div class="gcp-banner__row"><a class="gcp-btn" href="/card-cadou?src=acasa">Alege cardul <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a><span class="gcp-banner__note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Pleacă pe email acum sau în ziua pe care o alegi</span></div></div><div class="gcp-banner__cards" aria-hidden="true" style="--gcd-notch:#160B10"><div class="gcd gcd--bilet" data-tier="bilet" role="img" aria-label="Card cadou AmBilet de 25 lei"><div class="gcd__in"><span class="gcd__fx"></span><span class="gcd__perf"></span><div class="gcd__top"><span class="gcd__brand">AmBilet</span></div><div class="gcd__bot"><div><div class="gcd__lbl">CARD CADOU</div><div class="gcd__amt">25 LEI</div></div><span class="gcd__tier">BILET</span></div></div></div><div class="gcd gcd--gala" data-tier="gala" role="img" aria-label="Card cadou AmBilet de 2.000 lei"><div class="gcd__in"><span class="gcd__fx"></span><span class="gcd__fx2"></span><span class="gcd__shine"></span><div class="gcd__top"><span class="gcd__brand">AmBilet</span><svg class="gcd__ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div class="gcd__bot"><div><div class="gcd__lbl">CARD CADOU</div><div class="gcd__amt gcd__gold">2.000 LEI</div></div><span class="gcd__tier">GALĂ</span></div></div></div></div></section></div>
+</section>
+
+<!-- Categories -->
+<section class="py-8 bg-primary lazy-section" id="categoriesSection" data-lazy-load="categories">
+    <div class="px-4 mx-auto max-w-7xl">
+        <h2 class="mb-4 text-lg font-bold text-center text-white md:text-2xl">Explorează după categorie</h2>
+
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 md:gap-4" id="categoriesGrid">
+            <!-- Categories will be loaded dynamically -->
+            <div class="skeleton rounded-2xl" style="height: 120px;"></div>
+            <div class="skeleton rounded-2xl" style="height: 120px;"></div>
+            <div class="skeleton rounded-2xl" style="height: 120px;"></div>
+            <div class="skeleton rounded-2xl" style="height: 120px;"></div>
+            <div class="skeleton rounded-2xl" style="height: 120px;"></div>
+            <div class="skeleton rounded-2xl" style="height: 120px;"></div>
+        </div>
+
+        <!-- City Filter Buttons — filter "ultimele evenimente adăugate" below.
+             Lives here (not in #cityEventsSection) so the red band shows up
+             together with the categories instead of fading in later. -->
+        <div class="flex flex-wrap justify-center gap-2 mt-6" id="cityFilterButtons">
+            <button class="px-4 py-2 text-sm font-semibold text-white transition-all rounded-full city-filter-btn active bg-primary" data-city="">
+                Toate
+            </button>
+            <!-- City buttons will be loaded dynamically -->
+        </div>
+    </div>
+</section>
+
+<!-- Events by City (Combined with Latest Events) -->
+<section class="lazy-section" id="cityEventsSection" data-lazy-load="cityEvents">
+    <div class="py-8 bg-white ">
+        <div class="px-4 mx-auto max-w-7xl">
+            <span class="block w-full mb-4 text-lg font-bold text-center text-second-text md:text-2xl">ultimele evenimente adăugate</span>
+            <!-- Events Grid (filtered by city) -->
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-4 md:gap-5" id="cityEventsGrid">
+                <!-- Events will be loaded dynamically -->
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                                <div class="overflow-hidden bg-white border rounded-2xl border-border">
+                    <div class="skeleton h-44"></div>
+                    <div class="p-4">
+                        <div class="w-1/3 mb-2 skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="w-2/3 mt-2 skeleton skeleton-text"></div>
+                    </div>
+                </div>
+                            </div>
+
+            <div class="mt-10 text-center">
+                <a href="/evenimente" class="inline-flex items-center gap-2 px-8 py-4 font-bold transition-all border-2 border-primary text-primary rounded-xl hover:bg-primary hover:text-white">
+                    Vezi mai multe evenimente
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Organizers CTA -->
+<section class="py-12 bg-white md:py-16 lazy-section" id="organizersCta" data-lazy-load="static">
+    <div class="px-4 mx-auto max-w-7xl">
+        <div class="flex flex-col items-center gap-8 p-6 bg-surface rounded-3xl md:p-10 md:flex-row">
+            <div class="flex-1">
+                <span class="inline-block px-3 py-1.5 bg-accent/20 text-accent font-bold text-xs rounded-full mb-4 uppercase tracking-wide">Pentru Organizatori</span>
+                <h2 class="mb-3 text-2xl font-bold md:text-3xl text-secondary">Vrei sa-ti vinzi biletele prin AmBilet?</h2>
+                <p class="text-muted">Comisioane transparente, plati rapide si suport dedicat pentru organizatori.</p>
+            </div>
+            <div class="flex-shrink-0 hidden md:block">
+                <div class="flex flex-wrap gap-3">
+                    <a href="/organizator/register" class="inline-flex items-center gap-2 px-6 py-3 font-bold text-white btn-primary bg-primary rounded-xl">
+                        Inregistreaza-te gratuit
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- Footer -->
+<footer class="relative overflow-hidden text-white bg-gradient-to-b from-slate-900 to-slate-800">
+    <!-- Decorative background elements -->
+    <div class="footer-glow-top"></div>
+    <div class="footer-glow-bottom"></div>
+
+    <!-- Newsletter Section -->
+    <div class="bg-gradient-to-r from-primary to-[#7f1627] py-12 px-6 relative z-10">
+        <div class="absolute top-0 right-0 w-[300px] h-full footer-newsletter-pattern opacity-50"></div>
+        <div class="relative z-10 flex flex-col items-center justify-between gap-10 mx-auto max-w-7xl lg:flex-row">
+            <div class="flex-1 text-center lg:text-left">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 rounded-full text-xs font-semibold text-white mb-3">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    Fii primul care află
+                </div>
+                <h2 class="text-2xl lg:text-[28px] font-extrabold text-white mb-2">Nu rata niciun eveniment!</h2>
+                <p class="text-base text-white/80">Primește recomandări personalizate și oferte exclusive direct în inbox.</p>
+            </div>
+            <form id="newsletterForm" class="flex flex-col flex-1 w-full max-w-md gap-2">
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <svg class="absolute w-4 h-4 -translate-y-1/2 left-3 top-1/2 text-white/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <input type="text" name="name" placeholder="Numele tău" class="w-full py-3 pr-3 text-sm text-white transition-all border outline-none pl-9 bg-white/15 border-white/20 rounded-xl placeholder-white/50 focus:border-white focus:bg-white/20">
+                    </div>
+                    <div class="relative flex-1">
+                        <svg class="absolute w-4 h-4 -translate-y-1/2 left-3 top-1/2 text-white/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <input type="text" name="city" placeholder="Orașul tău" class="w-full py-3 pr-3 text-sm text-white transition-all border outline-none pl-9 bg-white/15 border-white/20 rounded-xl placeholder-white/50 focus:border-white focus:bg-white/20">
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <svg class="absolute w-5 h-5 -translate-y-1/2 left-4 top-1/2 text-white/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                            <polyline points="22,6 12,13 2,6"/>
+                        </svg>
+                        <input type="email" name="email" placeholder="Adresa ta de email" required
+                            class="w-full py-3 pl-12 pr-5 text-sm text-white transition-all border outline-none bg-white/15 border-white/20 rounded-xl placeholder-white/50 focus:border-white focus:bg-white/20">
+                    </div>
+                    <button type="submit" class="px-7 py-3 bg-white border-none rounded-xl text-primary text-[15px] font-semibold cursor-pointer hover:-translate-y-0.5 hover:shadow-lg transition-all whitespace-nowrap flex items-center justify-center gap-2">
+                        Abonează-te
+                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+            <p id="newsletterMessage" class="hidden mt-4 text-white/80"></p>
+        </div>
+    </div>
+
+    <!-- Main Footer -->
+    <div class="relative z-10 px-6 py-16 mobile:pt-8 mobile:pb-12 mobile:px-0">
+        <div class="mx-auto max-w-7xl">
+            <!-- Footer Grid -->
+            <div class="grid grid-cols-1 gap-8 mb-6 md:grid-cols-2 lg:grid-cols-5 lg:gap-12">
+                <!-- Brand Column -->
+                <div class="text-center mobile:border-b mobile:mb-5 mobile:pb-5 mobile:border-white/10 lg:col-span-1 lg:text-left ">
+                    <div class="items-center hidden gap-4 mobile:flex mobile:justify-center mobile:pb-4">
+                        <a href="/" class="flex items-center mobile:justify-center gap-2.5 mb-4 mobile:gap-8 mobile:hidden">
+                            <img src="/assets/images/ambilet-logo.webp" alt="AmBilet" class="hidden h-10 w-auto header-logo  ">
+                        </a>
+                        <div class="hidden mobile:flex gap-2.5 justify-center lg:justify-start">
+                            <a href="https://facebook.com/AmBilet" target="_blank" rel="noopener" aria-label="Facebook" class="w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                                </svg>
+                            </a>
+                            <a href="https://instagram.com/ambilet.ro" target="_blank" rel="noopener" aria-label="Instagram" class="w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                                </svg>
+                            </a>
+                            <a href="https://tiktok.com/@ambilet" target="_blank" rel="noopener" aria-label="TikTok" class="hidden w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                                </svg>
+                            </a>
+                            <a href="https://youtube.com/ambilet" target="_blank" rel="noopener" aria-label="YouTube" class="hidden w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/>
+                                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#0F172A"/>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                    <p class="mb-6 text-sm leading-relaxed text-white/90 mobile:px-6">
+                        Platforma ta de încredere pentru bilete la evenimente. Descoperă concerte, festivaluri, spectacole și experiențe unice în toată România.
+                    </p>
+                    <div class="flex gap-2.5 justify-center lg:justify-start mobile:hidden">
+                        <a href="https://facebook.com/AmBilet" target="_blank" rel="noopener" aria-label="Facebook" class="w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                            </svg>
+                        </a>
+                        <a href="https://instagram.com/ambilet.ro" target="_blank" rel="noopener" aria-label="Instagram" class="w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                            </svg>
+                        </a>
+                        <a href="https://tiktok.com/@ambilet" target="_blank" rel="noopener" aria-label="TikTok" class="hidden w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                            </svg>
+                        </a>
+                        <a href="https://youtube.com/ambilet" target="_blank" rel="noopener" aria-label="YouTube" class="hidden w-10 h-10 flex items-center justify-center bg-white/10 border border-white/10 rounded-xl text-white/90 hover:bg-primary hover:border-primary hover:text-white hover:-translate-y-0.5 transition-all">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/>
+                                <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="#0F172A"/>
+                            </svg>
+                        </a>
+                    </div>
+                    <div class="items-center justify-center hidden gap-2 pt-5 mt-5 border-t border-white/10 lg:justify-start mobile:border-b mobile:pb-5 mobile:mb-5">
+                        <span class="text-xs text-white/40">Powered by</span>
+                        <a href="https://tixello.com" target="_blank" class="flex items-center gap-1 text-xs font-bold transition-colors text-white/90 hover:text-white">
+                            <img src="/assets/images/tixello-logo.svg" alt="Tixello" width="40" height="12" class="h-3 transition-opacity duration-200 ease-in-out opacity-50 hover:opacity-100"/>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="grid gap-8 mobile:grid-cols-2 lg:col-span-4 lg:grid-cols-4 mobile:px-6">
+                    <!-- Evenimente Column -->
+                    <div>
+                        <span class="block mb-5 text-sm font-bold tracking-wider text-white uppercase mobile:mb-3">Evenimente</span>
+                        <ul class="space-y-3">
+                            <li><a href="/evenimente" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Toate evenimentele</a></li>
+                            <li><a href="/bilete-concerte" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Concerte</a></li>
+                            <li><a href="/festivaluri" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Festivaluri</a></li>
+                            <li><a href="/teatru" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Teatru & Spectacole</a></li>
+                            <li><a href="/evenimente-copii" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Evenimente copii</a></li>
+                            <li><a href="/stand-up" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Stand-up Comedy</a></li>
+                            <li><a href="/festival-moto" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Festivaluri Moto</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Descoperă Column -->
+                    <div class="mobile:text-right">
+                        <span class="block mb-5 text-sm font-bold tracking-wider text-white uppercase mobile:mb-3">Descoperă</span>
+                        <ul class="space-y-3">
+                            <li><a href="/orase" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Orașe</a></li>
+                            <li><a href="/locatii" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Locații</a></li>
+                            <li><a href="/artisti" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Artiști</a></li>                            
+                            <li><a href="/calendar" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Calendar evenimente</a></li>
+                            <li class="hidden"><a href="/organizatori" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Organizatori</a></li>
+                            <li class="">
+                                <a href="/card-cadou" class="inline-flex items-center gap-2 text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">
+                                    Carduri cadou
+                                    <span class="px-2 py-0.5 bg-primary rounded text-[10px] font-bold text-white uppercase">Nou</span>
+                                </a>
+                            </li>
+                            <li><a href="/evenimente-trecute" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Evenimente trecute</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Companie Column -->
+                    <div>
+                        <span class="block mb-5 text-sm font-bold tracking-wider text-white uppercase mobile:mb-3">Companie</span>
+                        <ul class="space-y-3">
+                            <li><a href="/despre" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Despre noi</a></li>
+                            <li><a href="/press-kit" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Press Kit</a></li>
+                            <li><a href="/blog" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Blog</a></li>
+                            <li class="hidden"><a href="/parteneri" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Parteneri</a></li>
+                            <li><a href="/ajutor" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Centru de ajutor</a></li>
+                            <li><a href="/intrebari" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Întrebări frecvente</a></li>
+                            <li><a href="/contact" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Contact</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Organizatori Column -->
+                    <div class="mobile:text-right">
+                        <span class="block mb-5 text-sm font-bold tracking-wider text-white uppercase mobile:mb-3">Organizatori</span>
+                        <ul class="space-y-3">
+                            <li class="hidden"><a href="/organizatori" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Vinde bilete</a></li>
+                            <li><a href="/organizator/inregistrare" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Înregistrare organizator</a></li>
+                            <li><a href="/organizator/login" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Login organizator</a></li>
+                            <li><a href="/ghid-organizator" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Ghid organizatori</a></li>
+                            <li><a href="/noutati" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Noutăți</a></li>
+                            <li class="hidden"><a href="/comisioane" class="inline-block text-sm transition-all text-white/90 hover:text-white hover:translate-x-1">Comisioane</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Section -->
+            <div class="flex flex-col items-center justify-between gap-6 py-4 mb-4 border-t border-b lg:flex-row border-white/10">
+                <!-- Trust Badges -->
+                <div class="flex flex-wrap items-center justify-center gap-6 mobile:gap-2">
+                    <div class="flex items-center gap-2.5 px-4 py-2.5 bg-white/5 rounded-xl mobile:p-2">
+                        <div class="flex items-center justify-center rounded-lg w-9 h-9 bg-emerald-500/20 text-emerald-500 mobile:w-8 mobile:h-8">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-white/90">
+                            <strong class="block text-[13px] text-white font-semibold">Plăți securizate</strong>
+                            SSL 256-bit encryption
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 px-4 py-2.5 bg-white/5 rounded-xl mobile:p-2">
+                        <div class="flex items-center justify-center rounded-lg w-9 h-9 bg-emerald-500/20 text-emerald-500 mobile:w-8 mobile:h-8">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-white/90">
+                            <strong class="block text-[13px] text-white font-semibold">Bilete garantate</strong>
+                            100% autentice
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 px-4 py-2.5 bg-white/5 rounded-xl mobile:hidden">
+                        <div class="flex items-center justify-center rounded-lg w-9 h-9 bg-emerald-500/20 text-emerald-500">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-white/90">
+                            <strong class="block text-[13px] text-white font-semibold">Suport rapid</strong>
+                            Răspundem în maxim 24h
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Methods -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="mr-2 text-xs text-white/90">Plătești cu:</span>
+                    <div class="flex items-center justify-center h-[30px] px-2.5 bg-white rounded-lg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/5c/Visa_Inc._logo_%282021%E2%80%93present%29.svg" alt="Visa" class="h-3.5" loading="lazy">
+                    </div>
+                    <div class="flex items-center justify-center h-[30px] px-2.5 bg-white rounded-lg">
+                        <svg class="h-5 w-auto" viewBox="0 0 38 24" role="img" aria-label="Mastercard"><circle cx="13" cy="12" r="10" fill="#EB001B"/><circle cx="25" cy="12" r="10" fill="#F79E1B"/><path d="M19 4a10 10 0 0 1 0 16 10 10 0 0 1 0-16z" fill="#FF5F00"/></svg>
+                    </div>
+                    <div class="flex items-center gap-1.5 h-[30px] px-2.5 bg-white rounded-lg">
+                        <svg class="h-3.5" viewBox="0 0 24 24" fill="none">
+                            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                        </svg>
+                        <span class="text-[11px] font-medium text-secondary">Google Pay</span>
+                    </div>
+                    <div class="flex items-center gap-1 h-[30px] px-2.5 bg-black border rounded-lg border-white/20">
+                        <svg class="h-3" viewBox="0 0 24 24" fill="white">
+                            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                        </svg>
+                        <span class="text-[11px] font-medium text-white">Pay</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Section -->
+            <div class="flex flex-col flex-wrap items-center justify-between gap-5 lg:flex-row">
+                <div class="text-[13px] text-white/90 text-center lg:text-left w-[33.33%] mobile:w-full">
+                    &copy; 2026 <a href="/" class="transition-colors text-white/90 hover:text-white">AmBilet</a>. Toate drepturile rezervate.<br/>
+                    SC Ambilet.ro SRL • J40/7859/2017 • CUI RO37653424
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-6 mobile:gap-4">
+                    <a href="/termeni" class="text-[13px] text-white/90 hover:text-white transition-colors">Termeni și Condiții</a>
+                    <a href="/confidentialitate" class="text-[13px] text-white/90 hover:text-white transition-colors">Confidențialitate</a>
+                    <a href="/cookies" class="text-[13px] text-white/90 hover:text-white transition-colors">Cookies</a>
+                    <a href="/gdpr" class="text-[13px] text-white/90 hover:text-white transition-colors">Drepturile GDPR</a>
+                    <a href="/anpc" class="text-[13px] text-white/90 hover:text-white transition-colors">ANPC</a>
+                </div>
+
+                <button onclick="CookieConsent.openSettings()" aria-label="Setări cookies" class="flex items-center gap-1.5 px-3.5 py-2 bg-transparent border border-white/20 rounded-lg text-white/90 text-[13px] hover:border-white/40 hover:text-white transition-all" name="cookie-settings">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    Setări cookies
+                </button>
+            </div>
+
+            
+            <div class="flex items-center justify-center gap-6 mt-4 mobile:gap-4 mobile:px-4 mobile:mb-8">
+                <a href="https://anpc.ro/ce-este-sal/" target="_blank" rel="nofollow">
+                    <img style="width:250px;margin:5px;" src="/assets/images/anpc-sal.png" alt="Solutionarea Alternativa a Litigiilor" width="250" height="62">
+                </a>
+                <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="nofollow">
+                    <img style="width:250px;margin:5px;" src="/assets/images/anpc-sol.png" alt="Solutionarea Online a Litigiilor" width="250" height="62">
+                </a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Back to Top Button -->
+<button class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Înapoi sus" aria-label="Înapoi sus" name="back-to-top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="18 15 12 9 6 15"/>
+    </svg>
+</button>
+
+<!-- Cookie Consent Component -->
+
+<!-- Cookie Banner -->
+<div id="cookieBanner" class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-4px_30px_rgba(0,0,0,0.1)] p-5 z-[9999] transform translate-y-full transition-transform duration-400 ease-out">
+    <div class="flex flex-col items-center gap-6 mx-auto max-w-7xl lg:flex-row">
+        <div class="flex items-center justify-center flex-shrink-0 w-12 h-12 text-white mobile:hidden bg-gradient-to-br from-primary to-primary-light rounded-xl">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="4"/>
+                <line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/>
+                <line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/>
+                <line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/>
+                <line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/>
+            </svg>
+        </div>
+        <div class="flex-1 text-center mobile:hidden lg:text-left">
+            <h3 class="mb-1 text-base font-bold text-secondary">Folosim cookie-uri</h3>
+            <p class="text-sm leading-relaxed text-muted">
+                Utilizăm cookie-uri pentru a-ți oferi cea mai bună experiență pe site.
+                Află mai multe în <a href="/cookies" class="font-medium text-primary">Politica de cookies</a>.
+            </p>
+        </div>
+        <div class="items-center hidden mobile:flex gap-x-4">
+            <div class="flex items-center justify-center flex-shrink-0 w-12 h-12 text-white bg-gradient-to-br from-primary to-primary-light rounded-xl">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <circle cx="12" cy="12" r="4"/>
+                    <line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/>
+                    <line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/>
+                    <line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/>
+                    <line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/>
+                </svg>
+            </div>
+            <div class="flex-1 text-left lg:text-left">
+                <h3 class="mb-1 text-base font-bold text-secondary">Folosim cookie-uri</h3>
+                <p class="text-sm leading-relaxed text-muted">
+                    Utilizăm cookie-uri pentru a-ți oferi cea mai bună experiență pe site.
+                    Află mai multe în <a href="/cookies" class="font-medium text-primary">Politica de cookies</a>.
+                </p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-center flex-shrink-0 gap-3">
+            <button onclick="CookieConsent.openSettings()" class="px-6 py-3 text-sm font-semibold transition-all bg-transparent border border-gray-200 rounded-xl text-muted hover:border-gray-300 hover:text-secondary mobile:px-4 mobile:text-xs" name="customize-cookies">
+                Personalizează
+            </button>
+            <button onclick="CookieConsent.rejectAll()" class="px-6 py-3 text-sm font-semibold text-gray-600 transition-all bg-gray-100 border-none rounded-xl hover:bg-gray-200 mobile:px-4 mobile:text-xs" name="reject-cookies">
+                Refuză
+            </button>
+            <button onclick="CookieConsent.acceptAll()" class="px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-br from-primary to-primary-light border-none text-white hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/30 transition-all" name="accept-cookies">
+                Acceptă toate
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Cookie Settings Modal -->
+<div id="cookieModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9998] hidden items-center justify-center p-6 opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl transform scale-95 transition-transform duration-300" id="cookieModalContent">
+        <!-- Header -->
+        <div class="px-8 pt-8 text-center">
+            <div class="flex items-center justify-center w-16 h-16 mx-auto mb-5 bg-gradient-to-br from-primary to-primary-light rounded-2xl">
+                <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <circle cx="12" cy="12" r="4"/>
+                    <line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/>
+                    <line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/>
+                </svg>
+            </div>
+            <h2 class="mb-2 text-2xl font-extrabold text-secondary">Setări Cookie-uri</h2>
+            <p class="text-[15px] text-muted leading-relaxed">Alege ce tipuri de cookie-uri accepți. Poți modifica aceste preferințe oricând.</p>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 space-y-3">
+            <!-- Essential -->
+            <div class="p-4 transition-colors border border-gray-200 bg-gray-50 rounded-xl hover:border-gray-300">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-10 h-10 text-white rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-[15px] font-bold text-secondary">Cookie-uri esențiale</div>
+                            <div class="text-[11px] text-emerald-500 font-semibold uppercase tracking-wide">Întotdeauna active</div>
+                        </div>
+                    </div>
+                    <label class="cookie-toggle">
+                        <input type="checkbox" checked disabled>
+                        <span class="cookie-toggle-slider"></span>
+                    </label>
+                </div>
+                <p class="text-[13px] text-muted mt-3 pl-[52px] leading-relaxed">Necesare pentru funcționarea de bază a site-ului. Fără ele, site-ul nu poate funcționa corect.</p>
+            </div>
+
+            <!-- Functional -->
+            <div class="p-4 transition-colors border border-gray-200 bg-gray-50 rounded-xl hover:border-gray-300">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-10 h-10 text-white rounded-xl bg-gradient-to-br from-blue-500 to-blue-600">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-[15px] font-bold text-secondary">Cookie-uri funcționale</div>
+                        </div>
+                    </div>
+                    <label class="cookie-toggle">
+                        <input type="checkbox" id="cookieFunctional" checked>
+                        <span class="cookie-toggle-slider"></span>
+                    </label>
+                </div>
+                <p class="text-[13px] text-muted mt-3 pl-[52px] leading-relaxed">Permit funcționalități îmbunătățite și personalizare, cum ar fi preferințele de limbă.</p>
+            </div>
+
+            <!-- Analytics -->
+            <div class="p-4 transition-colors border border-gray-200 bg-gray-50 rounded-xl hover:border-gray-300">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-10 h-10 text-white rounded-xl bg-gradient-to-br from-amber-500 to-amber-600">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="20" x2="18" y2="10"/>
+                                <line x1="12" y1="20" x2="12" y2="4"/>
+                                <line x1="6" y1="20" x2="6" y2="14"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-[15px] font-bold text-secondary">Cookie-uri analitice</div>
+                        </div>
+                    </div>
+                    <label class="cookie-toggle">
+                        <input type="checkbox" id="cookieAnalytics" checked>
+                        <span class="cookie-toggle-slider"></span>
+                    </label>
+                </div>
+                <p class="text-[13px] text-muted mt-3 pl-[52px] leading-relaxed">Ne ajută să înțelegem cum folosești site-ul pentru a-l îmbunătăți continuu.</p>
+            </div>
+
+            <!-- Marketing -->
+            <div class="p-4 transition-colors border border-gray-200 bg-gray-50 rounded-xl hover:border-gray-300">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-10 h-10 text-white rounded-xl bg-gradient-to-br from-primary to-primary-light">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-[15px] font-bold text-secondary">Cookie-uri de marketing</div>
+                        </div>
+                    </div>
+                    <label class="cookie-toggle">
+                        <input type="checkbox" id="cookieMarketing">
+                        <span class="cookie-toggle-slider"></span>
+                    </label>
+                </div>
+                <p class="text-[13px] text-muted mt-3 pl-[52px] leading-relaxed">Folosite pentru a-ți afișa reclame relevante pe alte site-uri.</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-8 pb-8 space-y-3">
+            <button onclick="CookieConsent.acceptAll()" class="w-full py-4 rounded-xl text-[15px] font-semibold bg-gradient-to-br from-primary to-primary-light text-white flex items-center justify-center gap-2 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/35 transition-all" name="accept-all-cookies">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-[18px] h-[18px]">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Acceptă toate
+            </button>
+            <button onclick="CookieConsent.savePreferences()" class="w-full py-4 rounded-xl text-[15px] font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all" name="save-cookie-preferences">
+                Salvează preferințele
+            </button>
+            <button onclick="CookieConsent.rejectAll()" class="w-full py-4 rounded-xl text-[15px] font-semibold bg-transparent border border-gray-200 text-muted hover:border-gray-300 hover:text-secondary transition-all" name="reject-all-cookies">
+                Refuză toate opționalele
+            </button>
+            <div class="mt-2 text-center">
+                <a href="/cookies" class="text-[13px] text-muted hover:text-primary transition-colors">Citește politica completă de cookies →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script defer src="/assets/js/cookie-consent.js?v=1785324420"></script>
+
+<script>
+document.getElementById('newsletterForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const form = this;
+    const email = form.email.value;
+    const name = form.name.value.trim();
+    const city = form.city.value.trim();
+    const message = document.getElementById('newsletterMessage');
+    const button = form.querySelector('button');
+
+    button.disabled = true;
+    button.innerHTML = '<span class="inline-block w-4 h-4 mr-2 border-2 rounded-full border-primary animate-spin border-t-transparent"></span> Se trimite...';
+
+    try {
+        if (typeof AmbiletAPI !== 'undefined') {
+            const payload = { email };
+            if (name) payload.name = name;
+            if (city) payload.city = city;
+            await AmbiletAPI.post('/newsletter/subscribe', payload);
+        }
+        message.textContent = 'Te-ai abonat cu succes! Vei primi cele mai tari evenimente.';
+        message.classList.remove('hidden', 'text-error');
+        message.classList.add('text-white');
+        form.reset();
+    } catch (error) {
+        message.textContent = error.message || 'A apărut o eroare. Încearcă din nou.';
+        message.classList.remove('hidden', 'text-white');
+        message.classList.add('text-error');
+    } finally {
+        button.disabled = false;
+        button.innerHTML = 'Abonează-te <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+    }
+});
+</script>
+
+    <!-- Core Scripts -->
+    <script>
+        // Public config only - sensitive data kept server-side
+        window.AMBILET = {
+            apiUrl: '/api/proxy.php',
+            siteName: 'AmBilet',
+            siteUrl: 'https://ambilet.ro',
+            storageUrl: 'https://core.tixello.com/storage',
+            locale: 'ro',
+            currency: 'RON',
+            currencySymbol: 'lei',
+            cartoKey: 'cb1_3jw5_1_d9521efce19fbe0388edad3c'
+        };
+
+        // Leaflet tile layer. CARTO basemaps need an API key (keyless tiles
+        // get an "API KEY REQUIRED" watermark) — without one we fall back to
+        // OpenStreetMap. style: 'rastertiles/voyager' | 'light_all' | 'dark_all'.
+        window.AmbiletTileLayer = function (style) {
+            const key = (window.AMBILET && window.AMBILET.cartoKey) || '';
+            const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap',
+                maxZoom: 19,
+            });
+            if (!key) return osm();
+
+            const layer = L.tileLayer('https://basemaps.cartocdn.com/' + style + '/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(key), {
+                attribution: '&copy; OpenStreetMap, &copy; CARTO',
+                maxZoom: 20,
+            });
+            // CARTO answers 403 to a key it doesn't accept (inactive, or the
+            // domain isn't allowed). Swap to OSM on the first tile error so a
+            // rejected key can never leave a blank map.
+            let swapped = false;
+            layer.on('tileerror', function () {
+                if (swapped) return;
+                swapped = true;
+                const map = layer._map;
+                if (!map) return;
+                map.removeLayer(layer);
+                osm().addTo(map);
+            });
+            return layer;
+        };
+
+        // Flatpickr — calendar custom DD/MM/YYYY pe orice <input type="date">
+        (function () {
+            if (document.getElementById('ambilet-flatpickr-css')) return;
+            const css = document.createElement('link');
+            css.id = 'ambilet-flatpickr-css';
+            css.rel = 'stylesheet';
+            css.href = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+            document.head.appendChild(css);
+            const js = document.createElement('script');
+            js.src = 'https://cdn.jsdelivr.net/npm/flatpickr';
+            js.onload = () => {
+                const ro = document.createElement('script');
+                ro.src = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ro.js';
+                ro.onload = () => initFlatpickrs();
+                document.head.appendChild(ro);
+            };
+            document.head.appendChild(js);
+        })();
+        function initFlatpickrs() {
+            if (typeof flatpickr === 'undefined') return;
+            const apply = () => {
+                document.querySelectorAll('input[type="date"]:not(.fp-bound)').forEach((el) => {
+                    el.classList.add('fp-bound');
+                    flatpickr(el, {
+                        dateFormat: 'Y-m-d',
+                        altInput: true,
+                        altFormat: 'd/m/Y',
+                        locale: window.flatpickr?.l10ns?.ro || undefined,
+                        allowInput: true,
+                    });
+                });
+                // <input data-datetime> → DD/MM/YYYY HH:MM (24h). The submitted
+                // value stays "Y-m-dTH:i", same as a datetime-local input.
+                document.querySelectorAll('input[data-datetime]:not(.fp-bound)').forEach((el) => {
+                    el.classList.add('fp-bound');
+                    flatpickr(el, {
+                        enableTime: true,
+                        time_24hr: true,
+                        dateFormat: 'Y-m-d\\TH:i',
+                        altInput: true,
+                        altFormat: 'd/m/Y H:i',
+                        locale: window.flatpickr?.l10ns?.ro || undefined,
+                        allowInput: true,
+                    });
+                });
+            };
+            apply();
+            // Observer pentru elemente noi adăugate dinamic (modale, repeatere)
+            const obs = new MutationObserver(() => apply());
+            obs.observe(document.body, { childList: true, subtree: true });
+        }
+
+        // Helpers globale pentru formatare data DD/MM/YYYY (locale ro)
+        window.AmbiletFmt = {
+            _pad: (n) => String(n).padStart(2, '0'),
+            // "2026-05-12" or ISO → "12/05/2026"
+            date: function (input) {
+                if (!input) return '';
+                let d;
+                if (input instanceof Date) d = input;
+                else if (typeof input === 'string') {
+                    // YYYY-MM-DD plain date → parse local
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(input)) d = new Date(input + 'T00:00:00');
+                    else d = new Date(input);
+                } else d = new Date(input);
+                if (isNaN(d)) return '';
+                return this._pad(d.getDate()) + '/' + this._pad(d.getMonth() + 1) + '/' + d.getFullYear();
+            },
+            // ISO datetime → "12/05/2026 14:30"
+            datetime: function (input) {
+                if (!input) return '';
+                const d = input instanceof Date ? input : new Date(input);
+                if (isNaN(d)) return '';
+                return this.date(d) + ' ' + this._pad(d.getHours()) + ':' + this._pad(d.getMinutes());
+            },
+            // ISO time → "14:30"
+            time: function (input) {
+                if (!input) return '';
+                const d = input instanceof Date ? input : new Date(input);
+                if (isNaN(d)) return '';
+                return this._pad(d.getHours()) + ':' + this._pad(d.getMinutes());
+            },
+            // "12 mai 2026"
+            longDate: function (input) {
+                if (!input) return '';
+                const d = input instanceof Date ? input : new Date(typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input) ? (input + 'T00:00:00') : input);
+                if (isNaN(d)) return '';
+                return d.toLocaleDateString('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' });
+            },
+        };
+    </script>
+    <script defer src="/assets/js/config.js?v=1785324420"></script>
+    <!-- Utilities -->
+    <script defer src="/assets/js/utils.js?v=1785324420"></script>
+    <script defer src="/assets/js/utils/data-transformer.js?v=1785324420"></script>
+
+    <!-- Core -->
+    <script defer src="/assets/js/api.js?v=1796123908"></script>
+    <script defer src="/assets/js/auth.js?v=1794498934"></script>
+    <script defer src="/assets/js/cart.js?v=1795509598"></script>
+
+    <!-- Components -->
+        <script defer src="/assets/js/components/header.js?v=1785324420"></script>
+    <script defer src="/assets/js/components/search.js?v=1785324420"></script>
+        <script defer src="/assets/js/components/notifications.js?v=1785324420"></script>
+    <script defer src="/assets/js/components/account-switcher.js?v=1789545562"></script>
+    <script defer src="/assets/js/components/notification-sound.js?v=1785324420"></script>
+    <script defer src="/assets/js/components/notification-poller.js?v=1792665534"></script>
+    <script defer src="/assets/js/components/event-card.js?v=1785324420"></script>
+    <script defer src="/assets/js/components/pagination.js?v=1785324420"></script>
+    <script defer src="/assets/js/components/empty-state.js?v=1785324420"></script>
+    <script defer src="/assets/js/components/featured-carousel.js?v=1785748196"></script>
+    <script defer src="/assets/js/components/profile-completion-modal.js?v=1794498934"></script>
+
+    
+    <!-- Page-specific scripts -->
+    <script defer src="/assets/js/pages/homepage.js?v=1794498934"></script>
+    <!-- EPAS Tracking -->
+    <script defer src="/assets/js/tracking.js?v=1792684000"></script>
+
+    <!-- Newsletter attribution capture (`nl=` URL param → localStorage) -->
+    <script defer src="/assets/js/newsletter-attribution.js?v=1785324420"></script>
+    
+    <!-- Tracking Scripts (body) -->
+    </body>
+</html>

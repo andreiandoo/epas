@@ -119,8 +119,8 @@ $amounts = [
 
 // How it works steps
 $steps = [
-    ['icon' => 'clock', 'title' => 'Alege valoarea', 'description' => 'Selectează suma dorită între 25 și 2000 LEI'],
-    ['icon' => 'edit', 'title' => 'Personalizează', 'description' => 'Adaugă un mesaj; designul cardului vine din sumă'],
+    ['icon' => 'clock', 'title' => 'Alege suma', 'description' => 'Între 25 și 2.000 de lei'],
+    ['icon' => 'edit', 'title' => 'Scrie un mesaj', 'description' => 'Pentru cel care îl primește'],
     ['icon' => 'activity', 'title' => 'Trimite instant', 'description' => 'Cardul ajunge pe email imediat sau la data aleasă'],
     ['icon' => 'heart', 'title' => 'Bucură-te!', 'description' => 'Destinatarul alege evenimentul preferat']
 ];
@@ -130,8 +130,7 @@ $faqs = [
     ['question' => 'Cât timp este valabil cardul?', 'answer' => '12 luni de la data cumpărării. Suma rămasă nefolosită după această dată nu se mai poate folosi.'],
     ['question' => 'Pentru ce se poate folosi?', 'answer' => 'Pentru biletele la evenimentele de pe Ambilet.ro, de la toți organizatorii. Nu se poate folosi pentru abonamente, activități sau invitații.'],
     ['question' => 'Ce se întâmplă dacă biletele costă mai mult sau mai puțin?', 'answer' => 'Dacă biletele costă mai mult, diferența o plătești cu cardul bancar. Dacă costă mai puțin, restul rămâne pe card pentru o comandă următoare. La o comandă se folosește un singur card cadou.'],
-    ['question' => 'Pot returna cardul?', 'answer' => 'Da, în 14 zile de la cumpărare, dacă nu a fost folosit. Dacă un bilet plătit cu cardul se rambursează, banii se întorc pe card, cu aceeași dată de expirare.'],
-    ['question' => 'Pot primi factură pe firmă?', 'answer' => 'Da. Bifează „Vreau factură pe firmă” și scrie CUI-ul; datele firmei se iau de la ANAF.']
+    ['question' => 'Pot returna cardul?', 'answer' => 'Da, în 14 zile de la cumpărare, dacă nu a fost folosit. Dacă un bilet plătit cu cardul se rambursează, banii se întorc pe card, cu aceeași dată de expirare.']
 ];
 $cssBundle = 'static';
 $headExtra = ($headExtra ?? '') . amb_gc_css();
@@ -144,37 +143,20 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
 <body class="min-h-screen font-body bg-surface text-secondary">
     <?php include 'includes/header.php'; ?>
 
-    <!-- Hero Section -->
-    <section class="relative px-6 pt-40 pb-20 overflow-hidden text-center bg-gradient-to-br from-slate-800 to-slate-900">
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/40 rounded-full blur-[200px]"></div>
-        <div class="relative z-10 max-w-2xl mx-auto">
-            <div class="inline-flex items-center gap-2 px-4 py-2 mb-6 text-sm font-semibold text-red-300 border rounded-full bg-primary/20 border-primary/30">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                </svg>
-                Cadoul perfect
-            </div>
-            <h1 class="mb-4 text-4xl font-extrabold leading-tight text-white md:text-5xl">
-                Dăruiește <span class="text-transparent bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text">experiențe</span><br>nu obiecte
-            </h1>
-            <p class="mb-8 text-lg leading-relaxed text-white/90">Oferă-le celor dragi libertatea de a alege orice eveniment doresc. Cardurile cadou Ambilet sunt valabile pentru concerte, festivaluri, teatru și multe altele.</p>
-            <a href="#buy" class="inline-flex items-center gap-2 px-9 py-4 bg-gradient-to-r from-primary to-primary-dark rounded-2xl text-white font-semibold hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/40 transition-all">
-                Cumpără un card cadou
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M5 12h14M12 5l7 7-7 7"/>
-                </svg>
-            </a>
+    <!-- Hero -->
+    <section class="gcx-hero">
+        <span class="gcx-hero__glow" aria-hidden="true"></span>
+        <div class="gcx-hero__in">
+            <h1 class="gcx-hero__title">Dăruiește o seară <span>în oraș</span></h1>
+            <p class="gcx-hero__lede">Pui o sumă pe card, iar cine îl primește își alege singur concertul sau piesa, oricând în următorul an.</p>
+            <a href="#buy" class="gcp-btn">Alege cardul <?= amb_gc_svg('arrow', 18, ' style="transform:rotate(90deg)"') ?></a>
         </div>
-    </section>
-
-    <!-- Gift Card Preview -->
-    <div class="relative z-10 px-6 -mt-16">
-        <div class="gch">
+        <div class="gch gcx-hero__cards" aria-hidden="true">
             <?= amb_gc_card(100) ?>
             <?= amb_gc_card(250) ?>
             <?= amb_gc_card(500) ?>
         </div>
-    </div>
+    </section>
 
     <main class="max-w-6xl px-6 py-20 mx-auto" id="buy">
     <?php if ($paymentForm): ?>
@@ -218,160 +200,125 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
         $selAmount = $old['amount'] ?? 250;
         $isPreset = in_array((int) $selAmount, array_column($amounts, 'value'), true) && floor($selAmount) == $selAmount;
         $scheduled = ($old['delivery'] ?? '') === 'scheduled';
+        $pay = $old['payment_method'] ?? 'card';
         ?>
-        <form method="POST" id="gc-form" novalidate>
-        <input type="hidden" name="amount" value="<?= $h($selAmount) ?>">
-        <input type="hidden" name="delivery" value="<?= $scheduled ? 'scheduled' : 'instant' ?>">
-        <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <form method="POST" id="gc-form" class="gcx" novalidate>
+            <input type="hidden" name="amount" value="<?= $h($selAmount) ?>">
+            <input type="hidden" name="delivery" value="<?= $scheduled ? 'scheduled' : 'instant' ?>">
+            <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-        <?php if ($isTester): ?>
-            <p class="max-w-3xl p-4 mx-auto mb-8 text-sm text-center bg-white border rounded-xl border-amber-300 text-amber-800">Mod test: publicul nu vede formularul. <a class="underline" href="/card-cadou?test=0">Ieși din test</a></p>
-        <?php endif; ?>
-        <?php if ($error): ?>
-            <p class="max-w-3xl p-4 mx-auto mb-8 text-sm text-red-800 border border-red-200 rounded-xl bg-red-50" role="alert"><?= $h($error) ?></p>
-        <?php endif; ?>
-
-        <h2 class="mb-4 text-3xl font-extrabold text-center text-secondary">Alege valoarea cardului</h2>
-        <p class="mb-12 text-base text-center text-gray-500">Selectează una dintre valorile predefinite sau introdu o sumă personalizată</p>
-
-        <!-- Amount Grid -->
-        <div class="grid grid-cols-2 gap-5 mb-8 lg:grid-cols-4" role="radiogroup" aria-label="Valoarea cardului">
-            <?php foreach ($amounts as $amount): $on = $isPreset && (int) $selAmount === $amount['value']; ?>
-            <button type="button" class="amount-card relative bg-white border-2 border-gray-200 rounded-2xl py-8 px-6 text-center cursor-pointer transition-all hover:border-gray-300 <?= $on ? 'selected !border-primary !bg-red-50' : '' ?>" data-amount="<?= $amount['value'] ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>">
-                <?php if (isset($amount['popular'])): ?>
-                <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-gradient-to-r from-primary to-primary-dark rounded-full text-[11px] font-bold text-white">Popular</span>
+            <div class="gcx__main">
+                <?php if ($isTester): ?>
+                    <p class="gcx-flash">Mod test: publicul nu vede formularul. <a href="/card-cadou?test=0">Ieși din test</a></p>
                 <?php endif; ?>
-                <span class="block text-3xl font-extrabold text-secondary mb-1 <?= $on ? '!text-primary' : '' ?>"><?= $amount['value'] ?> LEI</span>
-                <span class="block text-sm text-gray-500"><?= $amount['description'] ?></span>
-            </button>
-            <?php endforeach; ?>
-        </div>
+                <?php if ($error): ?>
+                    <p class="gcx-flash gcx-flash--err" role="alert"><?= $h($error) ?></p>
+                <?php endif; ?>
 
-        <!-- Custom Amount -->
-        <div class="flex flex-col items-center justify-center gap-4 p-6 mb-12 sm:flex-row bg-gray-50 rounded-2xl">
-            <label for="customAmount" class="text-sm font-semibold text-gray-600">Sau introdu o sumă personalizată:</label>
-            <input type="text" inputmode="numeric" id="customAmount" class="w-36 py-3.5 px-5 bg-white border-2 border-gray-200 rounded-xl text-lg font-bold text-secondary text-center outline-none focus:border-primary" placeholder="300" value="<?= $isPreset ? '' : $h((int) $selAmount) ?>">
-            <span class="text-sm text-gray-400" id="customHint">Între 25 LEI și 2000 LEI</span>
-        </div>
+                <section class="gcx-step">
+                    <div class="gcx-step__head"><span class="gcx-step__n">1</span><h2>Alege suma</h2></div>
+                    <div class="gcx-amts" role="radiogroup" aria-label="Valoarea cardului">
+                        <?php foreach ($amounts as $amount): $on = $isPreset && (int) $selAmount === $amount['value']; ?>
+                        <button type="button" class="gcx-amt amount-card<?= $on ? ' is-on' : '' ?>" data-amount="<?= $amount['value'] ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>" aria-label="<?= $amount['value'] ?> lei">
+                            <?= amb_gc_card((float) $amount['value']) ?>
+                            <?php if (isset($amount['popular'])): ?><span class="gcx-amt__pop">Popular</span><?php endif; ?>
+                        </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="gcx-custom<?= $isPreset ? '' : ' is-on' ?>" id="gc-custom">
+                        <label for="customAmount">Altă sumă</label>
+                        <div class="gcx-custom__field"><input type="text" inputmode="numeric" id="customAmount" placeholder="300" value="<?= $isPreset ? '' : $h((int) $selAmount) ?>" autocomplete="off"><span>lei</span></div>
+                        <span class="gcx-custom__hint" id="customHint">între 25 și 2.000</span>
+                    </div>
+                    <div id="gc-ideas" class="gcx-ideas" hidden>
+                        <div class="gcx-ideas__head" id="gc-ideas-head" aria-live="polite"></div>
+                        <div class="gci__list" id="gc-ideas-list"></div>
+                    </div>
+                </section>
 
-        <!-- Cardul ales și ce încape în sumă -->
-        <div class="gcsel">
-            <div class="gcsel__card">
-                <div id="gc-preview">
-                    <?php foreach (amb_gc_tiers() as $slug => $t): ?>
-                        <div data-preview-tier="<?= $slug ?>"<?= amb_gc_tier((float) $selAmount) === $slug ? '' : ' hidden' ?>>
-                            <?= amb_gc_card((float) $t['from'], null) ?>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-                <p class="gcsel__note">Designul se schimbă cu suma: Bilet, Scenă, Concert, Premieră, Gală.</p>
+                <section class="gcx-step">
+                    <div class="gcx-step__head"><span class="gcx-step__n">2</span><h2>Pentru cine e</h2></div>
+                    <div class="gcx-fields">
+                        <label class="gcx-field">Numele lui sau al ei<input id="gc-rname" name="recipient_name" type="text" maxlength="120" value="<?= $h($old['recipient_name'] ?? '') ?>" placeholder="Maria"></label>
+                        <label class="gcx-field">Emailul la care ajunge cardul<input id="gc-remail" name="recipient_email" type="email" required autocomplete="off" value="<?= $h($old['recipient_email'] ?? '') ?>" placeholder="maria@exemplu.ro"></label>
+                        <label class="gcx-field gcx-field--full">Mesajul tău <small><span id="gc-msg-count">0</span>/200</small><textarea id="gc-msg" name="message" maxlength="200" placeholder="La mulți ani! Alege tu unde mergem."><?= $h($old['message'] ?? '') ?></textarea></label>
+                        <label class="gcx-field gcx-field--full">Semnat de<input id="gc-from" name="from_name" type="text" maxlength="120" value="<?= $h($old['from_name'] ?? '') ?>" placeholder="Andrei"></label>
+                    </div>
+                </section>
+
+                <section class="gcx-step">
+                    <div class="gcx-step__head"><span class="gcx-step__n">3</span><h2>Când ajunge</h2></div>
+                    <div class="gcx-seg" role="radiogroup" aria-label="Când ajunge cardul">
+                        <?php foreach (['instant' => ['Acum', 'imediat după plată'], 'scheduled' => ['Într-o zi anume', 'alegi data și ora']] as $k => [$t, $d]): $on = ($k === 'scheduled') === $scheduled; ?>
+                        <button type="button" class="gcx-opt delivery-option<?= $on ? ' is-on' : '' ?>" data-delivery="<?= $k ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>"><b><?= $t ?></b><span><?= $d ?></span></button>
+                        <?php endforeach; ?>
+                    </div>
+                    <div id="scheduledDelivery" class="gcx-fields gcx-sched"<?= $scheduled ? '' : ' hidden' ?>>
+                        <label class="gcx-field">Data<input type="date" name="send_date" id="deliveryDate" value="<?= $h($old['send_date'] ?? '') ?>"></label>
+                        <label class="gcx-field">Ora (România)<input type="time" name="send_time" id="deliveryTime" value="<?= $h($old['send_time'] ?? '09:00') ?>"></label>
+                    </div>
+                </section>
+
+                <section class="gcx-step">
+                    <div class="gcx-step__head"><span class="gcx-step__n">4</span><h2>Datele tale</h2></div>
+                    <div class="gcx-fields">
+                        <label class="gcx-field">Prenume<input name="first_name" type="text" required autocomplete="given-name" value="<?= $h($old['first_name'] ?? '') ?>"></label>
+                        <label class="gcx-field">Nume<input name="last_name" type="text" required autocomplete="family-name" value="<?= $h($old['last_name'] ?? '') ?>"></label>
+                        <label class="gcx-field">Email<input name="email" type="email" required autocomplete="email" value="<?= $h($old['email'] ?? '') ?>"></label>
+                        <label class="gcx-field">Telefon<input name="phone" type="tel" autocomplete="tel" value="<?= $h($old['phone'] ?? '') ?>"></label>
+                    </div>
+                    <span class="gcx-label">Plătești cu</span>
+                    <div class="gcx-seg">
+                        <label class="gcx-opt"><input type="radio" name="payment_method" value="card" <?= $pay === 'card' ? 'checked' : '' ?>><b>Card bancar</b><span>Visa, Mastercard, Apple Pay, Google Pay</span></label>
+                        <label class="gcx-opt"><input type="radio" name="payment_method" value="card_cultural" <?= $pay === 'card_cultural' ? 'checked' : '' ?>><b>Card cultural</b><span>tichetele culturale de pe card</span></label>
+                    </div>
+                    <label class="gcx-check"><input type="checkbox" name="accept_terms" value="1" required> <span>Accept <a href="/termeni#carduri-cadou" target="_blank" rel="noopener">termenii cardurilor cadou</a>. Cardul e valabil 12 luni și îl poți returna în 14 zile, dacă nu a fost folosit.</span></label>
+                    <?php if ($isTester): ?>
+                        <label class="gcx-check gcx-check--test"><input type="checkbox" name="simulate" value="1" checked> <span><b>Simulează plata</b> (fără card). Debifează ca să testezi plata reală.</span></label>
+                    <?php endif; ?>
+                    <div class="gcx-pay gcx-paybox--mobile">
+                        <div class="gcx-pay__row"><span>Card cadou</span><b class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</b></div>
+                        <div class="gcx-pay__row"><span>Ajunge</span><b class="gc-when"><?= $scheduled ? 'la data aleasă' : 'imediat după plată' ?></b></div>
+                        <div class="gcx-pay__total"><span>Total</span><big class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</big></div>
+                        <button type="submit" class="gcx-submit gc-submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><?= $isTester ? 'Simulează plata' : 'Plătește acum' ?></span></button>
+                        <p class="gcx-pay__safe"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Plată securizată</p>
+                    </div>
+                </section>
             </div>
-            <div id="gc-ideas" class="gci" style="margin-top:0" hidden>
-                <div class="gci__head" id="gc-ideas-head" aria-live="polite"></div>
-                <div class="gci__note">Socotit cu prețul obișnuit al unui bilet acum pe AmBilet, pentru o persoană.</div>
-                <div class="gci__list" id="gc-ideas-list"></div>
-            </div>
-        </div>
 
-        <!-- Gift Form Section -->
-        <div class="p-8 bg-white border border-gray-200 rounded-3xl md:p-12">
-            <div class="grid grid-cols-1 gap-12 lg:grid-cols-2">
-                <div>
-                    <h3 class="flex items-center gap-2 mb-6 text-lg font-bold text-secondary">
-                        <span class="flex items-center justify-center text-sm font-bold text-white rounded-lg w-7 h-7 bg-gradient-to-r from-primary to-primary-dark">1</span>
-                        Personalizează cardul
-                    </h3>
-                    <div class="mb-5">
-                        <label for="gc-rname" class="block mb-2 text-sm font-semibold text-gray-600">Numele destinatarului</label>
-                        <input id="gc-rname" name="recipient_name" type="text" maxlength="120" value="<?= $h($old['recipient_name'] ?? '') ?>" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="Ex: Maria Popescu">
-                    </div>
-                    <div class="mb-5">
-                        <label for="gc-msg" class="block mb-2 text-sm font-semibold text-gray-600">Mesaj personalizat (opțional)</label>
-                        <textarea id="gc-msg" name="message" maxlength="200" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white resize-y min-h-[100px]" placeholder="Scrie un mesaj pentru persoana care va primi cardul..."><?= $h($old['message'] ?? '') ?></textarea>
-                        <p class="text-xs text-gray-400 mt-1.5"><span id="gc-msg-count">0</span> / 200 de caractere</p>
-                    </div>
-                    <div class="mb-5">
-                        <label for="gc-from" class="block mb-2 text-sm font-semibold text-gray-600">De la</label>
-                        <input id="gc-from" name="from_name" type="text" maxlength="120" value="<?= $h($old['from_name'] ?? '') ?>" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="Numele tău">
-                    </div>
-                </div>
-
-                <div>
-                    <h3 class="flex items-center gap-2 mb-6 text-lg font-bold text-secondary">
-                        <span class="flex items-center justify-center text-sm font-bold text-white rounded-lg w-7 h-7 bg-gradient-to-r from-primary to-primary-dark">2</span>
-                        Livrare și plată
-                    </h3>
-                    <div class="mb-5">
-                        <span class="block mb-2 text-sm font-semibold text-gray-600">Când trimitem cardul?</span>
-                        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Momentul trimiterii">
-                            <?php foreach (['instant' => ['Acum', 'Imediat după plată'], 'scheduled' => ['Programat', 'Alegi data']] as $k => [$t, $s]): $on = ($k === 'scheduled') === $scheduled; ?>
-                            <button type="button" class="delivery-option p-4 border-2 rounded-xl cursor-pointer text-center transition-all <?= $on ? 'selected !border-primary !bg-red-50' : 'bg-gray-50 border-gray-200' ?>" data-delivery="<?= $k ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>">
-                                <span class="block text-sm font-bold text-secondary"><?= $t ?></span>
-                                <span class="block text-xs text-gray-500"><?= $s ?></span>
-                            </button>
+            <aside class="gcx__side">
+                <div class="gcx-sticky">
+                    <div class="gcx-stage">
+                        <span class="gcx-stage__glow" aria-hidden="true"></span>
+                        <div id="gc-preview">
+                            <?php foreach (amb_gc_tiers() as $slug => $t): ?>
+                                <div data-preview-tier="<?= $slug ?>"<?= amb_gc_tier((float) $selAmount) === $slug ? '' : ' hidden' ?>>
+                                    <?= amb_gc_card((float) $t['from'], null) ?>
+                                </div>
                             <?php endforeach; ?>
                         </div>
-                    </div>
-                    <div id="scheduledDelivery" class="p-4 mb-5 border bg-amber-50 border-amber-200 rounded-xl"<?= $scheduled ? '' : ' hidden' ?>>
-                        <span class="block mb-3 text-sm font-semibold text-gray-700">Când să plece cardul?</span>
-                        <div class="grid grid-cols-2 gap-3">
-                            <label class="block text-xs text-gray-500">Data<input type="date" name="send_date" id="deliveryDate" value="<?= $h($old['send_date'] ?? '') ?>" class="w-full px-4 py-3 mt-1.5 text-sm bg-white border border-gray-200 outline-none rounded-xl text-secondary focus:border-primary"></label>
-                            <label class="block text-xs text-gray-500">Ora<input type="time" name="send_time" id="deliveryTime" value="<?= $h($old['send_time'] ?? '09:00') ?>" class="w-full px-4 py-3 mt-1.5 text-sm bg-white border border-gray-200 outline-none rounded-xl text-secondary focus:border-primary"></label>
-                        </div>
-                        <p class="mt-2 text-xs text-amber-700">Cardul pleacă automat la data și ora alese (ora României).</p>
-                    </div>
-                    <div class="mb-5">
-                        <label for="gc-remail" class="block mb-2 text-sm font-semibold text-gray-600">Emailul destinatarului</label>
-                        <input id="gc-remail" name="recipient_email" type="email" required autocomplete="off" value="<?= $h($old['recipient_email'] ?? '') ?>" class="w-full py-3.5 px-5 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none transition-all focus:border-primary focus:bg-white" placeholder="email@exemplu.com">
-                        <p class="text-xs text-gray-400 mt-1.5">Aici trimitem cardul, cu codul și PIN-ul</p>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3 mb-5">
-                        <label class="block text-sm font-semibold text-gray-600">Prenumele tău<input name="first_name" type="text" required autocomplete="given-name" value="<?= $h($old['first_name'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
-                        <label class="block text-sm font-semibold text-gray-600">Numele tău<input name="last_name" type="text" required autocomplete="family-name" value="<?= $h($old['last_name'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
-                        <label class="block text-sm font-semibold text-gray-600">Emailul tău<input name="email" type="email" required autocomplete="email" value="<?= $h($old['email'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
-                        <label class="block text-sm font-semibold text-gray-600">Telefon<input name="phone" type="tel" autocomplete="tel" value="<?= $h($old['phone'] ?? '') ?>" class="w-full mt-2 py-3.5 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white"></label>
-                    </div>
-                    <div class="mb-5">
-                        <span class="block mb-2 text-sm font-semibold text-gray-600">Plătești cu</span>
-                        <div class="grid grid-cols-2 gap-3">
-                            <label class="flex items-center gap-2 p-3 text-sm border border-gray-200 cursor-pointer rounded-xl"><input type="radio" name="payment_method" value="card" <?= ($old['payment_method'] ?? 'card') === 'card' ? 'checked' : '' ?>> Card bancar</label>
-                            <label class="flex items-center gap-2 p-3 text-sm border border-gray-200 cursor-pointer rounded-xl"><input type="radio" name="payment_method" value="card_cultural" <?= ($old['payment_method'] ?? '') === 'card_cultural' ? 'checked' : '' ?>> Card cultural</label>
+                        <div class="gcx-note">
+                            <div class="gcx-note__to">Pentru <b id="pv-to">cineva drag</b></div>
+                            <p class="gcx-note__msg" id="pv-msg" hidden></p>
+                            <div class="gcx-note__from" id="pv-from" hidden></div>
                         </div>
                     </div>
-                    <div class="mb-5">
-                        <label class="flex items-center gap-2 text-sm text-secondary"><input type="checkbox" name="company" value="1" id="gc-company" <?= !empty($old['company']) ? 'checked' : '' ?>> Vreau factură pe firmă</label>
-                        <div id="gc-cui-wrap" class="mt-2"<?= !empty($old['company']) ? '' : ' hidden' ?>>
-                            <input name="cui" type="text" placeholder="CUI, ex. RO12345678" value="<?= $h($old['cui'] ?? '') ?>" class="w-full py-3 px-4 bg-gray-50 border border-gray-200 rounded-xl text-base text-secondary outline-none focus:border-primary focus:bg-white">
-                            <p class="text-xs text-gray-400 mt-1.5">Datele firmei se iau de la ANAF.</p>
-                        </div>
+                    <div class="gcx-pay">
+                        <div class="gcx-pay__row"><span>Card cadou</span><b class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</b></div>
+                        <div class="gcx-pay__row"><span>Ajunge</span><b class="gc-when"><?= $scheduled ? 'la data aleasă' : 'imediat după plată' ?></b></div>
+                        <div class="gcx-pay__total"><span>Total</span><big class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</big></div>
+                        <button type="submit" class="gcx-submit gc-submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><?= $isTester ? 'Simulează plata' : 'Plătește acum' ?></span></button>
+                        <p class="gcx-pay__safe"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Plată securizată</p>
                     </div>
-
-                    <div class="p-6 mt-6 bg-gray-50 rounded-2xl">
-                        <h4 class="mb-4 text-base font-bold text-secondary">Sumar comandă</h4>
-                        <div class="flex justify-between py-3 text-sm border-b border-gray-200"><span class="text-gray-500">Card cadou Ambilet</span><span class="font-semibold text-secondary amount-display"><?= $h((int) $selAmount) ?> LEI</span></div>
-                        <div class="flex justify-between py-3 text-sm border-b border-gray-200"><span class="text-gray-500">Trimitere pe email</span><span class="font-semibold text-secondary" id="gc-when"><?= $scheduled ? 'Programată' : 'Imediat' ?></span></div>
-                        <div class="flex justify-between py-3 text-lg font-bold"><span class="text-gray-500">Total</span><span class="text-xl text-primary amount-display"><?= $h((int) $selAmount) ?> LEI</span></div>
-                    </div>
-
-                    <label class="flex items-start gap-2 mt-5 text-sm text-gray-600"><input type="checkbox" name="accept_terms" value="1" required class="mt-1"> <span>Accept <a href="/termeni#carduri-cadou" target="_blank" rel="noopener" class="underline">termenii cardurilor cadou</a>. Cardul e valabil 12 luni de la cumpărare și se poate returna în 14 zile, dacă nu a fost folosit.</span></label>
-                    <?php if ($isTester): ?>
-                        <label class="flex items-start gap-2 p-3 mt-3 text-sm border rounded-xl border-amber-300"><input type="checkbox" name="simulate" value="1" checked class="mt-1"> <span><b>Simulează plata</b> (fără card). Debifează ca să testezi plata reală.</span></label>
-                    <?php endif; ?>
-
-                    <button type="submit" id="gc-submit" class="w-full mt-5 py-4 bg-gradient-to-r from-primary to-primary-dark rounded-2xl text-white font-bold flex items-center justify-center gap-2 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/35 transition-all">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                        <span><?= $isTester ? 'Simulează plata' : 'Plătește acum' ?></span>
-                    </button>
                 </div>
-            </div>
-        </div>
+            </aside>
         </form>
     <?php endif; ?>
 
         <!-- How it Works -->
         <section class="mt-20">
             <h2 class="mb-4 text-3xl font-extrabold text-center text-secondary">Cum funcționează</h2>
-            <p class="mb-12 text-base text-center text-gray-500">În doar 4 pași simpli poți oferi un cadou memorabil</p>
+            <div class="mb-12"></div>
             <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
                 <?php foreach ($steps as $index => $step): ?>
                 <div class="relative text-center">
@@ -408,7 +355,7 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
         <!-- FAQ Section -->
         <section class="mt-20">
             <h2 class="mb-4 text-3xl font-extrabold text-center text-secondary">Întrebări frecvente</h2>
-            <p class="mb-12 text-base text-center text-gray-500">Tot ce trebuie să știi despre cardurile cadou</p>
+            <div class="mb-12"></div>
             <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <?php foreach ($faqs as $faq): ?>
                 <div class="p-6 bg-white border border-gray-200 rounded-2xl">
@@ -433,14 +380,25 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
         var form = document.getElementById('gc-form');
         if (!form) return;
         var set = function (n, v) { form.querySelector('[name="' + n + '"]').value = v; };
-        var tiers = [['bilet', 25], ['scena', 100], ['concert', 250], ['premiera', 500], ['gala', 1000]];
         var fmt = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+        var esc = function (t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
+        var ro = function (n, one, many) { var r = n % 100; return n === 1 ? '1 ' + one : fmt(n) + ((n >= 20 && (r === 0 || r >= 20)) ? ' de ' : ' ') + many; };
+
+        function pick(group, el) {
+            document.querySelectorAll(group).forEach(function (o) {
+                var on = o === el;
+                o.classList.toggle('is-on', on);
+                o.setAttribute('aria-checked', on ? 'true' : 'false');
+            });
+        }
+
+        // cardul din dreapta: designul după sumă
+        var tiers = [['bilet', 25], ['scena', 100], ['concert', 250], ['premiera', 500], ['gala', 1000]];
         function preview(v) {
             var tier = 'bilet';
             tiers.forEach(function (t) { if (v >= t[1]) tier = t[0]; });
             document.querySelectorAll('[data-preview-tier]').forEach(function (box) {
-                var on = box.dataset.previewTier === tier;
-                var was = !box.hidden;
+                var on = box.dataset.previewTier === tier, was = !box.hidden;
                 box.hidden = !on;
                 if (!on) return;
                 var amt = box.querySelector('.gcd__amt');
@@ -452,10 +410,9 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                 }
             });
         }
-        // ce încape în sumă: categorii + evenimente viitoare
+
+        // ce încape în sumă
         var ideasTimer = null, ideasSeq = 0;
-        var esc = function (t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
-        var ro = function (n, one, many) { var r = n % 100; return n === 1 ? '1 ' + one : n + ((n >= 20 && (r === 0 || r >= 20)) ? ' de ' : ' ') + many; };
         var units = [
             [/moto/, 'festival moto', 'festivaluri moto'], [/festival/, 'festival', 'festivaluri'],
             [/concert|muzic/, 'concert', 'concerte'], [/teatru/, 'piesă de teatru', 'piese de teatru'],
@@ -476,26 +433,26 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                         if (seq !== ideasSeq) return;
                         var d = res && res.data, box = document.getElementById('gc-ideas');
                         if (!d || (!d.categories.length && !d.suggestions.length)) { box.hidden = true; return; }
-                        var parts = [], seen = {};
+                        var parts = [], counts = {}, seen = {};
                         d.categories.forEach(function (c) {
                             var u = unitFor(c.slug);
                             if (!u || seen[u[2]] || parts.length >= 2) return;
                             seen[u[2]] = 1;
+                            counts[c.count] = 1;
                             parts.push('<b>' + esc(ro(c.count, u[1], u[2])) + '</b>');
                         });
-                        var firstCount = d.categories.length ? d.categories[0].count : -1;
-                        if (d.any && d.any.count > 0 && d.any.count !== firstCount) parts.push('<b>' + esc(ro(d.any.count, 'eveniment', 'evenimente')) + '</b> de tot felul');
-                        var sum = ro(Math.round(d.amount), 'leu', 'lei').replace(/^\d+/, function (n) { return fmt(+n); });
+                        if (d.any && d.any.count > 0 && !counts[d.any.count]) parts.push('<b>' + esc(ro(d.any.count, 'eveniment', 'evenimente')) + '</b> de tot felul');
+                        var sum = ro(Math.round(d.amount), 'leu', 'lei');
                         var head = parts.length
-                            ? 'Cu <b>' + esc(sum) + '</b> poți merge la ' + parts.map(function (p, i) { return (i ? (i === parts.length - 1 ? ' sau la ' : ', la ') : '') + p; }).join('') + '.'
-                            : 'Cu <b>' + esc(sum) + '</b> ajungi la evenimentele de mai jos.';
-                        if (d.suggestions.length) head += ' Câteva care se încadrează acum:';
+                            ? 'Cu <b>' + esc(sum) + '</b> ajunge la ' + parts.map(function (p, i) { return (i ? (i === parts.length - 1 ? ' sau la ' : ', la ') : '') + p; }).join('') + '.'
+                            : 'Cu <b>' + esc(sum) + '</b> ajunge la evenimente ca acestea:';
+                        if (parts.length && d.suggestions.length) head += ' De exemplu:';
                         document.getElementById('gc-ideas-head').innerHTML = head;
                         document.getElementById('gc-ideas-list').innerHTML = d.suggestions.map(function (e) {
                             var dt = e.starts_at ? new Date(String(e.starts_at).slice(0, 10) + 'T12:00:00') : null;
                             var when = dt && !isNaN(dt) ? dt.getDate() + ' ' + months[dt.getMonth()] : '';
                             var where = [when, e.venue_city].filter(Boolean).join(' · ');
-                            var fit = e.tickets > 1 ? 'ajunge pentru ' + ro(e.tickets, 'bilet', 'bilete') : 'ajunge pentru un bilet';
+                            var fit = e.tickets > 1 ? ro(e.tickets, 'bilet', 'bilete') : 'un bilet';
                             return '<a class="gci__ev" href="/bilete/' + encodeURIComponent(e.slug) + '">'
                                 + (e.image ? '<img class="gci__img" src="' + esc(e.image) + '" alt="" loading="lazy">' : '<span class="gci__img"></span>')
                                 + '<span class="gci__meta"><span class="gci__name">' + esc(e.name) + '</span>'
@@ -507,33 +464,49 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                     .catch(function () {});
             }, 350);
         }
+
         function amount(v) {
             set('amount', v);
-            document.querySelectorAll('.amount-display').forEach(function (el) { el.textContent = v + ' LEI'; });
+            document.querySelectorAll('.amount-display').forEach(function (el) { el.textContent = fmt(v) + ' LEI'; });
             preview(+v);
             ideas(+v);
         }
-        function pick(group, el) {
-            document.querySelectorAll(group).forEach(function (o) {
-                var on = o === el;
-                o.setAttribute('aria-checked', on ? 'true' : 'false');
-                o.classList.toggle('selected', on);
-                o.classList.toggle('!border-primary', on);
-                o.classList.toggle('!bg-red-50', on); o.classList.toggle('bg-gray-50', !on); o.classList.toggle('border-gray-200', !on);
-                var big = o.querySelector('.text-3xl'); if (big) big.classList.toggle('!text-primary', on);
-            });
-        }
-        document.querySelectorAll('.amount-card').forEach(function (card) {
-            card.addEventListener('click', function () { pick('.amount-card', card); document.getElementById('customAmount').value = ''; amount(card.dataset.amount); });
-        });
+        var customBox = document.getElementById('gc-custom');
         var custom = document.getElementById('customAmount'), hint = document.getElementById('customHint');
-        custom.addEventListener('input', function () {
-            var v = parseInt(custom.value.replace(/\D/g, ''), 10) || 0;
-            var ok = v >= 25 && v <= 2000;
-            hint.textContent = custom.value === '' || ok ? 'Între 25 LEI și 2000 LEI' : 'Alege o sumă între 25 și 2000 de lei';
-            hint.style.color = custom.value === '' || ok ? '' : '#b91c1c';
-            if (ok) { pick('.amount-card', null); amount(v); }
+        document.querySelectorAll('.amount-card').forEach(function (card) {
+            card.addEventListener('click', function () {
+                pick('.amount-card', card);
+                custom.value = '';
+                customBox.classList.remove('is-on');
+                hint.textContent = 'între 25 și 2.000';
+                hint.style.color = '';
+                amount(card.dataset.amount);
+            });
         });
+        custom.addEventListener('input', function () {
+            custom.value = custom.value.replace(/\D/g, '').slice(0, 4);
+            var v = parseInt(custom.value, 10) || 0;
+            var ok = v >= 25 && v <= 2000;
+            hint.textContent = custom.value === '' || ok ? 'între 25 și 2.000' : 'alege între 25 și 2.000 de lei';
+            hint.style.color = custom.value === '' || ok ? '' : '#B91C1C';
+            if (ok) { pick('.amount-card', null); customBox.classList.add('is-on'); amount(v); }
+        });
+
+        // biletul de pe card: pentru cine, mesajul, semnătura
+        var rname = document.getElementById('gc-rname'), msg = document.getElementById('gc-msg'), from = document.getElementById('gc-from');
+        var first = form.querySelector('[name="first_name"]'), cnt = document.getElementById('gc-msg-count');
+        function note() {
+            document.getElementById('pv-to').textContent = rname.value.trim() || 'cineva drag';
+            var m = document.getElementById('pv-msg');
+            m.hidden = !msg.value.trim();
+            m.textContent = '„' + msg.value.trim() + '”';
+            var f = document.getElementById('pv-from'), who = from.value.trim() || first.value.trim();
+            f.hidden = !who;
+            f.textContent = who ? 'de la ' + who : '';
+            cnt.textContent = msg.value.length;
+        }
+        [rname, msg, from, first].forEach(function (el) { el.addEventListener('input', note); });
+
         var box = document.getElementById('scheduledDelivery'), date = document.getElementById('deliveryDate');
         var local = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
         date.min = local(new Date());
@@ -543,22 +516,17 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                 var sch = o.dataset.delivery === 'scheduled';
                 set('delivery', o.dataset.delivery);
                 box.hidden = !sch;
-                document.getElementById('gc-when').textContent = sch ? 'Programată' : 'Imediat';
+                document.querySelectorAll('.gc-when').forEach(function (el) { el.textContent = sch ? 'la data aleasă' : 'imediat după plată'; });
                 if (sch && !date.value) { var t = new Date(); t.setDate(t.getDate() + 1); date.value = local(t); }
             });
         });
-        amount(form.querySelector('[name="amount"]').value);
-        var msg = document.getElementById('gc-msg'), cnt = document.getElementById('gc-msg-count');
-        var count = function () { cnt.textContent = msg.value.length; };
-        msg.addEventListener('input', count); count();
-        var company = document.getElementById('gc-company');
-        company.addEventListener('change', function () { document.getElementById('gc-cui-wrap').hidden = !company.checked; });
+
         var sim = form.querySelector('[name="simulate"]');
-        if (sim) sim.addEventListener('change', function () { document.querySelector('#gc-submit span').textContent = sim.checked ? 'Simulează plata' : 'Plătește acum'; });
+        var label = function () { return sim && sim.checked ? 'Simulează plata' : 'Plătește acum'; };
+        if (sim) sim.addEventListener('change', function () { document.querySelectorAll('.gc-submit span').forEach(function (s) { s.textContent = label(); }); });
         form.addEventListener('submit', function (e) {
             if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); return; }
-            var b = document.getElementById('gc-submit');
-            setTimeout(function () { b.disabled = true; b.querySelector('span').textContent = 'Se trimite...'; }, 0);
+            setTimeout(function () { document.querySelectorAll('.gc-submit').forEach(function (b) { b.disabled = true; b.querySelector('span').textContent = 'Se trimite...'; }); }, 0);
         });
         try {
             if (typeof AmbiletAuth !== 'undefined' && AmbiletAuth.isLoggedIn()) {
@@ -568,6 +536,8 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                 });
             }
         } catch (e) {}
+        amount(form.querySelector('[name="amount"]').value);
+        note();
     })();
     </script>
 </body>

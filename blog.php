@@ -123,7 +123,9 @@ require_once __DIR__ . '/includes/header.php';
             <h2 class="text-2xl font-bold text-slate-800"><?= $activeCategoryName !== '' ? htmlspecialchars($activeCategoryName) : 'Articole recente' ?></h2>
         </div>
         <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mb-16">
-            <?php foreach ($articles as $article):
+            <?php require_once __DIR__ . '/includes/gift-card-ui.php'; $gcTile = amb_gc_promo('tile', ['src' => 'blog-lista']); ?>
+            <?php foreach (array_values($articles) as $gcIdx => $article):
+                if ($gcIdx === 3 && $gcTile !== '') echo $gcTile;
                 $img = blog_image_url($article['image_url'] ?? null);
                 $url = blog_url($article['slug']);
             ?>

@@ -56,54 +56,61 @@ if ($apiCategory) {
 $currentPage = 'events';
 $transparentHeader = false;
 $cssBundle = 'listing';
+$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/category-showcase.css') . '">';
 require_once __DIR__ . '/includes/head.php';
 require_once __DIR__ . '/includes/header.php'; ?>
 
-<!-- Hero Banner -->
-<section class="relative h-[420px] md:h-[480px] overflow-hidden">
-    <img id="categoryBanner" src="<?= htmlspecialchars($categoryHeroImage) ?>" alt="<?= htmlspecialchars($pageTitle) ?>" class="absolute inset-0 object-cover w-full h-full">
-    <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40"></div>
-    <div class="relative flex flex-col justify-end h-full px-4 pb-12 mx-auto max-w-7xl">
-        <nav class="flex items-center gap-2 mb-4 text-sm text-white/90">
-            <a href="/" class="transition-colors hover:text-white">Acasa</a>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-            <span class="text-white" id="breadcrumbTitle"><?= htmlspecialchars($pageTitle) ?></span>
+<!-- Hero -->
+<section class="cx-hero">
+    <div class="cx-wrap">
+        <nav class="cx-crumb" aria-label="Breadcrumb">
+            <a href="/">Acasă</a>
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            <span class="cx-crumb__current" id="breadcrumbTitle"><?= htmlspecialchars($pageTitle) ?></span>
         </nav>
-        <h1 id="pageTitle" class="mb-3 text-4xl font-extrabold text-white md:text-5xl"><?= amb_category_icon($categoryIcon, 'inline-block w-9 h-9 align-middle') ?> <?= htmlspecialchars($pageTitle) ?></h1>
-        <p id="pageDescription" class="max-w-xl text-lg text-white/80"><?= htmlspecialchars($pageDescription) ?></p>
-        <div class="flex items-center gap-4 mt-6">
-            <span id="eventsCount" class="px-4 py-2 text-sm font-medium text-white rounded-full bg-white/10 backdrop-blur-sm">-- evenimente</span>
-            <span id="citiesCount" class="px-4 py-2 text-sm font-medium text-white rounded-full bg-white/10 backdrop-blur-sm">-- orase</span>
+        <div class="cx-hero__grid">
+            <div>
+                <h1 id="pageTitle" class="cx-hero__title"><?= htmlspecialchars($pageTitle) ?></h1>
+                <p id="pageDescription" class="cx-hero__lede"><?= htmlspecialchars($pageDescription) ?></p>
+                <div class="cx-stats">
+                    <div class="cx-stat">
+                        <div class="cx-stat__num" id="eventsCount">--</div>
+                        <div class="cx-stat__label">evenimente</div>
+                    </div>
+                    <div class="cx-stat">
+                        <div class="cx-stat__num" id="citiesCount">--</div>
+                        <div class="cx-stat__label">de orașe</div>
+                    </div>
+                    <div class="cx-stat" id="genresStat">
+                        <div class="cx-stat__num" id="genresCount">--</div>
+                        <div class="cx-stat__label">genuri</div>
+                    </div>
+                </div>
+            </div>
+            <div class="cx-hero__media">
+                <img id="categoryBanner" src="<?= htmlspecialchars($categoryHeroImage) ?>" alt="<?= htmlspecialchars($pageTitle) ?>" width="1536" height="1024" fetchpriority="high">
+            </div>
         </div>
-        <!-- Genre Pills -->
-        <div id="genresSection" class="mt-6">
-            <div id="genresPills" class="flex items-center gap-3 pb-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory">
-                <button class="genre-pill active flex-shrink-0 px-5 py-2.5 text-sm font-semibold rounded-full transition-all cursor-pointer snap-start bg-white text-gray-900" data-genre="">Toate</button>
-                <!-- Genres will be loaded dynamically -->
-                <div class="flex-shrink-0 w-4 lg:hidden"></div>
+        <div id="genresSection">
+            <div id="genresPills" class="cx-genres">
+                <button type="button" class="genre-pill active" data-genre="">Toate</button>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Category Featured Events Section (is_category_featured) -->
-<section id="categoryFeaturedSection" class="relative hidden overflow-hidden">
-    <!-- Premium gradient background -->
-    <div class="absolute inset-0 bg-gradient-to-b from-primary to-primary/80"></div>
-    <!-- Decorative elements -->
-    <div class="absolute top-0 left-0 w-64 h-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/5 blur-3xl"></div>
-    <div class="absolute bottom-0 right-0 rounded-full w-96 h-96 bg-secondary/10 translate-x-1/3 translate-y-1/3 blur-3xl"></div>
-    <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDUpIiBzdHJva2Utd2lkdGg9IjIiLz48L2c+PC9zdmc+')] opacity-30"></div>
-
-    <div class="relative px-4 py-10 mx-auto md:py-14 max-w-7xl">
-        <!-- Section Header -->
-        <div class="mb-8 text-center">
-            <h2 class="mb-2 text-3xl font-extrabold text-white md:text-4xl">Nu Rata Aceste Evenimente</h2>
+<!-- Promoted events (is_category_featured): 1 = billboard, 2 = pair, 3 = big + two (rotating), 4+ = grid -->
+<section id="categoryFeaturedSection" class="cx-feat hidden" aria-labelledby="categoryFeaturedTitle">
+    <img id="categoryFeaturedBg" class="cx-feat__bg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" aria-hidden="true">
+    <div class="cx-feat__shade"></div>
+    <div class="cx-feat__glow"></div>
+    <div class="cx-wrap cx-feat__inner">
+        <div class="cx-feat__head">
+            <h2 id="categoryFeaturedTitle" class="cx-feat__title">Nu rata aceste evenimente</h2>
+            <span class="cx-feat__label">Promovat</span>
         </div>
-        <!-- Events Grid -->
-        <div id="categoryFeaturedEvents" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <!-- Category featured events loaded dynamically -->
-        </div>
+        <div id="categoryFeaturedEvents" class="cx-feat__list"></div>
+        <div id="categoryFeaturedDots" class="cx-feat__dots" aria-hidden="true"></div>
     </div>
 </section>
 

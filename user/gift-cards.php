@@ -17,7 +17,7 @@ require_once dirname(__DIR__) . '/includes/header.php';
                 <h1>Carduri cadou</h1>
                 <p class="sub">Cardurile primite, cu suma rămasă, și cele dăruite de tine.</p>
             </div>
-            <a class="ab-btn" href="/card-cadou">Cumpără un card cadou</a>
+            <a class="ab-btn primary" href="/card-cadou?src=cont-carduri"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg> Cumpără un card cadou</a>
         </div>
         <p class="ab-note" id="gc-msg" role="status" hidden></p>
         <div id="gc-list"><p class="ab-loading">Se încarcă...</p></div>

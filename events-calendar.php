@@ -119,6 +119,11 @@ include 'includes/header.php'; ?>
             </div>
         </section>
 
+        <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+        <?php if ($gcWide = amb_gc_promo('wide', ['src' => 'calendar'])): ?>
+        <div class="mb-12"><?= $gcWide ?></div>
+        <?php endif; ?>
+
     </main>
 
     <?php include 'includes/featured-carousel.php'; ?>
