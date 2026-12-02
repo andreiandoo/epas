@@ -344,6 +344,12 @@ require_once __DIR__ . '/includes/header.php';
                             <!-- Card cadou -->
                             <?php if ($giftCardsOn): ?>
                             <div id="gift-card-box" class="mb-6">
+                                <!-- clientul logat are un card primit: îl folosește dintr-un clic -->
+                                <div id="gift-card-offer" style="display:none;align-items:center;gap:12px;padding:12px 14px;margin-bottom:10px;border-radius:14px;background:#FBE9EC;border:1px solid #F3C7CF">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A51C30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                                    <span id="gift-card-offer-text" style="flex:1 1 auto;font-size:14px;line-height:1.4;color:#1E293B"></span>
+                                    <button type="button" id="gift-card-offer-use" style="flex:0 0 auto;height:36px;padding:0 14px;border:0;border-radius:10px;background:#A51C30;color:#fff;font-weight:700;font-size:13px;cursor:pointer">Folosește</button>
+                                </div>
                                 <button type="button" id="gift-card-toggle" class="flex items-center gap-2 text-sm font-semibold text-primary" aria-expanded="false" aria-controls="gift-card-form">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7a3 3 0 10-3-3c0 2 3 3 3 3zm0 0a3 3 0 113-3c0 2-3 3-3 3z"/></svg>
                                     Ai un card cadou?

@@ -1300,6 +1300,14 @@ switch ($action) {
         $endpoint = '/customer/gift-cards/' . (int) ($_GET['id'] ?? 0) . '/resend';
         break;
 
+    // /cadou: cardul trimis prin link se salvează în contul celui care îl deschide
+    case 'gift-cards.claim':
+        $requiresAuth = true;
+        $method = 'POST';
+        $body = file_get_contents('php://input');
+        $endpoint = '/customer/gift-cards/claim';
+        break;
+
     // Pagina /card-cadou: ce evenimente încap în suma aleasă
     case 'gift-cards.ideas':
         $endpoint = '/gift-cards/shop/ideas?amount=' . max(25, min(2000, (int) ($_GET['amount'] ?? 250)));

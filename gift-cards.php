@@ -28,6 +28,10 @@ $isTester = !empty($opt['data']['test']);
 // până la pornirea vânzării, pagina nu se indexează
 $noIndex = !$isOpen || $isTester;
 
+// de unde a venit cumpărătorul (?src= din promo-uri); trece prin formular până la comandă
+$gcSrc = preg_replace('/[^a-z0-9-]/', '', strtolower((string) ($_POST['src'] ?? $_GET['src'] ?? '')));
+$gcSrc = substr($gcSrc, 0, 40);
+
 $error = '';
 $old = [];
 $paymentForm = null;
@@ -41,13 +45,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOpen) {
         'first_name' => $f('first_name'), 'last_name' => $f('last_name'), 'email' => $f('email'), 'phone' => $f('phone'),
         'payment_method' => $f('payment_method') === 'card_cultural' ? 'card_cultural' : 'card',
         'company' => !empty($_POST['company']), 'cui' => $f('cui'),
+        'occasion' => in_array($f('occasion'), ['birthday', 'christmas', 'thank_you', 'congratulations'], true) ? $f('occasion') : '',
     ];
+    $byLink = $old['delivery'] === 'link';
 
     if ($f('website') !== '') {
         $error = 'Comanda nu a putut fi trimisă.';
     } elseif ($old['amount'] < 25 || $old['amount'] > 2000) {
         $error = 'Alege o valoare între 25 și 2000 de lei.';
-    } elseif (!filter_var($old['recipient_email'], FILTER_VALIDATE_EMAIL)) {
+    } elseif (!$byLink && !filter_var($old['recipient_email'], FILTER_VALIDATE_EMAIL)) {
         $error = 'Scrie adresa de email a destinatarului, ca să primească cardul.';
     } elseif ($old['first_name'] === '' || $old['last_name'] === '' || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
         $error = 'Completează numele tău și o adresă de email validă pentru confirmare.';
@@ -63,7 +69,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isOpen) {
             'amount'          => $old['amount'],
             'design'          => $old['design'] ?: null,
             'recipient_name'  => $old['recipient_name'] ?: null,
-            'recipient_email' => $old['recipient_email'],
+            'recipient_email' => $byLink ? null : $old['recipient_email'],
+            'send_mode'       => $byLink ? 'link' : 'email',
+            'occasion'        => $old['occasion'] ?: null,
+            'src'             => $gcSrc ?: null,
             'message'         => $old['message'] ?: null,
             'from_name'       => $old['from_name'] ?: null,
             'send_at'         => $old['delivery'] === 'scheduled' ? $old['send_date'] . ' ' . $old['send_time'] : null,
@@ -178,6 +187,21 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                         <?= amb_gc_card((float) $c['amount'], null, 'max-width:340px;margin:0 auto 12px') ?>
                         <div class="text-sm text-center text-gray-600">Pentru <?= $h($c['recipient_name'] ?: $c['recipient']) ?> · <?= $c['send_at'] && strtotime($c['send_at']) > time() ? 'pleacă pe ' . $h(date('d.m.Y, H:i', strtotime($c['send_at']))) : 'trimis pe email' ?></div>
                         <div class="mt-1 text-xs text-center text-gray-500">Valabil până la <?= $h(date('d.m.Y', strtotime($c['expires_at']))) ?></div>
+                        <?php if (!empty($c['reveal_path'])):
+                            $revealUrl = $baseUrl . $c['reveal_path'];
+                            $waText = 'Ți-am pregătit un cadou: ' . $revealUrl; ?>
+                        <div class="gcx-share">
+                            <p class="gcx-share__lede"><?= ($c['send_mode'] ?? '') === 'link' ? 'Trimite-i linkul cadoului. Cine îl deschide vede cardul, mesajul tău și codul.' : 'Linkul cadoului, dacă vrei să i-l trimiți și pe mesaj:' ?></p>
+                            <a class="gcx-share__wa" href="https://wa.me/?text=<?= rawurlencode($waText) ?>" target="_blank" rel="noopener">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                                Trimite pe WhatsApp
+                            </a>
+                            <div class="gcx-share__row">
+                                <button type="button" class="gcx-share__btn" data-copy-link="<?= $h($revealUrl) ?>">Copiază linkul</button>
+                                <a class="gcx-share__btn" href="<?= $h($revealUrl) ?>" target="_blank" rel="noopener">Vezi cum arată</a>
+                            </div>
+                        </div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
                 <a href="/evenimente" class="inline-flex items-center gap-2 px-6 py-3 mt-3 font-bold text-white rounded-xl bg-primary">Descoperă evenimente</a>
@@ -197,14 +221,22 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
             <p class="text-gray-500">Pregătim vânzarea. Revino în câteva zile.</p>
         </div>
     <?php else:
-        $selAmount = $old['amount'] ?? 250;
+        // ?suma= și ?livrare=link vin din paginile care trimit aici (ex. Secret Santa)
+        $qSum = (int) ($_GET['suma'] ?? 0);
+        $selAmount = $old['amount'] ?? ($qSum >= 25 && $qSum <= 2000 ? $qSum : 250);
         $isPreset = in_array((int) $selAmount, array_column($amounts, 'value'), true) && floor($selAmount) == $selAmount;
-        $scheduled = ($old['delivery'] ?? '') === 'scheduled';
+        $delivery = in_array($old['delivery'] ?? ($_GET['livrare'] ?? ''), ['scheduled', 'link'], true) ? ($old['delivery'] ?? $_GET['livrare']) : 'instant';
+        $scheduled = $delivery === 'scheduled';
+        $byLinkSel = $delivery === 'link';
+        $occasion = $old['occasion'] ?? '';
+        $occasions = ['' => 'Fără un motiv anume', 'birthday' => 'Zi de naștere', 'christmas' => 'Crăciun', 'thank_you' => 'Mulțumesc', 'congratulations' => 'Felicitări'];
         $pay = $old['payment_method'] ?? 'card';
         ?>
         <form method="POST" id="gc-form" class="gcx" novalidate>
             <input type="hidden" name="amount" value="<?= $h($selAmount) ?>">
-            <input type="hidden" name="delivery" value="<?= $scheduled ? 'scheduled' : 'instant' ?>">
+            <input type="hidden" name="delivery" value="<?= $h($delivery) ?>">
+            <input type="hidden" name="src" value="<?= $h($gcSrc) ?>">
+            <input type="hidden" name="occasion" value="<?= $h($occasion) ?>">
             <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
 
             <div class="gcx__main">
@@ -230,6 +262,9 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                         <div class="gcx-custom__field"><input type="text" inputmode="numeric" id="customAmount" placeholder="300" value="<?= $isPreset ? '' : $h((int) $selAmount) ?>" autocomplete="off"><span>lei</span></div>
                         <span class="gcx-custom__hint" id="customHint">între 25 și 2.000</span>
                     </div>
+                    <?php $md = date('m-d'); if ($md >= '11-01' || $md <= '01-06'): ?>
+                    <a class="gcx-santa" href="/secret-santa">Faci Secret Santa? Uite cum îl dai la petrecere <?= amb_gc_svg('arrow', 16) ?></a>
+                    <?php endif; ?>
                     <div id="gc-ideas" class="gcx-ideas" hidden>
                         <div class="gcx-ideas__head" id="gc-ideas-head" aria-live="polite"></div>
                         <div class="gci__list" id="gc-ideas-list"></div>
@@ -238,18 +273,23 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
 
                 <section class="gcx-step">
                     <div class="gcx-step__head"><span class="gcx-step__n">2</span><h2>Pentru cine e</h2></div>
+                    <div class="gcx-chips" role="radiogroup" aria-label="Ocazia">
+                        <?php foreach ($occasions as $k => $label): $on = $occasion === $k; ?>
+                        <button type="button" class="gcx-chip occasion-option<?= $on ? ' is-on' : '' ?>" data-occasion="<?= $k ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>"><?= $label ?></button>
+                        <?php endforeach; ?>
+                    </div>
                     <div class="gcx-fields">
                         <label class="gcx-field">Numele lui sau al ei<input id="gc-rname" name="recipient_name" type="text" maxlength="120" value="<?= $h($old['recipient_name'] ?? '') ?>" placeholder="Maria"></label>
-                        <label class="gcx-field">Emailul la care ajunge cardul<input id="gc-remail" name="recipient_email" type="email" required autocomplete="off" value="<?= $h($old['recipient_email'] ?? '') ?>" placeholder="maria@exemplu.ro"></label>
+                        <label class="gcx-field" id="gc-remail-wrap"<?= $byLinkSel ? ' hidden' : '' ?>>Emailul la care ajunge cardul<input id="gc-remail" name="recipient_email" type="email"<?= $byLinkSel ? '' : ' required' ?> autocomplete="off" value="<?= $h($old['recipient_email'] ?? '') ?>" placeholder="maria@exemplu.ro"></label>
                         <label class="gcx-field gcx-field--full">Mesajul tău <small><span id="gc-msg-count">0</span>/200</small><textarea id="gc-msg" name="message" maxlength="200" placeholder="La mulți ani! Alege tu unde mergem."><?= $h($old['message'] ?? '') ?></textarea></label>
                         <label class="gcx-field gcx-field--full">Semnat de<input id="gc-from" name="from_name" type="text" maxlength="120" value="<?= $h($old['from_name'] ?? '') ?>" placeholder="Andrei"></label>
                     </div>
                 </section>
 
                 <section class="gcx-step">
-                    <div class="gcx-step__head"><span class="gcx-step__n">3</span><h2>Când ajunge</h2></div>
-                    <div class="gcx-seg" role="radiogroup" aria-label="Când ajunge cardul">
-                        <?php foreach (['instant' => ['Acum', 'imediat după plată'], 'scheduled' => ['Într-o zi anume', 'alegi data și ora']] as $k => [$t, $d]): $on = ($k === 'scheduled') === $scheduled; ?>
+                    <div class="gcx-step__head"><span class="gcx-step__n">3</span><h2>Cum ajunge</h2></div>
+                    <div class="gcx-seg gcx-seg--3" role="radiogroup" aria-label="Cum ajunge cardul">
+                        <?php foreach (['instant' => ['Pe email, acum', 'imediat după plată'], 'scheduled' => ['Pe email, într-o zi anume', 'alegi data și ora'], 'link' => ['Îl trimit eu', 'pe WhatsApp sau mesaj']] as $k => [$t, $d]): $on = $k === $delivery; ?>
                         <button type="button" class="gcx-opt delivery-option<?= $on ? ' is-on' : '' ?>" data-delivery="<?= $k ?>" role="radio" aria-checked="<?= $on ? 'true' : 'false' ?>"><b><?= $t ?></b><span><?= $d ?></span></button>
                         <?php endforeach; ?>
                     </div>
@@ -278,7 +318,7 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                     <?php endif; ?>
                     <div class="gcx-pay gcx-paybox--mobile">
                         <div class="gcx-pay__row"><span>Card cadou</span><b class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</b></div>
-                        <div class="gcx-pay__row"><span>Ajunge</span><b class="gc-when"><?= $scheduled ? 'la data aleasă' : 'imediat după plată' ?></b></div>
+                        <div class="gcx-pay__row"><span>Ajunge</span><b class="gc-when"><?= $byLinkSel ? 'prin linkul tău' : ($scheduled ? 'la data aleasă' : 'imediat după plată') ?></b></div>
                         <div class="gcx-pay__total"><span>Total</span><big class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</big></div>
                         <button type="submit" class="gcx-submit gc-submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><?= $isTester ? 'Simulează plata' : 'Plătește acum' ?></span></button>
                         <p class="gcx-pay__safe"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Plată securizată</p>
@@ -298,6 +338,7 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                             <?php endforeach; ?>
                         </div>
                         <div class="gcx-note">
+                            <div class="gcx-note__occ" id="pv-occ" hidden></div>
                             <div class="gcx-note__to">Pentru <b id="pv-to">cineva drag</b></div>
                             <p class="gcx-note__msg" id="pv-msg" hidden></p>
                             <div class="gcx-note__from" id="pv-from" hidden></div>
@@ -305,7 +346,7 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                     </div>
                     <div class="gcx-pay">
                         <div class="gcx-pay__row"><span>Card cadou</span><b class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</b></div>
-                        <div class="gcx-pay__row"><span>Ajunge</span><b class="gc-when"><?= $scheduled ? 'la data aleasă' : 'imediat după plată' ?></b></div>
+                        <div class="gcx-pay__row"><span>Ajunge</span><b class="gc-when"><?= $byLinkSel ? 'prin linkul tău' : ($scheduled ? 'la data aleasă' : 'imediat după plată') ?></b></div>
                         <div class="gcx-pay__total"><span>Total</span><big class="amount-display"><?= $h(number_format((float) $selAmount, 0, ',', '.')) ?> LEI</big></div>
                         <button type="submit" class="gcx-submit gc-submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><?= $isTester ? 'Simulează plata' : 'Plătește acum' ?></span></button>
                         <p class="gcx-pay__safe"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Plată securizată</p>
@@ -350,6 +391,20 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                 </div>
                 <?php endforeach; ?>
             </div>
+        </section>
+
+        <!-- Soldul unui card primit -->
+        <section class="gcx-bal" id="sold">
+            <div class="gcx-bal__txt">
+                <h2>Ai primit un card cadou?</h2>
+                <p>Vezi cât mai ai pe el și până când e valabil.</p>
+            </div>
+            <form class="gcx-bal__form" id="gc-balance" novalidate>
+                <label class="gcx-field">Codul<input id="gc-bal-code" type="text" autocomplete="off" autocapitalize="characters" placeholder="GC-XXXX-XXXX-XXXX" required></label>
+                <label class="gcx-field">PIN<input id="gc-bal-pin" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="123456" required></label>
+                <button type="submit" class="gcp-btn gcp-btn--sm">Vezi soldul</button>
+                <p class="gcx-bal__out" id="gc-balance-out" role="status" hidden></p>
+            </form>
         </section>
 
         <!-- FAQ Section -->
@@ -507,16 +562,32 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
         }
         [rname, msg, from, first].forEach(function (el) { el.addEventListener('input', note); });
 
+        // ocazia: titlul de pe bilețel și din email
+        var occTitles = { birthday: 'La mulți ani!', christmas: 'Crăciun fericit!', thank_you: 'Îți mulțumesc!', congratulations: 'Felicitări!' };
+        document.querySelectorAll('.occasion-option').forEach(function (o) {
+            o.addEventListener('click', function () {
+                pick('.occasion-option', o);
+                set('occasion', o.dataset.occasion);
+                var t = occTitles[o.dataset.occasion] || '', el = document.getElementById('pv-occ');
+                el.textContent = t;
+                el.hidden = !t;
+            });
+        });
+        (function () { var cur = form.querySelector('[name="occasion"]').value, el = document.getElementById('pv-occ'); el.textContent = occTitles[cur] || ''; el.hidden = !occTitles[cur]; })();
+
         var box = document.getElementById('scheduledDelivery'), date = document.getElementById('deliveryDate');
+        var remailWrap = document.getElementById('gc-remail-wrap'), remail = document.getElementById('gc-remail');
         var local = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
         date.min = local(new Date());
         document.querySelectorAll('.delivery-option').forEach(function (o) {
             o.addEventListener('click', function () {
                 pick('.delivery-option', o);
-                var sch = o.dataset.delivery === 'scheduled';
+                var sch = o.dataset.delivery === 'scheduled', link = o.dataset.delivery === 'link';
                 set('delivery', o.dataset.delivery);
                 box.hidden = !sch;
-                document.querySelectorAll('.gc-when').forEach(function (el) { el.textContent = sch ? 'la data aleasă' : 'imediat după plată'; });
+                remailWrap.hidden = link;
+                remail.required = !link;
+                document.querySelectorAll('.gc-when').forEach(function (el) { el.textContent = link ? 'prin linkul tău' : (sch ? 'la data aleasă' : 'imediat după plată'); });
                 if (sch && !date.value) { var t = new Date(); t.setDate(t.getDate() + 1); date.value = local(t); }
             });
         });
@@ -544,6 +615,47 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
         amount(form.querySelector('[name="amount"]').value);
         note();
         fit();
+    })();
+    </script>
+    <script>
+    (function () {
+        // linkul cadoului, după plată
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-copy-link]');
+            if (!b || !navigator.clipboard) return;
+            navigator.clipboard.writeText(b.getAttribute('data-copy-link')).then(function () {
+                b.textContent = 'Link copiat';
+                setTimeout(function () { b.textContent = 'Copiază linkul'; }, 2000);
+            });
+        });
+
+        // soldul unui card primit
+        var f = document.getElementById('gc-balance');
+        if (!f) return;
+        var out = document.getElementById('gc-balance-out');
+        var lei = function (n) { return Number(n || 0).toLocaleString('ro-RO', { maximumFractionDigits: 2 }) + ' lei'; };
+        f.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var code = document.getElementById('gc-bal-code').value.trim().toUpperCase();
+            var pin = document.getElementById('gc-bal-pin').value.trim();
+            var show = function (t, ok) { out.hidden = false; out.textContent = t; out.className = 'gcx-bal__out' + (ok ? ' is-ok' : ' is-err'); };
+            if (!code || !pin) { show('Scrie codul și PIN-ul din emailul cardului.'); return; }
+            var btn = f.querySelector('button');
+            btn.disabled = true;
+            fetch('/api/proxy.php?action=gift-cards.check', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ code: code, pin: pin }) })
+                .then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
+                .then(function (res) {
+                    var d = res.d && res.d.data;
+                    if (res.status === 429) return show('Prea multe încercări. Încearcă din nou peste o oră.');
+                    if (!d) return show('Codul sau PIN-ul nu e corect.');
+                    var until = d.expires_at ? new Date(d.expires_at).toLocaleDateString('ro-RO') : '';
+                    if (d.status === 'expired') return show('Cardul a expirat' + (until ? ' pe ' + until : '') + '.');
+                    if (!d.is_usable || !(Number(d.balance) > 0)) return show('Pe card nu mai e nicio sumă de folosit.');
+                    show('Mai ai ' + lei(d.balance) + ' pe card' + (until ? ', până pe ' + until : '') + '.', true);
+                })
+                .catch(function () { show('Nu am putut verifica acum. Încearcă din nou.'); })
+                .then(function () { btn.disabled = false; });
+        });
     })();
     </script>
 </body>
