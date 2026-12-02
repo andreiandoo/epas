@@ -2616,7 +2616,7 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
     // Order recovery (guest lookup by order number + email). Tighter
     // throttle on top of the group's 120/min to blunt order-number guessing.
     Route::post('/recover-order', [\App\Http\Controllers\Api\MarketplaceClient\Customer\OrderRecoveryController::class, 'recover'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,recover-order:')
         ->name('api.marketplace-client.customer.recover-order');
     Route::post('/reset-password', [CustomerAuthController::class, 'resetPassword'])
         ->name('api.marketplace-client.customer.reset-password');
@@ -2645,21 +2645,21 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
         Route::get('/support-tickets', [\App\Http\Controllers\Api\MarketplaceClient\Customer\SupportController::class, 'index'])
             ->name('api.marketplace-client.customer.support.index');
         Route::post('/support-tickets', [\App\Http\Controllers\Api\MarketplaceClient\Customer\SupportController::class, 'store'])
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,support-ticket:')
             ->name('api.marketplace-client.customer.support.store');
         Route::get('/support-tickets/{ticket}', [\App\Http\Controllers\Api\MarketplaceClient\Customer\SupportController::class, 'show'])
             ->whereNumber('ticket')
             ->name('api.marketplace-client.customer.support.show');
         Route::post('/support-tickets/{ticket}/messages', [\App\Http\Controllers\Api\MarketplaceClient\Customer\SupportController::class, 'reply'])
             ->whereNumber('ticket')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,support-reply:')
             ->name('api.marketplace-client.customer.support.reply');
         // Saved itineraries from the bilete.online trip planner. The planner itself needs no
         // server -- a plan lives in its URL -- so these only serve the ones kept on an account.
         Route::get('/trip-plans', [\App\Http\Controllers\Api\MarketplaceClient\Customer\TripPlansController::class, 'index'])
             ->name('api.marketplace-client.customer.trip-plans.index');
         Route::post('/trip-plans', [\App\Http\Controllers\Api\MarketplaceClient\Customer\TripPlansController::class, 'store'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,trip-plan:')
             ->name('api.marketplace-client.customer.trip-plans.store');
         Route::get('/trip-plans/{token}', [\App\Http\Controllers\Api\MarketplaceClient\Customer\TripPlansController::class, 'show'])
             ->where('token', '[a-z0-9]{8,32}')
@@ -2690,7 +2690,7 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
         Route::get('/company-invoices', [\App\Http\Controllers\Api\MarketplaceClient\Customer\CompanyInvoiceController::class, 'index'])
             ->name('api.marketplace-client.customer.company-invoices');
         Route::post('/orders/{order}/company-invoice', [\App\Http\Controllers\Api\MarketplaceClient\Customer\CompanyInvoiceController::class, 'request'])
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,company-invoice:')
             ->name('api.marketplace-client.customer.orders.company-invoice');
         Route::get('/orders/{order}/company-invoices/{invoice}/download', [\App\Http\Controllers\Api\MarketplaceClient\Customer\CompanyInvoiceController::class, 'download'])
             ->whereNumber('invoice')
@@ -2877,7 +2877,7 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
         Route::get('/beneficiaries', [\App\Http\Controllers\Api\MarketplaceClient\Customer\BeneficiariesController::class, 'index'])
             ->name('api.marketplace-client.customer.beneficiaries');
         Route::post('/beneficiaries', [\App\Http\Controllers\Api\MarketplaceClient\Customer\BeneficiariesController::class, 'store'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,beneficiary:')
             ->name('api.marketplace-client.customer.beneficiaries.store');
         Route::put('/beneficiaries/{id}', [\App\Http\Controllers\Api\MarketplaceClient\Customer\BeneficiariesController::class, 'update'])
             ->whereNumber('id')
@@ -2890,10 +2890,10 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
         Route::get('/payment-methods', [\App\Http\Controllers\Api\MarketplaceClient\Customer\PaymentMethodsController::class, 'index'])
             ->name('api.marketplace-client.customer.payment-methods');
         Route::post('/payment-methods/setup-intent', [\App\Http\Controllers\Api\MarketplaceClient\Customer\PaymentMethodsController::class, 'createSetupIntent'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,pm-setup:')
             ->name('api.marketplace-client.customer.payment-methods.setup-intent');
         Route::post('/payment-methods/confirm', [\App\Http\Controllers\Api\MarketplaceClient\Customer\PaymentMethodsController::class, 'confirmSetup'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,pm-confirm:')
             ->name('api.marketplace-client.customer.payment-methods.confirm');
         Route::put('/payment-methods/{id}/default', [\App\Http\Controllers\Api\MarketplaceClient\Customer\PaymentMethodsController::class, 'setDefault'])
             ->whereNumber('id')
