@@ -445,6 +445,7 @@ class PayoutResource extends Resource
                                         ])
                                         ->action(function (array $data, $record, $livewire) {
                                             $record->complete($data['payment_reference'], $data['payment_notes'] ?? null);
+                                            \App\Support\Marketplace\MoneyNotice::payoutPaid($record)->send();
                                             $livewire->redirect(static::getUrl('view', ['record' => $record]));
                                         }),
                                 ])->fullWidth(),
@@ -763,6 +764,7 @@ class PayoutResource extends Resource
                     ])
                     ->action(function (MarketplacePayout $record, array $data): void {
                         $record->complete($data['payment_reference'], $data['payment_notes'] ?? null);
+                        \App\Support\Marketplace\MoneyNotice::payoutPaid($record, static::getUrl('view', ['record' => $record]))->send();
                     }),
 
                 Action::make('reject')

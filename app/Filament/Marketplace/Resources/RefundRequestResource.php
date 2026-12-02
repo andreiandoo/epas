@@ -280,10 +280,7 @@ class RefundRequestResource extends Resource
                             // Send notification to customer
                             SendRefundNotificationsJob::dispatch($record, SendRefundNotificationsJob::TYPE_APPROVED);
 
-                            Notification::make()
-                                ->title(__('Refund Approved'))
-                                ->success()
-                                ->send();
+                            \App\Support\Marketplace\MoneyNotice::refundRequestApproved($record->fresh())->send();
                         }),
 
                     Action::make('reject')
@@ -325,11 +322,15 @@ class RefundRequestResource extends Resource
                             $service = app(\App\Services\PaymentRefundService::class);
                             if ($service->isPendingManualRefund($record)) {
                                 $result = $service->retryPendingRefund($record);
-                                Notification::make()
-                                    ->title($result->success ? 'Auto Refund Successful' : 'Auto Refund Failed')
-                                    ->body($result->success ? null : $result->error)
-                                    ->color($result->success ? 'success' : 'danger')
-                                    ->send();
+                                if ($result->success && $record->order) {
+                                    \App\Support\Marketplace\MoneyNotice::refund($record->order, $record->id, $result->refundId, false, ($record->order ? \App\Filament\Marketplace\Resources\OrderResource::getUrl('view', ['record' => $record->order]) : null))->send();
+                                } else {
+                                    Notification::make()
+                                        ->title($result->success ? __('Auto Refund Successful') : __('Auto Refund Failed'))
+                                        ->body($result->success ? null : $result->error)
+                                        ->color($result->success ? 'success' : 'danger')
+                                        ->send();
+                                }
                                 return;
                             }
 
@@ -338,10 +339,9 @@ class RefundRequestResource extends Resource
                                 // Send notification to customer
                                 SendRefundNotificationsJob::dispatch($record->fresh(), SendRefundNotificationsJob::TYPE_COMPLETED);
 
-                                Notification::make()
-                                    ->title(__('Auto Refund Successful'))
-                                    ->success()
-                                    ->send();
+                                $record->order
+                                    ? \App\Support\Marketplace\MoneyNotice::refund($record->order, $record->id, $record->fresh()->payment_refund_id, false, ($record->order ? \App\Filament\Marketplace\Resources\OrderResource::getUrl('view', ['record' => $record->order]) : null))->send()
+                                    : Notification::make()->title(__('Auto Refund Successful'))->success()->send();
                             } else {
                                 $record->refresh();
                                 Notification::make()
@@ -368,10 +368,9 @@ class RefundRequestResource extends Resource
                             $service = app(\App\Services\PaymentRefundService::class);
                             if ($service->isPendingManualRefund($record)) {
                                 $service->completeManualRefund($record, 'manual', $data['reference'] ?: null, auth()->id());
-                                Notification::make()
-                                    ->title(__('Marked as Refunded'))
-                                    ->success()
-                                    ->send();
+                                $record->order
+                                    ? \App\Support\Marketplace\MoneyNotice::refund($record->order, $record->id, $data['reference'] ?: null, false, ($record->order ? \App\Filament\Marketplace\Resources\OrderResource::getUrl('view', ['record' => $record->order]) : null))->send()
+                                    : Notification::make()->title(__('Marked as Refunded'))->success()->send();
                                 return;
                             }
 
@@ -380,10 +379,9 @@ class RefundRequestResource extends Resource
                             // Send notification to customer
                             SendRefundNotificationsJob::dispatch($record, SendRefundNotificationsJob::TYPE_COMPLETED);
 
-                            Notification::make()
-                                ->title(__('Marked as Refunded'))
-                                ->success()
-                                ->send();
+                            $record->order
+                                ? \App\Support\Marketplace\MoneyNotice::refund($record->order, $record->id, $data['reference'] ?: null, false, ($record->order ? \App\Filament\Marketplace\Resources\OrderResource::getUrl('view', ['record' => $record->order]) : null))->send()
+                                : Notification::make()->title(__('Marked as Refunded'))->success()->send();
                         }),
 
                 ActionGroup::make([

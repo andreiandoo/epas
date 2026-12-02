@@ -252,11 +252,8 @@ class OrganizerBalance extends Page
         unset($this->payRefs[$payoutId]);
         $this->organizer->refresh();
 
-        Notification::make()->success()
-            ->title(($payout->decont_series ?: $payout->reference) . ' finalizat')
-            ->body($reference ? "Ref: {$reference}" : 'Fără referință de plată.')
-            ->duration(2500)
-            ->send();
+        // Shorter than the usual 8 s: this list is paid row after row.
+        \App\Support\Marketplace\MoneyNotice::payoutPaid($payout, \App\Filament\Marketplace\Resources\PayoutResource::getUrl('view', ['record' => $payout]))->duration(4000)->send();
 
         $this->dispatch('ep-payout-completed', id: $payoutId);
     }
@@ -326,8 +323,7 @@ class OrganizerBalance extends Page
                 $payout->complete($data['payment_reference'] ?? null, $data['payment_notes'] ?? null);
                 $this->organizer->refresh();
 
-                Notification::make()->success()->title(__('Decont finalizat'))
-                    ->body("Decontul {$payout->reference} a fost marcat finalizat" . (! empty($data['payment_reference']) ? " (ref: {$data['payment_reference']})" : '') . '.')->send();
+                \App\Support\Marketplace\MoneyNotice::payoutPaid($payout, \App\Filament\Marketplace\Resources\PayoutResource::getUrl('view', ['record' => $payout]))->send();
             });
     }
 

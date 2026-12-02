@@ -426,11 +426,7 @@ class PendingPaymentResource extends Resource
                                                 ->get()
                                                 ->each(fn ($inv) => $inv->markAsPaid('manual'));
 
-                                            Notification::make()
-                                                ->title(__('Plată înregistrată'))
-                                                ->body(__('Decontul + facturile organizator au fost marcate ca achitate.'))
-                                                ->success()
-                                                ->send();
+                                            \App\Support\Marketplace\MoneyNotice::payoutPaid($record, null, __('Facturile organizatorului din decont au fost marcate achitate.'))->send();
 
                                             $livewire->redirect(static::getUrl('index'));
                                         }),

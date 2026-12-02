@@ -205,7 +205,7 @@ class EditOrganizerInvoice extends EditRecord
                     return;
                 }
                 $this->record->markAsPaid('manual');
-                Notification::make()->success()->title(__('Factură marcată ca achitată.'))->send();
+                \App\Support\Marketplace\MoneyNotice::invoicePaid($this->record->fresh())->send();
                 $this->fillForm();
             });
 

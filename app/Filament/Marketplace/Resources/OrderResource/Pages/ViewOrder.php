@@ -89,11 +89,7 @@ class ViewOrder extends ViewRecord
                     }
                     $result = app(PaymentRefundService::class)->retryPendingRefund($refund);
                     if ($result->success) {
-                        Notification::make()
-                            ->success()
-                            ->title(__('Rambursare procesată cu succes'))
-                            ->body($result->refundId ? "Referință: {$result->refundId}" : null)
-                            ->send();
+                        \App\Support\Marketplace\MoneyNotice::refund($this->record, $refund->id, $result->refundId)->send();
                         $this->refreshFormData(['status', 'refund_status', 'refunded_amount']);
                     } else {
                         Notification::make()
@@ -153,11 +149,7 @@ class ViewOrder extends ViewRecord
                         (bool) ($data['notify_customer'] ?? true)
                     );
                     if ($result->success) {
-                        Notification::make()
-                            ->success()
-                            ->title(__('Rambursare finalizată'))
-                            ->body("Cererea {$refund->reference} a fost marcată rambursată.")
-                            ->send();
+                        \App\Support\Marketplace\MoneyNotice::refund($this->record, $refund->id, $data['reference'] ?? null)->send();
                         $this->refreshFormData(['status', 'refund_status', 'refunded_amount']);
                     } else {
                         Notification::make()->danger()->title(__('Eroare'))->body($result->error)->send();
@@ -889,7 +881,7 @@ class ViewOrder extends ViewRecord
                         try {
                             $service->issueMarketplaceInvoice($row);
                             $row->update(['last_error' => null]);
-                            Notification::make()->success()->title(__('Factura a fost emisă și trimisă clientului'))->send();
+                            \App\Support\Marketplace\MoneyNotice::companyInvoiceIssued($row)->send();
                         } catch (\Throwable $e) {
                             $row->update(['last_error' => mb_substr($e->getMessage(), 0, 1000)]);
                             Notification::make()->danger()->title(__('Emiterea a eșuat'))->body($e->getMessage())->send();
@@ -1147,11 +1139,7 @@ class ViewOrder extends ViewRecord
         }
 
         if ($result->success) {
-            Notification::make()
-                ->success()
-                ->title($external ? 'Rambursare externă înregistrată' : 'Rambursare procesată cu succes')
-                ->body($result->refundId ? "Referință: {$result->refundId}" : 'Rambursarea a fost înregistrată.')
-                ->send();
+            \App\Support\Marketplace\MoneyNotice::refund($order, $result->refundRequestId, $result->refundId, (bool) $external)->send();
 
             $this->refreshFormData(['status', 'refund_status', 'refunded_amount']);
         } elseif ($result->requiresManual) {

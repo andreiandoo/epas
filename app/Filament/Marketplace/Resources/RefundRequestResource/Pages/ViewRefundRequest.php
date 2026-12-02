@@ -94,10 +94,7 @@ class ViewRefundRequest extends ViewRecord
                 ->visible(fn () => in_array($this->record->status, ['pending', 'under_review']))
                 ->action(function (array $data) {
                     $this->record->approve($data['approved_amount'], $data['notes']);
-                    Notification::make()
-                        ->title(__('Refund Approved'))
-                        ->success()
-                        ->send();
+                    \App\Support\Marketplace\MoneyNotice::refundRequestApproved($this->record->fresh())->send();
                     $this->refreshFormData(['status', 'approved_amount', 'admin_notes']);
                 }),
 
@@ -153,10 +150,9 @@ class ViewRefundRequest extends ViewRecord
                         $this->record->markRefunded($data['reference'], auth()->id());
                     }
 
-                    Notification::make()
-                        ->title(__('Refund Processed'))
-                        ->success()
-                        ->send();
+                    $this->record->order
+                        ? \App\Support\Marketplace\MoneyNotice::refund($this->record->order, $this->record->id, $this->record->fresh()->payment_refund_id, false, ($this->record->order ? \App\Filament\Marketplace\Resources\OrderResource::getUrl('view', ['record' => $this->record->order]) : null))->send()
+                        : Notification::make()->title(__('Refund Processed'))->success()->send();
 
                     $this->refreshFormData(['status', 'refund_reference', 'processed_at']);
                 }),
