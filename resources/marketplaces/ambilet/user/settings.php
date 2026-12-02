@@ -39,7 +39,8 @@ $sections = [
 
 <link rel="stylesheet" href="<?= asset('assets/css/account-passes-tickets.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/account-settings.css') ?>">
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" defer></script>
+<!-- QR pentru 2FA desenat în pagină (cheia secretă nu pleacă la un serviciu extern); aceeași bibliotecă ca aplicația de scanare -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
 
 <?php require_once dirname(__DIR__) . '/includes/user-wrap.php'; ?>
     <div class="ab" id="settings-root">
@@ -214,6 +215,7 @@ $sections = [
                                 <option value="ro" selected>Română</option>
                                 <option value="en">English</option>
                             </select>
+                            <span class="help" id="languageHelp">Biletele și emailurile comenzilor noi vin în limba aleasă, unde evenimentul are traducere.</span>
                         </div>
                         <div class="ab-f"><label for="currency">Moneda</label>
                             <select id="currency" disabled>

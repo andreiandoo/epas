@@ -1604,6 +1604,10 @@ Route::prefix('marketplace-client')->middleware('throttle:120,1')->group(functio
         ->name('api.marketplace-client.newsletter.preferences');
     Route::post('/newsletter/preferences', [NewsletterTrackingController::class, 'updatePreferences'])
         ->name('api.marketplace-client.newsletter.preferences.update');
+    // GDPR export download: the link in the "your data is ready" email. Gated by the
+    // 60-char export_token + expires_at; a browser click carries no API key.
+    Route::get('/customer/gdpr/download/{token}', [\App\Http\Controllers\Api\MarketplaceClient\Customer\DataExportController::class, 'download'])
+        ->name('api.marketplace-client.customer.gdpr.download');
 });
 
 // throttle:marketplace = per API key + IP (AppServiceProvider); the sites call from one server IP.
@@ -2900,7 +2904,7 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
 
         // GDPR export
         Route::post('/gdpr/export', [\App\Http\Controllers\Api\MarketplaceClient\Customer\DataExportController::class, 'request'])
-            ->middleware('throttle:5,60')
+            ->middleware('throttle:5,60,gdpr-export:')
             ->name('api.marketplace-client.customer.gdpr.export');
         Route::get('/gdpr/export/status', [\App\Http\Controllers\Api\MarketplaceClient\Customer\DataExportController::class, 'status'])
             ->name('api.marketplace-client.customer.gdpr.export.status');
@@ -2908,12 +2912,8 @@ Route::prefix('marketplace-client/customer')->middleware(['throttle:120,1', 'mar
 
     // 2FA login step 2 (challenge → token). PUBLIC, no auth required.
     Route::post('/2fa/login', [\App\Http\Controllers\Api\MarketplaceClient\Customer\TwoFactorController::class, 'loginVerify'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,2fa-login:')
         ->name('api.marketplace-client.customer.2fa.login');
-
-    // GDPR export download — public, gated by signed export_token in URL.
-    Route::get('/gdpr/download/{token}', [\App\Http\Controllers\Api\MarketplaceClient\Customer\DataExportController::class, 'download'])
-        ->name('api.marketplace-client.customer.gdpr.download');
 
     // Public transfer acceptance (by token, no auth required)
     Route::post('/transfers/accept-by-token', [CustomerTicketTransferController::class, 'acceptByToken'])

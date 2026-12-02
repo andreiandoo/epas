@@ -92,7 +92,8 @@ class ExportMarketplaceCustomerDataJob implements ShouldQueue
                 'export_generated_at' => now()->toIso8601String(),
                 'customer_id'         => $customer->id,
                 'marketplace_client_id' => $customer->marketplace_client_id,
-                'note' => 'Acesta este un export al datelor tale personale stocate de bilete.online. Comenzile, biletele și facturile sunt incluse parțial; pentru documentele fiscale complete contactează suportul.',
+                'marketplace'         => $customer->marketplaceClient?->name,
+                'note' => 'Acesta este un export al datelor tale personale stocate de ' . ($customer->marketplaceClient?->name ?: 'platformă') . '. Comenzile, biletele și facturile sunt incluse parțial; pentru documentele fiscale complete contactează suportul.',
             ],
 
             'profile' => array_merge(
@@ -215,9 +216,9 @@ class ExportMarketplaceCustomerDataJob implements ShouldQueue
         }
 
         $zip->addFromString('README.txt',
-            "bilete.online — export GDPR\n" .
+            ($data['meta']['marketplace'] ?? 'Export') . " — export GDPR\n" .
             "Generat: " . now()->toIso8601String() . "\n\n" .
-            "Acest arhivă conține datele personale stocate de bilete.online despre contul tău.\n" .
+            "Această arhivă conține datele personale stocate despre contul tău.\n" .
             "Fiecare fișier .json conține un set logic de date.\n" .
             "Link-ul de descărcare e valabil 14 zile.\n"
         );
@@ -235,17 +236,19 @@ class ExportMarketplaceCustomerDataJob implements ShouldQueue
 
     protected function sendReadyEmail(MarketplaceCustomer $customer, MarketplaceCustomerGdprRequest $req): void
     {
-        $downloadUrl = url('/marketplace-client/customer/gdpr/download/' . $req->export_token);
+        $downloadUrl = route('api.marketplace-client.customer.gdpr.download', ['token' => $req->export_token]);
         $expiresAt   = $req->expires_at?->format('d.m.Y H:i');
+        // Marketplace name in the text (the email used to say bilete.online to every client)
+        $brand = htmlspecialchars((string) ($customer->marketplaceClient?->name ?: 'contul tău'));
 
-        $html = '<!doctype html><html><body style="font-family:Hanken Grotesk,Arial,sans-serif;color:#1B1714;background:#F4EFE3;padding:24px">'
-            . '<h1 style="font-family:Fraunces,Georgia,serif;color:#1B1714;font-size:32px;margin:0 0 16px">Exportul datelor tale e gata</h1>'
+        $html = '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#1E293B;background:#F8FAFC;padding:24px">'
+            . '<h1 style="color:#1E293B;font-size:26px;margin:0 0 16px">Exportul datelor tale e gata</h1>'
             . '<p>Salut' . ($customer->first_name ? ' ' . htmlspecialchars($customer->first_name) : '') . ',</p>'
-            . '<p>Ai cerut un export al datelor tale personale stocate de bilete.online. Arhiva ZIP e pregătită.</p>'
-            . '<p style="margin:24px 0"><a href="' . $downloadUrl . '" style="background:#E84527;color:#F4EFE3;padding:14px 28px;border-radius:9999px;font-weight:700;text-decoration:none;display:inline-block">Descarcă arhiva</a></p>'
-            . '<p style="font-size:14px;color:#5A4F41">Link-ul e valabil până la <strong>' . $expiresAt . '</strong>. După această dată va trebui să reiei cererea din /cont/setari → Privacy.</p>'
-            . '<hr style="border:none;border-top:1px solid rgba(27,23,20,.12);margin:24px 0">'
-            . '<p style="font-size:13px;color:#5A4F41">Dacă nu ai cerut acest export, contactează imediat suportul bilete.online.</p>'
+            . '<p>Ai cerut un export al datelor tale personale stocate de ' . $brand . '. Arhiva ZIP e pregătită.</p>'
+            . '<p style="margin:24px 0"><a href="' . $downloadUrl . '" style="background:#1E293B;color:#FFFFFF;padding:14px 28px;border-radius:12px;font-weight:700;text-decoration:none;display:inline-block">Descarcă arhiva</a></p>'
+            . '<p style="font-size:14px;color:#64748B">Linkul e valabil până la <strong>' . $expiresAt . '</strong>. După această dată poți cere o arhivă nouă din contul tău, la Setări.</p>'
+            . '<hr style="border:none;border-top:1px solid #E2E8F0;margin:24px 0">'
+            . '<p style="font-size:13px;color:#64748B">Dacă nu ai cerut acest export, contactează imediat echipa ' . $brand . '.</p>'
             . '</body></html>';
 
         try {
@@ -271,7 +274,7 @@ class ExportMarketplaceCustomerDataJob implements ShouldQueue
         }
 
         Mail::raw("Arhiva ta GDPR e gata. Descarcă: $downloadUrl (valabil până la $expiresAt)", function ($m) use ($customer) {
-            $m->to($customer->email)->subject('Datele tale sunt gata de descărcat — bilete.online');
+            $m->to($customer->email)->subject('Datele tale sunt gata de descărcat');
         });
     }
 }

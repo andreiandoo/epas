@@ -105,7 +105,7 @@ class DataExportController extends BaseController
 
         $row->update(['downloaded_at' => now()]);
 
-        $filename = 'bilete-online-export-' . $row->marketplace_customer_id . '-' . $row->id . '.zip';
+        $filename = 'export-date-' . $row->marketplace_customer_id . '-' . $row->id . '.zip';
         return Storage::disk('local')->download($row->export_file_path, $filename, [
             'Content-Type' => 'application/zip',
         ]);
@@ -115,7 +115,7 @@ class DataExportController extends BaseController
     {
         $downloadUrl = null;
         if ($r->isReady() && $r->export_token) {
-            $downloadUrl = url('/marketplace-client/customer/gdpr/download/' . $r->export_token);
+            $downloadUrl = route('api.marketplace-client.customer.gdpr.download', ['token' => $r->export_token]);
         }
         return [
             'id'              => $r->id,

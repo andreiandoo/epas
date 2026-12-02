@@ -277,6 +277,26 @@ const SettingsPage = {
         }
     },
 
+    async saveLanguage(select) {
+        const help = document.getElementById('languageHelp');
+        const previous = this.customer?.locale || 'ro';
+        const text = 'Biletele și emailurile comenzilor noi vin în limba aleasă, unde evenimentul are traducere.';
+        help.textContent = 'Se salvează…';
+        try {
+            const response = await AmbiletAPI.customer.updateProfile({ locale: select.value });
+            if (!response.success) throw new Error(response.message || 'Eroare la salvare');
+            if (response.data?.customer) this.customer = response.data.customer;
+            else if (this.customer) this.customer.locale = select.value;
+            help.innerHTML = `<span style="color:#047857;font-weight:700">Salvat.</span>&nbsp;${text}`;
+            setTimeout(() => { help.textContent = text; }, 3000);
+        } catch (error) {
+            console.error('Save language error:', error);
+            select.value = previous;
+            help.textContent = text;
+            AmbiletNotifications.error('Nu am putut salva limba. Încearcă din nou.');
+        }
+    },
+
     status(el, kind) {
         if (!el) return;
         clearTimeout(el._t);
@@ -355,9 +375,11 @@ const SettingsPage = {
                 </div>
             </div>`;
             const qrBox = document.getElementById('twofaQr');
-            if (window.QRCode && d.qr_url) {
-                const canvas = document.createElement('canvas');
-                QRCode.toCanvas(canvas, d.qr_url, { width: 300, margin: 1 }, (err) => { if (!err) qrBox.appendChild(canvas); });
+            if (typeof window.qrcode === 'function' && d.qr_url) {
+                const qr = window.qrcode(0, 'M');
+                qr.addData(d.qr_url);
+                qr.make();
+                qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
             } else {
                 qrBox.innerHTML = '<p style="font-size:12px;text-align:center">Folosește cheia de alături.</p>';
             }
@@ -470,7 +492,7 @@ const SettingsPage = {
         }
         list.innerHTML = sessions.map((s) => {
             const mobile = /android|ios|iphone|ipad/i.test(`${s.os || ''} ${s.device || ''}`);
-            const name = s.platform === 'web' ? s.device : (s.device && s.device.length < 40 ? s.device : 'Dispozitiv');
+            const name = this.sessionName(s);
             const when = s.is_current ? 'activ acum' : (s.last_used_at ? 'ultima dată ' + this.ago(s.last_used_at) : 'conectat ' + this.ago(s.created_at));
             const ip = s.ip ? ` · IP ${s.ip}` : '';
             return `<div class="ab-sess">
@@ -480,6 +502,18 @@ const SettingsPage = {
             </div>`;
         }).join('');
         this.sessions = sessions;
+    },
+
+    // Token names are technical ("web|Chrome|Windows|ip", "admin-impersonation"); show them in words.
+    sessionName(s) {
+        if (s.platform === 'web') {
+            const browser = s.browser && s.browser !== 'Browser' ? s.browser : 'Browser necunoscut';
+            const os = s.os && s.os !== 'Device' ? s.os : 'dispozitiv necunoscut';
+            return `${browser} · ${os}`;
+        }
+        const raw = String(s.device || '');
+        if (raw.startsWith('admin-impersonation')) return 'Echipa AmBilet (asistență)';
+        return 'Aplicație sau sesiune mai veche';
     },
 
     async revokeSession(btn) {
@@ -672,6 +706,7 @@ const SettingsPage = {
             if (t === 'drop' && e.dataTransfer?.files?.[0]) this.uploadAvatar(e.dataTransfer.files[0]);
         }));
 
+        document.getElementById('language').addEventListener('change', (e) => this.saveLanguage(e.target));
         document.getElementById('deleteAccountBtn').addEventListener('click', () => this.openDelete());
         document.getElementById('deleteModal').addEventListener('click', (e) => {
             if (e.target.id === 'deleteModal' || e.target.closest('[data-close-delete]')) this.closeDelete();

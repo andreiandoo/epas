@@ -349,6 +349,8 @@ class AuthController extends BaseController
             'state' => 'nullable|string|max:100',
             'postal_code' => 'nullable|string|max:20',
             'country' => 'nullable|string|max:2',
+            // Preferred language: becomes the language of new orders (tickets, emails) when the site sends none.
+            'locale' => ['sometimes', \Illuminate\Validation\Rule::in(config('locales.available', ['ro', 'en']))],
         ]);
 
         $customer->update($validated);

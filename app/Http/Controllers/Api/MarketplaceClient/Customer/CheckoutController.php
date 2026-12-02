@@ -342,6 +342,7 @@ class CheckoutController extends BaseController
                     'status' => 'active',
                 ]
             );
+            $checkoutLocale = $checkoutLocale ?? $this->preferredLocale($customer);
 
             if ($customer->wasRecentlyCreated) {
                 if ($plainPassword) {
@@ -1838,6 +1839,7 @@ class CheckoutController extends BaseController
                     'status'     => 'active',
                 ]
             );
+            $checkoutLocale = $checkoutLocale ?? $this->preferredLocale($customer);
 
             if ($customer->wasRecentlyCreated) {
                 if ($plainPassword) {
@@ -2132,6 +2134,17 @@ class CheckoutController extends BaseController
         } catch (\Throwable $e) {
             // Diagnostics only — never block a checkout.
         }
+    }
+
+    /**
+     * Language the customer picked in /cont/setari, used when the site sends none.
+     * 'ro' (the column default) returns null so existing orders keep Order.locale = NULL.
+     */
+    protected function preferredLocale(MarketplaceCustomer $customer): ?string
+    {
+        $locale = $customer->locale;
+
+        return $locale && $locale !== 'ro' && in_array($locale, config('locales.available', []), true) ? $locale : null;
     }
 
     /**
