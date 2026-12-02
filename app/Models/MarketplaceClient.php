@@ -83,10 +83,14 @@ class MarketplaceClient extends Model
         'next_billing_date' => 'date',
         'last_billing_date' => 'date',
         'payment_fees' => 'array',
+        'previous_api_key_expires_at' => 'datetime',
+        'previous_api_key_last_used_at' => 'datetime',
+        'api_key_rotated_at' => 'datetime',
     ];
 
     protected $hidden = [
         'api_secret',
+        'previous_api_key',
     ];
 
     /**
@@ -110,9 +114,16 @@ class MarketplaceClient extends Model
 
         // MarketplaceClientAuth caches the client per API key for 10 minutes;
         // drop it on save so settings (e.g. VAT payer / rate) apply at once.
+        // After a rotation the old and the retired keys are dropped as well.
         static::saved(function ($client) {
-            if (!empty($client->api_key)) {
-                \Illuminate\Support\Facades\Cache::forget("marketplace_client_api_{$client->api_key}");
+            $keys = array_filter(array_unique([
+                $client->api_key,
+                $client->getOriginal('api_key'),
+                $client->previous_api_key,
+                $client->getOriginal('previous_api_key'),
+            ]));
+            foreach ($keys as $key) {
+                \Illuminate\Support\Facades\Cache::forget("marketplace_client_api_{$key}");
             }
         });
     }
@@ -314,10 +325,48 @@ class MarketplaceClient extends Model
      */
     public function regenerateApiCredentials(): void
     {
-        $this->update([
+        // Immediate: the old key stops at once, and a key kept from a rotation goes too.
+        $this->forceFill([
             'api_key' => 'mpc_' . Str::random(60),
             'api_secret' => hash('sha256', Str::random(64)),
-        ]);
+            'previous_api_key' => null,
+            'previous_api_key_expires_at' => null,
+            'previous_api_key_last_used_at' => null,
+            'api_key_rotated_at' => now(),
+        ])->save();
+    }
+
+    /**
+     * Rotation without downtime: a new key, while the current one keeps working as the previous key until
+     * $graceDays pass (null = until retired by hand). Returns the new key.
+     */
+    public function rotateApiKey(?int $graceDays): string
+    {
+        $new = 'mpc_' . Str::random(60);
+        $this->forceFill([
+            'previous_api_key' => $this->api_key,
+            'previous_api_key_expires_at' => $graceDays ? now()->addDays($graceDays) : null,
+            'previous_api_key_last_used_at' => null,
+            'api_key' => $new,
+            'api_key_rotated_at' => now(),
+        ])->save();
+
+        return $new;
+    }
+
+    /** The previous key stops working now. */
+    public function retirePreviousApiKey(): void
+    {
+        $this->forceFill([
+            'previous_api_key' => null,
+            'previous_api_key_expires_at' => null,
+        ])->save();
+    }
+
+    public function hasActivePreviousApiKey(): bool
+    {
+        return !empty($this->previous_api_key)
+            && ($this->previous_api_key_expires_at === null || $this->previous_api_key_expires_at->isFuture());
     }
 
     /**

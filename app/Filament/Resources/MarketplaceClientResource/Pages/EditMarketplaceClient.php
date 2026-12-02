@@ -33,13 +33,14 @@ class EditMarketplaceClient extends EditRecord
                 }),
             Actions\ViewAction::make(),
             Actions\DeleteAction::make(),
+            ...MarketplaceClientResource::keyRotationActions(),
             Actions\Action::make('regenerate_api_key')
                 ->label('Regenerate API Key')
                 ->icon('heroicon-o-key')
                 ->color('warning')
                 ->requiresConfirmation()
                 ->modalHeading('Regenerate API Credentials')
-                ->modalDescription('This will invalidate the current API key. The client will need to update their integration.')
+                ->modalDescription('This invalidates the current API key and the API secret at once. For a change without downtime use "Rotate API key".')
                 ->action(function () {
                     $this->record->regenerateApiCredentials();
                     $this->refreshFormData(['api_key', 'api_secret']);

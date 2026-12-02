@@ -207,6 +207,11 @@ class MarketplaceClientResource extends Resource
                                         ->revealable()
                                         ->helperText('Keep this secret! Use it to authenticate API requests.')
                                         ->copyable(),
+
+                                    Forms\Components\Placeholder::make('previous_api_key_status')
+                                        ->label('Previous API key (rotation)')
+                                        ->content(fn ($record) => static::previousKeyStatus($record))
+                                        ->columnSpanFull(),
                                 ])
                                 ->columns(2)
                                 ->visible(fn ($record) => $record !== null),
@@ -537,6 +542,75 @@ class MarketplaceClientResource extends Resource
             'create' => MarketplaceClientResource\Pages\CreateMarketplaceClient::route('/create'),
             'view' => MarketplaceClientResource\Pages\ViewMarketplaceClient::route('/{record}'),
             'edit' => MarketplaceClientResource\Pages\EditMarketplaceClient::route('/{record}/edit'),
+        ];
+    }
+
+    public static function previousKeyStatus($record): string
+    {
+        if (! $record || empty($record->previous_api_key)) {
+            return 'None. "Rotate API key" keeps the current key working for a while next to the new one.';
+        }
+        $until = $record->previous_api_key_expires_at
+            ? ($record->previous_api_key_expires_at->isFuture() ? 'works until ' . $record->previous_api_key_expires_at->timezone('Europe/Bucharest')->format('d.m.Y H:i') : 'expired on ' . $record->previous_api_key_expires_at->timezone('Europe/Bucharest')->format('d.m.Y H:i'))
+            : 'works until retired';
+        $used = $record->previous_api_key_last_used_at
+            ? 'last used ' . $record->previous_api_key_last_used_at->timezone('Europe/Bucharest')->format('d.m.Y H:i')
+            : 'not used since the rotation';
+
+        return 'Ends in …' . substr($record->previous_api_key, -6) . ', ' . $until . ', ' . $used . '.';
+    }
+
+    /** Rotate without downtime + retire the previous key (Edit and View pages). */
+    public static function keyRotationActions(): array
+    {
+        return [
+            \Filament\Actions\Action::make('rotate_api_key')
+                ->label('Rotate API key')
+                ->icon('heroicon-o-arrow-path-rounded-square')
+                ->color('gray')
+                ->modalHeading('Rotate the API key')
+                ->modalDescription('A new key is created. The current key keeps working until the end of the period below, so the site and the apps can be updated first. The API secret does not change.')
+                ->form([
+                    \Filament\Forms\Components\Select::make('grace')
+                        ->label('The current key keeps working for')
+                        ->options(['7' => '7 days', '30' => '30 days', '90' => '90 days', '0' => 'Until I retire it'])
+                        ->default('30')
+                        ->required(),
+                ])
+                ->action(function (array $data, $record, $livewire) {
+                    $new = $record->rotateApiKey(((int) $data['grace']) ?: null);
+                    \Illuminate\Support\Facades\Log::channel('marketplace')->warning('API key rotated', [
+                        'client_id' => $record->id,
+                        'by_user' => auth()->id(),
+                        'grace_days' => (int) $data['grace'] ?: null,
+                    ]);
+                    if (method_exists($livewire, 'refreshFormData')) {
+                        $livewire->refreshFormData(['api_key']);
+                    }
+                    \Filament\Notifications\Notification::make()
+                        ->title('API key rotated')
+                        ->body("New API key: {$new}\n\nPut it in the site and the apps; the old key keeps working until then.")
+                        ->success()
+                        ->persistent()
+                        ->send();
+                }),
+
+            \Filament\Actions\Action::make('retire_previous_api_key')
+                ->label('Retire previous key')
+                ->icon('heroicon-o-no-symbol')
+                ->color('danger')
+                ->visible(fn ($record) => ! empty($record->previous_api_key))
+                ->requiresConfirmation()
+                ->modalHeading('Retire the previous API key')
+                ->modalDescription(fn ($record) => 'Requests with the previous key get 401 from now on. ' . static::previousKeyStatus($record))
+                ->action(function ($record) {
+                    $record->retirePreviousApiKey();
+                    \Illuminate\Support\Facades\Log::channel('marketplace')->warning('Previous API key retired', [
+                        'client_id' => $record->id,
+                        'by_user' => auth()->id(),
+                    ]);
+                    \Filament\Notifications\Notification::make()->title('Previous API key retired')->success()->send();
+                }),
         ];
     }
 }

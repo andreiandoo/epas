@@ -56,12 +56,22 @@ class MarketplaceClientAuth
             return $this->handleWhitelabelKey($request, $next, $apiKey);
         }
 
-        // Find marketplace client by API key (cached for 10 minutes)
+        // Find marketplace client by API key (cached for 10 minutes); after a rotation the previous key works too
         $client = Cache::remember(
             "marketplace_client_api_{$apiKey}",
             now()->addMinutes(10),
             fn () => MarketplaceClient::where('api_key', $apiKey)->first()
+                ?? (self::hasPreviousKeyColumn() ? MarketplaceClient::where('previous_api_key', $apiKey)->first() : null)
         );
+
+        $viaPreviousKey = false;
+        if ($client && !hash_equals((string) $client->api_key, (string) $apiKey)) {
+            if ($client->hasActivePreviousApiKey() && hash_equals((string) $client->previous_api_key, (string) $apiKey)) {
+                $viaPreviousKey = true;
+            } else {
+                $client = null; // retired or expired previous key, or a stale cache entry
+            }
+        }
 
         if (!$client) {
             $this->logFailedAttempt($request, 'invalid_api_key');
@@ -99,6 +109,10 @@ class MarketplaceClientAuth
 
         // Attach client to request for use in controllers
         $request->attributes->set('marketplace_client', $client);
+
+        if ($viaPreviousKey) {
+            $this->notePreviousKeyUse($request, $client);
+        }
 
         // Log successful API call
         $this->logApiCall($request, $client);
@@ -364,6 +378,57 @@ class MarketplaceClientAuth
     /**
      * Log a successful API call.
      */
+    private static ?bool $previousKeyColumn = null;
+
+    /** The rotation columns exist (migration ran); never breaks the API if not. */
+    private static function hasPreviousKeyColumn(): bool
+    {
+        if (self::$previousKeyColumn !== null) {
+            return self::$previousKeyColumn;
+        }
+        try {
+            if (Cache::get('mpc_previous_api_key_column')) {
+                return self::$previousKeyColumn = true;
+            }
+            $has = \Illuminate\Support\Facades\Schema::hasColumn('marketplace_clients', 'previous_api_key');
+            if ($has) {
+                Cache::forever('mpc_previous_api_key_column', true);
+            }
+
+            return self::$previousKeyColumn = $has;
+        } catch (\Throwable $e) {
+            return self::$previousKeyColumn = false;
+        }
+    }
+
+    /**
+     * Old key still in use (site or app not updated yet): last use on the client, at most every 10 minutes,
+     * and one log line per day per client with where it came from.
+     */
+    protected function notePreviousKeyUse(Request $request, MarketplaceClient $client): void
+    {
+        $clientId = $client->id;
+        if (Cache::add("mpc_prev_key_used_{$clientId}", 1, now()->addMinutes(10))) {
+            app()->terminating(function () use ($clientId) {
+                try {
+                    MarketplaceClient::whereKey($clientId)->toBase()->update(['previous_api_key_last_used_at' => now()]);
+                } catch (\Throwable $e) {
+                    // stats only
+                }
+            });
+        }
+        if (Cache::add("mpc_prev_key_logged_{$clientId}_" . now()->format('Ymd'), 1, now()->endOfDay())) {
+            Log::channel('marketplace')->notice('Previous API key used', [
+                'client_id' => $clientId,
+                'client_name' => $client->name,
+                'ip' => $request->ip(),
+                'origin' => $request->header('Origin'),
+                'user_agent' => $request->userAgent(),
+                'endpoint' => $request->path(),
+            ]);
+        }
+    }
+
     protected function logApiCall(Request $request, MarketplaceClient $client): void
     {
         Log::channel('marketplace')->info('Marketplace API call', [
