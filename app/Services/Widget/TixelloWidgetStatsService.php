@@ -321,8 +321,11 @@ class TixelloWidgetStatsService
      */
     private function ticketsQuery(): \Illuminate\Database\Eloquent\Builder
     {
-        return Ticket::query()
-            ->whereIn('status', ['valid', 'used', 'checked_in']);
+        /* Test POS iese, ca în panoul de admin: sunt bilete de probă. */
+        return \App\Support\TestPos::excludeTickets(
+            Ticket::query()->whereIn('status', ['valid', 'used', 'checked_in']),
+            'tickets.ticket_type_id'
+        );
     }
 
     /**
@@ -344,7 +347,8 @@ class TixelloWidgetStatsService
            calculul de comision (TixelloRevenueService), unde e corect —
            Tixello nu a încasat comision pe importuri istorice. */
         $query = Order::query()
-            ->whereIn('status', $this->saleStatuses());
+            ->whereIn('status', $this->saleStatuses())
+            ->tap(fn ($q) => \App\Support\TestPos::excludeOrders($q, 'orders.source'));
 
         if ($from && $to) {
             $query->whereBetween($this->todayColumn(), [$from, $to]);
