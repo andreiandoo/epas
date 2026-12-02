@@ -84,8 +84,12 @@ if (!function_exists('amb_gc_tier')) {
                 $icon = '<svg class="gcd__ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
                 break;
             case 'concert':
-                $extra = '<span class="gcd__beam gcd__beam--1"></span><span class="gcd__beam gcd__beam--2"></span><span class="gcd__beam gcd__beam--3"></span>'
-                    . '<svg class="gcd__crowd" viewBox="0 0 360 62" preserveAspectRatio="none" aria-hidden="true"><path fill="#0F172A" d="M0 62V40c8-6 14-6 20-2l6-22 5 22c6-6 14-8 22-2 6-4 12-4 18 0l4-26 6 26c8-6 16-6 24 0 6-5 13-5 19 0 8-7 16-7 24-1l7-24 5 24c7-5 14-5 21 0 6-4 13-4 19 0 7-6 15-6 22 0l5-28 6 28c7-5 15-5 22 0 6-4 13-4 19 0 7-5 14-5 21 0 6-3 12-3 18 0 6-6 14-6 20-1l6-20 5 20c4-2 9-2 12 0V62z"/></svg>';
+                // egalizator: înălțimi fixe, ca toate cardurile Concert să arate la fel
+                $bars = '';
+                foreach ([38, 62, 48, 84, 56, 100, 72, 44, 90, 64, 52, 80, 36, 70, 94, 58, 42, 76, 50, 66, 34, 60] as $i => $hgt) {
+                    $bars .= '<i style="height:' . $hgt . '%;animation-delay:-' . (($i * 37) % 100) / 100 . 's"></i>';
+                }
+                $extra = '<span class="gcd__rings"></span><span class="gcd__eq">' . $bars . '</span>';
                 $icon = '<svg class="gcd__ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
                 break;
             case 'premiera':
@@ -273,10 +277,9 @@ if (!function_exists('amb_gc_tier')) {
                     . '<span>Ai pe cineva care ar fi vrut să vină? <a href="' . $url . '">Trimite-i un card cadou</a></span></div>';
 
             case 'account':
-                return $css . '<div class="gcp-red">' . amb_gc_card(null, 'gala')
-                    . '<span class="gcp-red__title">Se apropie o zi de naștere?</span>'
-                    . '<span class="gcp-red__lede">Programează cardul cadou și ajunge pe email chiar în ziua aceea.</span>'
-                    . '<a class="gcp-btn gcp-btn--sm gcp-btn--white" href="' . $url . '">Programează un card</a></div>';
+                return $css . '<a class="gcp-acc" href="' . $url . '">' . amb_gc_card(null, 'gala')
+                    . '<span class="gcp-acc__row"><span class="gcp-acc__title">Dăruiește o seară</span>'
+                    . '<span class="gcp-acc__go">de la 25 lei ' . amb_gc_svg('arrow', 16) . '</span></span></a>';
 
             case 'tickets_empty':
                 return $css . '<div class="gcp-line gcp-line--plain" style="max-width:520px;margin:18px auto 0;text-align:left">' . amb_gc_svg('gift', 20, ' style="color:#A51C30"')
