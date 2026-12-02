@@ -212,6 +212,11 @@ class MarketplaceClientResource extends Resource
                                         ->label('Previous API key (rotation)')
                                         ->content(fn ($record) => static::previousKeyStatus($record))
                                         ->columnSpanFull(),
+
+                                    Forms\Components\Placeholder::make('app_keys_status')
+                                        ->label('App keys (mobile apps)')
+                                        ->content(fn ($record) => static::appKeysStatus($record))
+                                        ->columnSpanFull(),
                                 ])
                                 ->columns(2)
                                 ->visible(fn ($record) => $record !== null),
@@ -560,10 +565,81 @@ class MarketplaceClientResource extends Resource
         return 'Ends in …' . substr($record->previous_api_key, -6) . ', ' . $until . ', ' . $used . '.';
     }
 
-    /** Rotate without downtime + retire the previous key (Edit and View pages). */
+    public static function appKeysStatus($record): string
+    {
+        try {
+            $keys = $record ? \App\Models\MarketplaceAppKey::where('marketplace_client_id', $record->id)->whereNull('revoked_at')->orderBy('id')->get() : collect();
+        } catch (\Throwable $e) {
+            return 'Not available yet (run the migration).';
+        }
+        if ($keys->isEmpty()) {
+            return 'None. The apps use the marketplace key; "Create app key" makes a key that only opens the organizer, venue-owner and POS endpoints.';
+        }
+
+        return $keys->map(fn ($k) => $k->label . ' (…' . $k->key_suffix . '), created ' . $k->created_at->timezone('Europe/Bucharest')->format('d.m.Y')
+            . ', ' . ($k->last_used_at ? 'last used ' . $k->last_used_at->timezone('Europe/Bucharest')->format('d.m.Y H:i') : 'not used yet'))
+            ->implode(' · ');
+    }
+
+    /** Rotate without downtime + retire the previous key + app keys (Edit and View pages). */
     public static function keyRotationActions(): array
     {
         return [
+            \Filament\Actions\Action::make('create_app_key')
+                ->label('Create app key')
+                ->icon('heroicon-o-device-phone-mobile')
+                ->color('gray')
+                ->modalHeading('Create an app key')
+                ->modalDescription('For the mobile apps (scan / POS). It only opens the organizer, venue-owner and POS endpoints, so it can ship inside the APK. Shown once.')
+                ->form([
+                    \Filament\Forms\Components\TextInput::make('label')
+                        ->label('Name')
+                        ->default('Mobile apps ' . now()->format('Y-m'))
+                        ->required()
+                        ->maxLength(120),
+                ])
+                ->action(function (array $data, $record) {
+                    [$row, $plain] = \App\Models\MarketplaceAppKey::issue($record, $data['label']);
+                    \Illuminate\Support\Facades\Log::channel('marketplace')->warning('App API key created', [
+                        'client_id' => $record->id,
+                        'app_key_id' => $row->id,
+                        'by_user' => auth()->id(),
+                    ]);
+                    \Filament\Notifications\Notification::make()
+                        ->title('App key created')
+                        ->body("App key: {$plain}
+
+Copy it now, it is not shown again.")
+                        ->success()
+                        ->persistent()
+                        ->send();
+                }),
+
+            \Filament\Actions\Action::make('revoke_app_key')
+                ->label('Revoke app key')
+                ->icon('heroicon-o-no-symbol')
+                ->color('danger')
+                ->visible(fn ($record) => rescue(fn () => \App\Models\MarketplaceAppKey::where('marketplace_client_id', $record->id)->whereNull('revoked_at')->exists(), false, false))
+                ->modalHeading('Revoke an app key')
+                ->modalDescription('Apps that still use it get 401 from then on.')
+                ->form([
+                    \Filament\Forms\Components\Select::make('app_key_id')
+                        ->label('Key')
+                        ->options(fn ($record) => \App\Models\MarketplaceAppKey::where('marketplace_client_id', $record->id)->whereNull('revoked_at')->get()
+                            ->mapWithKeys(fn ($k) => [$k->id => $k->label . ' (…' . $k->key_suffix . ')' . ($k->last_used_at ? ', last used ' . $k->last_used_at->timezone('Europe/Bucharest')->format('d.m.Y H:i') : '')])->all())
+                        ->required(),
+                ])
+                ->action(function (array $data, $record) {
+                    $key = \App\Models\MarketplaceAppKey::where('marketplace_client_id', $record->id)->find($data['app_key_id']);
+                    $key?->revoke();
+                    \Illuminate\Support\Facades\Log::channel('marketplace')->warning('App API key revoked', [
+                        'client_id' => $record->id,
+                        'app_key_id' => $key?->id,
+                        'by_user' => auth()->id(),
+                    ]);
+                    \Filament\Notifications\Notification::make()->title('App key revoked')->success()->send();
+                }),
+
             \Filament\Actions\Action::make('rotate_api_key')
                 ->label('Rotate API key')
                 ->icon('heroicon-o-arrow-path-rounded-square')

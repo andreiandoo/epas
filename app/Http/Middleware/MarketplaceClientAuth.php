@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\MarketplaceAppKey;
 use App\Models\MarketplaceClient;
 use App\Models\MarketplaceWhitelabelKey;
 use Closure;
@@ -49,6 +50,11 @@ class MarketplaceClientAuth
                 'success' => false,
                 'message' => 'API key is required',
             ], 401);
+        }
+
+        // Mobile apps (scan / POS): restricted key, handled separately
+        if (MarketplaceAppKey::isAppKey($apiKey)) {
+            return $this->handleAppKey($request, $next, $apiKey);
         }
 
         // Whitelabel site of an organizer: restricted key, handled separately
@@ -148,6 +154,65 @@ class MarketplaceClientAuth
      * scopeViolation). The client's IP/domain restrictions are not applied:
      * they describe the marketplace's own servers, not the organizer's.
      */
+    protected function handleAppKey(Request $request, Closure $next, string $apiKey): Response
+    {
+        try {
+            $key = MarketplaceAppKey::resolve($apiKey);
+        } catch (\Throwable $e) {
+            $key = null; // table not migrated yet
+        }
+
+        if (!$key) {
+            $this->logFailedAttempt($request, 'invalid_api_key');
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid API key',
+            ], 401);
+        }
+
+        $client = MarketplaceClient::find($key->marketplace_client_id);
+        if (!$client || !$client->isActive()) {
+            $this->logFailedAttempt($request, 'inactive_client', $client);
+            return response()->json([
+                'success' => false,
+                'message' => 'Marketplace client account is not active',
+            ], 403);
+        }
+
+        if (!MarketplaceAppKey::allows($request)) {
+            Log::channel('marketplace')->warning('App API key used outside its scope', [
+                'client_id' => $client->id,
+                'app_key_id' => $key->id,
+                'ip' => $request->ip(),
+                'method' => $request->method(),
+                'endpoint' => $request->path(),
+            ]);
+            return response()->json([
+                'success' => false,
+                'message' => 'This API key is not allowed to access this resource',
+            ], 403);
+        }
+
+        $request->attributes->set('marketplace_client', $client);
+        // The POS routes always check the organizer token for app keys (EnsurePosOrderOwner).
+        $request->attributes->set('marketplace_app_key_id', $key->id);
+
+        $this->logApiCall($request, $client);
+
+        if (!$key->last_used_at || $key->last_used_at->lt(now()->subMinutes(10))) {
+            $keyId = $key->id;
+            app()->terminating(function () use ($keyId) {
+                try {
+                    MarketplaceAppKey::whereKey($keyId)->toBase()->update(['last_used_at' => now()]);
+                } catch (\Throwable $e) {
+                    // stats only
+                }
+            });
+        }
+
+        return $next($request);
+    }
+
     protected function handleWhitelabelKey(Request $request, Closure $next, string $apiKey): Response
     {
         $key = MarketplaceWhitelabelKey::resolve($apiKey);

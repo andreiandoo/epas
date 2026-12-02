@@ -31,7 +31,9 @@ class EnsurePosOrderOwner
         [$reason, $tokenType] = $this->check($request, $client);
 
         if ($reason !== null) {
-            $enforce = (bool) config('services.marketplace_pos.enforce_owner');
+            // App keys ship inside the APK: for them the check always applies.
+            $enforce = (bool) config('services.marketplace_pos.enforce_owner')
+                || $request->attributes->get('marketplace_app_key_id') !== null;
 
             Log::channel('marketplace')->warning('POS owner check failed', [
                 'reason' => $reason,
