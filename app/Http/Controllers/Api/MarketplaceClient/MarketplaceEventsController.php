@@ -1905,6 +1905,41 @@ class MarketplaceEventsController extends BaseController
             return $this->error('Event not found', 404);
         }
 
+        // Logged-in client: the heart adds the event to their favourites (/cont/favorite).
+        // Before, it only stored a per-session interest, so the favourites page stayed empty.
+        $customer = \Illuminate\Support\Facades\Auth::guard('sanctum')->user();
+        if ($customer instanceof \App\Models\MarketplaceCustomer) {
+            $inList = \DB::table('marketplace_customer_watchlist')
+                ->where('marketplace_customer_id', $customer->id)
+                ->where('event_id', $event->id)
+                ->first();
+            if ($inList) {
+                \DB::table('marketplace_customer_watchlist')->where('id', $inList->id)->delete();
+                $event->decrement('interested_count');
+
+                return $this->success([
+                    'is_interested' => false,
+                    'interested_count' => max(0, $event->interested_count),
+                ]);
+            }
+            \DB::table('marketplace_customer_watchlist')->insert([
+                'marketplace_client_id' => $client->id,
+                'marketplace_customer_id' => $customer->id,
+                'event_id' => $event->id,
+                'marketplace_event_id' => null,
+                'notify_on_sale' => true,
+                'notify_on_price_drop' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $event->increment('interested_count');
+
+            return $this->success([
+                'is_interested' => true,
+                'interested_count' => $event->interested_count,
+            ]);
+        }
+
         // Get session ID for anonymous users
         // Use header, cookie, or generate based on IP+User-Agent
         $sessionId = $request->header('X-Session-ID')
@@ -1968,6 +2003,21 @@ class MarketplaceEventsController extends BaseController
 
         if (!$event) {
             return $this->error('Event not found', 404);
+        }
+
+        // Logged-in client: interested = the event is in their favourites
+        $customer = \Illuminate\Support\Facades\Auth::guard('sanctum')->user();
+        if ($customer instanceof \App\Models\MarketplaceCustomer) {
+            $inList = \DB::table('marketplace_customer_watchlist')
+                ->where('marketplace_customer_id', $customer->id)
+                ->where('event_id', $event->id)
+                ->exists();
+
+            return $this->success([
+                'is_interested' => $inList,
+                'interested_count' => (int) $event->interested_count,
+                'views_count' => (int) ($event->views_count ?? 0),
+            ]);
         }
 
         // Get session ID for anonymous users

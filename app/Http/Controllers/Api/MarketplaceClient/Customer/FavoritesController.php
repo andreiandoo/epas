@@ -224,6 +224,12 @@ class FavoritesController extends BaseController
 
         $artists = Artist::whereIn('id', $artistIds)
             ->with('artistGenres')
+            // Next show of each artist, same rule as the count below (event_date from today)
+            ->with(['events' => function ($query) {
+                $query->where('event_date', '>=', now()->toDateString())
+                    ->orderBy('event_date')
+                    ->with('venue:id,name,city');
+            }])
             ->withCount(['events' => function ($query) {
                 $query->where('event_date', '>=', now()->toDateString());
             }])
@@ -249,11 +255,31 @@ class FavoritesController extends BaseController
                 'image' => $artist->main_image_full_url ?? $artist->image_url,
                 'genre' => $genreName,
                 'events' => $artist->events_count ?? 0,
+                'next_event' => $this->nextEventSummary($artist->events->first()),
                 'added_at' => $fav->created_at,
             ];
         })->filter()->values();
 
         return $this->success($formattedArtists);
+    }
+
+    /** Date, title and place of an artist's next event, for the favourites page. */
+    protected function nextEventSummary($event): ?array
+    {
+        if (! $event) {
+            return null;
+        }
+        $pick = fn ($v) => is_array($v) ? ($v['ro'] ?? $v['en'] ?? (reset($v) ?: null)) : $v;
+        $title = method_exists($event, 'getTranslation') ? ($event->getTranslation('title', 'ro') ?: $event->getTranslation('title', 'en')) : $event->title;
+
+        return [
+            'id' => $event->id,
+            'slug' => $pick($event->slug),
+            'title' => $pick($title),
+            'date' => $event->event_date ? \Illuminate\Support\Carbon::parse($event->event_date)->toDateString() : null,
+            'venue' => $event->venue ? $pick($event->venue->name) : null,
+            'city' => $event->venue?->city,
+        ];
     }
 
     /**

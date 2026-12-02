@@ -55,7 +55,25 @@ class WatchlistController extends BaseController
                 ->keyBy('id')
             : collect();
 
-        $formattedItems = collect($watchlist->items())->map(function ($item) use ($eventsFromMain, $eventsFromMarketplace) {
+        // "Ultimele bilete": limited ticket types with under 10% (or fewer than 20) tickets left.
+        // Unlimited types (quota_total < 0) count as plenty.
+        $lowStock = [];
+        if ($eventIds->isNotEmpty()) {
+            $stock = DB::table('ticket_types')
+                ->whereIn('event_id', $eventIds)
+                ->where('status', 'active')
+                ->groupBy('event_id')
+                ->selectRaw('event_id, SUM(CASE WHEN quota_total < 0 THEN 1 ELSE 0 END) AS unlimited, SUM(CASE WHEN quota_total > 0 THEN quota_total ELSE 0 END) AS total, SUM(CASE WHEN quota_total > 0 THEN GREATEST(quota_total - COALESCE(quota_sold, 0), 0) ELSE 0 END) AS left_qty')
+                ->get();
+            foreach ($stock as $row) {
+                $total = (int) $row->total;
+                $left = (int) $row->left_qty;
+                $lowStock[$row->event_id] = (int) $row->unlimited === 0 && $total > 0 && $left > 0
+                    && ($left < 20 || $left <= $total * 0.10);
+            }
+        }
+
+        $formattedItems = collect($watchlist->items())->map(function ($item) use ($eventsFromMain, $eventsFromMarketplace, $lowStock) {
             // Try to get event from main events table first, then marketplace_events
             $event = null;
             $eventSource = null;
@@ -178,6 +196,7 @@ class WatchlistController extends BaseController
                     'is_upcoming' => $isUpcoming,
                     'days_until' => $daysUntil,
                     'is_sold_out' => (bool) ($event->is_sold_out ?? false),
+                'is_low_stock' => ! empty($item->event_id) && ! empty($lowStock[$item->event_id]),
                     'status' => $event->status ?? 'active',
                 ],
             ];
