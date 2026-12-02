@@ -405,7 +405,9 @@ class ListPayouts extends ListRecords
                         $selected = (int) $rows->sum(fn ($r) => (int) ($r['qty'] ?? 0));
                         $types = $rows->filter(fn ($r) => (int) ($r['qty'] ?? 0) > 0)->count();
                         $text = $selected >= $available
-                            ? __(':count bilete din :types tipuri, toate incluse', ['count' => number_format($selected, 0, ',', '.'), 'types' => $types])
+                            ? ($types === 1
+                                ? __(':count bilete dintr-un singur tip, toate incluse', ['count' => number_format($selected, 0, ',', '.')])
+                                : __(':count bilete din :types tipuri, toate incluse', ['count' => number_format($selected, 0, ',', '.'), 'types' => $types]))
                             : __(':count din :total bilete incluse (decont parțial)', ['count' => number_format($selected, 0, ',', '.'), 'total' => number_format($available, 0, ',', '.')]);
 
                         return new HtmlString('<div class="text-sm px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10">' . e($text) . '</div>');
@@ -791,7 +793,10 @@ class ListPayouts extends ListRecords
                 \Filament\Schemas\Components\Section::make(__('Mai multe opțiuni'))
                     ->description(function (Get $get) {
                         $settings = Auth::guard('marketplace_admin')->user()?->marketplaceClient?->settings ?? [];
-                        $series = ($settings['decont_prefix'] ?? 'DEC') . ($get('decont_series') ?: '');
+                        // Empty series = the next number is taken at save (prefilled from Evenimente încheiate).
+                        $series = $get('decont_series')
+                            ? ($settings['decont_prefix'] ?? 'DEC') . $get('decont_series')
+                            : ($settings['decont_prefix'] ?? 'DEC') . ' ' . __('următorul număr');
                         $date = $get('created_at_override');
                         $when = $date && ! \Carbon\Carbon::parse($date)->isToday()
                             ? \Carbon\Carbon::parse($date)->format('d.m.Y')

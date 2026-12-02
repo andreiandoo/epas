@@ -5399,5 +5399,7 @@
     "Mai multe opțiuni": "More options",
     "Note admin · serie :series · data creării :date": "Admin notes · series :series · created :date",
     "Următorul număr din Setări → Serii documente. Schimbă-l doar dacă vrei alt număr.": "Next number from Settings → Document series. Change it only if you want a different number.",
-    "Schimb-o doar cu motiv: mută împărțirea deconturilor viitoare ale evenimentului.": "Change it only for a reason: it moves how the event's future payouts are split."
+    "Schimb-o doar cu motiv: mută împărțirea deconturilor viitoare ale evenimentului.": "Change it only for a reason: it moves how the event's future payouts are split.",
+    ":count bilete dintr-un singur tip, toate incluse": ":count tickets of one type, all included",
+    "următorul număr": "next number"
 }

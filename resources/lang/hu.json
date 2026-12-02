@@ -8752,5 +8752,7 @@
     "Mai multe opțiuni": "További beállítások",
     "Note admin · serie :series · data creării :date": "Admin megjegyzés · sorozat :series · létrehozva :date",
     "Următorul număr din Setări → Serii documente. Schimbă-l doar dacă vrei alt număr.": "A következő szám a Beállítások → Dokumentumsorozatok közül. Csak akkor módosítsd, ha más számot szeretnél.",
-    "Schimb-o doar cu motiv: mută împărțirea deconturilor viitoare ale evenimentului.": "Csak indokkal módosítsd: eltolja az esemény jövőbeli elszámolásainak felosztását."
+    "Schimb-o doar cu motiv: mută împărțirea deconturilor viitoare ale evenimentului.": "Csak indokkal módosítsd: eltolja az esemény jövőbeli elszámolásainak felosztását.",
+    ":count bilete dintr-un singur tip, toate incluse": ":count jegy egy típusból, mind benne",
+    "următorul număr": "következő szám"
 }
