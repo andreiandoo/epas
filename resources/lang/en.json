@@ -5358,5 +5358,13 @@
     "Adresa de email aparține deja altui cont.": "This email address already belongs to another account.",
     "Folosește o altă adresă pentru acest operator.": "Use a different address for this operator.",
     "Parola acestui cont nu se poate schimba de aici.": "This account's password cannot be changed here.",
-    "Sold card": "Card balance"
+    "Sold card": "Card balance",
+    "Salvat": "Saved",
+    "Căutări recente": "Recent searches",
+    "Animații în panou": "Panel animations",
+    "Mișcări scurte la meniuri, ferestre, notificări, tab-uri și tabele. Nu schimbă nimic din funcționare. În pilot le văd doar administratorii aleși.": "Short movements on menus, dialogs, notifications, tabs and tables. Nothing about how the panel works changes. In pilot only the selected administrators see them.",
+    "Oprite": "Off",
+    "Pilot (doar administratorii aleși)": "Pilot (selected administrators only)",
+    "Pornite pentru toți administratorii": "On for all administrators",
+    "Administratori în pilot": "Pilot administrators"
 }

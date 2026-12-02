@@ -340,6 +340,20 @@ class MarketplacePanelProvider extends PanelProvider
                 });
             </script>')
 
+            // Motion layer (plans/mds/MARKETPLACE_MOTION_PLAN.md), only for admins it is on for.
+            ->renderHook('panels::head.end', function (): string {
+                try {
+                    if (! \App\Support\Marketplace\MarketplaceMotion::enabledFor(auth('marketplace_admin')->user())) {
+                        return '';
+                    }
+
+                    return view('filament.components.marketplace-motion')->render();
+                } catch (\Throwable $e) {
+                    report($e);
+                    return '';
+                }
+            })
+
             // Sticky / floating save button for long forms
             ->renderHook('panels::body.end', fn (): string => view('filament.sticky-actions')->render())
             ->renderHook('panels::body.end', fn (): string => view('filament.components.select-diacritics')->render())

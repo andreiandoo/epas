@@ -73,3 +73,12 @@ Livrare: pe loturi de pagini, ca la redesign; problemele găsite se notează în
 
 Decizii deja luate: direcția din artefact; fără bounce; durate ca mai sus.
 De confirmat la Etapa 3: dacă un buton plin se poate „retrograda” la gri pe pagini unde azi sunt două (ex. Export + Creează).
+
+## Implementare (etapele 1 + 2, 2026-12-02)
+
+- Fișiere: `public/css/marketplace-motion.css`, `public/js/marketplace-motion.js`, `resources/views/filament/components/marketplace-motion.blade.php` (injectat în `panels::head.end` din `MarketplacePanelProvider`), `app/Support/Marketplace/MarketplaceMotion.php`.
+- Pornire: Setări → Meniu panou → „Animații în panou”: Oprite (implicit) / Pilot (administratorii aleși) / Pornite pentru toți. Salvat în `settings.panel_motion` al marketplace-ului.
+- Oprire globală: `MARKETPLACE_MOTION=false` în `.env` + `php artisan config:cache`.
+- Pagini doar cu apăsarea pe butoane (`html.ep-motion-lite`): `/designer`, `ticket-customizer`, `page-builder`, `theme-editor`, `chat-console`.
+- Butonul plutitor „Salvat!” (sticky-actions): cu stratul pornit apare doar dacă răspunsul nu are erori de validare; fără strat rămâne ca înainte (și în /admin, /tenant).
+- Căutări recente: `localStorage` cheia `ep-recent-search:marketplace:<id>`, se salvează la Enter sau la click pe un rezultat.

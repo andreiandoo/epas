@@ -259,6 +259,11 @@ return [
         'enforce_owner' => (bool) env('MARKETPLACE_POS_ENFORCE_OWNER', false),
     ],
 
+    // Motion layer of the marketplace panel; per-marketplace mode lives in Setări → Meniu panou.
+    'marketplace_motion' => [
+        'enabled' => (bool) env('MARKETPLACE_MOTION', true),
+    ],
+
     // Circuitul Sanius: organizatorii la care apare cardul din dashboard (implicit Sf. Ana).
     'sanius' => [
         'organizer_ids' => array_values(array_filter(array_map('intval', explode(',', (string) env('SANIUS_ORGANIZER_IDS', '538'))))),

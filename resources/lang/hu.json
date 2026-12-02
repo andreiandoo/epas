@@ -8711,5 +8711,13 @@
     "Adresa de email aparține deja altui cont.": "Ez az e-mail-cím már egy másik fiókhoz tartozik.",
     "Folosește o altă adresă pentru acest operator.": "Használj másik címet ehhez az operátorhoz.",
     "Parola acestui cont nu se poate schimba de aici.": "Ennek a fióknak a jelszava itt nem módosítható.",
-    "Sold card": "Kártyaegyenleg"
+    "Sold card": "Kártyaegyenleg",
+    "Salvat": "Mentve",
+    "Căutări recente": "Legutóbbi keresések",
+    "Animații în panou": "Animációk a panelen",
+    "Mișcări scurte la meniuri, ferestre, notificări, tab-uri și tabele. Nu schimbă nimic din funcționare. În pilot le văd doar administratorii aleși.": "Rövid mozgások a menükben, ablakokban, értesítésekben, füleken és táblázatokban. A működésen semmi sem változik. Pilot módban csak a kiválasztott adminisztrátorok látják.",
+    "Oprite": "Kikapcsolva",
+    "Pilot (doar administratorii aleși)": "Pilot (csak a kiválasztott adminisztrátorok)",
+    "Pornite pentru toți administratorii": "Bekapcsolva minden adminisztrátornak",
+    "Administratori în pilot": "Pilot adminisztrátorok"
 }

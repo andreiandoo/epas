@@ -173,7 +173,12 @@
 
             setPending();
 
-            succeed(function () {
+            succeed(function (res) {
+                // With the motion layer on, "Salvat!" only when the response has no validation errors.
+                if (window.EP_MOTION && !window.EP_MOTION.saveOk(res)) {
+                    setNormal();
+                    return;
+                }
                 setSuccess();
             });
 

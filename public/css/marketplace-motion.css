@@ -1,0 +1,189 @@
+/*
+ * Marketplace panel motion layer (plans/mds/MARKETPLACE_MOTION_PLAN.md).
+ * Loaded only when the layer is on for the admin; html.ep-motion = everything,
+ * html.ep-motion-lite = button press only (seat designer, ticket editor, page builder, chat console).
+ * Only transform-like properties (scale / translate / rotate) and opacity are animated.
+ */
+
+:root {
+    --ep-ease-out: cubic-bezier(.16, 1, .3, 1);
+    --ep-ease-in: cubic-bezier(.55, 0, 1, .45);
+    --ep-ease-in-out: cubic-bezier(.65, 0, .35, 1);
+    --ep-press: 150ms;
+    --ep-menu: 200ms;
+    --ep-modal: 240ms;
+    --ep-modal-exit: 190ms;
+    --ep-toast: 260ms;
+    --ep-toast-exit: 200ms;
+    --ep-stagger: 30ms;
+}
+
+/* ── Buttons: press (B4) ─────────────────────────────────────────── */
+:is(html.ep-motion, html.ep-motion-lite) :is(.fi-btn, .fi-icon-btn, .fi-tabs-item, .fi-link) {
+    transition-duration: var(--ep-press);
+    transition-timing-function: var(--ep-ease-out);
+}
+:is(html.ep-motion, html.ep-motion-lite) :is(.fi-btn, .fi-icon-btn, .fi-tabs-item):not(:disabled):not([aria-disabled="true"]):active {
+    scale: .97;
+}
+:is(html.ep-motion, html.ep-motion-lite) .fi-link:not(:disabled):active {
+    scale: .98;
+}
+
+/* ── Tabs: active colour without a jump ─────────────────────────── */
+html.ep-motion .fi-tabs-item .fi-tabs-item-label,
+html.ep-motion .fi-tabs-item > .fi-icon {
+    transition: color var(--ep-press) var(--ep-ease-out);
+}
+html.ep-motion .fi-tabs.ep-has-ind { position: relative; }
+html.ep-motion .ep-tab-ind {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 2px;
+    width: 0;
+    border-radius: 2px;
+    background: var(--primary-500, #6366f1);
+    pointer-events: none;
+    transition: translate 240ms var(--ep-ease-in-out), width 240ms var(--ep-ease-in-out), height 240ms var(--ep-ease-in-out), opacity 150ms;
+}
+html.ep-motion .ep-tab-ind.ep-v { width: 2px; }
+
+/* ── Dropdowns (B2, B10, B11) ───────────────────────────────────── */
+html.ep-motion .fi-dropdown-panel {
+    transition-property: opacity, scale;
+    transition-duration: var(--ep-menu);
+    transition-timing-function: var(--ep-ease-out);
+    transform-origin: var(--ep-origin, top center);
+}
+html.ep-motion .fi-dropdown-panel.fi-opacity-0 {
+    scale: .95;
+}
+
+/* ── Modals and slide-overs ─────────────────────────────────────── */
+html.ep-motion .fi-modal-window.fi-transition-enter {
+    transition-property: opacity, scale, translate;
+    transition-duration: var(--ep-modal);
+    transition-timing-function: var(--ep-ease-out);
+}
+html.ep-motion .fi-modal-window.fi-transition-leave {
+    transition-property: opacity, scale, translate;
+    transition-duration: var(--ep-modal-exit);
+    transition-timing-function: var(--ep-ease-in);
+}
+html.ep-motion .fi-modal:not(.fi-modal-slide-over) .fi-modal-window:is(.fi-transition-enter-start, .fi-transition-leave-end) {
+    scale: .96 !important;
+}
+html.ep-motion .fi-modal > .fi-modal-close-overlay {
+    transition-duration: var(--ep-modal);
+}
+
+/* ── Notifications (icon lands a beat later, B6) ────────────────── */
+html.ep-motion .fi-no-notification {
+    transition-property: opacity, translate, scale;
+    transition-duration: var(--ep-toast);
+    transition-timing-function: var(--ep-ease-out);
+}
+html.ep-motion .fi-no-notification:is(.fi-transition-leave-start, .fi-transition-leave-end) {
+    transition-duration: var(--ep-toast-exit);
+    transition-timing-function: var(--ep-ease-in);
+}
+html.ep-motion .fi-no-notification .fi-no-notification-icon {
+    animation: ep-pop 220ms var(--ep-ease-out) 120ms both;
+}
+@keyframes ep-pop {
+    from { opacity: 0; scale: .6; }
+}
+
+/* ── Table rows: only rows that are new in the DOM (B3, B6) ─────── */
+html.ep-motion .fi-ta-row:not(.fi-ta-summary-row):not(.fi-ta-summary-header-row):not(.fi-ta-individual-search-row):not([x-sortable-item]) {
+    animation: ep-row-in 280ms var(--ep-ease-out) both;
+}
+html.ep-motion .fi-ta-row:nth-child(2) { animation-delay: calc(var(--ep-stagger) * 1); }
+html.ep-motion .fi-ta-row:nth-child(3) { animation-delay: calc(var(--ep-stagger) * 2); }
+html.ep-motion .fi-ta-row:nth-child(4) { animation-delay: calc(var(--ep-stagger) * 3); }
+html.ep-motion .fi-ta-row:nth-child(5) { animation-delay: calc(var(--ep-stagger) * 4); }
+html.ep-motion .fi-ta-row:nth-child(6) { animation-delay: calc(var(--ep-stagger) * 5); }
+html.ep-motion .fi-ta-row:nth-child(7) { animation-delay: calc(var(--ep-stagger) * 6); }
+html.ep-motion .fi-ta-row:nth-child(8) { animation-delay: calc(var(--ep-stagger) * 7); }
+html.ep-motion .fi-ta-row:nth-child(9) { animation-delay: calc(var(--ep-stagger) * 8); }
+html.ep-motion .fi-ta-row:nth-child(n+10) { animation-delay: calc(var(--ep-stagger) * 9); }
+html.ep-motion .fi-ta-row .fi-badge {
+    animation: ep-fade 220ms var(--ep-ease-out) 50ms both;
+}
+@keyframes ep-row-in {
+    from { opacity: 0; translate: 0 4px; }
+}
+@keyframes ep-fade {
+    from { opacity: 0; }
+}
+
+/* ── Toggles: the knob moves ease-in-out (B9) ──────────────────── */
+html.ep-motion .fi-toggle > :first-child {
+    transition-duration: 240ms;
+    transition-timing-function: var(--ep-ease-in-out);
+}
+
+/* ── Collapsible sections ───────────────────────────────────────── */
+html.ep-motion .fi-section.fi-collapsible > .fi-section-header .fi-section-collapse-btn {
+    transition: rotate 240ms var(--ep-ease-in-out), scale var(--ep-press) var(--ep-ease-out);
+}
+html.ep-motion .fi-section.fi-collapsible:not(.fi-collapsed) > .fi-section-content-ctn {
+    animation: ep-row-in 240ms var(--ep-ease-out) both;
+}
+
+/* ── Our redesign pills ─────────────────────────────────────────── */
+html.ep-motion :is(.ep-pill, .ep-rec-pill) {
+    transition: background-color 150ms var(--ep-ease-out), color 150ms var(--ep-ease-out), border-color 150ms var(--ep-ease-out);
+}
+
+/* ── Copy with a check (B18) ────────────────────────────────────── */
+.ep-copied {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: .35rem;
+    color: rgb(16 185 129);
+    vertical-align: middle;
+    animation: ep-copied-in 200ms var(--ep-ease-out) both;
+}
+.ep-copied.ep-out { animation: ep-copied-out 180ms var(--ep-ease-in) both; }
+.ep-copied svg { width: 1rem; height: 1rem; }
+@keyframes ep-copied-in {
+    from { opacity: 0; scale: .5; filter: blur(4px); }
+}
+@keyframes ep-copied-out {
+    to { opacity: 0; scale: .5; filter: blur(4px); }
+}
+
+/* ── Save → Saved pulse (B16) ───────────────────────────────────── */
+.ep-saved-pulse { animation: ep-pulse 420ms var(--ep-ease-out); }
+@keyframes ep-pulse {
+    40% { scale: 1.03; }
+}
+
+/* ── Recent searches (A12) ──────────────────────────────────────── */
+.ep-recent-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .5rem .75rem;
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: rgb(107 114 128);
+}
+.ep-recent-head button { text-transform: none; font-weight: 500; }
+.ep-recent-head button:hover { text-decoration: underline; }
+
+/* ── Reduced motion wins (B20) ──────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    :is(html.ep-motion, html.ep-motion-lite) *,
+    :is(html.ep-motion, html.ep-motion-lite) *::before,
+    :is(html.ep-motion, html.ep-motion-lite) *::after {
+        animation-duration: 1ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 1ms !important;
+        transition-delay: 0ms !important;
+    }
+    :is(html.ep-motion, html.ep-motion-lite) :active { scale: none !important; }
+}

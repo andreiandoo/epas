@@ -90,6 +90,8 @@ class Settings extends Page
                 'site_title' => $settings['site_title'] ?? $marketplace->name ?? $marketplace->name ?? '',
                 // Meniu: the entries this marketplace hides from its admin
                 'hidden_navigation' => MarketplaceMenu::storedClasses($marketplace),
+                'panel_motion_mode' => \App\Support\Marketplace\MarketplaceMotion::mode($marketplace),
+                'panel_motion_pilot' => array_map('strval', \App\Support\Marketplace\MarketplaceMotion::pilot($marketplace)),
                 // Language is set in Core Admin (Tenant Edit page, not here)
                 // 'site_language' => $settings['site_language'] ?? 'en',
                 'logo' => $settings['branding']['logo'] ?? null,
@@ -881,6 +883,24 @@ class Settings extends Page
                                             ->searchable()
                                             ->bulkToggleable(),
                                     ]),
+                                SC\Section::make(__('Animații în panou'))
+                                    ->description(__('Mișcări scurte la meniuri, ferestre, notificări, tab-uri și tabele. Nu schimbă nimic din funcționare. În pilot le văd doar administratorii aleși.'))
+                                    ->schema([
+                                        Forms\Components\Radio::make('panel_motion_mode')
+                                            ->hiddenLabel()
+                                            ->options([
+                                                'off' => __('Oprite'),
+                                                'pilot' => __('Pilot (doar administratorii aleși)'),
+                                                'on' => __('Pornite pentru toți administratorii'),
+                                            ])
+                                            ->default('off')
+                                            ->live(),
+                                        Forms\Components\Select::make('panel_motion_pilot')
+                                            ->label(__('Administratori în pilot'))
+                                            ->multiple()
+                                            ->options(fn () => \App\Models\MarketplaceAdmin::where('marketplace_client_id', static::getMarketplaceClient()?->id)->orderBy('name')->pluck('name', 'id')->map(fn ($n) => (string) $n)->all())
+                                            ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get): bool => $get('panel_motion_mode') === 'pilot'),
+                                    ]),
                             ]),
 
                         SC\Tabs\Tab::make('Emailuri și SMTP')
@@ -1420,6 +1440,9 @@ class Settings extends Page
         $settings['site_template'] = $data['site_template'];
         if (array_key_exists('hidden_navigation', $data)) {
             $settings[MarketplaceMenu::SETTINGS_KEY] = MarketplaceMenu::clean((array) ($data['hidden_navigation'] ?? []));
+        }
+        if (array_key_exists('panel_motion_mode', $data)) {
+            $settings = \App\Support\Marketplace\MarketplaceMotion::store($settings, $data['panel_motion_mode'], (array) ($data['panel_motion_pilot'] ?? data_get($settings, 'panel_motion.pilot', [])));
         }
         $settings['tax'] = array_merge($settings['tax'] ?? [], [
             'vat_rate' => array_key_exists('vat_rate', $data) && $data['vat_rate'] !== null && $data['vat_rate'] !== ''
