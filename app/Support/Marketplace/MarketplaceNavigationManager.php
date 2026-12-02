@@ -33,6 +33,29 @@ class MarketplaceNavigationManager extends NavigationManager
         if ($this->panel->getId() !== MarketplaceMenu::PANEL) {
             return;
         }
+
+        // Labels are translated (TranslatesResourceLabels / TranslatesPageLabels) but a child names its parent by the
+        // text in code ('Coupon Campaigns'); Filament matches on the shown label, so the child vanished. Point it at
+        // the translated label when only that one exists.
+        try {
+            $labels = [];
+            foreach ($this->navigationItems as $item) {
+                $labels[$item->getLabel()] = true;
+            }
+            foreach ($this->navigationItems as $item) {
+                $parent = $item->getParentItem();
+                if ($parent === null || isset($labels[$parent])) {
+                    continue;
+                }
+                $translated = __($parent);
+                if (is_string($translated) && isset($labels[$translated])) {
+                    $item->parentItem($translated);
+                }
+            }
+        } catch (\Throwable) {
+            // keep Filament's menu as it is
+        }
+
         $hidden = MarketplaceMenu::hiddenClasses();
         if ($hidden) {
             MarketplaceMenu::hideItems($this->navigationItems, $hidden);

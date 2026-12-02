@@ -561,6 +561,7 @@ class MarketplacePanelProvider extends PanelProvider
             </script>
             HTML)
 
+            ->renderHook('panels::body.end', fn (): string => '<script>window.EP_NAV_TEXT = ' . json_encode(collect(['Microservices', 'Communications', 'Gamification', 'Settings', 'Help'])->mapWithKeys(fn ($k) => [$k => __($k)])->all(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';</script>')
             ->renderHook('panels::body.end', fn () => <<<'HTML'
             <script>
             // Secondary Sidebar – Alpine store & DOM interception (multi-panel)
@@ -602,7 +603,8 @@ class MarketplacePanelProvider extends PanelProvider
                     title: 'Microservices',
                     icon: '<svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/></svg>',
                     sourceGroup: null, // items come from Tools group itself
-                    triggerLabel: 'Microservices'
+                    triggerLabel: 'Microservices',
+                    triggerHref: '/marketplace/microservices'
                 },
                 communications: {
                     title: 'Communications',
@@ -644,7 +646,7 @@ class MarketplacePanelProvider extends PanelProvider
                     const iconEl = document.getElementById('ep-secondary-sidebar-icon');
                     const titleEl = document.getElementById('ep-secondary-sidebar-title');
                     if (iconEl) iconEl.innerHTML = cfg.icon;
-                    if (titleEl) titleEl.textContent = cfg.title;
+                    if (titleEl) titleEl.textContent = (window.EP_NAV_TEXT || {})[cfg.title] || cfg.title;
                 }
                 epHighlightActiveSecondary();
             }
@@ -657,12 +659,13 @@ class MarketplacePanelProvider extends PanelProvider
             }
 
             // Items that should stay visible in the primary Tools group (not moved to secondary sidebar)
-            const EP_KEEP_IN_TOOLS = ['Media Library', 'Gift Card Designs', 'Template bilete'];
+            // Matched by link: the labels are translated now (ro/en/hu).
+            const EP_KEEP_IN_TOOLS = ['/marketplace/media-libraries', '/marketplace/gift-card-designs', '/marketplace/ticket-templates'];
             // Administrator / Moderator cannot open the Microservices secondary
             // panel (the trigger is super_admin-only), so surface Coupon Codes
             // and Coupon Campaigns directly in the primary Tools group for them.
             if (window.EP_MARKETPLACE_IS_SUPER_ADMIN === false) {
-                EP_KEEP_IN_TOOLS.push('Coupon Codes', 'Coupon Campaigns');
+                EP_KEEP_IN_TOOLS.push('/marketplace/coupon-codes-list', '/marketplace/coupon-codes');
             }
 
             function epSetupSecondarySidebar() {
@@ -678,11 +681,12 @@ class MarketplacePanelProvider extends PanelProvider
                     if (!label) return;
                     const text = label.textContent.trim();
                     // Mark items that should stay visible in primary sidebar
-                    if (EP_KEEP_IN_TOOLS.includes(text)) {
+                    const href = epGetPathname(item.querySelector('a.fi-sidebar-item-btn')?.getAttribute('href'));
+                    if (EP_KEEP_IN_TOOLS.includes(href)) {
                         item.setAttribute('data-ep-sidebar-keep', 'true');
                     }
                     for (const [panel, cfg] of Object.entries(EP_PANELS)) {
-                        if (text === cfg.triggerLabel) {
+                        if (text === cfg.triggerLabel || (cfg.triggerHref && href === cfg.triggerHref)) {
                             triggerItems[panel] = item;
                         }
                     }
@@ -705,8 +709,9 @@ class MarketplacePanelProvider extends PanelProvider
                     const label = item.querySelector('.fi-sidebar-item-label') || item.querySelector('[data-ep-trigger-label]');
                     if (!label) return;
                     const text = (label.textContent || label.getAttribute('data-ep-trigger-label') || '').trim();
+                    const href = epGetPathname(item.querySelector('a.fi-sidebar-item-btn')?.getAttribute('href'));
                     for (const [panel, cfg] of Object.entries(EP_PANELS)) {
-                        if (text === cfg.triggerLabel) {
+                        if (item.hasAttribute('data-ep-injected-trigger') ? item.getAttribute('data-ep-injected-trigger') === panel : (text === cfg.triggerLabel || (cfg.triggerHref && href === cfg.triggerHref))) {
                             triggerItems[panel] = item;
                         }
                     }
@@ -845,7 +850,7 @@ class MarketplacePanelProvider extends PanelProvider
                     li.setAttribute('data-ep-sidebar-trigger', panel);
                     li.innerHTML = '<a href="#" class="fi-sidebar-item-btn" data-ep-trigger-btn>' +
                         (panelIcons[panel] || '') +
-                        '<span class="fi-sidebar-item-label">' + EP_PANELS[panel].triggerLabel + '</span>' +
+                        '<span class="fi-sidebar-item-label">' + ((window.EP_NAV_TEXT || {})[EP_PANELS[panel].triggerLabel] || EP_PANELS[panel].triggerLabel) + '</span>' +
                         '</a>';
 
                     itemsContainer.appendChild(li);

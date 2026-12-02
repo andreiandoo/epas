@@ -34,10 +34,19 @@
 
     /* ── 1. Sliding indicator under the active tab ─────────────────── */
     var tabsQueued = false;
+    // The list views row is replaced on each update: remember where its pill was, per page.
+    var pillLast = null;
 
     // Filament tabs get a line under (or beside) the active tab; our list views (.ep-qv) a sliding pill.
     function placeIndicator(tabs, forced) {
         var pill = tabs.classList.contains('ep-qv');
+        if (forced && pill) {
+            // Clicked view: hold it until the server answers (or give up after a few seconds).
+            tabs._epForced = forced;
+            clearTimeout(tabs._epForcedT);
+            tabs._epForcedT = setTimeout(function () { tabs._epForced = null; queueTabs(); }, 5000);
+        }
+        if (!forced && pill && tabs._epForced && tabs._epForced.isConnected) forced = tabs._epForced;
         var active = forced || (pill
             ? tabs.querySelector(':scope > .ep-view.on')
             : tabs.querySelector(':scope > .fi-tabs-item.fi-active, :scope > * > .fi-tabs-item.fi-active'));
@@ -62,7 +71,7 @@
             tabs.appendChild(ind);
             // Morph may have removed the old one: start from the last known place, then slide.
             // First time on the page: just appear under the active tab.
-            var start = tabs._epTab || pos;
+            var start = tabs._epTab || (pill && pillLast && pillLast.path === location.pathname ? pillLast.pos : null) || pos;
             ind.style.transition = 'none';
             ind.style.translate = start.x + 'px ' + start.y + 'px';
             ind.style.width = start.w + 'px';
@@ -75,6 +84,7 @@
         ind.style.width = pos.w + 'px';
         ind.style.height = pos.h + 'px';
         tabs._epTab = pos;
+        if (pill) pillLast = { path: location.pathname, pos: pos };
     }
 
     function updateTabs() {
