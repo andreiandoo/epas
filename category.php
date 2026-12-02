@@ -69,22 +69,22 @@ require_once __DIR__ . '/includes/header.php'; ?>
             <span class="cx-crumb__current" id="breadcrumbTitle"><?= htmlspecialchars($pageTitle) ?></span>
         </nav>
         <div class="cx-hero__grid">
-            <div>
+            <div class="cx-hero__text">
                 <h1 id="pageTitle" class="cx-hero__title"><?= htmlspecialchars($pageTitle) ?></h1>
                 <p id="pageDescription" class="cx-hero__lede"><?= htmlspecialchars($pageDescription) ?></p>
-                <div class="cx-stats">
-                    <div class="cx-stat">
-                        <div class="cx-stat__num" id="eventsCount">--</div>
-                        <div class="cx-stat__label">evenimente</div>
-                    </div>
-                    <div class="cx-stat">
-                        <div class="cx-stat__num" id="citiesCount">--</div>
-                        <div class="cx-stat__label">de orașe</div>
-                    </div>
-                    <div class="cx-stat" id="genresStat">
-                        <div class="cx-stat__num" id="genresCount">--</div>
-                        <div class="cx-stat__label">genuri</div>
-                    </div>
+            </div>
+            <div class="cx-stats">
+                <div class="cx-stat">
+                    <div class="cx-stat__num" id="eventsCount">--</div>
+                    <div class="cx-stat__label">evenimente</div>
+                </div>
+                <div class="cx-stat">
+                    <div class="cx-stat__num" id="citiesCount">--</div>
+                    <div class="cx-stat__label">de orașe</div>
+                </div>
+                <div class="cx-stat" id="genresStat">
+                    <div class="cx-stat__num" id="genresCount">--</div>
+                    <div class="cx-stat__label">genuri</div>
                 </div>
             </div>
             <div class="cx-hero__media">

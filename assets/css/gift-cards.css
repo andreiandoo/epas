@@ -293,7 +293,7 @@
 .gcx-check a{color:#A51C30;font-weight:700}
 .gcx-check--test{margin-top:12px;padding:12px;border:1px solid #F59E0B;border-radius:12px}
 
-.gcx__side{position:relative;min-width:0}
+.gcx__side{position:relative;min-width:0;align-self:stretch}
 .gcx-sticky{position:sticky;top:96px;display:flex;flex-direction:column;gap:16px}
 .gcx-stage{position:relative;overflow:hidden;border-radius:28px;background:#160B10;padding:34px 28px 26px;color:#fff;--gcd-notch:#160B10}
 .gcx-stage__glow{position:absolute;inset:-40%;background:radial-gradient(circle at 50% 32%,rgba(196,30,58,.5),transparent 52%);pointer-events:none}

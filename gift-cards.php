@@ -536,8 +536,14 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                 });
             }
         } catch (e) {}
+        // coloana din dreapta: pe ecrane scunde urcă puțin, ca butonul de plată să rămână vizibil
+        var sticky = document.querySelector('.gcx-sticky');
+        function fit() { if (sticky) sticky.style.top = Math.min(96, window.innerHeight - sticky.offsetHeight - 16) + 'px'; }
+        window.addEventListener('resize', fit);
+        if (sticky && window.ResizeObserver) new ResizeObserver(fit).observe(sticky);
         amount(form.querySelector('[name="amount"]').value);
         note();
+        fit();
     })();
     </script>
 </body>
