@@ -35,8 +35,12 @@
     /* ── 1. Sliding indicator under the active tab ─────────────────── */
     var tabsQueued = false;
 
-    function placeIndicator(tabs) {
-        var active = tabs.querySelector(':scope > .fi-tabs-item.fi-active, :scope > * > .fi-tabs-item.fi-active');
+    // Filament tabs get a line under (or beside) the active tab; our list views (.ep-qv) a sliding pill.
+    function placeIndicator(tabs, forced) {
+        var pill = tabs.classList.contains('ep-qv');
+        var active = forced || (pill
+            ? tabs.querySelector(':scope > .ep-view.on')
+            : tabs.querySelector(':scope > .fi-tabs-item.fi-active, :scope > * > .fi-tabs-item.fi-active'));
         var ind = tabs.querySelector(':scope > .ep-tab-ind');
         if (!active) {
             if (ind) ind.style.opacity = '0';
@@ -44,14 +48,16 @@
         }
         if (!tabs.classList.contains('ep-has-ind')) tabs.classList.add('ep-has-ind');
         var vertical = tabs.classList.contains('fi-vertical');
-        var pos = vertical
+        var pos = pill
+            ? { x: active.offsetLeft, y: active.offsetTop, w: active.offsetWidth, h: active.offsetHeight }
+            : vertical
             ? { x: 0, y: active.offsetTop, w: 2, h: active.offsetHeight }
             : { x: active.offsetLeft, y: active.offsetTop + active.offsetHeight - 2, w: active.offsetWidth, h: 2 };
         if (!pos.w || !pos.h) return;
 
         if (!ind) {
             ind = document.createElement('span');
-            ind.className = 'ep-tab-ind' + (vertical ? ' ep-v' : '');
+            ind.className = 'ep-tab-ind' + (pill ? ' ep-pill-ind' : (vertical ? ' ep-v' : ''));
             ind.setAttribute('aria-hidden', 'true');
             tabs.appendChild(ind);
             // Morph may have removed the old one: start from the last known place, then slide.
@@ -73,7 +79,7 @@
 
     function updateTabs() {
         tabsQueued = false;
-        document.querySelectorAll('.fi-tabs').forEach(function (tabs) {
+        document.querySelectorAll('.fi-tabs, .ep-qv').forEach(function (tabs) {
             if (tabs.offsetParent === null) return;
             placeIndicator(tabs);
         });
@@ -124,12 +130,21 @@
         var t = e.target;
         if (!(t instanceof Element)) return;
 
-        var trigger = t.closest('.fi-dropdown-trigger');
-        if (trigger) setOrigin(trigger);
+        // Views of a list: move the pill right away, the server confirms with the new list.
+        var view = t.closest('.ep-qv > .ep-view');
+        if (view && !reduced) placeIndicator(view.parentElement, view);
 
         var copy = t.closest('.fi-copyable, [data-ep-copy]');
         if (copy && !reduced) setTimeout(function () { showCopied(copy); }, 0);
     }, true);
+
+    // Filament dropdowns open on mousedown (and Enter/Space keyup): set the origin before that.
+    function originFrom(e) {
+        var trigger = e.target instanceof Element ? e.target.closest('.fi-dropdown-trigger') : null;
+        if (trigger) setOrigin(trigger);
+    }
+    document.addEventListener('mousedown', originFrom, true);
+    document.addEventListener('keyup', originFrom, true);
 
     /* ── 3. "Salvează" → "Salvat" on header save buttons ──────────── */
     var SAVE_METHODS = ['save', 'create', 'saveAndGoBack', 'saveAndCreateAnother'];

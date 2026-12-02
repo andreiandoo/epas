@@ -314,8 +314,9 @@ class MarketplacePanelProvider extends PanelProvider
             // Logo at the top of sidebar navigation
             ->renderHook('panels::sidebar.nav.start', fn (): string => view('filament.components.marketplace-sidebar-logo')->render())
 
-            // Custom topbar above fi-main but inside fi-main-ctn
-            ->renderHook('panels::page.start', fn (): string => view('filament.components.custom-topbar')->render())
+            // Custom topbar above fi-main, inside fi-main-ctn: rendered in the layout, outside the page component,
+            // so Livewire updates don't morph it (inside the page it shifted the morph and rebuilt the whole form).
+            ->renderHook('panels::content.before', fn (): string => view('filament.components.custom-topbar')->render())
 
             // Sidebar footer with support card
             ->renderHook('panels::sidebar.footer', fn (): string => view('filament.components.marketplace-support-card')->render())

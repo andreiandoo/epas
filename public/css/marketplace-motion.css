@@ -97,17 +97,17 @@ html.ep-motion .fi-no-notification .fi-no-notification-icon {
 
 /* ── Table rows: only rows that are new in the DOM (B3, B6) ─────── */
 html.ep-motion .fi-ta-row:not(.fi-ta-summary-row):not(.fi-ta-summary-header-row):not(.fi-ta-individual-search-row):not([x-sortable-item]) {
-    animation: ep-row-in 280ms var(--ep-ease-out) both;
+    animation: ep-row-in 280ms var(--ep-ease-out) var(--ep-row-delay, 0ms) both;
 }
-html.ep-motion .fi-ta-row:nth-child(2) { animation-delay: calc(var(--ep-stagger) * 1); }
-html.ep-motion .fi-ta-row:nth-child(3) { animation-delay: calc(var(--ep-stagger) * 2); }
-html.ep-motion .fi-ta-row:nth-child(4) { animation-delay: calc(var(--ep-stagger) * 3); }
-html.ep-motion .fi-ta-row:nth-child(5) { animation-delay: calc(var(--ep-stagger) * 4); }
-html.ep-motion .fi-ta-row:nth-child(6) { animation-delay: calc(var(--ep-stagger) * 5); }
-html.ep-motion .fi-ta-row:nth-child(7) { animation-delay: calc(var(--ep-stagger) * 6); }
-html.ep-motion .fi-ta-row:nth-child(8) { animation-delay: calc(var(--ep-stagger) * 7); }
-html.ep-motion .fi-ta-row:nth-child(9) { animation-delay: calc(var(--ep-stagger) * 8); }
-html.ep-motion .fi-ta-row:nth-child(n+10) { animation-delay: calc(var(--ep-stagger) * 9); }
+html.ep-motion .fi-ta-row:nth-child(2) { --ep-row-delay: calc(var(--ep-stagger) * 1); }
+html.ep-motion .fi-ta-row:nth-child(3) { --ep-row-delay: calc(var(--ep-stagger) * 2); }
+html.ep-motion .fi-ta-row:nth-child(4) { --ep-row-delay: calc(var(--ep-stagger) * 3); }
+html.ep-motion .fi-ta-row:nth-child(5) { --ep-row-delay: calc(var(--ep-stagger) * 4); }
+html.ep-motion .fi-ta-row:nth-child(6) { --ep-row-delay: calc(var(--ep-stagger) * 5); }
+html.ep-motion .fi-ta-row:nth-child(7) { --ep-row-delay: calc(var(--ep-stagger) * 6); }
+html.ep-motion .fi-ta-row:nth-child(8) { --ep-row-delay: calc(var(--ep-stagger) * 7); }
+html.ep-motion .fi-ta-row:nth-child(9) { --ep-row-delay: calc(var(--ep-stagger) * 8); }
+html.ep-motion .fi-ta-row:nth-child(n+10) { --ep-row-delay: calc(var(--ep-stagger) * 9); }
 html.ep-motion .fi-ta-row .fi-badge {
     animation: ep-fade 220ms var(--ep-ease-out) 50ms both;
 }
@@ -186,4 +186,15 @@ html.ep-motion :is(.ep-pill, .ep-rec-pill) {
         transition-delay: 0ms !important;
     }
     :is(html.ep-motion, html.ep-motion-lite) :active { scale: none !important; }
+}
+
+/* ── List views (.ep-qv): sliding pill behind the active view ───── */
+html.ep-motion .ep-qv.ep-has-ind { position: relative; isolation: isolate; }
+html.ep-motion .ep-qv.ep-has-ind > .ep-view.on { background: transparent; }
+html.ep-motion .ep-qv .ep-view { transition: color 150ms var(--ep-ease-out), scale var(--ep-press) var(--ep-ease-out); }
+html.ep-motion .ep-qv .ep-view:active { scale: .97; }
+html.ep-motion .ep-tab-ind.ep-pill-ind {
+    z-index: -1;
+    border-radius: 8px;
+    background: var(--l-on, rgba(127, 127, 127, .15));
 }
