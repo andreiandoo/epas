@@ -443,7 +443,7 @@ require_once __DIR__ . '/includes/head.php';
                         <?php if ($gcEventLine = amb_gc_promo('event', ['src' => 'eveniment'])): ?>
                         <!-- Card cadou: rândul de sub bilete, sau caseta în locul lor la sold-out -->
                         <div id="gcEvent" class="mt-4" style="margin-bottom:16px" hidden><?= $gcEventLine ?></div>
-                        <div id="gcSoldout" class="mt-4" hidden><?= amb_gc_promo('soldout', ['src' => 'soldout']) ?></div>
+                        <div id="gcSoldout" class="mt-4" style="margin-bottom:16px" hidden><?= amb_gc_promo('soldout', ['src' => 'soldout']) ?></div>
                         <script>
                         (function () {
                             function check() {

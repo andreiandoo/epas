@@ -1972,7 +1972,7 @@ const EventPage = {
                 '<a href="' + siteUrl + '" target="_blank" rel="noopener noreferrer" ' +
                 'class="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-border bg-surface hover:bg-primary/10 hover:border-primary hover:text-primary transition-colors text-sm font-semibold text-secondary">' +
                 siteIcon +
-                '<span>Website-ul evenimentului</span>' +
+                '<span>Vezi website</span>' +
                 arrowIcon +
                 '</a>'
             );
@@ -2558,6 +2558,9 @@ const EventPage = {
         // remaining online types regardless of their `available` value.
         var eventIsDoorSalesOnly = this.event.door_sales_only || false;
         var eventDisabled = eventIsCancelled || eventIsPostponed || eventIsSoldOut || eventIsDoorSalesOnly;
+        // nu se mai vând bilete: fără „Selectează cel puțin un bilet”
+        var emptyCartEl = document.getElementById(this.elements.emptyCart);
+        if (emptyCartEl && this.purchaseBlockedLabel()) emptyCartEl.classList.add('hidden');
 
         // Render performance selector pills for multi-day events
         var perfSelectorHtml = this.renderPerformanceSelector();
