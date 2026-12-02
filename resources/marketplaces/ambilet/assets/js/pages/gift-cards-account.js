@@ -39,16 +39,31 @@
         note.style.borderStyle = 'solid';
     }
 
+    // același prag ca pe /card-cadou și în core: designul vine din suma inițială
+    var TIERS = [['bilet', 25], ['scena', 100], ['concert', 250], ['premiera', 500], ['gala', 1000]];
+    function cardArt(amount) {
+        var tier = 'bilet';
+        TIERS.forEach(function (t) { if (amount >= t[1]) tier = t[0]; });
+        var tpl = document.querySelector('template[data-gc-tier="' + tier + '"]');
+        if (!tpl) return '';
+        var el = tpl.content.firstElementChild.cloneNode(true);
+        var txt = String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        var amt = el.querySelector('.gcd__amt');
+        if (amt) amt.textContent = txt + ' LEI';
+        el.setAttribute('aria-label', 'Card cadou AmBilet de ' + txt + ' lei');
+        return el.outerHTML;
+    }
+
     function received(c) {
         var pct = c.amount > 0 ? Math.max(0, Math.min(100, c.balance / c.amount * 100)) : 0;
         var state = c.status === 'expired' ? 'Expirat' : (c.status === 'used' ? 'Folosit integral' : (c.status === 'cancelled' || c.status === 'revoked' ? 'Anulat' : 'Activ'));
         var usable = c.is_usable && Number(c.balance) > 0;
         return '<section class="ab-hero">' +
-            '<div class="ab-pcard"><div style="position:relative;z-index:1">' +
-            '<div class="org">Card cadou' + (c.purchaser_name ? ' de la ' + esc(c.purchaser_name) : '') + '</div>' +
-            '<h2 class="num">' + esc(lei(c.balance)) + '</h2><span class="cat">' + esc(state) + '</span></div>' +
-            '<div class="bottom"><div><div class="code">' + esc(c.code) + '</div><div class="valid">PIN <b>' + esc(c.pin || '') + '</b> · valabil până la ' + esc(day(c.expires_at)) + '</div></div>' +
-            '<button type="button" class="show" data-copy="' + esc(c.code) + '">Copiază codul</button></div></div>' +
+            '<div class="gc-acc' + (usable ? '' : ' gc-acc--off') + '">' +
+            '<div class="gc-acc__from">Card cadou' + (c.purchaser_name ? ' de la ' + esc(c.purchaser_name) : '') + ' <span class="ab-chip' + (usable ? ' ok' : '') + '">' + esc(state) + '</span></div>' +
+            cardArt(Number(c.amount)) +
+            '<div class="gc-acc__meta"><div><div class="gc-acc__code">' + esc(c.code) + '</div><div class="gc-acc__valid">PIN <b>' + esc(c.pin || '') + '</b> · valabil până la ' + esc(day(c.expires_at)) + '</div></div>' +
+            '<button type="button" class="ab-btn sm ghost" data-copy="' + esc(c.code) + '">Copiază codul</button></div></div>' +
             '<div class="ab-card" style="padding:20px;display:grid;gap:12px;align-content:center">' +
             '<div><b class="num">' + esc(lei(c.balance)) + '</b> rămași din ' + esc(lei(c.amount)) + '</div>' +
             '<div class="ab-meter"><i style="width:' + pct + '%"></i></div>' +

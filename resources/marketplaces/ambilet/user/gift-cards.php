@@ -1,9 +1,10 @@
 <?php
 require_once dirname(__DIR__) . '/includes/config.php';
+require_once dirname(__DIR__) . '/includes/gift-card-ui.php';
 $pageTitle = 'Carduri cadou';
 $currentPage = 'gift-cards';
 $cssBundle = 'account';
-$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/account-passes-tickets.css') . '">';
+$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/account-passes-tickets.css') . '">' . amb_gc_css();
 require_once dirname(__DIR__) . '/includes/head.php';
 require_once dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -21,6 +22,10 @@ require_once dirname(__DIR__) . '/includes/header.php';
         <p class="ab-note" id="gc-msg" role="status" hidden></p>
         <div id="gc-list"><p class="ab-loading">Se încarcă...</p></div>
     </div>
+    <?php // designul fiecărei trepte, completat de script cu suma cardului ?>
+    <?php foreach (amb_gc_tiers() as $slug => $t): ?>
+    <template data-gc-tier="<?= $slug ?>"><?= amb_gc_card((float) $t['from']) ?></template>
+    <?php endforeach; ?>
 
 <?php
 require_once dirname(__DIR__) . '/includes/user-wrap-end.php';

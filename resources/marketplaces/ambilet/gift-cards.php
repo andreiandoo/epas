@@ -483,8 +483,9 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                             seen[u[2]] = 1;
                             parts.push('<b>' + esc(ro(c.count, u[1], u[2])) + '</b>');
                         });
-                        if (d.any && d.any.count > 0) parts.push('<b>' + esc(ro(d.any.count, 'eveniment', 'evenimente')) + '</b> de tot felul');
-                        var sum = ro(Math.round(d.amount), 'leu', 'lei');
+                        var firstCount = d.categories.length ? d.categories[0].count : -1;
+                        if (d.any && d.any.count > 0 && d.any.count !== firstCount) parts.push('<b>' + esc(ro(d.any.count, 'eveniment', 'evenimente')) + '</b> de tot felul');
+                        var sum = ro(Math.round(d.amount), 'leu', 'lei').replace(/^\d+/, function (n) { return fmt(+n); });
                         var head = parts.length
                             ? 'Cu <b>' + esc(sum) + '</b> poți merge la ' + parts.map(function (p, i) { return (i ? (i === parts.length - 1 ? ' sau la ' : ', la ') : '') + p; }).join('') + '.'
                             : 'Cu <b>' + esc(sum) + '</b> ajungi la evenimentele de mai jos.';

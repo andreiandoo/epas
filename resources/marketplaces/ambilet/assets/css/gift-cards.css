@@ -197,3 +197,11 @@
 .gcsel__card #gc-preview{width:100%;max-width:360px}
 .gcsel__note{margin:0;font-size:14px;color:#64748B;text-align:center}
 @media (max-width:1023px){.gcsel{grid-template-columns:minmax(0,1fr)}}
+
+/* /cont/carduri-cadou */
+.gc-acc{display:flex;flex-direction:column;gap:12px;--gcd-notch:#F8FAFC;min-width:0}
+.gc-acc__from{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:#475569}
+.gc-acc__meta{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:12px 14px}
+.gc-acc__code{font-family:Consolas,Menlo,monospace;font-size:16px;font-weight:700;letter-spacing:.04em;color:#1E293B}
+.gc-acc__valid{font-size:12px;color:#64748B;margin-top:2px}
+.gc-acc--off .gcd{filter:grayscale(.85);opacity:.7}
