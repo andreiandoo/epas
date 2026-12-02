@@ -35,7 +35,7 @@ require_once __DIR__ . '/includes/header.php';
                     <line x1="8" y1="2" x2="8" y2="6"/>
                     <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
-                Ultima actualizare: 3 noiembrie 2026
+                Ultima actualizare: 2 decembrie 2026
             </span>
             <span class="flex items-center gap-1.5">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -65,7 +65,8 @@ require_once __DIR__ . '/includes/header.php';
                     <li><a href="#obligatii" class="block px-3 py-3 text-sm font-medium text-gray-600 transition-colors rounded-lg nav-link hover:bg-gray-50 hover:text-gray-900">7. Obligații utilizator</a></li>
                     <li><a href="#proprietate" class="block px-3 py-3 text-sm font-medium text-gray-600 transition-colors rounded-lg nav-link hover:bg-gray-50 hover:text-gray-900">8. Proprietate intelectuală</a></li>
                     <li><a href="#raspundere" class="block px-3 py-3 text-sm font-medium text-gray-600 transition-colors rounded-lg nav-link hover:bg-gray-50 hover:text-gray-900">9. Limitarea răspunderii</a></li>
-                    <li><a href="#contact" class="block px-3 py-3 text-sm font-medium text-gray-600 transition-colors rounded-lg nav-link hover:bg-gray-50 hover:text-gray-900">10. Contact</a></li>
+                    <li><a href="#carduri-cadou" class="block px-3 py-3 text-sm font-medium text-gray-600 transition-colors rounded-lg nav-link hover:bg-gray-50 hover:text-gray-900">10. Carduri cadou</a></li>
+                    <li><a href="#contact" class="block px-3 py-3 text-sm font-medium text-gray-600 transition-colors rounded-lg nav-link hover:bg-gray-50 hover:text-gray-900">11. Contact</a></li>
                 </ul>
             </nav>
         </div>
@@ -303,9 +304,37 @@ require_once __DIR__ . '/includes/header.php';
         </section>
 
         <!-- Section 10 -->
-        <section id="contact" class="mb-10">
+        <section id="carduri-cadou" class="mb-10">
             <h2 class="flex items-center gap-3 pb-3 mb-5 text-2xl font-bold text-gray-900 border-b-2 border-gray-100">
                 <span class="inline-flex items-center justify-center w-8 h-8 text-sm font-bold text-white rounded-lg bg-gradient-to-br from-primary to-primary-light">10</span>
+                Carduri cadou
+            </h2>
+
+            <h3 class="mb-3 text-lg font-bold text-gray-900 mt-7">10.1 Ce este cardul cadou</h3>
+            <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Cardul cadou AmBilet este emis de SC Ambilet.ro SRL (CUI RO37653424) și are o valoare în lei, între 25 și 2.000 de lei, aleasă la cumpărare. Este un bon valoric cu destinații multiple: nu e un bilet la un anumit eveniment, ci o sumă cu care plătești bilete pe ambilet.ro.</p>
+            <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Cardul se trimite pe email, la adresa destinatarului, cu un cod și un PIN. Poate pleca imediat după plată sau la data și ora alese de cumpărător. Cumpărătorul răspunde de adresa de email pe care o scrie.</p>
+
+            <h3 class="mb-3 text-lg font-bold text-gray-900 mt-7">10.2 La ce se folosește</h3>
+            <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Cardul plătește bilete la evenimentele vândute pe ambilet.ro, de la orice organizator. Nu plătește abonamente, activități sau invitații și nu se poate schimba în bani. La o comandă se folosește un singur card. Dacă biletele costă mai mult decât soldul, diferența se plătește cu cardul bancar. Dacă costă mai puțin, restul rămâne pe card pentru o comandă următoare.</p>
+
+            <h3 class="mb-3 text-lg font-bold text-gray-900 mt-7">10.3 Valabilitate</h3>
+            <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Cardul e valabil 12 luni de la cumpărare. Data de expirare apare în emailul cu cardul și în cont, la „Carduri cadou”. După expirare soldul rămas nu mai poate fi folosit și nu se returnează. Cardul nu se reîncarcă și valabilitatea nu se prelungește.</p>
+
+            <h3 class="mb-3 text-lg font-bold text-gray-900 mt-7">10.4 Returnare și rambursări</h3>
+            <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Cumpărătorul poate renunța la card în 14 zile de la cumpărare, fără motiv, dacă din card nu s-a folosit nimic. Banii se întorc pe metoda de plată folosită la cumpărare, iar cardul se anulează. Cererea se trimite la adresa de contact de mai jos.</p>
+            <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Dacă o comandă plătită cu cardul cadou se anulează sau biletele se rambursează, suma plătită din card se întoarce pe același card, cu aceeași dată de expirare. Partea plătită cu cardul bancar se întoarce pe cardul bancar.</p>
+
+            <h3 class="mb-3 text-lg font-bold text-gray-900 mt-7">10.5 Codul și PIN-ul</h3>
+            <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Oricine are codul și PIN-ul poate folosi cardul, așa că păstrează-le ca pe bani. Dacă le-ai pierdut sau crezi că le-a văzut altcineva, scrie-ne cât mai repede: verificăm comanda și, dacă soldul nu a fost folosit între timp, îl blocăm și îl mutăm pe un cod nou. Pentru sumele cheltuite înainte să ne anunți nu putem răspunde.</p>
+
+            <h3 class="mb-3 text-lg font-bold text-gray-900 mt-7">10.6 Factură</h3>
+            <p class="text-[15px] leading-[1.8] text-gray-600">Firmele pot cere factură la cumpărare, cu CUI-ul; datele firmei se iau de la ANAF, iar factura vine pe email după plată. Cardul se facturează fără TVA, pentru că TVA-ul se aplică biletelor cumpărate cu el, la folosire.</p>
+        </section>
+
+        <!-- Section 11 -->
+        <section id="contact" class="mb-10">
+            <h2 class="flex items-center gap-3 pb-3 mb-5 text-2xl font-bold text-gray-900 border-b-2 border-gray-100">
+                <span class="inline-flex items-center justify-center w-8 h-8 text-sm font-bold text-white rounded-lg bg-gradient-to-br from-primary to-primary-light">11</span>
                 Contact
             </h2>
 
@@ -322,7 +351,7 @@ require_once __DIR__ . '/includes/header.php';
         <!-- Print Section -->
         <div class="flex flex-col items-center justify-between gap-4 pt-8 mt-8 border-t border-gray-200 sm:flex-row">
             <div class="text-[13px] text-gray-400">
-                Ultima actualizare: 3 noiembrie 2026 • Versiunea 2.2
+                Ultima actualizare: 2 decembrie 2026 • Versiunea 2.3
             </div>
             <button onclick="window.print()" class="flex items-center gap-2 px-5 py-3 text-sm font-semibold text-gray-600 transition-all border border-gray-200 rounded-lg bg-gray-50 hover:bg-gray-900 hover:border-gray-900 hover:text-white">
                 <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -297,6 +297,8 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
 </section>
 
+<?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+<?= amb_gc_grid_tile('#eventsGrid', 'grila-trecute') ?>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 
 <?php

@@ -240,6 +240,11 @@ require_once __DIR__ . '/includes/header.php';
             </a>
         </div>
 
+        <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+        <?php if ($gcThanks = amb_gc_promo('thanks', ['src' => 'multumim'])): ?>
+        <div class="mt-8"><?= $gcThanks ?></div>
+        <?php endif; ?>
+
         <!-- Share Section -->
         <div class="mt-8 text-center content-section delay-3">
             <p class="mb-4 text-muted" data-i18n="share_with_friends">Spune-le și prietenilor despre eveniment!</p>

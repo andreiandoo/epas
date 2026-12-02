@@ -144,19 +144,52 @@ $faqs = [
     ]
 ];
 
+// Carduri cadou: doar după lansare
+if (GIFT_CARDS_PUBLIC) {
+    $faqs['giftcards'] = [
+        [
+            'question' => 'Ce este cardul cadou AmBilet?',
+            'answer' => '<p>O sumă între 25 și 2.000 de lei cu care plătești bilete pe AmBilet. Îl cumperi pe <a href="/card-cadou" class="font-medium text-primary">pagina cardurilor cadou</a>, iar cel care îl primește găsește în email un cod și un PIN.</p>'
+        ],
+        [
+            'question' => 'La ce evenimente se poate folosi?',
+            'answer' => '<p>La orice eveniment vândut pe AmBilet, de la orice organizator. Nu plătește abonamente, activități sau invitații și nu se schimbă în bani.</p>'
+        ],
+        [
+            'question' => 'Cât timp e valabil?',
+            'answer' => '<p>12 luni de la cumpărare. Data de expirare apare în emailul cu cardul și în cont, la Carduri cadou. După ea, soldul rămas nu se mai poate folosi.</p>'
+        ],
+        [
+            'question' => 'Ce se întâmplă dacă biletele costă mai mult sau mai puțin decât soldul?',
+            'answer' => '<p>Dacă costă mai mult, diferența o plătești cu cardul bancar. Dacă costă mai puțin, restul rămâne pe card pentru o comandă următoare. La o comandă se folosește un singur card cadou.</p>'
+        ],
+        [
+            'question' => 'Pot returna cardul?',
+            'answer' => '<p>Da, în 14 zile de la cumpărare, dacă din el nu s-a folosit nimic. Dacă se rambursează un bilet plătit cu cardul, suma se întoarce pe card, cu aceeași dată de expirare.</p>'
+        ],
+        [
+            'question' => 'Am pierdut codul sau PIN-ul. Ce fac?',
+            'answer' => '<p>Dacă ai cont cu adresa la care a venit cardul, codul și PIN-ul sunt la <a href="/cont/carduri-cadou" class="font-medium text-primary">Carduri cadou</a>. Dacă crezi că le-a văzut altcineva, <a href="/contact" class="font-medium text-primary">scrie-ne</a> repede: blocăm soldul nefolosit și îl mutăm pe un cod nou.</p>'
+        ],
+    ];
+    $categories['giftcards'] = ['name' => 'Carduri cadou', 'icon' => 'gift'];
+}
+
 // Section icon styles
 $sectionStyles = [
     'tickets' => 'bg-gradient-to-br from-red-100 to-red-200 text-primary',
     'payments' => 'bg-gradient-to-br from-blue-100 to-blue-200 text-blue-600',
     'account' => 'bg-gradient-to-br from-emerald-100 to-emerald-200 text-emerald-600',
-    'refunds' => 'bg-gradient-to-br from-purple-100 to-purple-200 text-purple-600'
+    'refunds' => 'bg-gradient-to-br from-purple-100 to-purple-200 text-purple-600',
+    'giftcards' => 'bg-gradient-to-br from-red-100 to-red-200 text-primary',
 ];
 
 $sectionTitles = [
     'tickets' => 'Bilete',
     'payments' => 'Plăți',
     'refunds' => 'Rambursări',
-    'account' => 'Cont & Setări'
+    'account' => 'Cont & Setări',
+    'giftcards' => 'Carduri cadou',
 ];
 $cssBundle = 'static';
 ?>
@@ -210,6 +243,12 @@ $cssBundle = 'static';
                 </svg>
                 <span class="hidden sm:inline">Rambursări</span>
             </button>
+            <?php if (isset($faqs['giftcards'])): ?>
+            <button class="flex items-center gap-2 px-6 py-3 text-sm font-semibold transition-all category-tab rounded-xl" data-category="giftcards">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                <span class="hidden sm:inline">Carduri cadou</span>
+            </button>
+            <?php endif; ?>
         </div>
 
         <!-- FAQ Sections -->
@@ -234,6 +273,8 @@ $cssBundle = 'static';
                     <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
                     </svg>
+                    <?php elseif ($category === 'giftcards'): ?>
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
                     <?php endif; ?>
                 </div>
                 <h2 class="text-xl font-bold text-secondary"><?= $sectionTitles[$category] ?></h2>

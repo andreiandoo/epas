@@ -1300,6 +1300,11 @@ switch ($action) {
         $endpoint = '/customer/gift-cards/' . (int) ($_GET['id'] ?? 0) . '/resend';
         break;
 
+    // Pagina /card-cadou: ce evenimente încap în suma aleasă
+    case 'gift-cards.ideas':
+        $endpoint = '/gift-cards/shop/ideas?amount=' . max(25, min(2000, (int) ($_GET['amount'] ?? 250)));
+        break;
+
     // Card cadou la checkout: soldul după cod + PIN (limitat pe core)
     case 'gift-cards.check':
         $method = 'POST';
