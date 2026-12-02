@@ -264,14 +264,16 @@ class EditEvent extends EditRecord
             // Test link (preview + token) copied to clipboard; moved here from the sidebar.
             $token = BaseController::generatePreviewToken($this->record->id, (int) (auth('marketplace_admin')->id() ?? auth()->id() ?? 0));
             $testUrl = $protocol . '://' . $domain . '/bilete/' . $this->record->slug . '?preview=1&preview_token=' . $token;
-            $copied = json_encode(__('Link de test copiat'));
+            // Js::from gives single-quoted, hex-escaped strings: the handler sits
+            // unescaped inside a double-quoted x-on:click attribute.
+            $copied = \Illuminate\Support\Js::from(__('Link de test copiat'));
             $actions[] = Actions\Action::make('header_test_link')
                 ->label(__('Link test'))
                 ->icon('heroicon-o-beaker')
                 ->color('warning')
                 ->link()
                 ->tooltip(__('Copiază link-ul de test pentru comenzi pe eveniment nepublicat'))
-                ->alpineClickHandler('navigator.clipboard.writeText(' . json_encode($testUrl) . '); new FilamentNotification().title(' . $copied . ').success().send()');
+                ->alpineClickHandler('navigator.clipboard.writeText(' . \Illuminate\Support\Js::from($testUrl) . '); new FilamentNotification().title(' . $copied . ').success().send()');
         }
 
         if ($hasInvitations) {
