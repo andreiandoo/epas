@@ -87,6 +87,47 @@ class ListGiftCards extends ListRecords
 
                     return $domain . '/card-cadou?test=' . PassMode::testKey($client());
                 }, shouldOpenInNewTab: true),
+            Actions\Action::make('salesBySource')
+                ->label(__('Vânzări pe surse'))
+                ->icon('heroicon-o-chart-bar')
+                ->color('gray')
+                ->modalHeading(__('De unde vin cumpărătorii'))
+                ->modalDescription(__('Cardurile plătite, după secțiunea de pe site din care a venit cumpărătorul.'))
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Închide'))
+                ->modalContent(function () use ($client) {
+                    $labels = [
+                        'acasa' => 'Acasă, banner', 'acasa-banda' => 'Acasă, banda de sezon', 'listare-banda' => 'Listări, banda de sezon',
+                        'meniu' => 'Meniul de sus', 'eveniment' => 'Pagina evenimentului', 'soldout' => 'Eveniment sold-out',
+                        'artist' => 'Pagina artistului', 'locatie' => 'Pagina locației', 'organizator' => 'Pagina organizatorului',
+                        'multumim' => 'Mulțumim (după plată)', 'comanda' => 'Biletele comenzii', 'cont' => 'Contul clientului',
+                        'cont-gol' => 'Cont, fără bilete', 'cont-carduri' => 'Cont, Carduri cadou', 'blog' => 'Articol de blog',
+                        'blog-lista' => 'Lista de articole', 'cautare' => 'Căutare fără rezultate', '404' => 'Pagina 404', 'calendar' => 'Calendar',
+                    ];
+                    $orders = \App\Models\Order::where('marketplace_client_id', $client()?->id)
+                        ->where('source', GiftCardOrders::SOURCE)
+                        ->whereIn('status', ['paid', 'confirmed', 'completed', 'partially_refunded'])
+                        ->get(['id', 'total', 'meta']);
+                    $rows = $orders->groupBy(fn ($o) => (string) ($o->meta['gift_card_src'] ?? ''))
+                        ->map(fn ($g, $src) => [
+                            'label' => $src === '' ? __('Direct / necunoscut') : ($labels[$src] ?? (str_starts_with($src, 'grila-') ? __('Grilă') . ': ' . substr($src, 6) : (str_contains($src, 'banda-') ? __('Banda de sezon') . ': ' . $src : $src))),
+                            'count' => $g->count(),
+                            'total' => (float) $g->sum('total'),
+                        ])
+                        ->sortByDesc('total')->values();
+                    $h = fn ($v) => e((string) $v);
+                    $html = '<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;color:#64748b;font-size:12px">'
+                        . '<th style="padding:8px 6px">' . __('Sursa') . '</th><th style="padding:8px 6px;text-align:right">' . __('Carduri') . '</th><th style="padding:8px 6px;text-align:right">' . __('Valoare') . '</th></tr></thead><tbody>';
+                    foreach ($rows as $r) {
+                        $html .= '<tr style="border-top:1px solid #e2e8f0"><td style="padding:8px 6px">' . $h($r['label']) . '</td><td style="padding:8px 6px;text-align:right">' . $r['count'] . '</td><td style="padding:8px 6px;text-align:right;font-weight:700">' . number_format($r['total'], 2, ',', '.') . ' lei</td></tr>';
+                    }
+                    if ($rows->isEmpty()) {
+                        $html .= '<tr><td colspan="3" style="padding:12px 6px;color:#64748b">' . __('Încă nu sunt carduri plătite.') . '</td></tr>';
+                    }
+                    $html .= '</tbody></table>';
+
+                    return new \Illuminate\Support\HtmlString($html);
+                }),
             Actions\Action::make('exportLedger')
                 ->label(__('Export registru'))
                 ->icon('heroicon-o-arrow-down-tray')

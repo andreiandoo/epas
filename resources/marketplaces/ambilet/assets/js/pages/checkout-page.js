@@ -198,7 +198,44 @@ const CheckoutPage = {
             document.getElementById('gift-card-applied').classList.add('hidden');
             toggle.classList.remove('hidden');
             this.renderSummary();
+            this.offerOwnGiftCard();
         });
+
+        this.runGiftCard = run;
+        this.offerOwnGiftCard();
+    },
+
+    // Cardul cadou primit de clientul logat (pe emailul lui sau salvat în cont):
+    // îl propunem cu soldul, fără să mai scrie codul și PIN-ul.
+    ownGiftCard: null,
+    async offerOwnGiftCard() {
+        const box = document.getElementById('gift-card-offer');
+        if (!box || this.giftCard) { if (box) box.style.display = 'none'; return; }
+        try {
+            if (typeof AmbiletAuth === 'undefined' || !AmbiletAuth.isLoggedIn()) return;
+            if (!this.ownGiftCard) {
+                const res = await fetch('/api/proxy.php?action=gift-cards.my', {
+                    headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + AmbiletAuth.getToken() },
+                    credentials: 'same-origin'
+                }).then((r) => (r.ok ? r.json() : null));
+                const cards = ((res && res.data && res.data.gift_cards) || [])
+                    .filter((c) => c.type === 'received' && c.is_usable && Number(c.balance) > 0 && c.code && c.pin)
+                    .sort((a, b) => Number(b.balance) - Number(a.balance));
+                if (!cards.length) return;
+                this.ownGiftCard = cards[0];
+                document.getElementById('gift-card-offer-use').addEventListener('click', () => {
+                    document.getElementById('gift-card-code').value = this.ownGiftCard.code;
+                    document.getElementById('gift-card-pin').value = this.ownGiftCard.pin;
+                    box.style.display = 'none';
+                    if (this.runGiftCard) this.runGiftCard();
+                });
+            }
+            const c = this.ownGiftCard;
+            const lei = Number(c.balance).toLocaleString('ro-RO', { maximumFractionDigits: 2 });
+            document.getElementById('gift-card-offer-text').innerHTML = 'Ai <b>' + lei + ' lei</b> pe cardul cadou'
+                + (c.purchaser_name ? ' de la ' + String(c.purchaser_name).replace(/[&<>"']/g, '') : '') + '.';
+            box.style.display = 'flex';
+        } catch (e) { /* fără card propus, formularul rămâne */ }
     },
 
     setupCompanyInvoice() {

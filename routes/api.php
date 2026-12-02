@@ -4765,6 +4765,10 @@ Route::prefix('marketplace-client/gift-cards/shop')->middleware(['throttle:300,1
         ->name('api.marketplace-client.gift-cards.shop');
     Route::get('/ideas', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'ideas'])
         ->name('api.marketplace-client.gift-cards.shop.ideas');
+    Route::get('/cards/{id}', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'card'])
+        ->whereNumber('id')
+        ->middleware('throttle:60,1,gc-reveal')
+        ->name('api.marketplace-client.gift-cards.shop.card');
     Route::post('/checkout', [\App\Http\Controllers\Api\MarketplaceClient\GiftCardShopController::class, 'checkout'])
         ->middleware('throttle:120,1,gc-checkout')
         ->name('api.marketplace-client.gift-cards.shop.checkout');

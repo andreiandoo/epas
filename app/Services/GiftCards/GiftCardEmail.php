@@ -33,6 +33,38 @@ class GiftCardEmail
 
     private const TIER_IMAGES = ['bilet', 'scena', 'concert', 'premiera', 'gala'];
 
+    /** Site-urile care au pagina /cadou de deschidere a cadoului. */
+    private const REVEAL_HOSTS = ['ambilet.ro', 'www.ambilet.ro'];
+
+    protected function revealUrl(MarketplaceGiftCard $card): ?string
+    {
+        $domain = $this->domain($card->marketplaceClient);
+        $host = strtolower((string) parse_url($domain, PHP_URL_HOST));
+
+        return in_array($host, self::REVEAL_HOSTS, true) ? $domain . GiftCardOrders::revealPath($card) : null;
+    }
+
+    /** Titlul, primul paragraf și subiectul, după ocazie. */
+    protected function occasionTexts(MarketplaceGiftCard $card, string $from, string $amount): array
+    {
+        $name = $card->recipient_name ? e($card->recipient_name) : '';
+        $comma = $name !== '' ? ', ' . $name : '';
+        $fromHtml = e($from);
+
+        switch ($card->occasion) {
+            case 'birthday':
+                return ['La mulți ani' . $comma . '!', $fromHtml . ' ți-a dăruit <b>' . $amount . '</b> pentru bilete. Alegi tu unde ieși de ziua ta.', $from . ' ți-a trimis un cadou de ziua ta'];
+            case 'christmas':
+                return ['Crăciun fericit' . $comma . '!', $fromHtml . ' ți-a pus sub brad <b>' . $amount . '</b> pentru bilete. Alegi tu concertul sau piesa.', 'Un cadou de Crăciun de la ' . $from];
+            case 'thank_you':
+                return [$fromHtml . ' îți mulțumește', 'Și ți-a dăruit <b>' . $amount . '</b> pentru bilete, ca să alegi tu unde ieși.', $from . ' îți mulțumește cu un cadou'];
+            case 'congratulations':
+                return ['Felicitări' . $comma . '!', $fromHtml . ' sărbătorește cu tine: <b>' . $amount . '</b> pentru bilete, la ce eveniment vrei.', 'Felicitări! Un cadou de la ' . $from];
+        }
+
+        return [($name !== '' ? $name . ', ' : '') . $fromHtml . ' te scoate în oraș', 'Ți-a dăruit <b>' . $amount . '</b> pentru bilete. Nu trebuie să ghicești ce-ți place: alegi tu unde mergi, când mergi și cu cine.', $from . ' ți-a făcut un cadou: ' . $amount . ' pentru bilete'];
+    }
+
     public function confirmation(Order $order): void
     {
         $client = $order->marketplaceClient;
@@ -44,14 +76,18 @@ class GiftCardEmail
         $isTest = $order->payment_status === 'test';
         $first = $cards->first();
         $scheduled = $first->scheduled_delivery_at && $first->scheduled_delivery_at->isFuture();
-        $forWho = $first->recipient_name ?: $first->recipient_email;
+        $forWho = $first->recipient_name ?: ($first->recipient_email ?: 'cel care îl primește');
+        $byLink = $first->delivery_method === GiftCardOrders::DELIVERY_LINK;
+        $link = $byLink ? $this->revealUrl($first) : null;
 
         $rows = '';
         $i = 0;
         foreach ($cards as $c) {
-            $when = $c->scheduled_delivery_at && $c->scheduled_delivery_at->isFuture()
-                ? 'pe ' . $c->scheduled_delivery_at->timezone('Europe/Bucharest')->format('d.m.Y, H:i')
-                : 'trimis acum';
+            $when = $c->delivery_method === GiftCardOrders::DELIVERY_LINK
+                ? 'îl trimiți tu, prin link'
+                : ($c->scheduled_delivery_at && $c->scheduled_delivery_at->isFuture()
+                    ? 'pe ' . $c->scheduled_delivery_at->timezone('Europe/Bucharest')->format('d.m.Y, H:i')
+                    : 'trimis acum');
             $rows .= $this->row('Card cadou', '<b>' . $this->money($c->initial_amount, $c->currency) . '</b>', $i++)
                 . $this->row('Pentru', e($c->recipient_name ?: '') . ($c->recipient_name ? '<br>' : '') . '<span style="color:#6b7280">' . e($c->recipient_email) . '</span>', $i++)
                 . $this->row('Livrare', e($when), $i++)
@@ -60,11 +96,14 @@ class GiftCardEmail
         $rows .= $this->row('Comanda', '#' . e($order->order_number), $i++)
             . $this->row('Total achitat', '<b>' . $this->money($order->total, $order->currency) . '</b>', $i++);
 
-        $body = $this->title($scheduled ? 'Cadoul tău e pregătit' : 'Cadoul tău a plecat')
+        $body = $this->title($byLink ? 'Cadoul tău e gata de trimis' : ($scheduled ? 'Cadoul tău e pregătit' : 'Cadoul tău a plecat'))
             . $this->p('Salut' . ($order->customer_name ? ', ' . e($order->customer_name) : '') . '!')
-            . $this->p($scheduled
-                ? 'Am pregătit cardul cadou pentru <b>' . e($forWho) . '</b>. Îl trimitem exact la data pe care ai ales-o, cu mesajul tău.'
-                : 'Am trimis cardul cadou către <b>' . e($forWho) . '</b>, împreună cu mesajul tău. De acum, alegerea serii e a destinatarului.')
+            . $this->p($byLink
+                ? 'Cardul cadou pentru <b>' . e($forWho) . '</b> e activ. Trimite-i linkul de mai jos pe WhatsApp, pe mesaj sau cum vrei: cine îl deschide vede cardul, mesajul tău și codul.'
+                : ($scheduled
+                    ? 'Am pregătit cardul cadou pentru <b>' . e($forWho) . '</b>. Îl trimitem exact la data pe care ai ales-o, cu mesajul tău.'
+                    : 'Am trimis cardul cadou către <b>' . e($forWho) . '</b>, împreună cu mesajul tău. De acum, alegerea serii e a destinatarului.'))
+            . ($link ? $this->button($link, 'Linkul cadoului') . $this->small('Linkul ține loc de card: trimite-l doar persoanei căreia îi faci cadoul.') : '')
             . '<table style="width:100%;border-collapse:collapse;margin:20px 0;border:1px solid #f3f4f6;border-radius:8px;overflow:hidden" cellpadding="0" cellspacing="0">' . $rows . '</table>'
             . $this->button($this->domain($client) . '/cont/carduri-cadou', 'Vezi cardurile tale')
             . $this->small('Dacă emailul nu ajunge la destinatar, îl poți retrimite din contul tău, la Carduri cadou. Cardul se folosește la biletele pentru evenimentele de pe ' . e($client->name) . ', de la orice organizator.');
@@ -92,6 +131,8 @@ class GiftCardEmail
         $bgImage = in_array($card->design_template, self::TIER_IMAGES, true)
             ? url('/images/gift-cards/' . $card->design_template . '.png')
             : null;
+        [$occTitle, $occIntro, $occSubject] = $this->occasionTexts($card, $from, $amount);
+        $reveal = $this->revealUrl($card);
 
         $message = $card->personal_message
             ? '<table style="width:100%;margin:0 0 24px" cellpadding="0" cellspacing="0"><tr><td style="background:#fdf2f4;border-left:4px solid ' . self::PRIMARY . ';border-radius:8px;padding:18px 20px">'
@@ -121,17 +162,17 @@ class GiftCardEmail
             . '</table>';
 
         $body = '<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:' . self::PRIMARY . ';font-weight:700">Ai primit un cadou</p>'
-            . $this->title(($card->recipient_name ? e($card->recipient_name) . ', ' : '') . e($from) . ' te scoate în oraș')
-            . $this->p('Ți-a dăruit <b>' . $amount . '</b> pentru bilete. Nu trebuie să ghicești ce-ți place: alegi tu unde mergi, când mergi și cu cine.')
+            . $this->title($occTitle)
+            . $this->p($occIntro)
             . $message
             . $giftCard
-            . $this->button($domain . '/evenimente', 'Alege unde mergi')
+            . ($reveal ? $this->button($reveal, 'Deschide cadoul') : $this->button($domain . '/evenimente', 'Alege unde mergi'))
             . '<h3 style="color:#1a1a1a;font-size:16px;margin:28px 0 4px">Cum îl folosești</h3>'
             . $steps
             . $this->small('Cardul e valabil până la <b>' . $card->expires_at->format('d.m.Y') . '</b>. Păstrează codul și PIN-ul doar pentru tine: oricine le are poate folosi cardul. Le găsești oricând și în contul tău ' . e($client->name) . ', dacă îți faci cont cu adresa ' . e($card->recipient_email) . '.');
 
         BaseController::sendViaMarketplace($client, $card->recipient_email, (string) ($card->recipient_name ?: ''),
-            ($isTest ? '[TEST] ' : '') . $from . ' ți-a făcut un cadou: ' . $amount . ' pentru bilete',
+            ($isTest ? '[TEST] ' : '') . $occSubject,
             $this->layout($client, $body, $isTest), [
                 'template_slug' => 'gift_card_delivery',
             ]);

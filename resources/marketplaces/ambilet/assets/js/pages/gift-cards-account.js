@@ -78,17 +78,21 @@
         var status;
         if (c.status === 'cancelled' || c.status === 'revoked') status = '<span class="ab-chip">Anulat</span>';
         else if (c.send_at && new Date(c.send_at) > new Date()) status = '<span class="ab-chip warn">Pleacă pe ' + esc(when(c.send_at)) + '</span>';
+        else if (c.reveal_path) status = '<span class="ab-chip ok">Prin link</span>';
         else if (c.is_delivered) status = '<span class="ab-chip ok">Trimis</span>';
         else status = '<span class="ab-chip warn">Se trimite</span>';
         var used = Number(c.amount) - Number(c.balance);
-        var canResend = (c.status === 'active' || c.status === 'used') && !(c.send_at && new Date(c.send_at) > new Date());
+        var canResend = !!c.recipient_email && (c.status === 'active' || c.status === 'used') && !(c.send_at && new Date(c.send_at) > new Date());
+        var link = c.reveal_path ? location.origin + c.reveal_path : '';
 
         return '<div class="ab-res">' +
             '<div class="ab-date"><b class="num" style="font-size:15px">' + esc(Math.round(c.amount)) + '</b><small>lei</small></div>' +
-            '<div style="min-width:0"><h3>Pentru ' + esc(c.recipient_name || c.recipient_email) + '</h3>' +
-            '<p class="s">' + esc(c.recipient_email) + ' · cod ' + esc(c.code) + '</p>' +
+            '<div style="min-width:0"><h3>Pentru ' + esc(c.recipient_name || c.recipient_email || 'cineva drag') + '</h3>' +
+            '<p class="s">' + (c.recipient_email ? esc(c.recipient_email) + ' · ' : '') + 'cod ' + esc(c.code) + '</p>' +
             '<p class="s">' + (used > 0 ? 'Folosit ' + esc(lei(used)) + ' · ' : '') + 'valabil până la ' + esc(day(c.expires_at)) + '</p></div>' +
-            '<div class="ab-confirm">' + status + (canResend ? '<button type="button" class="ab-btn sm ghost" data-resend="' + Number(c.id) + '">Retrimite</button>' : '') + '</div>' +
+            '<div class="ab-confirm">' + status + (canResend ? '<button type="button" class="ab-btn sm ghost" data-resend="' + Number(c.id) + '">Retrimite</button>' : '') +
+            (link ? '<button type="button" class="ab-btn sm ghost" data-copy="' + esc(link) + '" data-copy-label="Copiază linkul">Copiază linkul</button>' +
+                '<a class="ab-btn sm ghost" href="https://wa.me/?text=' + encodeURIComponent('Ți-am pregătit un cadou: ' + link) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>' +
             '</div>';
     }
 
@@ -123,7 +127,8 @@
         if (copy) {
             var code = copy.getAttribute('data-copy');
             if (navigator.clipboard) {
-                navigator.clipboard.writeText(code).then(function () { copy.textContent = 'Copiat'; setTimeout(function () { copy.textContent = 'Copiază codul'; }, 1500); }, function () {});
+                var back = copy.getAttribute('data-copy-label') || 'Copiază codul';
+                navigator.clipboard.writeText(code).then(function () { copy.textContent = 'Copiat'; setTimeout(function () { copy.textContent = back; }, 1500); }, function () {});
             }
             return;
         }

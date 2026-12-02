@@ -835,6 +835,10 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^card-cadou/?$ gift-cards.php [L]
 
+# /cadou?c=&k= -> deschiderea cardului cadou
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^cadou/?$ gift-card-open.php [L,QSA]
+
 # /organizatori -> organizers.php (listing of organizers)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

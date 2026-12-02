@@ -23,6 +23,23 @@ class GiftCardOrders
     public const PRESETS = [50, 100, 250, 500];
     public const VALIDITY_MONTHS = 12;
 
+    /** Ocaziile alese la cumpărare; schimbă titlul emailului și al paginii de deschidere. */
+    public const OCCASIONS = ['birthday', 'christmas', 'thank_you', 'congratulations'];
+
+    /** Trimis „de mână”: cumpărătorul primește linkul și îl dă mai departe (WhatsApp etc.). */
+    public const DELIVERY_LINK = 'link';
+
+    /** Cheia din linkul de deschidere a cadoului. Cine are linkul vede codul și PIN-ul, ca în email. */
+    public static function revealKey(MarketplaceGiftCard $card): string
+    {
+        return substr(hash_hmac('sha256', 'gift-reveal|' . $card->id . '|' . $card->code, (string) config('app.key')), 0, 32);
+    }
+
+    public static function revealPath(MarketplaceGiftCard $card): string
+    {
+        return '/cadou?c=' . $card->id . '&k=' . self::revealKey($card);
+    }
+
     public static function isGiftCardOrder(Order $order): bool
     {
         return ($order->meta['order_type'] ?? null) === self::ORDER_TYPE;
@@ -62,6 +79,11 @@ class GiftCardOrders
             }
             $count++;
             $card->refresh();
+            if ($card->delivery_method === self::DELIVERY_LINK) {
+                // cumpărătorul are linkul din confirmare și de pe pagina comenzii
+                $card->update(['is_delivered' => true, 'delivered_at' => now()]);
+                continue;
+            }
             if (!$card->scheduled_delivery_at || $card->scheduled_delivery_at->isPast()) {
                 SendGiftCardEmailJob::dispatch($card, SendGiftCardEmailJob::TYPE_DELIVERY);
             }

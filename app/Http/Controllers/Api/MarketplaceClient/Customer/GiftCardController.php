@@ -374,6 +374,10 @@ class GiftCardController extends BaseController
                     'expires_at' => $gc->expires_at->toIso8601String(),
                     'days_until_expiry' => $gc->days_until_expiry,
                     'is_claimed' => $gc->recipient_customer_id !== null,
+                    // trimis prin link: cumpărătorul îl poate copia din cont
+                    'reveal_path' => $isPurchaser && $gc->delivery_method === \App\Services\GiftCards\GiftCardOrders::DELIVERY_LINK
+                        && in_array($gc->status, ['active', 'used'], true)
+                        ? \App\Services\GiftCards\GiftCardOrders::revealPath($gc) : null,
                     'created_at' => $gc->created_at->toIso8601String(),
                 ];
             }),

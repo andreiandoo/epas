@@ -64,7 +64,10 @@ class GiftCardShopController extends BaseController
             // vechiul câmp de culoare se mai acceptă, dar designul îl dă suma
             'design'              => 'nullable|string|max:20',
             'recipient_name'      => 'nullable|string|max:120',
-            'recipient_email'     => ['required', 'email', 'max:255', 'regex:/^[\x21-\x7E]+@/'],
+            'send_mode'           => 'nullable|string|in:email,link',
+            'recipient_email'     => ['required_unless:send_mode,link', 'nullable', 'email', 'max:255', 'regex:/^[\x21-\x7E]+@/'],
+            'occasion'            => 'nullable|string|in:' . implode(',', GiftCardOrders::OCCASIONS),
+            'src'                 => 'nullable|string|max:40',
             'message'             => 'nullable|string|max:200',
             'from_name'           => 'nullable|string|max:120',
             'send_at'             => 'nullable|date',
@@ -114,7 +117,8 @@ class GiftCardShopController extends BaseController
         }
 
         try {
-            $order = DB::transaction(function () use ($request, $client, $data, $amount, $sendAt, $simulate, $tester, $company) {
+            $byLink = ($data['send_mode'] ?? 'email') === 'link';
+            $order = DB::transaction(function () use ($request, $client, $data, $amount, $sendAt, $simulate, $tester, $company, $byLink) {
                 $customer = MarketplaceCustomer::firstOrCreate(
                     ['marketplace_client_id' => $client->id, 'email' => $data['customer']['email']],
                     [
@@ -150,6 +154,8 @@ class GiftCardShopController extends BaseController
                         'order_type'          => GiftCardOrders::ORDER_TYPE,
                         'payment_method'      => $simulate ? 'test' : ($data['payment_method'] ?? 'card'),
                         'gift_card_amount_value' => $amount,
+                        // de unde a venit cumpărătorul (?src= din promo-urile site-ului)
+                        'gift_card_src'       => preg_replace('/[^a-z0-9-]/', '', strtolower((string) ($data['src'] ?? ''))) ?: null,
                         'gift_card_tester'    => $tester,
                         // Factură pe firmă: o emite marketplace-ul la plată, prin
                         // același flux ca la bilete (CompanyInvoiceService)
@@ -172,15 +178,16 @@ class GiftCardShopController extends BaseController
                     'purchaser_email'       => $customer->email,
                     'purchaser_name'        => trim((string) ($data['from_name'] ?? '')) ?: $buyerName,
                     'purchase_order_id'     => $order->id,
-                    'recipient_email'       => strtolower(trim($data['recipient_email'])),
+                    'recipient_email'       => $byLink ? '' : strtolower(trim((string) $data['recipient_email'])),
                     'recipient_name'        => $data['recipient_name'] ?? null,
                     'personal_message'      => $data['message'] ?? null,
-                    'delivery_method'       => MarketplaceGiftCard::DELIVERY_EMAIL,
-                    'scheduled_delivery_at' => $sendAt,
+                    'delivery_method'       => $byLink ? GiftCardOrders::DELIVERY_LINK : MarketplaceGiftCard::DELIVERY_EMAIL,
+                    'scheduled_delivery_at' => $byLink ? null : $sendAt,
                     'status'                => MarketplaceGiftCard::STATUS_PENDING,
                     // 12 luni de la cumpărare
                     'expires_at'            => now()->addMonths(GiftCardOrders::VALIDITY_MONTHS),
                     'design_template'       => self::tierFor($amount),
+                    'occasion'              => $data['occasion'] ?? null,
                     'metadata'              => array_filter([
                         'test'           => $simulate ?: null,
                         'terms_accepted' => now()->toIso8601String(),
@@ -287,6 +294,39 @@ class GiftCardShopController extends BaseController
         ]);
     }
 
+    /**
+     * Pagina de deschidere a cadoului (/cadou?c=&k=): cardul, mesajul și codul cu PIN.
+     * Linkul ține loc de emailul cu cardul, deci arată aceleași date.
+     */
+    public function card(Request $request, int $id): JsonResponse
+    {
+        $client = $this->requireClient($request);
+        $card = MarketplaceGiftCard::where('marketplace_client_id', $client->id)->find($id);
+
+        if (!$card || !hash_equals(GiftCardOrders::revealKey($card), (string) $request->query('k', ''))
+            || in_array($card->status, [MarketplaceGiftCard::STATUS_PENDING], true)) {
+            return $this->error('Cadoul nu a fost găsit', 404);
+        }
+
+        $off = in_array($card->status, [MarketplaceGiftCard::STATUS_CANCELLED, 'revoked'], true);
+
+        return $this->success([
+            'amount'         => (float) $card->initial_amount,
+            'balance'        => (float) $card->balance,
+            'tier'           => self::tierFor((float) $card->initial_amount),
+            'occasion'       => $card->occasion,
+            'recipient_name' => $card->recipient_name,
+            'from'           => trim((string) $card->purchaser_name) ?: null,
+            'message'        => $card->personal_message,
+            'status'         => $card->status,
+            'is_usable'      => $card->isUsable() && (float) $card->balance > 0,
+            'expires_at'     => $card->expires_at?->format('Y-m-d'),
+            'code'           => $off ? null : $card->code,
+            'pin'            => $off ? null : $card->pin,
+            'claimable'      => !$off && !$card->recipient_customer_id && $card->recipient_email === '',
+        ]);
+    }
+
     public function order(Request $request, string $orderNumber): JsonResponse
     {
         $client = $this->requireClient($request);
@@ -315,6 +355,9 @@ class GiftCardShopController extends BaseController
                 'recipient'      => $c->recipient_email,
                 'send_at'        => $c->scheduled_delivery_at?->toIso8601String(),
                 'expires_at'     => $c->expires_at->format('Y-m-d'),
+                'send_mode'      => $c->delivery_method === GiftCardOrders::DELIVERY_LINK ? 'link' : 'email',
+                // linkul de deschidere apare doar după plată
+                'reveal_path'    => $paid && $c->status !== MarketplaceGiftCard::STATUS_PENDING ? GiftCardOrders::revealPath($c) : null,
             ])->all(),
         ]);
     }
