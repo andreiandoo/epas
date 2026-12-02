@@ -89,6 +89,8 @@ class ListPayouts extends ListRecords
             ->label(__('Crează Decont Manual'))
             ->icon('heroicon-o-plus-circle')
             ->color('primary')
+            ->modalHeading(__('Crează decont manual'))
+            ->modalDescription(__('Implicit: tot soldul, toate biletele. Deschide restul doar dacă ai nevoie.'))
             // Option A (2026-07-28): the "Generează decont" button in the
             // Evenimente încheiate modal now mounts THIS action with an
             // event_id argument instead of running a second, refund-blind
@@ -390,351 +392,24 @@ class ListPayouts extends ListRecords
                         return MarketplaceOrganizerBankAccount::where('marketplace_organizer_id', $organizerId)->count() === 0;
                     }),
 
-                // Quick payout amount — auto-distributes tickets
-                \Filament\Schemas\Components\Grid::make(3)->schema([
-                    Forms\Components\TextInput::make('desired_net_amount')
-                        ->label(__('Cât vrei să decontezi?'))
-                        ->helperText(function (Get $get) {
-                            $eventId = $get('event_id');
-                            if (!$eventId) return 'Introdu suma netă dorită, apoi apasă pe Distribuie automat.';
-                            $event = Event::with(['marketplaceOrganizer'])->find($eventId);
-                            if (!$event) return 'Introdu suma netă dorită, apoi apasă pe Distribuie automat.';
-                            $cutoff = ($to = $get('period_to')) ? \Carbon\Carbon::parse($to) : null;
-                            $balance = self::calculateEventFinancials($event, $cutoff)['balance'];
-                            $fmt = number_format($balance, 2, ',', '.');
-                            return "Pentru un decont integral ({$fmt} RON), nu introduce nimic aici — biletele și sumele sunt deja pre-completate, doar trimite formul. Completează acest câmp DOAR pentru un decont parțial.";
-                        })
-                        ->numeric()
-                        ->minValue(0)
-                        ->suffix('RON')
-                        ->columnSpan(2)
-                        ->visible(fn (Get $get) => $get('event_id') !== null)
-                        ->dehydrated(false)
-                        ->maxValue(function (Get $get) {
-                            $eventId = $get('event_id');
-                            if (!$eventId) return 0;
-                            $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
-                            if (!$event) return 0;
-                            $cutoff = ($to = $get('period_to')) ? \Carbon\Carbon::parse($to) : null;
-                            return self::calculateEventFinancials($event, $cutoff)['balance'];
-                        }),
-                    \Filament\Schemas\Components\Actions::make([
-                        \Filament\Actions\Action::make('auto_distribute')
-                            ->label(__('Distribuie automat'))
-                            ->icon('heroicon-o-sparkles')
-                            ->color('primary')
-                            ->size('sm')
-                            ->action(function (Get $get, Set $set) {
-                                $desiredNet = (float) ($get('desired_net_amount') ?? 0);
-                                if ($desiredNet <= 0) return;
+                // A8: one line instead of the ticket table; the table opens under "Decont parțial".
+                Forms\Components\Placeholder::make('payout_tickets_summary')
+                    ->hiddenLabel()
+                    ->visible(fn (Get $get) => $get('event_id') !== null && (bool) $get('has_balance') && $get('zero_reason') === null)
+                    ->content(function (Get $get) {
+                        $rows = collect($get('payout_tickets') ?? []);
+                        if ($rows->isEmpty()) {
+                            return new HtmlString('<span class="text-sm text-gray-500 dark:text-gray-400">' . e(__('Fără bilete rămase pe tipuri: se decontează soldul evenimentului.')) . '</span>');
+                        }
+                        $available = (int) $rows->sum(fn ($r) => (int) ($r['available'] ?? 0));
+                        $selected = (int) $rows->sum(fn ($r) => (int) ($r['qty'] ?? 0));
+                        $types = $rows->filter(fn ($r) => (int) ($r['qty'] ?? 0) > 0)->count();
+                        $text = $selected >= $available
+                            ? __(':count bilete din :types tipuri, toate incluse', ['count' => number_format($selected, 0, ',', '.'), 'types' => $types])
+                            : __(':count din :total bilete incluse (decont parțial)', ['count' => number_format($selected, 0, ',', '.'), 'total' => number_format($available, 0, ',', '.')]);
 
-                                $tickets = $get('payout_tickets') ?? [];
-                                if (empty($tickets)) return;
-
-                                // Check against balance
-                                $eventId = $get('event_id');
-                                if ($eventId) {
-                                    $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
-                                    if ($event) {
-                                        $maxBalance = self::calculateEventFinancials($event)['balance'];
-                                        $desiredNet = min($desiredNet, $maxBalance);
-                                    }
-                                }
-
-                                // Sort by net_per_ticket descending (fill with most expensive first)
-                                $indexed = [];
-                                foreach ($tickets as $key => $item) {
-                                    $indexed[] = [
-                                        'key' => $key,
-                                        'net_per_ticket' => (float) ($item['unit_price'] ?? 0),
-                                        'available' => (int) ($item['available'] ?? 0),
-                                        'unit_price' => (float) ($item['unit_price'] ?? 0),
-                                        'commission_per_ticket' => (float) ($item['commission_per_ticket'] ?? 0),
-                                    ];
-                                }
-                                usort($indexed, fn ($a, $b) => $b['net_per_ticket'] <=> $a['net_per_ticket']);
-
-                                // Greedy: assign tickets starting from most expensive
-                                $remaining = $desiredNet;
-                                $allocation = array_fill_keys(array_column($indexed, 'key'), 0);
-
-                                foreach ($indexed as $item) {
-                                    if ($remaining <= 0) break;
-                                    $netPerTicket = $item['net_per_ticket'];
-                                    if ($netPerTicket <= 0) continue;
-
-                                    $maxQty = min(
-                                        $item['available'],
-                                        (int) floor($remaining / $netPerTicket)
-                                    );
-                                    $allocation[$item['key']] = $maxQty;
-                                    $remaining -= $maxQty * $netPerTicket;
-                                }
-
-                                // If remaining > 0 and we can fit one more cheap ticket
-                                if ($remaining > 0) {
-                                    foreach (array_reverse($indexed) as $item) {
-                                        $netPerTicket = $item['net_per_ticket'];
-                                        $currentQty = $allocation[$item['key']];
-                                        if ($netPerTicket > 0 && $netPerTicket <= $remaining && $currentQty < $item['available']) {
-                                            $allocation[$item['key']]++;
-                                            $remaining -= $netPerTicket;
-                                            break;
-                                        }
-                                    }
-                                }
-
-                                // Apply allocation to repeater
-                                $updatedTickets = $tickets;
-                                foreach ($updatedTickets as $key => &$item) {
-                                    $item['qty'] = $allocation[$key] ?? 0;
-                                }
-                                unset($item);
-                                $set('payout_tickets', $updatedTickets);
-
-                                // Recalculate amounts
-                                $gross = 0;
-                                $commission = 0;
-                                foreach ($updatedTickets as $item) {
-                                    $qty = (int) ($item['qty'] ?? 0);
-                                    $unitPrice = (float) ($item['unit_price'] ?? 0);
-                                    $commPerTicket = (float) ($item['commission_per_ticket'] ?? 0);
-                                    $gross += $qty * ($unitPrice + $commPerTicket);
-                                    $commission += $qty * $commPerTicket;
-                                }
-                                $discount = MarketplacePayout::discountForSelection($updatedTickets);
-                                $set('discount_amount', number_format($discount, 2, '.', ''));
-                                $fees = (float) ($get('fees_amount') ?? 0);
-                                $set('gross_amount', number_format($gross, 2, '.', ''));
-                                $set('commission_amount', number_format($commission, 2, '.', ''));
-                                $set('net_amount', number_format(max(0, $gross - $commission - $discount - $fees), 2, '.', ''));
-
-                                \Filament\Notifications\Notification::make()
-                                    ->title(__('Bilete distribuite automat'))
-                                    ->body('Suma netă: ' . number_format($gross - $commission - $discount - $fees, 2) . ' RON din ' . number_format($desiredNet, 2) . ' RON solicitate')
-                                    ->success()
-                                    ->send();
-                            }),
-
-                        // Snapshot the event state AS OF a chosen date:
-                        // tickets with order.created_at <= cutoff + refunds
-                        // with refund_request.created_at <= cutoff (none of
-                        // them already in another active decont). Use case:
-                        // back-filling a decont generated offline at a past
-                        // date — aligned with the "Data creării" override.
-                        \Filament\Actions\Action::make('fill_tickets_as_of_date')
-                            ->label(__('Calculează la o dată'))
-                            ->icon('heroicon-o-clock')
-                            ->color('gray')
-                            ->size('sm')
-                            ->modalHeading(__('Calculează decontul la o dată din trecut'))
-                            ->modalDescription(__('Repeater-ul de bilete + lista de rambursări se vor înlocui cu starea evenimentului la data aleasă (excluzând ce e deja în alte deconturi). Util pentru a recrea un decont făcut offline la o dată anterioară.'))
-                            ->modalSubmitActionLabel(__('Calculează'))
-                            ->form([
-                                Forms\Components\DatePicker::make('cutoff_date')
-                                    ->label(__('Data limită (inclusiv)'))
-                                    ->required()
-                                    ->default(fn () => now()->format('Y-m-d'))
-                                    ->maxDate(now())
-                                    ->helperText(__('Vânzările și rambursările făcute până la sfârșitul acestei zile vor fi incluse.')),
-                            ])
-                            ->action(function (array $data, Get $get, Set $set) {
-                                $eventId = $get('event_id');
-                                if (!$eventId) {
-                                    \Filament\Notifications\Notification::make()->title(__('Alege întâi un eveniment'))->warning()->send();
-                                    return;
-                                }
-                                $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
-                                if (!$event) {
-                                    \Filament\Notifications\Notification::make()->title(__('Evenimentul nu a fost găsit'))->danger()->send();
-                                    return;
-                                }
-                                $cutoff = \Carbon\Carbon::parse($data['cutoff_date']);
-                                $items = MarketplacePayout::buildRemainingTicketsItems($event, null, $cutoff);
-                                $refundIds = MarketplacePayout::getRefundIdsAsOfDate($event, $cutoff, null);
-
-                                if (empty($items) && empty($refundIds)) {
-                                    \Filament\Notifications\Notification::make()
-                                        ->title(__('Nimic la data aleasă'))
-                                        ->body('Nu există bilete sau rambursări noi până la ' . $cutoff->format('d.m.Y') . ' care să nu fie deja în alt decont.')
-                                        ->warning()->send();
-                                    return;
-                                }
-
-                                $set('payout_tickets', $items);
-                                $set('included_refund_ids', $refundIds);
-                                // Surface the per-type discount aggregate as the
-                                // form's discount_amount so the net subtracts it.
-                                $discountTotal = MarketplacePayout::sumDiscountFromItems($items);
-                                $set('discount_amount', number_format($discountTotal, 2, '.', ''));
-
-                                // Recompute gross/commission/net from new selection
-                                // (mirrors auto_distribute's tail so the totals
-                                // section stays in sync without an extra click).
-                                $gross = 0;
-                                $commission = 0;
-                                foreach ($items as $row) {
-                                    $qty = (int) ($row['qty'] ?? 0);
-                                    $unit = (float) ($row['unit_price'] ?? 0);
-                                    $commPer = (float) ($row['commission_per_ticket'] ?? 0);
-                                    $isOnTop = in_array($row['commission_mode'] ?? null, ['added_on_top', 'on_top'], true);
-                                    $gross += $qty * $unit + ($isOnTop ? $qty * $commPer : 0);
-                                    $commission += $qty * $commPer;
-                                }
-                                $fees = (float) ($get('fees_amount') ?? 0);
-                                $set('gross_amount', number_format($gross, 2, '.', ''));
-                                $set('commission_amount', number_format($commission, 2, '.', ''));
-                                $set('net_amount', number_format(max(0, $gross - $commission - $discountTotal - $fees), 2, '.', ''));
-
-                                $totalQty = array_sum(array_column($items, 'qty'));
-                                \Filament\Notifications\Notification::make()
-                                    ->title('Stare la ' . $cutoff->format('d.m.Y'))
-                                    ->body(count($items) . ' tipuri · ' . $totalQty . ' bilete · ' . count($refundIds) . ' rambursări · ' . number_format($discountTotal, 2) . ' RON discount. Net calculat: ' . number_format(max(0, $gross - $commission - $discountTotal - $fees), 2) . ' RON.')
-                                    ->success()
-                                    ->send();
-                            }),
-                    ])->visible(fn (Get $get) => $get('event_id') !== null)
-                      ->extraAttributes(['class' => 'flex items-end pb-6 gap-2']),
-                ])->visible(fn (Get $get) => $get('event_id') !== null && $get('has_balance')),
-
-                // Ticket selection for partial payout
-                Forms\Components\Repeater::make('payout_tickets')
-                    ->label(__('Bilete pentru decont'))
-                    ->helperText(__('Selectează câte bilete din fiecare tip incluzi în acest decont. Implicit: toate.'))
-                    ->schema([
-                        Forms\Components\Hidden::make('ticket_type_id'),
-                        Forms\Components\Hidden::make('ticket_type_name'),
-                        Forms\Components\Hidden::make('available'),
-                        Forms\Components\Hidden::make('unit_price'),
-                        Forms\Components\Hidden::make('commission_per_ticket'),
-                        // Per-row promo discount surfaced by the helper.
-                        Forms\Components\Hidden::make('discount')->default('0'),
-                        // Per-price tier breakdown — {price, qty}[] expanded by the PDF.
-                        Forms\Components\Hidden::make('tiers')->default([]),
-                        // Remaining tickets oldest first; a partial qty reads its discount from here.
-                        Forms\Components\Hidden::make('slice')->default([]),
-                        Forms\Components\Placeholder::make('label')
-                            ->hiddenLabel()
-                            ->content(function (Get $get) {
-                                $discount = MarketplacePayout::discountForSelection([[
-                                    'qty' => $get('qty'),
-                                    'discount' => $get('discount'),
-                                    'slice' => $get('slice'),
-                                ]]);
-
-                                return new \Illuminate\Support\HtmlString(
-                                    '<div class="flex items-center h-full py-2">' .
-                                    '<span class="font-medium">' . e($get('ticket_type_name') ?? '') . '</span>' .
-                                    '<span class="text-xs text-gray-400 ml-2">' . $get('available') . ' disponibile · ' . number_format((float) ($get('unit_price') ?? 0), 2) . ' RON/bilet · comision ' . number_format((float) ($get('commission_per_ticket') ?? 0), 2) . ' RON/bilet' . ($discount > 0 ? ' · discount ' . number_format($discount, 2) . ' RON' : '') . '</span>' .
-                                    '</div>'
-                                );
-                            })
-                            ->columnSpan(2),
-                        Forms\Components\TextInput::make('qty')
-                            ->hiddenLabel()
-                            ->numeric()
-                            ->minValue(0)
-                            ->live(onBlur: true)
-                            ->suffix('bilete')
-                            ->columnSpan(1),
-                    ])
-                    ->columns(3)
-                    ->reorderable(false)
-                    ->addable(false)
-                    ->deletable(false)
-                    ->defaultItems(0)
-                    ->visible(fn (Get $get) => $get('event_id') !== null && $get('has_balance'))
-                    ->columnSpanFull(),
-
-                // Recalculate button
-                \Filament\Schemas\Components\Actions::make([
-                    \Filament\Actions\Action::make('recalculate_payout')
-                        ->label(__('Recalculează din bilete selectate'))
-                        ->icon('heroicon-o-calculator')
-                        ->color('gray')
-                        ->size('sm')
-                        ->action(function (Get $get, Set $set) {
-                            $tickets = $get('payout_tickets') ?? [];
-                            $gross = 0;
-                            $commission = 0;
-
-                            foreach ($tickets as $item) {
-                                $qty = (int) ($item['qty'] ?? 0);
-                                $unitPrice = (float) ($item['unit_price'] ?? 0);
-                                $commPerTicket = (float) ($item['commission_per_ticket'] ?? 0);
-                                $gross += $qty * ($unitPrice + $commPerTicket);
-                                $commission += $qty * $commPerTicket;
-                            }
-
-                            $discount = MarketplacePayout::discountForSelection($tickets);
-                            $set('discount_amount', number_format($discount, 2, '.', ''));
-                            $fees = (float) ($get('fees_amount') ?? 0);
-                            $set('gross_amount', number_format($gross, 2, '.', ''));
-                            $set('commission_amount', number_format($commission, 2, '.', ''));
-                            $set('net_amount', number_format(max(0, $gross - $commission - $discount - $fees), 2, '.', ''));
-                        }),
-                    \Filament\Actions\Action::make('reset_payout_tickets')
-                        ->label(__('Resetează la valori inițiale'))
-                        ->icon('heroicon-o-arrow-path')
-                        ->color('danger')
-                        ->size('sm')
-                        ->requiresConfirmation()
-                        ->modalHeading(__('Resetare bilete'))
-                        ->modalDescription(__('Ești sigur? Se vor reseta cantitățile de bilete și sumele la valorile inițiale.'))
-                        ->action(function (Get $get, Set $set) {
-                            $eventId = $get('event_id');
-                            if (!$eventId) return;
-                            $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
-                            if (!$event) return;
-
-                            $fin = self::calculateEventFinancials($event);
-                            $eventDiscount = (float) ($fin['discount'] ?? 0);
-                            $eventExtras = (float) ($fin['extras'] ?? 0);
-                            $this->populatePayoutTicketsFromEvent($set, $event, $fin);
-                            $set('desired_net_amount', null);
-                            $set('discount_amount', number_format($eventDiscount, 2, '.', ''));
-                            $set('fees_amount', number_format($eventExtras, 2, '.', ''));
-
-                            $populatedTickets = $get('payout_tickets') ?? [];
-                            $hasTickets = collect($populatedTickets)->sum(fn ($t) => (int) ($t['qty'] ?? 0)) > 0;
-
-                            if ($hasTickets) {
-                                $ticketGross = 0;
-                                $ticketComm = 0;
-                                foreach ($populatedTickets as $t) {
-                                    $qty = (int) ($t['qty'] ?? 0);
-                                    $ticketGross += $qty * ((float) ($t['unit_price'] ?? 0) + (float) ($t['commission_per_ticket'] ?? 0));
-                                    $ticketComm += $qty * (float) ($t['commission_per_ticket'] ?? 0);
-                                }
-                                $set('gross_amount', number_format($ticketGross, 2, '.', ''));
-                                $set('commission_amount', number_format($ticketComm, 2, '.', ''));
-                                $set('net_amount', number_format(max(0, $ticketGross - $ticketComm - $eventDiscount - $eventExtras), 2, '.', ''));
-                            } else {
-                                $set('gross_amount', number_format($fin['balance'], 2, '.', ''));
-                                $set('commission_amount', '0.00');
-                                $set('discount_amount', '0.00');
-                                $set('fees_amount', '0.00');
-                                $set('net_amount', number_format($fin['balance'], 2, '.', ''));
-                            }
-
-                            \Filament\Notifications\Notification::make()
-                                ->title(__('Resetat la valori inițiale'))
-                                ->success()
-                                ->send();
-                        }),
-                ])->visible(fn (Get $get) => $get('event_id') !== null && $get('has_balance')),
-
-                // Financial totals — operator no longer enters or edits these
-                // directly; they're computed from the ticket selection (or set
-                // by event_id afterStateUpdated for the balance fallback) and
-                // persisted with the payout for downstream reports and the PDF.
-                // Kept as Hidden so the existing $set(...) callers keep working
-                // and the action handler still reads them out of $data.
-                Forms\Components\Hidden::make('gross_amount')->default('0.00'),
-                Forms\Components\Hidden::make('commission_amount')->default('0.00'),
-                Forms\Components\Hidden::make('discount_amount')->default('0.00'),
-                Forms\Components\Hidden::make('fees_amount')->default('0.00'),
-                Forms\Components\Hidden::make('net_amount')->default('0.00'),
+                        return new HtmlString('<div class="text-sm px-3 py-2 rounded-lg border border-gray-200 dark:border-white/10">' . e($text) . '</div>');
+                    }),
 
                 Forms\Components\Select::make('bank_account_id')
                     ->label(__('Cont bancar'))
@@ -758,56 +433,429 @@ class ListPayouts extends ListRecords
                         return MarketplaceOrganizerBankAccount::where('marketplace_organizer_id', $organizerId)->count() > 0;
                     }),
 
-                Forms\Components\Textarea::make('admin_notes')
-                    ->visible(fn (Get $get) => $get('has_balance'))
-                    ->label(__('Note admin'))
-                    ->rows(2),
+                \Filament\Schemas\Components\Section::make(__('Decont parțial sau la o dată'))
+                    ->description(__('Sumă mai mică, alte cantități de bilete, calcul până la o zi din trecut'))
+                    ->collapsible()
+                    ->collapsed()
+                    ->compact()
+                    ->columnSpanFull()
+                    ->visible(fn (Get $get) => $get('event_id') !== null && (bool) $get('has_balance'))
+                    ->schema([
+                        // Quick payout amount — auto-distributes tickets
+                        \Filament\Schemas\Components\Grid::make(3)->schema([
+                            Forms\Components\TextInput::make('desired_net_amount')
+                                ->label(__('Sumă de decontat'))
+                                ->helperText(function (Get $get) {
+                                    $eventId = $get('event_id');
+                                    if (!$eventId) return 'Introdu suma netă dorită, apoi apasă pe Distribuie automat.';
+                                    $event = Event::with(['marketplaceOrganizer'])->find($eventId);
+                                    if (!$event) return 'Introdu suma netă dorită, apoi apasă pe Distribuie automat.';
+                                    $cutoff = ($to = $get('period_to')) ? \Carbon\Carbon::parse($to) : null;
+                                    $balance = self::calculateEventFinancials($event, $cutoff)['balance'];
+                                    $fmt = number_format($balance, 2, ',', '.');
+                                    return __('Gol = tot soldul (:amount RON). Cu o sumă, „Distribuie automat” potrivește biletele.', ['amount' => $fmt]);
+                                })
+                                ->numeric()
+                                ->minValue(0)
+                                ->suffix('RON')
+                                ->columnSpan(2)
+                                ->visible(fn (Get $get) => $get('event_id') !== null)
+                                ->dehydrated(false)
+                                ->maxValue(function (Get $get) {
+                                    $eventId = $get('event_id');
+                                    if (!$eventId) return 0;
+                                    $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
+                                    if (!$event) return 0;
+                                    $cutoff = ($to = $get('period_to')) ? \Carbon\Carbon::parse($to) : null;
+                                    return self::calculateEventFinancials($event, $cutoff)['balance'];
+                                }),
+                            \Filament\Schemas\Components\Actions::make([
+                                \Filament\Actions\Action::make('auto_distribute')
+                                    ->label(__('Distribuie automat'))
+                                    ->icon('heroicon-o-sparkles')
+                                    ->color('primary')
+                                    ->size('sm')
+                                    ->action(function (Get $get, Set $set) {
+                                        $desiredNet = (float) ($get('desired_net_amount') ?? 0);
+                                        if ($desiredNet <= 0) return;
 
-                // Overrides for operators who need fine control: leave the
-                // series empty for the auto-generated prefix+counter (from
-                // Settings → Personalization), or override created_at when
-                // back-filling a decont retroactively. Both visible only when
-                // a payout is actually being created (event has balance).
-                \Filament\Schemas\Components\Grid::make(2)
+                                        $tickets = $get('payout_tickets') ?? [];
+                                        if (empty($tickets)) return;
+
+                                        // Check against balance
+                                        $eventId = $get('event_id');
+                                        if ($eventId) {
+                                            $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
+                                            if ($event) {
+                                                $maxBalance = self::calculateEventFinancials($event)['balance'];
+                                                $desiredNet = min($desiredNet, $maxBalance);
+                                            }
+                                        }
+
+                                        // Sort by net_per_ticket descending (fill with most expensive first)
+                                        $indexed = [];
+                                        foreach ($tickets as $key => $item) {
+                                            $indexed[] = [
+                                                'key' => $key,
+                                                'net_per_ticket' => (float) ($item['unit_price'] ?? 0),
+                                                'available' => (int) ($item['available'] ?? 0),
+                                                'unit_price' => (float) ($item['unit_price'] ?? 0),
+                                                'commission_per_ticket' => (float) ($item['commission_per_ticket'] ?? 0),
+                                            ];
+                                        }
+                                        usort($indexed, fn ($a, $b) => $b['net_per_ticket'] <=> $a['net_per_ticket']);
+
+                                        // Greedy: assign tickets starting from most expensive
+                                        $remaining = $desiredNet;
+                                        $allocation = array_fill_keys(array_column($indexed, 'key'), 0);
+
+                                        foreach ($indexed as $item) {
+                                            if ($remaining <= 0) break;
+                                            $netPerTicket = $item['net_per_ticket'];
+                                            if ($netPerTicket <= 0) continue;
+
+                                            $maxQty = min(
+                                                $item['available'],
+                                                (int) floor($remaining / $netPerTicket)
+                                            );
+                                            $allocation[$item['key']] = $maxQty;
+                                            $remaining -= $maxQty * $netPerTicket;
+                                        }
+
+                                        // If remaining > 0 and we can fit one more cheap ticket
+                                        if ($remaining > 0) {
+                                            foreach (array_reverse($indexed) as $item) {
+                                                $netPerTicket = $item['net_per_ticket'];
+                                                $currentQty = $allocation[$item['key']];
+                                                if ($netPerTicket > 0 && $netPerTicket <= $remaining && $currentQty < $item['available']) {
+                                                    $allocation[$item['key']]++;
+                                                    $remaining -= $netPerTicket;
+                                                    break;
+                                                }
+                                            }
+                                        }
+
+                                        // Apply allocation to repeater
+                                        $updatedTickets = $tickets;
+                                        foreach ($updatedTickets as $key => &$item) {
+                                            $item['qty'] = $allocation[$key] ?? 0;
+                                        }
+                                        unset($item);
+                                        $set('payout_tickets', $updatedTickets);
+
+                                        // Recalculate amounts
+                                        $gross = 0;
+                                        $commission = 0;
+                                        foreach ($updatedTickets as $item) {
+                                            $qty = (int) ($item['qty'] ?? 0);
+                                            $unitPrice = (float) ($item['unit_price'] ?? 0);
+                                            $commPerTicket = (float) ($item['commission_per_ticket'] ?? 0);
+                                            $gross += $qty * ($unitPrice + $commPerTicket);
+                                            $commission += $qty * $commPerTicket;
+                                        }
+                                        $discount = MarketplacePayout::discountForSelection($updatedTickets);
+                                        $set('discount_amount', number_format($discount, 2, '.', ''));
+                                        $fees = (float) ($get('fees_amount') ?? 0);
+                                        $set('gross_amount', number_format($gross, 2, '.', ''));
+                                        $set('commission_amount', number_format($commission, 2, '.', ''));
+                                        $set('net_amount', number_format(max(0, $gross - $commission - $discount - $fees), 2, '.', ''));
+
+                                        \Filament\Notifications\Notification::make()
+                                            ->title(__('Bilete distribuite automat'))
+                                            ->body('Suma netă: ' . number_format($gross - $commission - $discount - $fees, 2) . ' RON din ' . number_format($desiredNet, 2) . ' RON solicitate')
+                                            ->success()
+                                            ->send();
+                                    }),
+
+                                // Snapshot the event state AS OF a chosen date:
+                                // tickets with order.created_at <= cutoff + refunds
+                                // with refund_request.created_at <= cutoff (none of
+                                // them already in another active decont). Use case:
+                                // back-filling a decont generated offline at a past
+                                // date — aligned with the "Data creării" override.
+                                \Filament\Actions\Action::make('fill_tickets_as_of_date')
+                                    ->label(__('Calculează la o dată'))
+                                    ->icon('heroicon-o-clock')
+                                    ->color('gray')
+                                    ->size('sm')
+                                    ->modalHeading(__('Calculează decontul la o dată din trecut'))
+                                    ->modalDescription(__('Repeater-ul de bilete + lista de rambursări se vor înlocui cu starea evenimentului la data aleasă (excluzând ce e deja în alte deconturi). Util pentru a recrea un decont făcut offline la o dată anterioară.'))
+                                    ->modalSubmitActionLabel(__('Calculează'))
+                                    ->form([
+                                        Forms\Components\DatePicker::make('cutoff_date')
+                                            ->label(__('Data limită (inclusiv)'))
+                                            ->required()
+                                            ->default(fn () => now()->format('Y-m-d'))
+                                            ->maxDate(now())
+                                            ->helperText(__('Vânzările și rambursările făcute până la sfârșitul acestei zile vor fi incluse.')),
+                                    ])
+                                    ->action(function (array $data, Get $get, Set $set) {
+                                        $eventId = $get('event_id');
+                                        if (!$eventId) {
+                                            \Filament\Notifications\Notification::make()->title(__('Alege întâi un eveniment'))->warning()->send();
+                                            return;
+                                        }
+                                        $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
+                                        if (!$event) {
+                                            \Filament\Notifications\Notification::make()->title(__('Evenimentul nu a fost găsit'))->danger()->send();
+                                            return;
+                                        }
+                                        $cutoff = \Carbon\Carbon::parse($data['cutoff_date']);
+                                        $items = MarketplacePayout::buildRemainingTicketsItems($event, null, $cutoff);
+                                        $refundIds = MarketplacePayout::getRefundIdsAsOfDate($event, $cutoff, null);
+
+                                        if (empty($items) && empty($refundIds)) {
+                                            \Filament\Notifications\Notification::make()
+                                                ->title(__('Nimic la data aleasă'))
+                                                ->body('Nu există bilete sau rambursări noi până la ' . $cutoff->format('d.m.Y') . ' care să nu fie deja în alt decont.')
+                                                ->warning()->send();
+                                            return;
+                                        }
+
+                                        $set('payout_tickets', $items);
+                                        $set('included_refund_ids', $refundIds);
+                                        // Surface the per-type discount aggregate as the
+                                        // form's discount_amount so the net subtracts it.
+                                        $discountTotal = MarketplacePayout::sumDiscountFromItems($items);
+                                        $set('discount_amount', number_format($discountTotal, 2, '.', ''));
+
+                                        // Recompute gross/commission/net from new selection
+                                        // (mirrors auto_distribute's tail so the totals
+                                        // section stays in sync without an extra click).
+                                        $gross = 0;
+                                        $commission = 0;
+                                        foreach ($items as $row) {
+                                            $qty = (int) ($row['qty'] ?? 0);
+                                            $unit = (float) ($row['unit_price'] ?? 0);
+                                            $commPer = (float) ($row['commission_per_ticket'] ?? 0);
+                                            $isOnTop = in_array($row['commission_mode'] ?? null, ['added_on_top', 'on_top'], true);
+                                            $gross += $qty * $unit + ($isOnTop ? $qty * $commPer : 0);
+                                            $commission += $qty * $commPer;
+                                        }
+                                        $fees = (float) ($get('fees_amount') ?? 0);
+                                        $set('gross_amount', number_format($gross, 2, '.', ''));
+                                        $set('commission_amount', number_format($commission, 2, '.', ''));
+                                        $set('net_amount', number_format(max(0, $gross - $commission - $discountTotal - $fees), 2, '.', ''));
+
+                                        $totalQty = array_sum(array_column($items, 'qty'));
+                                        \Filament\Notifications\Notification::make()
+                                            ->title('Stare la ' . $cutoff->format('d.m.Y'))
+                                            ->body(count($items) . ' tipuri · ' . $totalQty . ' bilete · ' . count($refundIds) . ' rambursări · ' . number_format($discountTotal, 2) . ' RON discount. Net calculat: ' . number_format(max(0, $gross - $commission - $discountTotal - $fees), 2) . ' RON.')
+                                            ->success()
+                                            ->send();
+                                    }),
+                            ])->visible(fn (Get $get) => $get('event_id') !== null)
+                              ->extraAttributes(['class' => 'flex items-end pb-6 gap-2']),
+                        ])->visible(fn (Get $get) => $get('event_id') !== null && $get('has_balance')),
+
+                        // Ticket selection for partial payout
+                        Forms\Components\Repeater::make('payout_tickets')
+                            ->label(__('Bilete pentru decont'))
+                            ->helperText(__('Selectează câte bilete din fiecare tip incluzi în acest decont. Implicit: toate.'))
+                            ->schema([
+                                Forms\Components\Hidden::make('ticket_type_id'),
+                                Forms\Components\Hidden::make('ticket_type_name'),
+                                Forms\Components\Hidden::make('available'),
+                                Forms\Components\Hidden::make('unit_price'),
+                                Forms\Components\Hidden::make('commission_per_ticket'),
+                                // Per-row promo discount surfaced by the helper.
+                                Forms\Components\Hidden::make('discount')->default('0'),
+                                // Per-price tier breakdown — {price, qty}[] expanded by the PDF.
+                                Forms\Components\Hidden::make('tiers')->default([]),
+                                // Remaining tickets oldest first; a partial qty reads its discount from here.
+                                Forms\Components\Hidden::make('slice')->default([]),
+                                Forms\Components\Placeholder::make('label')
+                                    ->hiddenLabel()
+                                    ->content(function (Get $get) {
+                                        $discount = MarketplacePayout::discountForSelection([[
+                                            'qty' => $get('qty'),
+                                            'discount' => $get('discount'),
+                                            'slice' => $get('slice'),
+                                        ]]);
+
+                                        return new \Illuminate\Support\HtmlString(
+                                            '<div class="flex items-center h-full py-2">' .
+                                            '<span class="font-medium">' . e($get('ticket_type_name') ?? '') . '</span>' .
+                                            '<span class="text-xs text-gray-400 ml-2">' . $get('available') . ' disponibile · ' . number_format((float) ($get('unit_price') ?? 0), 2) . ' RON/bilet · comision ' . number_format((float) ($get('commission_per_ticket') ?? 0), 2) . ' RON/bilet' . ($discount > 0 ? ' · discount ' . number_format($discount, 2) . ' RON' : '') . '</span>' .
+                                            '</div>'
+                                        );
+                                    })
+                                    ->columnSpan(2),
+                                Forms\Components\TextInput::make('qty')
+                                    ->hiddenLabel()
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->live(onBlur: true)
+                                    ->suffix('bilete')
+                                    ->columnSpan(1),
+                            ])
+                            ->columns(3)
+                            ->reorderable(false)
+                            ->addable(false)
+                            ->deletable(false)
+                            ->defaultItems(0)
+                            ->visible(fn (Get $get) => $get('event_id') !== null && $get('has_balance'))
+                            ->columnSpanFull(),
+
+                        // Recalculate button
+                        \Filament\Schemas\Components\Actions::make([
+                            \Filament\Actions\Action::make('recalculate_payout')
+                                ->label(__('Recalculează din bilete selectate'))
+                                ->icon('heroicon-o-calculator')
+                                ->color('gray')
+                                ->size('sm')
+                                ->action(function (Get $get, Set $set) {
+                                    $tickets = $get('payout_tickets') ?? [];
+                                    $gross = 0;
+                                    $commission = 0;
+
+                                    foreach ($tickets as $item) {
+                                        $qty = (int) ($item['qty'] ?? 0);
+                                        $unitPrice = (float) ($item['unit_price'] ?? 0);
+                                        $commPerTicket = (float) ($item['commission_per_ticket'] ?? 0);
+                                        $gross += $qty * ($unitPrice + $commPerTicket);
+                                        $commission += $qty * $commPerTicket;
+                                    }
+
+                                    $discount = MarketplacePayout::discountForSelection($tickets);
+                                    $set('discount_amount', number_format($discount, 2, '.', ''));
+                                    $fees = (float) ($get('fees_amount') ?? 0);
+                                    $set('gross_amount', number_format($gross, 2, '.', ''));
+                                    $set('commission_amount', number_format($commission, 2, '.', ''));
+                                    $set('net_amount', number_format(max(0, $gross - $commission - $discount - $fees), 2, '.', ''));
+                                }),
+                            \Filament\Actions\Action::make('reset_payout_tickets')
+                                ->label(__('Resetează la valori inițiale'))
+                                ->icon('heroicon-o-arrow-path')
+                                ->color('danger')
+                                ->size('sm')
+                                ->requiresConfirmation()
+                                ->modalHeading(__('Resetare bilete'))
+                                ->modalDescription(__('Ești sigur? Se vor reseta cantitățile de bilete și sumele la valorile inițiale.'))
+                                ->action(function (Get $get, Set $set) {
+                                    $eventId = $get('event_id');
+                                    if (!$eventId) return;
+                                    $event = Event::with(['marketplaceOrganizer', 'ticketTypes'])->find($eventId);
+                                    if (!$event) return;
+
+                                    $fin = self::calculateEventFinancials($event);
+                                    $eventDiscount = (float) ($fin['discount'] ?? 0);
+                                    $eventExtras = (float) ($fin['extras'] ?? 0);
+                                    $this->populatePayoutTicketsFromEvent($set, $event, $fin);
+                                    $set('desired_net_amount', null);
+                                    $set('discount_amount', number_format($eventDiscount, 2, '.', ''));
+                                    $set('fees_amount', number_format($eventExtras, 2, '.', ''));
+
+                                    $populatedTickets = $get('payout_tickets') ?? [];
+                                    $hasTickets = collect($populatedTickets)->sum(fn ($t) => (int) ($t['qty'] ?? 0)) > 0;
+
+                                    if ($hasTickets) {
+                                        $ticketGross = 0;
+                                        $ticketComm = 0;
+                                        foreach ($populatedTickets as $t) {
+                                            $qty = (int) ($t['qty'] ?? 0);
+                                            $ticketGross += $qty * ((float) ($t['unit_price'] ?? 0) + (float) ($t['commission_per_ticket'] ?? 0));
+                                            $ticketComm += $qty * (float) ($t['commission_per_ticket'] ?? 0);
+                                        }
+                                        $set('gross_amount', number_format($ticketGross, 2, '.', ''));
+                                        $set('commission_amount', number_format($ticketComm, 2, '.', ''));
+                                        $set('net_amount', number_format(max(0, $ticketGross - $ticketComm - $eventDiscount - $eventExtras), 2, '.', ''));
+                                    } else {
+                                        $set('gross_amount', number_format($fin['balance'], 2, '.', ''));
+                                        $set('commission_amount', '0.00');
+                                        $set('discount_amount', '0.00');
+                                        $set('fees_amount', '0.00');
+                                        $set('net_amount', number_format($fin['balance'], 2, '.', ''));
+                                    }
+
+                                    \Filament\Notifications\Notification::make()
+                                        ->title(__('Resetat la valori inițiale'))
+                                        ->success()
+                                        ->send();
+                                }),
+                        ])->visible(fn (Get $get) => $get('event_id') !== null && $get('has_balance')),
+                    ]),
+
+                // Financial totals — operator no longer enters or edits these
+                // directly; they're computed from the ticket selection (or set
+                // by event_id afterStateUpdated for the balance fallback) and
+                // persisted with the payout for downstream reports and the PDF.
+                // Kept as Hidden so the existing $set(...) callers keep working
+                // and the action handler still reads them out of $data.
+                Forms\Components\Hidden::make('gross_amount')->default('0.00'),
+                Forms\Components\Hidden::make('commission_amount')->default('0.00'),
+                Forms\Components\Hidden::make('discount_amount')->default('0.00'),
+                Forms\Components\Hidden::make('fees_amount')->default('0.00'),
+                Forms\Components\Hidden::make('net_amount')->default('0.00'),
+
+                \Filament\Schemas\Components\Section::make(__('Mai multe opțiuni'))
+                    ->description(function (Get $get) {
+                        $settings = Auth::guard('marketplace_admin')->user()?->marketplaceClient?->settings ?? [];
+                        $series = ($settings['decont_prefix'] ?? 'DEC') . ($get('decont_series') ?: '');
+                        $date = $get('created_at_override');
+                        $when = $date && ! \Carbon\Carbon::parse($date)->isToday()
+                            ? \Carbon\Carbon::parse($date)->format('d.m.Y')
+                            : __('azi');
+
+                        return __('Note admin · serie :series · data creării :date', ['series' => $series, 'date' => $when]);
+                    })
+                    ->collapsible()
+                    ->collapsed()
+                    ->compact()
+                    ->columnSpanFull()
                     ->visible(fn (Get $get) => (bool) $get('has_balance'))
                     ->schema([
-                        Forms\Components\TextInput::make('decont_series')
-                            ->label(__('Serie decont'))
-                            ->maxLength(40)
-                            ->prefix(function () {
-                                $admin = Auth::guard('marketplace_admin')->user();
-                                $client = $admin?->marketplaceClient;
-                                $settings = $client?->settings ?? [];
-                                return $settings['decont_prefix'] ?? 'DEC';
-                            })
-                            // Pre-fill with the projected next number from the
-                            // marketplace's contor. If the operator leaves it
-                            // as-is, the action() below clears it before create
-                            // so MarketplacePayout::assignDecontSeries runs
-                            // under a row lock (atomic increment). If they type
-                            // a different number, that override is respected
-                            // verbatim.
-                            ->default(function () {
-                                $admin = Auth::guard('marketplace_admin')->user();
-                                $client = $admin?->marketplaceClient;
-                                $settings = $client?->settings ?? [];
-                                return (int) ($settings['decont_next_number'] ?? 1);
-                            })
-                            ->helperText(__('Precompletat cu următorul număr din Setări → Serii documente. Modifică doar dacă vrei un număr diferit — altfel se incrementează automat contorul.')),
+                        Forms\Components\Textarea::make('admin_notes')
+                            ->visible(fn (Get $get) => $get('has_balance'))
+                            ->label(__('Note admin'))
+                            ->rows(2),
 
-                        Forms\Components\DateTimePicker::make('created_at_override')
-                            ->timezone(\App\Support\MarketplaceTz::tz())
-                            ->label(__('Data creării'))
-                            // Default Filament minute step (5) + now() (any
-                            // minute) → the popover's hidden minute input fails
-                            // HTML5 validation on submit ("invalid form control
-                            // is not focusable"), silently blocking Creează
-                            // decont. Lock step to 1 + zero seconds on default
-                            // so any chosen value is valid.
-                            ->seconds(false)
-                            ->minutesStep(1)
-                            ->default(fn () => now()->setTime(now()->hour, now()->minute, 0))
-                            ->helperText(__('Influențează slicing-ul pentru deconturile viitoare ale evenimentului — păstrează data actuală dacă nu ai un motiv anume să o ajustezi.')),
+                        // Overrides for operators who need fine control: leave the
+                        // series empty for the auto-generated prefix+counter (from
+                        // Settings → Personalization), or override created_at when
+                        // back-filling a decont retroactively. Both visible only when
+                        // a payout is actually being created (event has balance).
+                        \Filament\Schemas\Components\Grid::make(2)
+                            ->visible(fn (Get $get) => (bool) $get('has_balance'))
+                            ->schema([
+                                Forms\Components\TextInput::make('decont_series')
+                                    ->label(__('Serie decont'))
+                                    ->maxLength(40)
+                                    ->prefix(function () {
+                                        $admin = Auth::guard('marketplace_admin')->user();
+                                        $client = $admin?->marketplaceClient;
+                                        $settings = $client?->settings ?? [];
+                                        return $settings['decont_prefix'] ?? 'DEC';
+                                    })
+                                    // Pre-fill with the projected next number from the
+                                    // marketplace's contor. If the operator leaves it
+                                    // as-is, the action() below clears it before create
+                                    // so MarketplacePayout::assignDecontSeries runs
+                                    // under a row lock (atomic increment). If they type
+                                    // a different number, that override is respected
+                                    // verbatim.
+                                    ->default(function () {
+                                        $admin = Auth::guard('marketplace_admin')->user();
+                                        $client = $admin?->marketplaceClient;
+                                        $settings = $client?->settings ?? [];
+                                        return (int) ($settings['decont_next_number'] ?? 1);
+                                    })
+                                    ->helperText(__('Următorul număr din Setări → Serii documente. Schimbă-l doar dacă vrei alt număr.')),
+
+                                Forms\Components\DateTimePicker::make('created_at_override')
+                                    ->timezone(\App\Support\MarketplaceTz::tz())
+                                    ->label(__('Data creării'))
+                                    // Default Filament minute step (5) + now() (any
+                                    // minute) → the popover's hidden minute input fails
+                                    // HTML5 validation on submit ("invalid form control
+                                    // is not focusable"), silently blocking Creează
+                                    // decont. Lock step to 1 + zero seconds on default
+                                    // so any chosen value is valid.
+                                    ->seconds(false)
+                                    ->minutesStep(1)
+                                    ->default(fn () => now()->setTime(now()->hour, now()->minute, 0))
+                                    ->helperText(__('Schimb-o doar cu motiv: mută împărțirea deconturilor viitoare ale evenimentului.')),
+                            ]),
                     ]),
             ])
             ->modalSubmitActionLabel(__('Creează decont'))

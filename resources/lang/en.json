@@ -5386,5 +5386,18 @@
     "Factură achitată": "Invoice paid",
     "Cerere de retur aprobată": "Refund request approved",
     "Urmează rambursarea: o faci din cerere.": "Next, refund the money from the request.",
-    "Facturile organizatorului din decont au fost marcate achitate.": "The organizer invoices in this payout were marked paid."
+    "Facturile organizatorului din decont au fost marcate achitate.": "The organizer invoices in this payout were marked paid.",
+    "Crează decont manual": "Create manual payout",
+    "Implicit: tot soldul, toate biletele. Deschide restul doar dacă ai nevoie.": "By default: the whole balance, all tickets. Open the rest only if you need it.",
+    "Sumă de decontat": "Amount to pay out",
+    "Gol = tot soldul (:amount RON). Cu o sumă, „Distribuie automat” potrivește biletele.": "Empty = the whole balance (:amount RON). With an amount, “Distribute automatically” matches the tickets.",
+    "Fără bilete rămase pe tipuri: se decontează soldul evenimentului.": "No tickets left by type: the event balance is paid out.",
+    ":count bilete din :types tipuri, toate incluse": ":count tickets of :types types, all included",
+    ":count din :total bilete incluse (decont parțial)": ":count of :total tickets included (partial payout)",
+    "Decont parțial sau la o dată": "Partial payout or as of a date",
+    "Sumă mai mică, alte cantități de bilete, calcul până la o zi din trecut": "Smaller amount, other ticket quantities, calculation up to a past day",
+    "Mai multe opțiuni": "More options",
+    "Note admin · serie :series · data creării :date": "Admin notes · series :series · created :date",
+    "Următorul număr din Setări → Serii documente. Schimbă-l doar dacă vrei alt număr.": "Next number from Settings → Document series. Change it only if you want a different number.",
+    "Schimb-o doar cu motiv: mută împărțirea deconturilor viitoare ale evenimentului.": "Change it only for a reason: it moves how the event's future payouts are split."
 }

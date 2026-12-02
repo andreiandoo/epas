@@ -8739,5 +8739,18 @@
     "Factură achitată": "Számla kifizetve",
     "Cerere de retur aprobată": "Visszatérítési kérelem jóváhagyva",
     "Urmează rambursarea: o faci din cerere.": "Következő lépés: a visszatérítés a kérelemből.",
-    "Facturile organizatorului din decont au fost marcate achitate.": "Az elszámolás szervezői számlái kifizetettnek jelölve."
+    "Facturile organizatorului din decont au fost marcate achitate.": "Az elszámolás szervezői számlái kifizetettnek jelölve.",
+    "Crează decont manual": "Kézi elszámolás létrehozása",
+    "Implicit: tot soldul, toate biletele. Deschide restul doar dacă ai nevoie.": "Alapértelmezés: a teljes egyenleg, minden jegy. A többit csak szükség esetén nyisd meg.",
+    "Sumă de decontat": "Elszámolandó összeg",
+    "Gol = tot soldul (:amount RON). Cu o sumă, „Distribuie automat” potrivește biletele.": "Üres = a teljes egyenleg (:amount RON). Összeggel az „Automatikus elosztás” igazítja a jegyeket.",
+    "Fără bilete rămase pe tipuri: se decontează soldul evenimentului.": "Nincs maradék jegy típusonként: az esemény egyenlege kerül elszámolásra.",
+    ":count bilete din :types tipuri, toate incluse": ":count jegy :types típusból, mind benne",
+    ":count din :total bilete incluse (decont parțial)": ":count / :total jegy benne (részleges elszámolás)",
+    "Decont parțial sau la o dată": "Részleges elszámolás vagy adott napig",
+    "Sumă mai mică, alte cantități de bilete, calcul până la o zi din trecut": "Kisebb összeg, más jegymennyiségek, számítás egy korábbi napig",
+    "Mai multe opțiuni": "További beállítások",
+    "Note admin · serie :series · data creării :date": "Admin megjegyzés · sorozat :series · létrehozva :date",
+    "Următorul număr din Setări → Serii documente. Schimbă-l doar dacă vrei alt număr.": "A következő szám a Beállítások → Dokumentumsorozatok közül. Csak akkor módosítsd, ha más számot szeretnél.",
+    "Schimb-o doar cu motiv: mută împărțirea deconturilor viitoare ale evenimentului.": "Csak indokkal módosítsd: eltolja az esemény jövőbeli elszámolásainak felosztását."
 }
