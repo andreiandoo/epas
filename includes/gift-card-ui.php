@@ -261,10 +261,11 @@ if (!function_exists('amb_gc_tier')) {
                     . '<span>Vrei să faci cadou un bilet? Click și alege cardul-cadou.</span></a>';
 
             case 'soldout':
-                return $css . '<div class="gcp-dark">' . amb_gc_card(null, 'scena')
-                    . '<span class="gcp-dark__title">Voiai să-l duci pe cineva aici?</span>'
-                    . '<span class="gcp-dark__lede">Ia-i un card cadou. Are un an să-și aleagă alt concert sau altă piesă.</span>'
-                    . '<a class="gcp-btn gcp-btn--sm" href="' . $url . '">Alege un card cadou</a></div>';
+                return $css . '<a class="gcp-so" href="' . $url . '">'
+                    . '<span class="gcp-so__art" aria-hidden="true">' . amb_gc_card(null, 'scena') . '</span>'
+                    . '<span class="gcp-so__body"><span class="gcp-so__title">Vrei să oferi un cadou pe viitor?</span>'
+                    . '<span class="gcp-so__lede">Cu un card cadou își alege singur următorul concert.</span>'
+                    . '<span class="gcp-so__go">Alege un card cadou ' . amb_gc_svg('arrow', 16) . '</span></span></a>';
 
             case 'profile':
                 $for = $o['for'] ?? 'artist';
