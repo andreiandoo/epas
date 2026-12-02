@@ -156,6 +156,18 @@ const AmbiletAPI = {
         if (endpoint === '/customer/settings') return 'customer.settings';
         if (endpoint === '/customer/avatar') return 'customer.avatar';
         if (endpoint === '/customer/profile-data') return 'customer.profile-data';
+        // Setări: doi pași, sesiuni active, exportul datelor
+        if (endpoint === '/customer/2fa/status') return 'customer.2fa.status';
+        if (endpoint === '/customer/2fa/initiate') return 'customer.2fa.initiate';
+        if (endpoint === '/customer/2fa/confirm') return 'customer.2fa.confirm';
+        if (endpoint === '/customer/2fa/disable') return 'customer.2fa.disable';
+        if (endpoint === '/customer/2fa/recovery-codes/regenerate') return 'customer.2fa.recovery-codes';
+        if (endpoint === '/customer/2fa/login') return 'customer.2fa.login';
+        if (endpoint === '/customer/sessions') return 'customer.sessions';
+        if (endpoint === '/customer/sessions/all') return 'customer.sessions.all';
+        if (/^\/customer\/sessions\/\d+$/.test(endpoint)) return 'customer.sessions.destroy';
+        if (endpoint === '/customer/gdpr/export') return 'customer.gdpr.export';
+        if (endpoint === '/customer/gdpr/export/status') return 'customer.gdpr.status';
         if (endpoint === '/customer/smart-suggestions') return 'customer.smart-suggestions';
         if (endpoint === '/customer/forgot-password') return 'customer.forgot-password';
         if (endpoint === '/customer/reset-password') return 'customer.reset-password';
@@ -582,6 +594,9 @@ const AmbiletAPI = {
      * Extract params from endpoint for proxy
      */
     getProxyParams(endpoint) {
+        const sessionMatch = endpoint.match(/^\/customer\/sessions\/(\d+)$/);
+        if (sessionMatch) return `id=${sessionMatch[1]}`;
+
         // Factură pe persoană juridică
         const ciDownload = endpoint.match(/^\/customer\/orders\/([\w-]+)\/company-invoices\/(\d+)\/download$/);
         if (ciDownload) return `id=${encodeURIComponent(ciDownload[1])}&invoice=${encodeURIComponent(ciDownload[2])}`;
