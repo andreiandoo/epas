@@ -1164,8 +1164,9 @@ document.addEventListener('DOMContentLoaded', () => TeamManager.init());
 
     function escAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function escHtml(s) { return escAttr(s); }
+    // PNG drawn in the page (AmbiletQR); the staff code never goes to a third party
     function staffQrUrl(code) {
-        return 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=png&margin=2&data=' + encodeURIComponent(code);
+        return AmbiletQR.dataUrl(code, { size: 300, margin: 2 });
     }
     function fmtDateTime(iso) {
         if (!iso) return '—';
@@ -1291,9 +1292,10 @@ document.addEventListener('DOMContentLoaded', () => TeamManager.init());
         }
     }
 
-    function openStaffQr(id) {
+    async function openStaffQr(id) {
         const s = staffCache.find(x => x.id === id);
         if (!s) return;
+        try { await AmbiletQR.load(); } catch (e) { /* fără bibliotecă: rămâne codul scris */ }
         const url = staffQrUrl(s.qr_code);
         $('staff-qr-name').textContent = s.full_name;
         $('staff-qr-position').textContent = s.position || '';

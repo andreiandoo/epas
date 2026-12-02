@@ -1,0 +1,57 @@
+/* Contul: „Favorite” (/cont/favorite), după macheta aprobată 02.12.2026. Se încarcă după account-passes-tickets.css. */
+.ab-favgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+
+.ab-banner.notif { background: var(--ab-primary-soft); color: var(--ab-primary); align-items: center; }
+.ab-banner.notif p { color: var(--ab-ink); opacity: .8; font-size: 13px; font-weight: 500; margin: 0; }
+.ab-banner.notif a { margin-left: auto; font-weight: 700; font-size: 13px; text-decoration: none; color: var(--ab-primary); white-space: nowrap; min-height: 36px; display: inline-flex; align-items: center; }
+
+.ab-filters button .i { width: 14px; height: 14px; }
+
+.ab-evc { background: #fff; border: 1px solid var(--ab-line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.ab-evc .media { position: relative; display: block; }
+.ab-evc .ab-poster { border-radius: 0; aspect-ratio: 16 / 10; max-width: 100%; }
+.ab-evc.is-sold .ab-poster { filter: grayscale(.9); }
+.ab-evc .when { position: absolute; left: 12px; top: 12px; z-index: 2; background: #fff; color: var(--ab-ink); border-radius: 10px; padding: 4px 9px; text-align: center; line-height: 1.1; box-shadow: 0 4px 14px rgba(15, 23, 42, .16); }
+.ab-evc .when b { display: block; font-size: 17px; font-weight: 800; }
+.ab-evc .when small { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--ab-primary); }
+.ab-evc .bd { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ab-evc .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ab-evc h3 { font-size: 16px; font-weight: 800; line-height: 1.25; margin: 0; }
+.ab-evc h3 a { color: inherit; text-decoration: none; }
+.ab-evc .s { color: var(--ab-muted); font-size: 13px; }
+.ab-evc .foot { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ab-price b { font-size: 18px; font-weight: 800; color: var(--ab-primary); }
+.ab-price small { color: var(--ab-muted); font-size: 12px; margin-left: 4px; }
+.ab-price s { color: var(--ab-muted); font-size: 14px; }
+
+.ab-heart { position: absolute; right: 10px; top: 10px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: var(--ab-primary); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(15, 23, 42, .16); cursor: pointer; }
+.ab-heart svg { fill: currentColor; width: 20px; height: 20px; }
+
+.ab-arc { padding: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+.ab-arc .ab-heart { width: 40px; height: 40px; box-shadow: none; border: 1px solid var(--ab-line); }
+.ab-arc-ava { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 26px; margin-bottom: 6px; overflow: hidden; text-decoration: none; }
+.ab-arc-ava img { width: 100%; height: 100%; object-fit: cover; }
+.ab-arc h3 { font-size: 16px; font-weight: 800; margin: 0; }
+.ab-arc h3 a { color: inherit; text-decoration: none; }
+.ab-arc .s { color: var(--ab-muted); font-size: 13px; }
+.ab-arc .nx { margin-top: 6px; width: 100%; background: var(--ab-surface); border-radius: 12px; padding: 8px 10px; font-size: 13px; text-align: left; display: flex; gap: 8px; align-items: center; text-decoration: none; color: var(--ab-ink); }
+.ab-arc .nx .i { color: var(--ab-primary); }
+.ab-arc .nx b { display: block; font-size: 12px; }
+
+.ab-vnc { overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.ab-vnc .ab-poster { border-radius: 0; height: 120px; max-width: 100%; }
+.ab-vnc .bd { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.ab-vnc h3 { font-size: 16px; font-weight: 800; margin: 0; }
+.ab-vnc h3 a { color: inherit; text-decoration: none; }
+.ab-vnc .s { color: var(--ab-muted); font-size: 13px; display: flex; align-items: center; gap: 4px; }
+.ab-vnc .s .i { width: 14px; height: 14px; }
+
+.ab-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%); background: #1E293B; color: #fff; padding: 8px 8px 8px 16px; border-radius: 999px; font: 600 14px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; z-index: 9990; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); box-shadow: 0 10px 30px rgba(15, 23, 42, .25); }
+.ab-toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-toast button { background: rgba(255, 255, 255, .14); border: 0; color: #fff; border-radius: 999px; min-height: 32px; padding: 0 12px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; flex: none; }
+.ab-toast.solo { padding: 10px 16px; }
+
+@media (hover: hover) {
+  .ab-evc:hover, .ab-arc:hover, .ab-vnc:hover { border-color: #CBD5E1; }
+  .ab-evc h3 a:hover, .ab-arc h3 a:hover, .ab-vnc h3 a:hover { color: var(--ab-primary); }
+}

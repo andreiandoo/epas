@@ -214,6 +214,7 @@ if (isset($breadcrumbs) && is_array($breadcrumbs) && count($breadcrumbs) > 0) {
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
     <style>
+        img[data-qr],
         img[src*="qrserver.com"],
         img[src*="/qr-code"],
         img[src*="qrcode"],

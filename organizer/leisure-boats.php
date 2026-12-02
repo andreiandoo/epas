@@ -70,10 +70,6 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
     let rentalTypes = [];
     let currentTtId = null;
 
-    function qrUrl(code, size) {
-        size = size || 200;
-        return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(code)}`;
-    }
     function statusColor(s) {
         return { available: 'emerald', in_use: 'amber', maintenance: 'slate', retired: 'rose' }[s] || 'slate';
     }
@@ -143,7 +139,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 </div>
                 <p class="text-sm font-medium text-secondary mb-3">${b.label || ''}</p>
                 <div class="flex justify-center mb-2">
-                    <img src="${qrUrl(b.qr_code, 200)}" alt="QR ${b.qr_code}" class="w-full max-w-[200px]">
+                    <img ${AmbiletQR.attrs(b.qr_code)} alt="QR ${b.qr_code}" class="w-full max-w-[200px]">
                 </div>
                 <p class="text-[10px] font-mono text-center text-muted">${b.qr_code}</p>
             </div>`;

@@ -230,7 +230,7 @@ const AcceptInvite = {
             const resp = await AmbiletAPI.post('/organizer/team/accept-invite', payload);
             if (resp.success) {
                 document.getElementById('acceptForm').classList.add('hidden');
-                document.getElementById('qrCode').src = 'https://api.qrserver.com/v1/create-qr-code/?size=128x128&data=' + encodeURIComponent('https://ambilet.ro/android');
+                AmbiletQR.set(document.getElementById('qrCode'), 'https://ambilet.ro/android');
                 document.getElementById('successState').classList.remove('hidden');
             } else {
                 if (typeof AmbiletNotifications !== 'undefined') AmbiletNotifications.error(resp.message || 'Eroare la activare.');

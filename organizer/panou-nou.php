@@ -198,7 +198,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     </div>
                     <div class="flex items-center justify-center">
                         <div class="p-5 text-center bg-white shadow-2xl rounded-2xl">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?data=https%3A%2F%2Fambilet.ro%2Fandroid&size=180x180&margin=6" width="180" height="180" alt="QR — descarcă aplicația AmBilet" class="w-40 h-40 mx-auto rounded-lg lg:w-44 lg:h-44" loading="lazy">
+                            <img data-qr="https://ambilet.ro/android" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" width="180" height="180" alt="QR — descarcă aplicația AmBilet" class="w-40 h-40 mx-auto rounded-lg lg:w-44 lg:h-44" loading="lazy">
                             <p class="mt-3 text-sm font-semibold text-secondary">Scanează pentru a descărca</p>
                             <p class="text-xs text-muted">ambilet.ro/android</p>
                         </div>

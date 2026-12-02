@@ -46,42 +46,7 @@ if ($canDownload) {
     }
 }
 
-// QR codes are fetched here and inlined as data URIs, so they show up even
-// where the browser can't reach the QR service. Fallback: a plain image URL.
-function bc_qr_url(string $code): string
-{
-    return 'https://api.qrserver.com/v1/create-qr-code/?' . http_build_query([
-        'size' => '300x300', 'data' => $code, 'color' => '000000',
-        'bgcolor' => 'ffffff', 'qzone' => '2', 'margin' => '0', 'format' => 'png',
-    ]);
-}
-$qrImages = [];
-if ($tickets) {
-    $mh = curl_multi_init();
-    $handles = [];
-    foreach ($tickets as $i => $t) {
-        $ch = curl_init(bc_qr_url($t['_code']));
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT => 5,
-        ]);
-        curl_multi_add_handle($mh, $ch);
-        $handles[$i] = $ch;
-    }
-    do {
-        $status = curl_multi_exec($mh, $running);
-        if ($running) curl_multi_select($mh, 1);
-    } while ($running && $status === CURLM_OK);
-    foreach ($handles as $i => $ch) {
-        $body = curl_multi_getcontent($ch);
-        $ok = curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200 && is_string($body) && str_starts_with($body, "\x89PNG");
-        $qrImages[$i] = $ok ? 'data:image/png;base64,' . base64_encode($body) : bc_qr_url($tickets[$i]['_code']);
-        curl_multi_remove_handle($mh, $ch);
-        curl_close($ch);
-    }
-    curl_multi_close($mh);
-}
+// QR codes are drawn in the browser by AmbiletQR (utils.js): the ticket codes no longer go to api.qrserver.com.
 
 $pdfBase = '/api/proxy.php?action=order.download-tickets-pdf&order=' . rawurlencode($orderRef) . '&k=' . rawurlencode($orderKey);
 $pageUrl = SITE_URL . '/bilete-comanda?order=' . rawurlencode($orderRef) . '&k=' . rawurlencode($orderKey);
@@ -204,7 +169,7 @@ $h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     ?>
     <div class="bc-card">
         <div class="bc-ticket">
-            <div class="bc-qr"><img src="<?= $h($qrImages[$i]) ?>" alt="Cod QR bilet <?= $h($t['_code']) ?>" width="168" height="168"></div>
+            <div class="bc-qr"><img data-qr="<?= $h($t['_code']) ?>" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="Cod QR bilet <?= $h($t['_code']) ?>" width="168" height="168"></div>
             <div class="bc-meta">
                 <div class="bc-type"><?= $h($t['type'] ?? 'Bilet') ?></div>
                 <?php if (!empty($t['attendee_name'])): ?><div>Beneficiar: <strong style="color:#1E293B;"><?= $h($t['attendee_name']) ?></strong></div><?php endif; ?>
