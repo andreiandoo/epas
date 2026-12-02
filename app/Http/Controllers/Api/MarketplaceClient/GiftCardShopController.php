@@ -135,9 +135,13 @@ class GiftCardShopController extends BaseController
                         'payment_method'      => $simulate ? 'test' : ($data['payment_method'] ?? 'card'),
                         'gift_card_amount_value' => $amount,
                         'gift_card_tester'    => $tester,
-                        // Factură pe firmă: emitentul e marketplace-ul; documentul îl
-                        // stabilește contabilul (bon valoric), deci nu pornește automat
+                        // Factură pe firmă: o emite marketplace-ul la plată, prin
+                        // același flux ca la bilete (CompanyInvoiceService)
                         'gift_card_invoice'   => $company,
+                        'company_billing'     => $simulate ? null : $company,
+                        'invoice_requested'   => ($company && !$simulate) ? true : null,
+                        'invoice_requested_via' => ($company && !$simulate) ? 'gift_card_checkout' : null,
+                        'invoice_requested_at'  => ($company && !$simulate) ? now()->toIso8601String() : null,
                         'ip_address'          => $data['ip_address'] ?? $request->ip(),
                         'user_agent'          => $data['user_agent'] ?? $request->userAgent(),
                     ], fn ($v) => $v !== null),

@@ -323,6 +323,10 @@ class OblioAdapter implements AccountingAdapterInterface
                 if ($vatName === null && $anyTaxedLine) {
                     $vatName = 'SDD';
                 }
+                // linie care trebuie să fie fără TVA (cardul cadou): nu cade pe 19%
+                if ($vatName === null && !empty($line['require_zero_vat'])) {
+                    throw new \RuntimeException('Firma nu are o cotă de TVA 0% în Oblio, iar linia nu poate fi facturată cu TVA.');
+                }
                 $legacy = $vatName === null;
                 if ($legacy) {
                     $rateValue = 19.0;

@@ -370,7 +370,7 @@ $cssBundle = 'static';
                         <div class="flex justify-between py-3 text-lg font-bold"><span class="text-gray-500">Total</span><span class="text-xl text-primary amount-display"><?= $h((int) $selAmount) ?> LEI</span></div>
                     </div>
 
-                    <label class="flex items-start gap-2 mt-5 text-sm text-gray-600"><input type="checkbox" name="accept_terms" value="1" required class="mt-1"> <span>Accept <a href="/termeni" target="_blank" rel="noopener" class="underline">termenii <?= $h(SITE_NAME) ?></a>. Cardul e valabil 12 luni de la cumpărare și se poate returna în 14 zile, dacă nu a fost folosit.</span></label>
+                    <label class="flex items-start gap-2 mt-5 text-sm text-gray-600"><input type="checkbox" name="accept_terms" value="1" required class="mt-1"> <span>Accept <a href="/termeni#carduri-cadou" target="_blank" rel="noopener" class="underline">termenii cardurilor cadou</a>. Cardul e valabil 12 luni de la cumpărare și se poate returna în 14 zile, dacă nu a fost folosit.</span></label>
                     <?php if ($isTester): ?>
                         <label class="flex items-start gap-2 p-3 mt-3 text-sm border rounded-xl border-amber-300"><input type="checkbox" name="simulate" value="1" checked class="mt-1"> <span><b>Simulează plata</b> (fără card). Debifează ca să testezi plata reală.</span></label>
                     <?php endif; ?>

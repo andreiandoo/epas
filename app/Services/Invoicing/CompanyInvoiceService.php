@@ -413,6 +413,22 @@ class CompanyInvoiceService
         $eventName = $this->eventLabel($order);
         $lines = [];
 
+        // Cardul cadou: bon valoric cu destinații multiple, fără TVA la vânzare
+        // (TVA-ul îl poartă biletele cumpărate cu el). O singură linie.
+        if (\App\Services\GiftCards\GiftCardOrders::isGiftCardOrder($order)) {
+            $amount = round((float) $order->total, 2);
+            $line = $this->line(
+                'Card cadou AmBilet',
+                'Bon valoric cu destinații multiple (art. 271^1 Cod fiscal), comanda ' . $order->order_number . '. TVA se aplică la folosirea cardului.',
+                $amount,
+                0.0,
+                0.0
+            );
+            $line['require_zero_vat'] = true;
+
+            return ['lines' => [$line], 'subtotal' => $amount, 'vat_amount' => 0.0, 'amount' => $amount];
+        }
+
         // Comisionul peste preț, pe tip de bilet
         foreach ((array) ($meta['commission_details'] ?? []) as $d) {
             if (!in_array($d['commission_mode'] ?? '', ['on_top', 'added_on_top', 'add_on_top'], true)) {
@@ -704,6 +720,7 @@ class CompanyInvoiceService
                 'tax_rate' => (float) ($item['vat_rate'] ?? 0),
                 'vat_included' => false,
                 'unit' => 'buc',
+                'require_zero_vat' => !empty($item['require_zero_vat']),
             ], $meta['items'] ?? []),
         ];
 
@@ -882,6 +899,9 @@ class CompanyInvoiceService
             ? ($client?->company_name ?: $client?->name)
             : ($row->organizer?->company_name ?: $row->organizer?->name);
         $what = $row->isMarketplace() ? 'comisionul și serviciile platformei' : 'biletele cumpărate';
+        if ($order && \App\Services\GiftCards\GiftCardOrders::isGiftCardOrder($order)) {
+            $what = 'cardul cadou';
+        }
 
         $html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.5;">'
             . '<p>Bună ziua,</p>'
