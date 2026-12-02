@@ -453,10 +453,10 @@ const AmbiletUtils = {
     },
 
     /**
-     * Generate QR code URL (using external service)
+     * QR code as a PNG data URL, drawn in the browser (empty until AmbiletQR.load() resolved)
      */
     getQRCodeUrl(data, size = 200) {
-        return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(data)}`;
+        return typeof AmbiletQR !== 'undefined' ? AmbiletQR.dataUrl(data, { size }) : '';
     }
 };
 
@@ -469,3 +469,102 @@ window.formatCurrency = AmbiletUtils.formatCurrency.bind(AmbiletUtils);
 window.formatDate = AmbiletUtils.formatDate.bind(AmbiletUtils);
 window.debounce = AmbiletUtils.debounce;
 window.throttle = AmbiletUtils.throttle;
+
+/**
+ * QR codes drawn in the browser (qrcode-generator, the library the scan app already uses).
+ * Replaces api.qrserver.com, which received every ticket, pass and staff code.
+ *   <img data-qr="CODE" src="AmbiletQR.PLACEHOLDER">  → filled automatically
+ *   await AmbiletQR.load(); AmbiletQR.dataUrl(code)   → PNG data URL (print windows, downloads)
+ */
+const AmbiletQR = {
+    SRC: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+    PLACEHOLDER: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==',
+    _loading: null,
+
+    load() {
+        if (typeof window.qrcode === 'function') return Promise.resolve();
+        if (!this._loading) {
+            this._loading = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = this.SRC;
+                s.async = true;
+                s.onload = () => resolve();
+                s.onerror = () => { this._loading = null; reject(new Error('QR library failed to load')); };
+                document.head.appendChild(s);
+            });
+        }
+        return this._loading;
+    },
+
+    // PNG data URL; '' when the library is not loaded yet
+    dataUrl(data, opts = {}) {
+        if (typeof window.qrcode !== 'function' || data == null || data === '') return '';
+        try {
+            const q = window.qrcode(0, 'M');
+            q.addData(String(data));
+            q.make();
+            const n = q.getModuleCount();
+            const margin = opts.margin ?? 2;
+            const cell = Math.max(2, Math.floor((opts.size || 400) / (n + margin * 2)));
+            const px = cell * (n + margin * 2);
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = px;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, px, px);
+            ctx.fillStyle = opts.color || '#000000';
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    if (q.isDark(r, c)) ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+                }
+            }
+            return canvas.toDataURL('image/png');
+        } catch (e) {
+            return '';
+        }
+    },
+
+    // Attributes for an <img> that the watcher fills in
+    attrs(data) {
+        const v = String(data ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        return 'data-qr="' + v + '" src="' + this.PLACEHOLDER + '"';
+    },
+
+    async fill(root) {
+        const imgs = [...(root || document).querySelectorAll('img[data-qr]:not([data-qr-done])')];
+        if (!imgs.length) return;
+        try {
+            await this.load();
+        } catch (e) {
+            // No library: show the code itself instead of an empty box
+            imgs.forEach((img) => { img.alt = img.dataset.qr; img.dataset.qrDone = 'failed'; });
+            return;
+        }
+        imgs.forEach((img) => {
+            const url = this.dataUrl(img.dataset.qr, { margin: img.dataset.qrMargin ? Number(img.dataset.qrMargin) : 2 });
+            if (url) img.src = url;
+            img.dataset.qrDone = '1';
+        });
+    },
+
+    // Re-draw one image after its code changed
+    set(img, data) {
+        if (!img) return;
+        img.dataset.qr = data;
+        delete img.dataset.qrDone;
+        img.src = this.PLACEHOLDER;
+        this.fill(img.parentNode || document);
+    },
+
+    watch() {
+        this.fill();
+        if (!('MutationObserver' in window)) return;
+        new MutationObserver(() => {
+            clearTimeout(this._t);
+            this._t = setTimeout(() => this.fill(), 30);
+        }).observe(document.documentElement, { childList: true, subtree: true });
+    },
+};
+window.AmbiletQR = AmbiletQR;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => AmbiletQR.watch());
+else AmbiletQR.watch();

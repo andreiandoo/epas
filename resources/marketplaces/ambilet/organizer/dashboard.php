@@ -166,7 +166,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                                 </button>
                             </div>
                             <div class="flex flex-col items-center gap-4">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?data=https%3A%2F%2Fambilet.ro%2Fandroid&size=160x160&margin=8" alt="QR Code - Descarcă aplicația" class="w-40 h-40 border rounded-lg border-border" loading="lazy">
+                                <img data-qr="https://ambilet.ro/android" src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" alt="QR Code - Descarcă aplicația" class="w-40 h-40 border rounded-lg border-border" loading="lazy">
                                 <div class="text-center">
                                     <p class="text-sm text-muted">Scanează codul QR sau apasă butonul</p>
                                     <p class="mt-1 text-xs text-muted/70">Versiune curentă: <strong>1.4.5</strong></p>

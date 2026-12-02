@@ -356,12 +356,14 @@ $scriptsExtra = <<<'JS'
         if (res) loadSleds();
     }
 
-    function printSleds() {
+    async function printSleds() {
         const list = sledsCache.filter(s => s.status !== 'retired');
         if (!list.length) { showError('Nu sunt sănii de printat.'); return; }
-        const qr = (data) => `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=${encodeURIComponent(data)}`;
+        // The window opens on the click itself (pop-up blockers); the QR codes are drawn here, not by a third party
         const w = window.open('', '_blank');
         if (!w) { showError('Browserul a blocat fereastra de print.'); return; }
+        try { await AmbiletQR.load(); } catch (e) { /* fără bibliotecă: rămân numele și codurile */ }
+        const qr = (data) => AmbiletQR.dataUrl(data, { size: 400, margin: 3 });
         w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR sănii</title>
             <style>body{font-family:'Plus Jakarta Sans',Arial,sans-serif;margin:0;padding:10mm}
             .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}

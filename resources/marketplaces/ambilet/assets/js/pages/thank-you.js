@@ -957,7 +957,7 @@ const ThankYouPage = {
                         <div style="text-align: right;"><div style="font-size: 11px; color: #64748B;">PREȚ</div><div style="font-weight: 700; color: #A51C30;">${AmbiletUtils.formatCurrency(ticket.price)}</div></div>
                     </div>
                     <div style="text-align: center; padding-top: 12px; border-top: 1px solid #E2E8F0;">
-                        ${(ticket.code || ticket.barcode) ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ticket.code || ticket.barcode)}" style="width: 150px; height: 150px;" onerror="this.style.display='none';this.nextElementSibling.style.display='block'" />
+                        ${(ticket.code || ticket.barcode) ? `<img src="${(typeof AmbiletQR !== 'undefined' && AmbiletQR.dataUrl(ticket.code || ticket.barcode, { size: 300 })) || ''}" style="width: 150px; height: 150px;" onerror="this.style.display='none';this.nextElementSibling.style.display='block'" />
                         <div style="display:none;padding:10px;border:2px solid #1E293B;border-radius:8px;font-family:monospace;font-size:14px;font-weight:bold;word-break:break-all">${ticket.code || ticket.barcode}</div>` : '<div style="padding:10px;color:#94A3B8;font-size:12px;">Cod indisponibil</div>'}
                         <div style="font-family: monospace; font-size: 11px; color: #64748B; margin-top: 6px;">${ticket.code || ticket.barcode || ''}</div>
                         ${ticket.ticket_series ? `<div style="font-family: monospace; font-size: 10px; color: #94A3B8; margin-top: 2px;">Serie: ${ticket.ticket_series}</div>` : ''}

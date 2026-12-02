@@ -66,8 +66,9 @@
         if (!p) return 0;
         return Math.max(0, Math.ceil((new Date(p.y, p.m, p.d, 23, 59) - new Date()) / 864e5));
     }
-    function qrUrl(code, size) {
-        return 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&data=' + encodeURIComponent(code);
+    // QR drawn in the page by AmbiletQR (utils.js); the pass code never goes to a third party
+    function qrAttrs(code) {
+        return typeof AmbiletQR !== 'undefined' ? AmbiletQR.attrs(code) : 'alt="' + esc(code) + '"';
     }
 
     function request(action, method) {
@@ -225,7 +226,7 @@
         el.setAttribute('aria-label', 'Codul abonamentului');
         el.innerHTML = '<button type="button" class="close" aria-label="Închide">' + ic('x') + '</button>' +
             '<h3>Abonamentul tău</h3><p class="s">' + esc(pass.name) + ' · ' + esc(pass.category) + ' · ' + Number(pass.entries_remaining) + ' intrări rămase</p>' +
-            '<div class="big"><img src="' + qrUrl(pass.code, 360) + '" alt="Cod QR ' + esc(pass.code) + '"></div>' +
+            '<div class="big"><img ' + qrAttrs(pass.code) + ' alt="Cod QR ' + esc(pass.code) + '"></div>' +
             '<p class="s" style="font-family:ui-monospace,Menlo,Consolas,monospace">' + esc(pass.code) + '</p>' +
             '<p class="tip">' + ic('sun', 'width:14px;height:14px;vertical-align:-2px') + ' La spectacolele unde organizatorul permite intrarea fără rezervare, arăți acest cod la intrare.</p>';
         function close() { el.remove(); document.removeEventListener('keydown', onKey); }
