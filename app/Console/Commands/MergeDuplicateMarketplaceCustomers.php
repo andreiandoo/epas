@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\DB;
  * capitals or spaces ("Ion@x.ro" / "ion@x.ro"). Login picked one of them at random,
  * so the client did not see the tickets bought on the other.
  *
- * Moves everything onto one account (the one with a password, then the one that
- * logged in, then the one with more orders, then the oldest), keeps the duplicate
+ * Moves everything onto one account (the one already saved in lowercase, then the one
+ * with a password, then the one that logged in, then more orders, then the oldest; the
+ * kept account takes over the password if only the other had one), keeps the duplicate
  * as a soft-deleted row with a placeholder email, then lowercases the remaining emails.
  *
  * Dry run by default; --apply writes.
@@ -62,6 +63,8 @@ class MergeDuplicateMarketplaceCustomers extends Command
                 ->whereRaw('LOWER(TRIM(email)) = ?', [$g->norm])
                 ->get()
                 ->sortBy([
+                    // The account already saved in lowercase is the one kept (owner's decision).
+                    fn ($a, $b) => (int) ($a->email !== $g->norm) <=> (int) ($b->email !== $g->norm),
                     fn ($a, $b) => (int) ! ($a->password || $a->wp_password_hash) <=> (int) ! ($b->password || $b->wp_password_hash),
                     fn ($a, $b) => (int) ! $a->last_login_at <=> (int) ! $b->last_login_at,
                     fn ($a, $b) => (int) $b->total_orders <=> (int) $a->total_orders,
@@ -105,6 +108,12 @@ class MergeDuplicateMarketplaceCustomers extends Command
         $moved = [];
 
         $work = function () use ($keeper, $dupe, $refs, $apply, &$moved) {
+            // Balance rows are added onto the kept account's row instead of moved,
+            // otherwise points would sit on a second row and XP would be dropped.
+            if ($apply) {
+                $this->addUpBalances($keeper, $dupe);
+            }
+
             foreach ($refs as [$table, $column]) {
                 $count = DB::table($table)->where($column, $dupe->id)->count();
                 if ($count === 0) {
@@ -139,6 +148,17 @@ class MergeDuplicateMarketplaceCustomers extends Command
             if (! $keeper->email_verified_at && $dupe->email_verified_at) {
                 $fill['email_verified_at'] = $dupe->getRawOriginal('email_verified_at');
             }
+            // The kept (lowercase) account may be the guest one: it takes over the login of the other.
+            $keeperCanLogIn = $keeper->getRawOriginal('password') || $keeper->getRawOriginal('wp_password_hash');
+            $dupeCanLogIn = $dupe->getRawOriginal('password') || $dupe->getRawOriginal('wp_password_hash');
+            if (! $keeperCanLogIn && $dupeCanLogIn) {
+                foreach (['password', 'wp_password_hash', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at'] as $f) {
+                    $fill[$f] = $dupe->getRawOriginal($f);
+                }
+            }
+            if ($dupe->last_login_at && (! $keeper->last_login_at || $dupe->last_login_at->gt($keeper->last_login_at))) {
+                $fill['last_login_at'] = $dupe->getRawOriginal('last_login_at');
+            }
             $fill['email'] = MarketplaceCustomer::normalizeEmail($keeper->email);
 
             // The duplicate frees its email first, so the keeper can take the lowercase form.
@@ -167,6 +187,57 @@ class MergeDuplicateMarketplaceCustomers extends Command
         $apply ? DB::transaction($work) : $work();
 
         return $moved;
+    }
+
+    /** Loyalty points and XP of the duplicate added onto the kept account's rows. */
+    private function addUpBalances(MarketplaceCustomer $keeper, MarketplaceCustomer $dupe): void
+    {
+        foreach (\App\Models\Gamification\CustomerPoints::where('marketplace_customer_id', $dupe->id)->get() as $from) {
+            $to = \App\Models\Gamification\CustomerPoints::where('marketplace_customer_id', $keeper->id)
+                ->where('marketplace_client_id', $from->marketplace_client_id)
+                ->first();
+            if (! $to) {
+                continue;
+            }
+            foreach (['total_earned', 'total_spent', 'total_expired', 'current_balance', 'pending_points', 'tier_points', 'referral_count', 'referral_points_earned'] as $f) {
+                $to->{$f} = (int) $to->{$f} + (int) $from->{$f};
+            }
+            foreach (['last_earned_at', 'last_spent_at'] as $f) {
+                if ($from->{$f} && (! $to->{$f} || $from->{$f}->gt($to->{$f}))) {
+                    $to->{$f} = $from->{$f};
+                }
+            }
+            $to->save();
+            $from->delete();
+        }
+
+        foreach (\App\Models\Gamification\CustomerExperience::where('marketplace_customer_id', $dupe->id)->get() as $from) {
+            $to = \App\Models\Gamification\CustomerExperience::where('marketplace_customer_id', $keeper->id)
+                ->where('marketplace_client_id', $from->marketplace_client_id)
+                ->first();
+            if (! $to) {
+                continue;
+            }
+            foreach (['total_badges_earned', 'events_attended', 'reviews_submitted', 'referrals_converted'] as $f) {
+                $to->{$f} = (int) $to->{$f} + (int) $from->{$f};
+            }
+            if ($from->last_xp_earned_at && (! $to->last_xp_earned_at || $from->last_xp_earned_at->gt($to->last_xp_earned_at))) {
+                $to->last_xp_earned_at = $from->last_xp_earned_at;
+            }
+            // Same level-up walk as CustomerExperience::addXp().
+            $xp = (int) $from->total_xp;
+            $to->total_xp = (int) $to->total_xp + $xp;
+            $to->xp_in_current_level = (int) $to->xp_in_current_level + $xp;
+            $config = $to->getConfig();
+            while ($to->xp_in_current_level >= $to->xp_to_next_level && $to->current_level < $config->max_level) {
+                $to->xp_in_current_level -= $to->xp_to_next_level;
+                $to->current_level++;
+                $to->xp_to_next_level = $config->getXpRequiredForLevel($to->current_level + 1);
+                $to->current_level_group = $config->getLevelGroup($to->current_level)['name'] ?? $to->current_level_group;
+            }
+            $to->save();
+            $from->delete();
+        }
     }
 
     /**
@@ -256,13 +327,16 @@ class MergeDuplicateMarketplaceCustomers extends Command
         $blocked = [];
         foreach ($rows as $r) {
             $norm = MarketplaceCustomer::normalizeEmail($r->email);
-            $taken = DB::table('marketplace_customers')
+            $holder = DB::table('marketplace_customers')
                 ->where('marketplace_client_id', $r->marketplace_client_id)
                 ->where('email', $norm)
                 ->where('id', '<>', $r->id)
-                ->exists();
-            if ($taken) {
-                $blocked[] = "#{$r->id} <{$r->email}>";
+                ->first(['id', 'deleted_at']);
+            if ($holder) {
+                // In a dry run the duplicates are not merged yet, so they still hold the lowercase form.
+                if ($holder->deleted_at || $apply) {
+                    $blocked[] = "#{$r->id} <{$r->email}> (" . ($holder->deleted_at ? 'deleted' : 'active') . " #{$holder->id})";
+                }
 
                 continue;
             }
@@ -274,7 +348,7 @@ class MergeDuplicateMarketplaceCustomers extends Command
 
         $this->info(($apply ? 'Lowercased' : 'Would lowercase') . ": {$done} email(s)");
         if ($blocked) {
-            $this->warn('Skipped (the lowercase form belongs to a deleted account): ' . count($blocked));
+            $this->warn('Skipped (the lowercase form is already used by another account): ' . count($blocked));
             foreach (array_slice($blocked, 0, 30) as $b) {
                 $this->line('   ' . $b);
             }
