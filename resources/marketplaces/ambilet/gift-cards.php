@@ -221,9 +221,11 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
             <p class="text-gray-500">Pregătim vânzarea. Revino în câteva zile.</p>
         </div>
     <?php else:
-        $selAmount = $old['amount'] ?? 250;
+        // ?suma= și ?livrare=link vin din paginile care trimit aici (ex. Secret Santa)
+        $qSum = (int) ($_GET['suma'] ?? 0);
+        $selAmount = $old['amount'] ?? ($qSum >= 25 && $qSum <= 2000 ? $qSum : 250);
         $isPreset = in_array((int) $selAmount, array_column($amounts, 'value'), true) && floor($selAmount) == $selAmount;
-        $delivery = in_array($old['delivery'] ?? '', ['scheduled', 'link'], true) ? $old['delivery'] : 'instant';
+        $delivery = in_array($old['delivery'] ?? ($_GET['livrare'] ?? ''), ['scheduled', 'link'], true) ? ($old['delivery'] ?? $_GET['livrare']) : 'instant';
         $scheduled = $delivery === 'scheduled';
         $byLinkSel = $delivery === 'link';
         $occasion = $old['occasion'] ?? '';
@@ -260,6 +262,9 @@ $headExtra = ($headExtra ?? '') . amb_gc_css();
                         <div class="gcx-custom__field"><input type="text" inputmode="numeric" id="customAmount" placeholder="300" value="<?= $isPreset ? '' : $h((int) $selAmount) ?>" autocomplete="off"><span>lei</span></div>
                         <span class="gcx-custom__hint" id="customHint">între 25 și 2.000</span>
                     </div>
+                    <?php $md = date('m-d'); if ($md >= '11-01' || $md <= '01-06'): ?>
+                    <a class="gcx-santa" href="/secret-santa">Faci Secret Santa? Uite cum îl dai la petrecere <?= amb_gc_svg('arrow', 16) ?></a>
+                    <?php endif; ?>
                     <div id="gc-ideas" class="gcx-ideas" hidden>
                         <div class="gcx-ideas__head" id="gc-ideas-head" aria-live="polite"></div>
                         <div class="gci__list" id="gc-ideas-list"></div>
