@@ -746,6 +746,11 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^autentificare/?$ login.php [L]
 
+# /verificare-2fa -> verificare-2fa.php (pasul 2 la clienții cu doi pași activi)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^verificare-2fa/?$ verificare-2fa.php [L,QSA]
+
 # /inregistrare -> register.php
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

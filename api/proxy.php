@@ -1518,6 +1518,88 @@ switch ($action) {
         $requiresAuth = true;
         break;
 
+    // Setări: autentificare în doi pași
+    case 'customer.2fa.status':
+        $method = 'GET';
+        $endpoint = '/customer/2fa/status';
+        $requiresAuth = true;
+        break;
+
+    case 'customer.2fa.initiate':
+    case 'customer.2fa.confirm':
+    case 'customer.2fa.disable':
+    case 'customer.2fa.recovery-codes':
+        $method = 'POST';
+        $body = file_get_contents('php://input');
+        $endpoint = [
+            'customer.2fa.initiate' => '/customer/2fa/initiate',
+            'customer.2fa.confirm' => '/customer/2fa/confirm',
+            'customer.2fa.disable' => '/customer/2fa/disable',
+            'customer.2fa.recovery-codes' => '/customer/2fa/recovery-codes/regenerate',
+        ][$action];
+        $requiresAuth = true;
+        break;
+
+    // Pasul 2 al login-ului cu doi pași (challenge + cod → token); fără autentificare
+    case 'customer.2fa.login':
+        $method = 'POST';
+        $body = file_get_contents('php://input');
+        $endpoint = '/customer/2fa/login';
+        break;
+
+    // Setări: sesiuni active
+    case 'customer.sessions':
+        $method = 'GET';
+        $endpoint = '/customer/sessions';
+        $requiresAuth = true;
+        break;
+
+    case 'customer.sessions.destroy':
+        $method = 'DELETE';
+        $sessionId = (int) ($_GET['id'] ?? 0);
+        if ($sessionId <= 0) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Missing session ID']);
+            exit;
+        }
+        $endpoint = '/customer/sessions/' . $sessionId;
+        $requiresAuth = true;
+        break;
+
+    case 'customer.sessions.all':
+        $method = 'DELETE';
+        $endpoint = '/customer/sessions/all';
+        $requiresAuth = true;
+        break;
+
+    // Setări: exportul datelor personale
+    case 'customer.gdpr.export':
+        $method = 'POST';
+        $body = '{}';
+        $endpoint = '/customer/gdpr/export';
+        $requiresAuth = true;
+        break;
+
+    case 'customer.gdpr.status':
+        $method = 'GET';
+        $endpoint = '/customer/gdpr/export/status';
+        $requiresAuth = true;
+        break;
+
+    // Arhiva se descarcă printr-un link direct; tokenul unic din link ține loc de autentificare
+    case 'customer.gdpr.download':
+        $method = 'GET';
+        $exportToken = (string) ($_GET['token'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9_-]{16,128}$/', $exportToken)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Invalid token']);
+            exit;
+        }
+        $endpoint = '/customer/gdpr/download/' . $exportToken;
+        $rawResponse = true;
+        $customTimeout = 60;
+        break;
+
     case 'order-confirmation':
         $method = 'GET';
         $orderId = $_GET['id'] ?? '';
