@@ -446,7 +446,7 @@ const EventPage = {
             try {
                 const preloadData = window.__EVENT_PRELOAD__;
                 window.__EVENT_PRELOAD__ = null;
-                this.event = this.transformApiData(preloadData);
+                this.event = this.withSoldOut(this.transformApiData(preloadData));
 
                 // Check password protection before rendering
                 if (this.event.is_password_protected && !this.isEventUnlocked()) {
@@ -472,7 +472,7 @@ const EventPage = {
             const params = this.isPreview ? { preview: true } : {};
             const response = await AmbiletAPI.getEvent(this.slug, params);
             if (response.success && response.data) {
-                this.event = this.transformApiData(response.data);
+                this.event = this.withSoldOut(this.transformApiData(response.data));
 
                 // Check password protection before rendering
                 if (this.event.is_password_protected && !this.isEventUnlocked()) {
@@ -633,7 +633,7 @@ const EventPage = {
             const params = this.isPreview ? { preview: true } : {};
             const response = await AmbiletAPI.getEvent(this.slug, params);
             if (response.success && response.data) {
-                this.event = this.transformApiData(response.data);
+                this.event = this.withSoldOut(this.transformApiData(response.data));
                 // A plain (code-less) payload never carries the free-with-code
                 // types — keep the ones already unlocked on this page.
                 if (this.freeCodeTypes && this.freeCodeTypes.length) {
@@ -652,6 +652,18 @@ const EventPage = {
     /**
      * Transform API response to expected format
      */
+    /**
+     * Toate tipurile de bilete epuizate = evenimentul e sold-out, chiar dacă nu e
+     * marcat așa în panou (eticheta, avertismentul și biletele arată „Sold Out”).
+     * Nu și la evenimentele pe mai multe zile: acolo stocul ține de fiecare dată.
+     */
+    withSoldOut(e) {
+        if (!e || e.is_sold_out || (e.performances && e.performances.length)) return e;
+        var types = (e.ticket_types || []).filter(function (t) { return !t.is_free_with_code; });
+        if (types.length && types.every(function (t) { return t.is_sold_out; })) e.is_sold_out = true;
+        return e;
+    },
+
     transformApiData(apiData) {
         var eventData = apiData.event || apiData;
         // Marketplace VAT on the on-top commission, shared with the cart and mini-cart
@@ -3116,7 +3128,8 @@ const EventPage = {
             this.updateCheckoutButton();
         } else {
             cartSummary.classList.add('hidden');
-            emptyCart.classList.remove('hidden');
+            // fără „Selectează cel puțin un bilet” când nu se mai vând bilete
+            emptyCart.classList.toggle('hidden', !!this.purchaseBlockedLabel());
         }
     },
 
