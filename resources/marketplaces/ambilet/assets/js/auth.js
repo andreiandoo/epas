@@ -122,6 +122,9 @@ const AmbiletAuth = {
                     success: true,
                     customer: response.data.customer,
                     requiresVerification: !response.data.token,
+                    // Email that already has orders: the password is set from the link sent to it
+                    passwordSetupSent: !!response.data.password_setup_sent,
+                    message: response.message,
                     referral: response.data.referral
                 };
             }

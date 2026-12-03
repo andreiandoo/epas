@@ -48,6 +48,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
             const result = await AmbiletAuth.register(formData);
+            if (result.success && result.passwordSetupSent) {
+                AmbiletNotifications.success(result.message || 'Ai deja comenzi pe această adresă. Ți-am trimis un email cu linkul pentru setarea parolei.', 9000);
+                btn.textContent = 'Verifică emailul';
+                return;
+            }
             if (result.success) {
                 AmbiletNotifications.success('Cont creat cu succes!');
                 // CAPI CompleteRegistration — fires once on successful signup

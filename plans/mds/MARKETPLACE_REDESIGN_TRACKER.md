@@ -352,7 +352,7 @@ Găsite la inventarul pentru macheta paginii de eveniment pe mobil (verificarea:
 
 ### Revizia drumului de cumpărare (2026-12-03): grave, nereparate
 Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiunea 9.
-- [ ] G1 Comanda cu emailul altcuiva rescrie numele/telefonul contului și setează parola dacă lipsește.
+- [x] G1 Comanda cu emailul altcuiva rescria numele/telefonul contului și seta parola dacă lipsea; la fel înregistrarea pe emailul unui oaspete (seta parola și loga pe loc). Acum: datele se schimbă doar de clientul logat (altfel se completează doar câmpurile goale), parola unui cont existent se setează doar din linkul trimis pe email.
 - [ ] G2 Prețul pe dată (spectacole) nu e folosit de server: clientul plătește alt preț decât vede.
 - [ ] G3 Codul de reducere invalid la plată e scos fără mesaj; totalul nu e comparat înainte de Netopia.
 - [ ] G4 Plata confirmată după expirare: locuri vândute de două ori, sold card cadou folosit de două ori.

@@ -52,23 +52,35 @@ class AuthController extends BaseController
         }
 
         if ($existing) {
-            // If guest account exists, convert to registered
+            // A guest (orders, no password; also accounts imported from WordPress) is turned into an
+            // account only through a link sent to that inbox. Setting the posted password and logging
+            // in straight away let anyone who knew the email take over the account and its tickets.
             if ($existing->isGuest()) {
-                $existing->update([
-                    'password' => Hash::make($validated['password']),
-                    'first_name' => $validated['first_name'],
-                    'last_name' => $validated['last_name'],
-                    'phone' => $validated['phone'] ?? $existing->phone,
-                    'accepts_marketing' => $validated['accepts_marketing'] ?? false,
-                    'marketing_consent_at' => ($validated['accepts_marketing'] ?? false) ? now() : null,
+                DB::table('marketplace_password_resets')
+                    ->where('email', $existing->email)
+                    ->where('type', 'customer')
+                    ->where('marketplace_client_id', $client->id)
+                    ->delete();
+                $setupToken = Str::random(64);
+                DB::table('marketplace_password_resets')->insert([
+                    'email' => $existing->email,
+                    'type' => 'customer',
+                    'marketplace_client_id' => $client->id,
+                    'token' => Hash::make($setupToken),
+                    'created_at' => now(),
                 ]);
-
-                $token = $existing->createToken(self::buildSessionTokenName($request))->plainTextToken;
+                try {
+                    $this->sendPasswordResetEmail($client, $existing, $setupToken);
+                } catch (\Throwable $e) {
+                    \Log::channel('marketplace')->warning('Guest account setup email failed', [
+                        'customer_id' => $existing->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
 
                 return $this->success([
-                    'customer' => $this->formatCustomer($existing),
-                    'token' => $token,
-                ], 'Account created successfully');
+                    'password_setup_sent' => true,
+                ], 'Ai deja comenzi pe această adresă. Ți-am trimis un email cu linkul pentru setarea parolei.');
             }
 
             return $this->error('An account with this email already exists', 422);

@@ -349,16 +349,13 @@ class CheckoutController extends BaseController
                     $autoCreatedPassword = $plainPassword;
                 }
             } else {
-                // Existing customer — refresh profile fields from the request.
-                $customer->update([
-                    'first_name' => $validated['customer']['first_name'],
-                    'last_name' => $validated['customer']['last_name'],
-                    'phone' => $validated['customer']['phone'] ?? $customer->phone,
-                ]);
-                // If customer exists but has no password and one was provided, set it
+                // Existing customer: the checkout is not logged in, so it must not rewrite someone
+                // else's account (anyone can type any email) nor set a password on it.
+                $this->refreshExistingCustomer($customer, $validated['customer']);
+                // No password yet and "create account" ticked: the set-password link goes to that
+                // inbox (email below); the posted password is never applied to an existing account.
                 if (!$customer->password && $plainPassword) {
-                    $customer->update(['password' => Hash::make($plainPassword)]);
-                    $autoCreatedPassword = $plainPassword;
+                    $autoCreatedPassword = true;
                 }
             }
 
@@ -1846,14 +1843,13 @@ class CheckoutController extends BaseController
                     $autoCreatedPassword = $plainPassword;
                 }
             } else {
-                $customer->update([
-                    'first_name' => $validated['customer']['first_name'],
-                    'last_name'  => $validated['customer']['last_name'],
-                    'phone'      => $validated['customer']['phone'] ?? $customer->phone,
-                ]);
+                // Existing customer: the checkout is not logged in, so it must not rewrite someone
+                // else's account (anyone can type any email) nor set a password on it.
+                $this->refreshExistingCustomer($customer, $validated['customer']);
+                // No password yet and "create account" ticked: the set-password link goes to that
+                // inbox (email below); the posted password is never applied to an existing account.
                 if (!$customer->password && $plainPassword) {
-                    $customer->update(['password' => Hash::make($plainPassword)]);
-                    $autoCreatedPassword = $plainPassword;
+                    $autoCreatedPassword = true;
                 }
             }
 
@@ -2145,6 +2141,37 @@ class CheckoutController extends BaseController
         $locale = $customer->locale;
 
         return $locale && $locale !== 'ro' && in_array($locale, config('locales.available', []), true) ? $locale : null;
+    }
+
+    /**
+     * Profile fields of an existing customer from a checkout. The checkout works without an account and
+     * the email is whatever was typed, so only the customer logged in on that account may change them;
+     * otherwise only empty fields are filled (an order never rewrites another person's name or phone).
+     */
+    protected function refreshExistingCustomer(MarketplaceCustomer $customer, array $data): void
+    {
+        $fields = [
+            'first_name' => $data['first_name'] ?? null,
+            'last_name' => $data['last_name'] ?? null,
+            'phone' => $data['phone'] ?? null,
+        ];
+        $loggedIn = $this->loyaltyCustomer();
+
+        if ($loggedIn && $loggedIn->id === $customer->id) {
+            $customer->update(array_filter($fields, fn ($v) => $v !== null && $v !== '') + ['phone' => $customer->phone]);
+
+            return;
+        }
+
+        $fill = [];
+        foreach ($fields as $key => $value) {
+            if (($customer->{$key} === null || $customer->{$key} === '') && $value !== null && $value !== '') {
+                $fill[$key] = $value;
+            }
+        }
+        if ($fill) {
+            $customer->update($fill);
+        }
     }
 
     /**
