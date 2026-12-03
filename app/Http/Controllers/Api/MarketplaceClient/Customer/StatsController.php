@@ -204,7 +204,7 @@ class StatsController extends BaseController
                 return null;
             }
 
-            $daysUntil = now()->diffInDays($event->starts_at, false);
+            $daysUntil = (int) now()->startOfDay()->diffInDays($event->starts_at->copy()->startOfDay(), false);
 
             return [
                 'order_id' => $order->id,

@@ -172,7 +172,7 @@ class WatchlistController extends BaseController
             }
 
             $isUpcoming = $startsAt >= now();
-            $daysUntil = $isUpcoming ? now()->diffInDays($startsAt, false) : null;
+            $daysUntil = $isUpcoming ? (int) now()->startOfDay()->diffInDays($startsAt->copy()->startOfDay(), false) : null; // zile calendaristice (Carbon 3 dă zecimale)
 
             return [
                 'id' => $item->id,

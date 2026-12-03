@@ -78,7 +78,7 @@ const FavoritesPage = {
                 soldOut: !!(ev.is_sold_out || item.sold_out),
                 lowStock: !!ev.is_low_stock,
                 upcoming: ev.is_upcoming !== false,
-                daysUntil: typeof ev.days_until === 'number' ? ev.days_until : null,
+                daysUntil: typeof ev.days_until === 'number' ? Math.max(0, Math.round(ev.days_until)) : null,
                 notify: item.notify_on_sale !== false,
                 addedOrder: i, // API-ul le dă de la cel mai recent adăugat
             };
@@ -169,7 +169,7 @@ const FavoritesPage = {
             const foot = e.soldOut
                 ? (e.price ? `<div class="ab-price"><s class="num">${e.price} lei</s></div>` : '<div></div>') + '<span class="ab-btn sm" style="color:#64748B;background:#F8FAFC" aria-disabled="true">Sold out</span>'
                 : (e.price && e.upcoming)
-                    ? `<div class="ab-price"><b class="num">${e.price} lei</b><small>de la</small></div><a class="ab-btn sm primary" href="${url}">Cumpără</a>`
+                    ? `<div class="ab-price"><small>de la</small><b class="num">${e.price} lei</b></div><a class="ab-btn sm primary" href="${url}">Cumpără</a>`
                     : `<div class="ab-price"><small style="margin:0">${e.upcoming ? 'Bilete în curând' : 'Eveniment încheiat'}</small></div><a class="ab-btn sm" href="${url}">Vezi detalii</a>`;
             const whenTxt = [validDate ? d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }) : e.dateFormatted, [e.venue, e.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
             return `<article class="ab-evc ${e.soldOut || !e.upcoming ? 'is-sold' : ''}">
