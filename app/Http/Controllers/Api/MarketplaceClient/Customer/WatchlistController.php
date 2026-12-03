@@ -284,6 +284,10 @@ class WatchlistController extends BaseController
             'updated_at' => now(),
         ]);
 
+        if ($mainEventId) {
+            DB::table('events')->where('id', $mainEventId)->increment('interested_count');
+        }
+
         // Award XP for adding to wishlist
         $this->awardWishlistXp($client->id, $customer->id, $id);
 
@@ -332,13 +336,19 @@ class WatchlistController extends BaseController
         $customer = $this->requireCustomer($request);
 
         // Try to delete by either event_id or marketplace_event_id
-        $deleted = DB::table('marketplace_customer_watchlist')
+        $rows = DB::table('marketplace_customer_watchlist')
             ->where('marketplace_customer_id', $customer->id)
             ->where(function ($q) use ($eventId) {
                 $q->where('event_id', $eventId)
                   ->orWhere('marketplace_event_id', $eventId);
-            })
-            ->delete();
+            });
+        $eventIds = (clone $rows)->whereNotNull('event_id')->pluck('event_id')->all();
+        $deleted = $rows->delete();
+
+        // Same counter the event-page heart moves (toggle-interest), so it does not drift up
+        foreach ($eventIds as $id) {
+            DB::table('events')->where('id', $id)->where('interested_count', '>', 0)->decrement('interested_count');
+        }
 
         if (!$deleted) {
             return $this->error('Event not found in watchlist', 404);

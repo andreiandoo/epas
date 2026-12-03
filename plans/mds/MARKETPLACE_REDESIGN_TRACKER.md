@@ -173,14 +173,14 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 - [x] Tab-ul Mesaje marchează toate mesajele ca citite la fiecare încărcare a paginii, chiar dacă tab-ul nu e deschis.
 - [x] Descărcarea contractului folosește cel mai nou după `id`, „Vezi contract” cel mai nou după `issued_at` — pot fi documente diferite.
 - [x] Starea contractului: pastila folosește `contract_signed_at`, eticheta de la descărcare `document_data['signed']` — pot să nu coincidă.
-- [~] Cifrele financiare și numărul de evenimente sunt în cache 5 minute, fără invalidare. (lăsat așa)
+- [x] Cifrele financiare și numărul de evenimente: cache-ul se golește la orice schimbare de eveniment, comandă (și fără organizator) sau tip de bilet; 5 minute rămân ca plasă (a78907fb5).
 - [x] Rolurile leisure din echipă au emoji în etichete.
 - [x] Link-ul către membrii echipei e scris de mână (`/marketplace/marketplace-organizer-team-members/{id}/edit`).
 
 **Client**
 - [x] La creare, „Parolă nouă” se vede dar e ignorată (nu se salvează).
 - [x] Preferințele de notificare: editarea arată implicit „pornit”, profilul arată „Nu” pentru același client fără setări.
-- [~] Profilul ține ~30 de seturi de date în proprietăți Livewire publice (inclusiv modele) — greu la fiecare cerere.
+- [x] Profilul client: datele se calculează o dată la deschidere și stau pe server sub cheia paginii; nu mai circulă în starea Livewire (9c4b38291).
 - [x] Comenzile din profil deschid editarea comenzii, nu pagina nouă de vizualizare.
 - [x] Suspendă / Reactivează fără jurnal de activitate.
 - [x] Fișiere moarte: vechiul `view-marketplace-customer.blade.php`, `...-content.blade.php`, `partials/*`; importuri nefolosite în resursă.
@@ -218,7 +218,7 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 ### Găsite la reparații (2026-11-28)
 - [x] Client editare: schimbarea parolei nu se aplică (câmpul nu ajunge în datele salvate, exista dinainte) — deci nici emailul către client, nici sincronizarea cu contul de organizator / locație.
 - [x] Organizatori cu contract semnat doar prin `contract_signed_at` sau încărcat manual (fără document generat) apar acum „nesemnat”; de verificat câți sunt pe prod. `hasSignedContract()` din model (folosit la publicare / deconturi) a rămas pe `contract_signed_at`.
-- [~] Lista organizatorilor face 1–2 interogări în plus pe rând pentru pastila de contract.
+- [x] Lista organizatorilor: pastila de contract era deja pe pagină; interogarea pe rând venea din vizibilitatea „Retrimite reminder de semnare”, acum citită tot pe pagină (a78907fb5).
 - [x] Artist aprobat cu email neconfirmat nu se poate loga până nu confirmă (sau „Confirmă email manual”).
 - [x] API-ul organizatorului are propria copie a etichetelor de plasamente (fără diacritice).
 - Decizii 2026-11-28: parola schimbată de admin se aplică fără email către client; aprobarea contului de artist confirmă și emailul; lista de artiști arată toți partenerii (țările configurate limitează doar alegerea artiștilor noi).
@@ -323,10 +323,10 @@ Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 
 - [x] Verificat pe telefon (375px, iframe pe live): Panou, Favorite, Setări, Profil fără depășiri pe orizontală (meniul din Setări se derulează intenționat).
 - [~] Favoritele puse înainte de fd4387b94 nu se pot recupera: erau doar interes pe sesiune, fără legătură cu clientul.
 - [~] Facebook nu primește imaginea „Anul tău pe AmBilet”, doar linkul (limita Facebook); pe telefon „Partajează” trimite imaginea prin meniul sistemului.
-- [~] După `git pull` pe core, modificările de PHP apar doar după repornirea FPM (OPcache).
+- [x] Repornirea PHP-FPM trecută ca pas obligatoriu în secvența de deploy pe core (deploy manual, din SSH).
 - [x] Favorite: eticheta „în 0.4065617534027778 zile” (Carbon 3 întoarce zecimale la diffInDays); acum zile calendaristice, și în „Evenimente următoare” din Panou. „de la” mutat înaintea prețului (de39fe780).
 - [x] Meniul clientului refăcut după machetă; pe tabletă (769–1023px) meniul nu avea niciun acces, butonul „Meniul meu” apărea doar sub 769px (de39fe780).
-- [~] Testul inimii pe contul de test a lăsat contorul de interes al evenimentului 5363 la 1 (toggle-interest îl crește; scoaterea din favorite nu îl scade).
+- [x] Contorul de interes: scoaterea din /cont/favorite și „Anulează” nu îl mișcau (doar inima de pe eveniment); acum adăugarea îl crește și scoaterea îl scade. Evenimentul 5363 readus cu tinker.
 
 ### Reparate 2026-12-03 + verificarea paginilor rămase
 - [x] Documente organizatori: generarea și regenerarea pe același serviciu (`TaxDocumentRenderer`). Regenerarea păstra doar primul eveniment, sărea pagina 2, folosea alt șablon, ștergea `event_ids` din document. La deconturi caută un șablon de tip `decont` care nu există → butonul trimite acum la decont (ccd18ebb1).
