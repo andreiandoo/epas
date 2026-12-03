@@ -534,6 +534,10 @@ RewriteRule ^recap/([a-zA-Z0-9]{8,24})/?$ recap-view.php?c=$1 [L,QSA]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^recapul-meu/([a-zA-Z0-9]{16,32})/?$ recap-me.php?c=$1 [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^cont/plati/?$ user/payments.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f

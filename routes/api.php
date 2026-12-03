@@ -4617,6 +4617,17 @@ Route::prefix('marketplace-client/customer/recap')
 Route::prefix('marketplace-client/recap')
     ->middleware(['throttle:120,1,recap-public:', 'marketplace.auth'])
     ->group(function () {
+        Route::get('/private/{token}', [\App\Http\Controllers\Api\MarketplaceClient\Recap\RecapController::class, 'privateShow'])
+            ->where('token', '[a-z0-9]{16,32}')
+            ->name('api.marketplace-client.recap.private');
+        Route::post('/private/{token}/share', [\App\Http\Controllers\Api\MarketplaceClient\Recap\RecapController::class, 'privateShare'])
+            ->where('token', '[a-z0-9]{16,32}')
+            ->middleware('throttle:20,1,recap-private-share:')
+            ->name('api.marketplace-client.recap.private.share');
+        Route::post('/private/{token}/unsubscribe', [\App\Http\Controllers\Api\MarketplaceClient\Recap\RecapController::class, 'privateUnsubscribe'])
+            ->where('token', '[a-z0-9]{16,32}')
+            ->middleware('throttle:10,1,recap-unsub:')
+            ->name('api.marketplace-client.recap.private.unsubscribe');
         Route::get('/{token}', [\App\Http\Controllers\Api\MarketplaceClient\Recap\RecapController::class, 'public'])
             ->where('token', '[a-z0-9]{8,24}')
             ->name('api.marketplace-client.recap.public');

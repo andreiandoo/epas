@@ -1539,6 +1539,17 @@ switch ($action) {
         $endpoint = '/recap/' . $code;
         break;
 
+    // Linkul privat din emailul de final de an (fără cont)
+    case 'recap.private':
+    case 'recap.private.share':
+    case 'recap.private.unsubscribe':
+        $code = strtolower(preg_replace('/[^a-z0-9]/i', '', $_GET['c'] ?? ''));
+        if (strlen($code) < 16 || strlen($code) > 32) { http_response_code(400); echo json_encode(['error' => 'Cod invalid']); exit; }
+        $method = $action === 'recap.private' ? 'GET' : 'POST';
+        $endpoint = '/recap/private/' . $code . ($action === 'recap.private.share' ? '/share' : ($action === 'recap.private.unsubscribe' ? '/unsubscribe' : ''));
+        if ($method === 'POST') { $body = file_get_contents('php://input') ?: '{}'; }
+        break;
+
     // Setări: autentificare în doi pași
     case 'customer.2fa.status':
         $method = 'GET';
