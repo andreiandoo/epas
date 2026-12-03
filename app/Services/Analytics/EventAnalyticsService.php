@@ -166,13 +166,16 @@ class EventAnalyticsService
             ->distinct('visitor_id')
             ->count('visitor_id');
 
-        // Conversion rate
+        // Conversion rate: one purchase per order, as in the funnel
         $purchases = (clone $this->getTrackingQuery($event, $channel ?? null))
             ->where('event_type', CoreCustomerEvent::TYPE_PURCHASE)
             ->where(function ($q) use ($dateRange) {
                 $q->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
                   ->orWhereNull('created_at');
             })
+            ->get(['id', 'order_id'])
+            ->map(fn ($r) => $r->order_id ? 'o' . $r->order_id : 'r' . $r->id)
+            ->unique()
             ->count();
 
         $conversionRate = $uniqueVisitors > 0 ? round(($purchases / $uniqueVisitors) * 100, 2) : 0;
@@ -671,8 +674,11 @@ class EventAnalyticsService
             ->distinct('visitor_id')
             ->count('visitor_id');
 
+        // A session that reached checkout had a cart, even when its add_to_cart was not recorded in
+        // that session (cart carried from an in-app browser to Safari/Chrome, a return visit with the
+        // cart kept, the app). Counting both keeps the funnel in steps: cart >= checkout.
         $addToCart = (clone $this->getTrackingQuery($event, $channel ?? null))
-            ->where('event_type', CoreCustomerEvent::TYPE_ADD_TO_CART)
+            ->whereIn('event_type', [CoreCustomerEvent::TYPE_ADD_TO_CART, CoreCustomerEvent::TYPE_BEGIN_CHECKOUT])
             ->where(function ($q) use ($dateRange) {
                 $q->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
                   ->orWhereNull('created_at');
@@ -689,12 +695,16 @@ class EventAnalyticsService
             ->distinct('session_id')
             ->count('session_id');
 
+        // One purchase per order (the purchase event can be recorded several times)
         $purchases = (clone $this->getTrackingQuery($event, $channel ?? null))
             ->where('event_type', CoreCustomerEvent::TYPE_PURCHASE)
             ->where(function ($q) use ($dateRange) {
                 $q->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
                   ->orWhereNull('created_at');
             })
+            ->get(['id', 'order_id'])
+            ->map(fn ($r) => $r->order_id ? 'o' . $r->order_id : 'r' . $r->id)
+            ->unique()
             ->count();
 
         return [
