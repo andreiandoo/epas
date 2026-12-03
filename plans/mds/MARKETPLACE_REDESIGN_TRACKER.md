@@ -327,3 +327,15 @@ Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 
 - [x] Favorite: eticheta „în 0.4065617534027778 zile” (Carbon 3 întoarce zecimale la diffInDays); acum zile calendaristice, și în „Evenimente următoare” din Panou. „de la” mutat înaintea prețului (de39fe780).
 - [x] Meniul clientului refăcut după machetă; pe tabletă (769–1023px) meniul nu avea niciun acces, butonul „Meniul meu” apărea doar sub 769px (de39fe780).
 - [~] Testul inimii pe contul de test a lăsat contorul de interes al evenimentului 5363 la 1 (toggle-interest îl crește; scoaterea din favorite nu îl scade).
+
+### Reparate 2026-12-03 + verificarea paginilor rămase
+- [x] Documente organizatori: generarea și regenerarea pe același serviciu (`TaxDocumentRenderer`). Regenerarea păstra doar primul eveniment, sărea pagina 2, folosea alt șablon, ștergea `event_ids` din document. La deconturi caută un șablon de tip `decont` care nu există → butonul trimite acum la decont (ccd18ebb1).
+- [x] „Detalii decont” pe clasele temei (lizibil pe tema închisă), texte traduse; se afișa doar la tipul `decont`, nu și la `decont_ontop` / `decont_inclus` (ccd18ebb1).
+- [x] Plăți în așteptare: sortarea „Sold de plată” era deja pe sold (bifat).
+- Verificat pe live 2026-12-03: Setări (16 tab-uri, toate cu conținut), Consolă chat (3 coloane), Import (pașii 1–4), Analytics eveniment (5363) — fără erori.
+
+### Găsite la verificare (2026-12-03), nereparate
+- Setări: titlul paginii și al tab-ului rămâne „Settings” (netradus).
+- Analytics eveniment (exista dinainte): texte în engleză („+16 today”, „unique”, „Visits -> Purchases”, „On Sale”, „Days Until Event”, comutatorul Revenue / Tickets / Visits, „sales”, „tickets”, „capacity”), mii cu virgulă („1,089”), emoji la sursele de trafic.
+- Analytics: suma pe surse de trafic (7,7K + 515 + 215 RON) depășește venitul total (7,1K RON) — atribuirea pe surse numără altfel decât totalul.
+- Analytics: prognoza arată „următoarele 7 zile” și pentru un eveniment care are loc azi, cu încasări 0 RON dar +26 / +60 bilete.
