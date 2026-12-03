@@ -53,7 +53,7 @@ Legendă: `M` = verificat pe machetă · `T` = verificat pe versiunea de test ·
 | 2.6 | Cod de reducere devenit invalid după schimbarea cantității | Scos cu mesaj, ca acum | ☐ | ☐ |
 | 2.7 | Coș cu **mai multe evenimente** | Coșul de pe pagină le arată pe toate (sau trimite la /cos) | ☐ | ☐ |
 | 2.8 | Timer expirat cu coșul deschis | Coș golit, locuri eliberate, mesaj | ☐ | ☐ |
-| 2.9 | Recomandări în coș | Nu împing butonul de plată în afara ecranului | ☐ | ☐ |
+| 2.9 | Fără recomandări în coș (decizia 3) | Coșul are doar comanda; recomandările doar pe pagina evenimentului și pe pagina de mulțumire | ☐ | ☐ |
 | 2.10 | Coșul din antet (desktop și mobil) | Același conținut, aceleași totaluri | ☐ | ☐ |
 | 2.11 | Pagina /cos | Rămâne funcțională pentru linkuri și pentru cine o folosește | ☐ | ☐ |
 | 2.12 | Înapoi din browser după coș | Selecția și locurile rezervate se refac | ☐ | ☐ |
@@ -98,15 +98,73 @@ Legendă: `M` = verificat pe machetă · `T` = verificat pe versiunea de test ·
 
 | # | Întrebare | Decizie (03.12.2026) |
 |---|---|---|
-| 1 | Coșul de pe pagină înlocuiește pasul /cos pe telefon sau doar îl scurtează? | **Deschisă** — pro/contra prezentate |
+| 1 | Coșul de pe pagină înlocuiește pasul /cos pe telefon sau doar îl scurtează? | **B: scurtează.** Comanda obișnuită se termină din coșul de pe pagină; cazurile complicate au „Vezi coșul complet”. Decizia finală abia după analiza cazurilor complicate (secțiunea 7) |
 | 2 | Timerul de rezervare repornește la fiecare adăugare? | **Nu.** Pornește la primul bilet; repornește doar dacă între timp coșul s-a golit (expirat sau scos tot) și se adaugă din nou |
-| 3 | Recomandări în coș? | **Deschisă** — recomandarea mea în discuție |
+| 3 | Recomandări în coș? | **Nu.** Rămân pe pagina de eveniment (mai jos) și pe pagina de mulțumire |
 | 4 | Codul de reducere și în plată? | **Nu.** Doar în caseta de coș (cum e în machetă) |
-| 5 | Trecerea din aplicație în browser pentru coșurile cu locuri pe hartă | **Deschisă** — context prezentat |
+| 5 | Trecerea din aplicație în browser pentru coșurile cu locuri pe hartă | **B: mutăm și rezervarea locurilor**, cu verificare foarte atentă înainte de producție (secțiunea 8) |
 | 6 | Lansare treptată | **Da**, pe o parte din vizitatorii de pe telefon |
 
 Regula de bază: **harta de locuri nu pierde nimic** din ce face azi (vezi 1.12–1.15 și revizia completă dinainte de implementare).
 Implementarea începe doar după ce toate deciziile sunt luate și după o revizie completă a scenariilor.
+
+## 7. Decizia 1 (varianta B): cazurile complicate, luate la mână
+
+Regula: coșul de pe pagină face tot ce face /cos pentru **evenimentul paginii**; ce nu poate face corect duce la „Vezi coșul complet” (/cos), care rămâne neschimbat.
+
+| # | Caz (azi pe /cos) | În coșul de pe pagină | Trimite la /cos? | De verificat |
+|---|---|---|---|---|
+| 7.1 | **Coș cu mai multe evenimente** | Arată toate liniile, grupate pe eveniment, cu totalul tuturor; cantitatea se schimbă doar la evenimentul paginii | Da, pentru modificări la celelalte evenimente | Totalul = /cos = checkout = server |
+| 7.2 | **Linii cu locuri pe hartă** | Lista locurilor; cantitatea nu se schimbă (ca azi); „Schimbă locurile” redeschide harta | Nu | Locurile rămân rezervate cât timp se schimbă |
+| 7.3 | Locuri pe hartă la **alt** eveniment din coș | Listate, fără „Schimbă” | Da („Schimbă” e pe pagina acelui eveniment) | — |
+| 7.4 | **Cumperi X, primești Y gratis** | Linia gratuită „+Y × Invitatie”; nota „Adaugă încă N bilete și primești Y gratis” | Nu | Nota apare / dispare corect la −/+ |
+| 7.5 | **Cod de pe flyer** (bilet gratuit) | Linia „Gratuit”; dacă nu mai e niciun bilet plătit: avertisment și „Continuă la plată” blocat cu motivul scris | Nu | Serverul respinge oricum fără bilet plătit |
+| 7.6 | **Abonament: folosire** („Folosește abonamentul”) | Rămâne pe pagina evenimentului, deasupra biletelor (ca azi); nu intră în coș | Nu | Clientul cu abonament nu-l ratează din cauza coșului |
+| 7.7 | **Leisure** (data vizitei, numere de mașină, ghid de grup) | Coșul de pe pagină nu se folosește: șablonul leisure rămâne pe fluxul lui | Fluxul leisure merge ca azi | Pagina leisure nu încarcă noul coș |
+| 7.8 | Mai multe **date** ale aceluiași eveniment | Fiecare linie arată data aleasă | Nu | Două date diferite = două linii separate |
+| 7.9 | **Cod de reducere** devenit invalid | Mesajul și scoaterea codului, ca pe /cos | Nu | Revalidare la fiecare modificare |
+| 7.10 | Reduceri pe bilet (preț tăiat) | Prețul tăiat și „ai economisit” | Nu | — |
+| 7.11 | **Timer expirat** cu coșul deschis | Coș golit, locuri eliberate, mesaj; coșul se închide | Nu | Locurile chiar se eliberează pe server |
+| 7.12 | Mod test (`preview_token`) | Bannerul de test rămâne vizibil și în coș | Nu | Comanda iese marcată test |
+| 7.13 | Eveniment gratuit | Coș fără taxe și fără „Cum se compune” | Nu | — |
+| 7.14 | Coșul din antet deschis pe altă pagină | Arată același coș; „Finalizează comanda” și cod de reducere (deja făcut) | — | Același total peste tot |
+
+Ce măsurăm la lansarea treptată: cât de des se apasă „Vezi coșul complet” și din ce caz. Dacă e rar, putem trece la varianta A.
+
+## 8. Decizia 5 (varianta B): mutarea locurilor rezervate din aplicație în browser
+
+### Cum funcționează azi
+- Locurile se rezervă pe server pe **sesiunea** clientului (`session_uid`): în baza de date (`seat_holds`) și în Redis, cu expirare.
+- Sesiunea vine de la proxy-ul site-ului (`X-Session-ID`): cookie-ul de sesiune PHP al browserului sau, fără el, o amprentă din IP + browser. Browserul din Facebook și Chrome au **sesiuni diferite**.
+- Eliberarea locurilor (`DELETE /cart/seats`) cere sesiunea care le deține.
+- De aceea, azi, coșurile cu locuri nu primesc „Plătește din Safari sau Chrome”.
+
+### Propunerea
+1. În browserul din aplicație, „Continuă în Safari/Chrome” cere serverului un **cod de transfer**: unic, aleator, valabil o singură dată și câteva minute, legat de rezervările acelei sesiuni.
+2. Linkul duce coșul (ca azi) plus codul.
+3. Browserul nou trimite codul; serverul mută rezervările pe sesiunea nouă, în aceeași tranzacție, și invalidează codul.
+4. Browserul vechi pierde rezervările: dacă mai încearcă să plătească sau să elibereze, primește „locurile au fost mutate în alt browser”.
+
+### Riscuri și cum le acoperim
+| # | Risc | Ce poate merge rău | Măsură |
+|---|---|---|---|
+| 8.1 | Link distribuit / furat | Altcineva preia locurile rezervate | Cod de unică folosință, câteva minute, legat de sesiunea care l-a cerut; după folosire nu mai merge |
+| 8.2 | Ghicirea codului | Preluarea rezervărilor altora | Cod lung, aleator; limită de încercări pe IP |
+| 8.3 | Browserul vechi eliberează locurile mutate | Timerul din aplicație expiră și cheamă eliberarea → locurile clientului se pierd | Eliberarea cere sesiunea care deține acum; sesiunea veche nu mai deține nimic |
+| 8.4 | Expirarea rezervării | Mutarea nu prelungește timpul; clientul crede că are 15 minute noi | Timerul din browserul nou pornește de la expirarea reală de pe server |
+| 8.5 | Redis și baza de date nesincronizate | Locul apare liber într-o parte și rezervat în cealaltă | Mutarea actualizează ambele; test de consistență după fiecare mutare |
+| 8.6 | Două comenzi pe aceleași locuri | Clientul plătește în ambele browsere | Paza existentă pe comenzile duplicate + sesiunea veche fără rezervări |
+| 8.7 | Cod folosit de două ori simultan | Ambele browsere cred că dețin locurile | Mutare atomică (blocare pe rând), al doilea primește eroare |
+| 8.8 | Limita de locuri pe sesiune (`max_held_seats_per_session`) | Mutarea depășește limita în sesiunea nouă | Verificată la mutare |
+| 8.9 | Coșul din link nu corespunde rezervărilor | Linia din coș arată alte locuri decât cele mutate | Coșul nou se reconstruiește din ce a mutat serverul, nu din link |
+| 8.10 | Codul de flyer și oferta X+Y cu locuri | Se pierd la mutare | Trec în link ca azi; verificate pe server la plată |
+
+### Verificare înainte de producție
+1. Pe un mediu de test, cu un eveniment cu hartă: mutare reușită, apoi plată completă în browserul nou.
+2. Toate riscurile 8.1–8.10, câte un test fiecare (inclusiv link deschis de două ori, link vechi, link după expirare, două telefoane).
+3. Pe live, doar pentru browserele din aplicații **și** doar pentru un eveniment de test, apoi pentru o parte din comenzi.
+4. Urmărire după lansare: mutări reușite / eșuate, locuri pierdute, plăți eșuate la 3-D Secure pe comenzile cu locuri (înainte și după).
+5. Comutator de oprire: dacă apare o problemă, revine la comportamentul de azi (fără banner pentru locuri), fără deploy.
 
 ## 6. Cum măsurăm rezultatul
 
