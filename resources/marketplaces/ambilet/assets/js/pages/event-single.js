@@ -1011,7 +1011,7 @@ const EventPage = {
             lbl = '<b>' + (st.days === 0 ? 'Începe azi' : 'Începe mâine') + '</b>' + (st.time ? 'la ora ' + st.time : '');
             digits = '<div class="ev-cd__d ev-cd__d--hot"><b>' + pad(st.h) + '</b><span>ore</span></div>'
                 + '<div class="ev-cd__d ev-cd__d--hot"><b>' + pad(st.m) + '</b><span>min</span></div>';
-            short = 'Începe în ' + (st.h ? st.h + ' h ' : '') + st.m + ' min';
+            short = 'Începe în ' + [st.h ? st.h + ' h' : '', st.m || !st.h ? st.m + ' min' : ''].filter(Boolean).join(' ');
         } else if (st.n <= 0) {
             lbl = '<b>Astăzi</b>' + (st.time ? 'la ora ' + st.time : st.dateTxt);
             digits = '<div class="ev-cd__d ev-cd__d--hot"><b>Azi</b><span>&nbsp;</span></div>';
