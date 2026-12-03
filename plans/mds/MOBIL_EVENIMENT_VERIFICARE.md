@@ -187,6 +187,8 @@ Notă: „azi” = codul de pe `core` la 03.12.2026. Referințele de fișier sun
 
 ### 9.1 Grave, pe site-ul de azi (bani, securitate, locuri)
 
+A doua verificare (03.12, citit direct în cod, rând cu rând): G1–G13 **confirmate în cod**, G14 **infirmată**. Cât s-au întâmplat efectiv se măsoară pe date (interogările din 9.6).
+
 | # | Problemă | Efect | Unde |
 |---|---|---|---|
 | G1 | **Comanda trimisă cu emailul altcuiva rescrie numele și telefonul contului acelui client; dacă acel cont nu are parolă, setează parola trimisă** | Preluare de cont / date modificate de oricine | `CheckoutController` (crearea / actualizarea clientului) |
@@ -202,7 +204,7 @@ Notă: „azi” = codul de pe `core` la 03.12.2026. Referințele de fișier sun
 | G11 | **Eveniment amânat cu dată nouă nu se poate cumpăra** (biletele arată de vânzare, butonul blochează „Amânat”) | Vânzări pierdute | `event-single.js` (`purchaseBlockedLabel`) |
 | G12 | **Eveniment „doar la intrare” cu hartă: harta se poate deschide de pe telefon și locurile se pot rezerva** | Rezervări pe un eveniment care nu vinde online | `event-single.js` + `event-drawer.js` |
 | G13 | **Folosirea codurilor de reducere nu se anulează** la comandă expirată / eșuată / anulată | Limitele de folosire se consumă pe comenzi neplătite; reîncercarea pierde codul | `CheckoutController` (`recordUsage`) |
-| G14 | **Coș cu mai multe evenimente: pagina plătește doar prima comandă** dacă serverul creează câte una pe eveniment | De verificat ce face serverul | `checkout-page.js` |
+| ~~G14~~ | ~~Coș cu mai multe evenimente: se plătește doar prima comandă~~ | **Nu se confirmă**: serverul face o singură comandă pentru tot coșul (verificat 03.12) | — |
 
 ### 9.2 Importante, pe site-ul de azi (totaluri, hartă, timer)
 
@@ -260,3 +262,7 @@ Notă: „azi” = codul de pe `core` la 03.12.2026. Referințele de fișier sun
 2. Verificările 9.3 pe server.
 3. Unificarea calculului de total + timerul + rezervarea pe hartă (fundația redesign-ului, utile și fără el).
 4. Abia apoi coșul de pe pagină, în lansare treptată.
+
+### 9.6 Cât s-au întâmplat efectiv (de rulat pe server)
+
+Vezi mesajul din 03.12: G1 expunere (conturi fără parolă), G2 prețuri pe dată diferite + bilete plătite pe ele, G4 comenzi plătite după expirare, G8/G9 apariții în `storage/logs/marketplace-*.log`, G11/G12 evenimente afectate acum, G13 coduri consumate de comenzi neplătite.

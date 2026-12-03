@@ -365,4 +365,4 @@ Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiun
 - [ ] G11 Eveniment amânat cu dată nouă nu se poate cumpăra.
 - [ ] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon.
 - [ ] G13 Folosirea codurilor de reducere nu se anulează la comenzi neplătite.
-- [ ] G14 Coș cu mai multe evenimente: se plătește doar prima comandă (de verificat pe server).
+- [~] G14 infirmată la a doua verificare: serverul face o singură comandă pentru tot coșul.
