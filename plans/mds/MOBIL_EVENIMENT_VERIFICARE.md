@@ -46,7 +46,7 @@ Legendă: `M` = verificat pe machetă · `T` = verificat pe versiunea de test ·
 | # | Scenariu | Ce trebuie să se întâmple | M | T |
 |---|---|---|---|---|
 | 2.1 | Prima adăugare | Se deschide coșul; timerul de 15 minute pornește | ☐ | ☐ |
-| 2.2 | ⚠ Timerul repornește la fiecare adăugare (azi da) | De decis: repornește sau nu | ☐ | ☐ |
+| 2.2 | Timerul nu repornește la adăugări (decizia 2) | Repornește doar după ce coșul s-a golit și se adaugă iar | ☐ | ☐ |
 | 2.3 | Închid coșul și mai adaug | Bara de jos arată numărul de bilete, totalul și „Vezi coșul” | ☐ | ☐ |
 | 2.4 | „Cum se compune” | Rândurile corespund exact cu checkout-ul și cu serverul (rotunjire pe linie) | ☐ | ☐ |
 | 2.5 | Cod de reducere aplicat | Validare pe server; reducerea în total și în „Cum se compune” | ☐ | ☐ |
@@ -96,12 +96,17 @@ Legendă: `M` = verificat pe machetă · `T` = verificat pe versiunea de test ·
 
 ## 5. Decizii înainte de implementare
 
-1. Coșul de pe pagină înlocuiește pasul /cos pe telefon, sau doar îl scurtează (ambele drumuri rămân)?
-2. Timerul de rezervare repornește la fiecare adăugare (ca azi) sau doar la prima?
-3. Recomandări în coș: da sau nu (pot distrage chiar înainte de plată)?
-4. Codul de reducere și în plată (propus) — același câmp, aceeași validare.
-5. Trecerea din aplicație în browser pentru coșurile cu locuri pe hartă: o rezolvăm acum sau rămâne cum e?
-6. Lansare treptată: noul flux pentru 50% din vizitatorii de pe telefon, 2–3 săptămâni, apoi decizie pe cifre.
+| # | Întrebare | Decizie (03.12.2026) |
+|---|---|---|
+| 1 | Coșul de pe pagină înlocuiește pasul /cos pe telefon sau doar îl scurtează? | **Deschisă** — pro/contra prezentate |
+| 2 | Timerul de rezervare repornește la fiecare adăugare? | **Nu.** Pornește la primul bilet; repornește doar dacă între timp coșul s-a golit (expirat sau scos tot) și se adaugă din nou |
+| 3 | Recomandări în coș? | **Deschisă** — recomandarea mea în discuție |
+| 4 | Codul de reducere și în plată? | **Nu.** Doar în caseta de coș (cum e în machetă) |
+| 5 | Trecerea din aplicație în browser pentru coșurile cu locuri pe hartă | **Deschisă** — context prezentat |
+| 6 | Lansare treptată | **Da**, pe o parte din vizitatorii de pe telefon |
+
+Regula de bază: **harta de locuri nu pierde nimic** din ce face azi (vezi 1.12–1.15 și revizia completă dinainte de implementare).
+Implementarea începe doar după ce toate deciziile sunt luate și după o revizie completă a scenariilor.
 
 ## 6. Cum măsurăm rezultatul
 
