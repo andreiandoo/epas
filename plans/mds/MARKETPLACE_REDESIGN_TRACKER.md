@@ -345,7 +345,7 @@ Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 
 
 ### Ambilet: drumul de cumpărare pe mobil (2026-12-03), găsite, nereparate
 Găsite la inventarul pentru macheta paginii de eveniment pe mobil (verificarea: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md`).
-- [ ] Bannerul „Ai locuri rezervate în coș” de pe pagina de eveniment trimite la `/checkout`, nu la `/finalizare` (`assets/js/pages/event-single.js` ~6285).
-- [ ] Beneficiari: câmpurile sunt marcate obligatorii (*), dar nu se validează; dacă rămân goale se pun în tăcere datele cumpărătorului (`assets/js/pages/checkout-page.js` 1078-1116).
-- [ ] Card cultural: textele care explică taxa de administrare de 4% și redirecționarea există (`includes/cart-locale.php` 138-140), dar nu sunt afișate în checkout; clientul vede taxa doar ca rând în sumar.
-- [ ] Codul de reducere se poate introduce doar în pagina /cos; cine merge din coșul din antet („Finalizează comanda”) direct la plată nu vede câmpul.
+- [x] Bannerul „Ai locuri rezervate în coș” trimitea la `/checkout`, care e 404; acum `/finalizare`. Tot la `/checkout` (404) ajungea și clientul care apăsa „Anulează” la Netopia (`cancel_url`): acum ajunge la pagina comenzii, arătată ca neplătită, cu „Încearcă din nou” (`&anulat=1`).
+- [x] Beneficiari: cu „date diferite pentru fiecare bilet” bifat, numele și emailul fiecărui bilet sunt obligatorii (email valid); câmpul greșit e marcat și primește focus.
+- [x] Card cultural: la alegerea lui apare caseta cu taxa de administrare (procentul din setări, nu 4% fix) și redirecționarea.
+- [x] Codul de reducere și în caseta de coș din antet (aceeași validare ca /cos); nu și în plată (decizie 03.12).

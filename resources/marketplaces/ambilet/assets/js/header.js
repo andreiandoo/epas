@@ -765,6 +765,66 @@
     // Promo state changes (apply / remove / revalidate) come on a
     // dedicated event — same UI refresh.
     window.addEventListener('ambilet:cart:promo', function() { updateCartUI(); });
+
+    // Discount code in the cart box: same AmbiletCart.applyPromoCode as the /cos page.
+    // With a code applied the box shows it with a remove button instead of the field.
+    (function () {
+        var toggle = document.getElementById('cartPromoToggle');
+        var form = document.getElementById('cartPromoForm');
+        var input = document.getElementById('cartPromoInput');
+        var apply = document.getElementById('cartPromoApply');
+        var msg = document.getElementById('cartPromoMsg');
+        if (!toggle || !form || !input || !apply) return;
+
+        function applied() {
+            try { return JSON.parse(localStorage.getItem('ambilet_cart_promo') || 'null'); } catch (e) { return null; }
+        }
+        function sync() {
+            var promo = applied();
+            if (promo && promo.code) {
+                toggle.textContent = 'Cod ' + promo.code + ' aplicat · Scoate';
+                toggle.setAttribute('aria-expanded', 'false');
+                form.style.display = 'none';
+            } else {
+                toggle.textContent = 'Ai un cod de reducere?';
+            }
+        }
+        toggle.addEventListener('click', function () {
+            if (applied()) {
+                if (window.AmbiletCart && typeof AmbiletCart.removePromoCode === 'function') AmbiletCart.removePromoCode();
+                msg.textContent = '';
+                sync();
+                return;
+            }
+            var open = form.style.display === 'none';
+            form.style.display = open ? 'block' : 'none';
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) input.focus();
+        });
+        async function doApply() {
+            var code = input.value.trim().toUpperCase();
+            if (!code) { msg.textContent = 'Scrie codul de reducere.'; msg.style.color = '#64748B'; return; }
+            if (!window.AmbiletCart || typeof AmbiletCart.applyPromoCode !== 'function') return;
+            apply.disabled = true;
+            apply.textContent = 'Se verifică...';
+            var result = await AmbiletCart.applyPromoCode(code);
+            apply.disabled = false;
+            apply.textContent = 'Aplică';
+            if (result && result.success) {
+                input.value = '';
+                msg.textContent = '';
+                sync();
+            } else {
+                msg.textContent = (result && result.message) || 'Cod invalid sau expirat.';
+                msg.style.color = '#A51C30';
+            }
+        }
+        apply.addEventListener('click', doApply);
+        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doApply(); } });
+        window.addEventListener('ambilet:cart:promo', sync);
+        window.addEventListener('ambilet:cart:clear', sync);
+        sync();
+    })();
     window.addEventListener('ambilet:cart:expired', function() { closeCartDrawer(); updateCartUI(); });
     window.addEventListener('ambilet:cart:clear', function() { updateCartUI(); });
 

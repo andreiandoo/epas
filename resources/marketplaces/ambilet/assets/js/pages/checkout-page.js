@@ -93,6 +93,8 @@ const CheckoutPage = {
                 if (response.data.cultural_card && response.data.cultural_card.enabled) {
                     this.culturalCardEnabled = true;
                     this.culturalCardSurchargeRate = response.data.cultural_card.surcharge_percent || 4;
+                    const rateEl = document.getElementById('cultural-card-rate');
+                    if (rateEl) rateEl.textContent = String(this.culturalCardSurchargeRate).replace('.', ',') + '%';
                     this.showCulturalCardOption();
                 }
 
@@ -536,6 +538,8 @@ const CheckoutPage = {
                 const value = this.querySelector('input').value;
                 const cardForm = document.getElementById('cardForm');
                 cardForm.style.display = value === 'card' ? 'block' : 'none';
+                const culturalInfo = document.getElementById('culturalCardInfo');
+                if (culturalInfo) culturalInfo.style.display = value === 'card_cultural' ? 'block' : 'none';
 
                 // Re-render summary to update cultural card surcharge
                 CheckoutPage.renderSummary();
@@ -1056,6 +1060,29 @@ const CheckoutPage = {
             return false;
         }
 
+        // Different holder per ticket: the fields are marked required, so they are. Empty ones used
+        // to fall back silently to the buyer, so the ticket went to someone else than intended.
+        if (document.getElementById('differentBeneficiaries')?.checked) {
+            const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+            let firstBad = null;
+            document.querySelectorAll('.beneficiary-name, .beneficiary-email').forEach((input) => {
+                const v = input.value.trim();
+                const bad = input.classList.contains('beneficiary-email') ? !emailOk(v) : v.length < 2;
+                input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+                input.style.borderColor = bad ? '#EF4444' : '';
+                if (bad && !firstBad) firstBad = input;
+            });
+            if (firstBad) {
+                if (typeof AmbiletNotifications !== 'undefined') {
+                    AmbiletNotifications.error(firstBad.classList.contains('beneficiary-email')
+                        ? 'Scrie un email valid pentru fiecare bilet sau debifează „Folosește date diferite pentru fiecare bilet”.'
+                        : 'Scrie numele pentru fiecare bilet sau debifează „Folosește date diferite pentru fiecare bilet”.');
+                }
+                firstBad.focus();
+                return false;
+            }
+        }
+
         if (!document.getElementById('termsCheckbox').checked) {
             if (typeof AmbiletNotifications !== 'undefined') {
                 AmbiletNotifications.error('Trebuie să accepți termenii și condițiile');
@@ -1282,7 +1309,8 @@ const CheckoutPage = {
                 const keySuffix = order.download_key ? '&k=' + encodeURIComponent(order.download_key) : '';
                 const payResponse = await AmbiletAPI.post(`/orders/${order.id}/pay`, {
                     return_url: window.location.origin + '/multumim?order=' + order.order_number + keySuffix + langSuffix,
-                    cancel_url: window.location.origin + '/checkout'
+                    // /checkout is a 404; a cancelled payment lands on its order page, shown as not completed
+                    cancel_url: window.location.origin + '/multumim?order=' + order.order_number + keySuffix + langSuffix + '&anulat=1'
                 });
 
                 if (payResponse.success && payResponse.data.payment_url) {

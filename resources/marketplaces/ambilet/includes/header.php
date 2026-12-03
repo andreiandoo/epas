@@ -839,6 +839,19 @@ $ambiletBackendDown = isBackendUnreachable();
             <span id="cartSubtotal" class="text-base font-semibold text-gray-900">0 lei</span>
         </div>
 
+        <!-- Discount code: also here, so "Finalizează comanda" from this box does not skip it (same check as /cos) -->
+        <div id="cartPromoBox" class="mb-3">
+            <button type="button" id="cartPromoToggle" aria-expanded="false" aria-controls="cartPromoForm" class="text-sm font-semibold text-primary" style="min-height:36px">Ai un cod de reducere?</button>
+            <div id="cartPromoForm" class="mt-1" style="display:none">
+                <div class="flex gap-2">
+                    <label for="cartPromoInput" class="sr-only">Cod de reducere</label>
+                    <input id="cartPromoInput" type="text" autocomplete="off" autocapitalize="characters" placeholder="Introdu codul" class="flex-1 min-w-0 px-3 text-sm uppercase bg-white border border-gray-200 rounded-lg" style="height:44px">
+                    <button type="button" id="cartPromoApply" class="px-4 text-sm font-semibold text-white rounded-lg bg-secondary" style="height:44px">Aplică</button>
+                </div>
+                <p id="cartPromoMsg" class="mt-1 text-xs" role="status" aria-live="polite"></p>
+            </div>
+        </div>
+
         <div id="cartDiscountRow" class="flex items-center justify-between mb-2" style="display:none">
             <span class="text-sm text-gray-600">
                 Reducere

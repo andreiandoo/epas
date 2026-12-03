@@ -6282,7 +6282,7 @@ const EventPage = {
             +       '<div style="font-weight:700;color:#065f46;margin-bottom:6px;">Ai locuri rezervate în coș</div>'
             +       seatRows
             +       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">'
-            +         '<a href="/checkout" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;font-size:13px;font-weight:600;color:#fff;background:#059669;border-radius:8px;text-decoration:none;">Continuă plata</a>'
+            +         '<a href="/finalizare" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;font-size:13px;font-weight:600;color:#fff;background:#059669;border-radius:8px;text-decoration:none;">Continuă plata</a>'
             +         '<a href="/cos" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;font-size:13px;font-weight:600;color:#065f46;background:#fff;border:1px solid #a7f3d0;border-radius:8px;text-decoration:none;">Vezi coșul</a>'
             +       '</div>'
             +     '</div>'

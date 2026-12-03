@@ -289,6 +289,8 @@ const ThankYouPage = {
 
         // Order key from the checkout return URL: unlocks the tickets on this page
         this.orderKey = urlParams.get('k') || '';
+        // Back from the processor's "Cancel": an order still pending is shown as not completed, not "being processed"
+        this.cancelled = urlParams.get('anulat') === '1';
 
         // Clean up duplicate URL params (keep only ?order= and the key)
         if (urlParams.get('orderId') || urlParams.has('orderId')) {
@@ -301,7 +303,7 @@ const ThankYouPage = {
             const response = await AmbiletAPI.get(`/order-confirmation/${orderRef}`, this.orderKey ? { k: this.orderKey } : {});
             if (response.success && response.data?.order) {
                 this.order = response.data.order;
-                if (this.isPaymentFailed()) {
+                if (this.isPaymentFailed() || (this.cancelled && this.isPending())) {
                     this.renderFailedPayment();
                 } else if (this.isPending()) {
                     this.renderPendingPayment();
