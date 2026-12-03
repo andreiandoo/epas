@@ -411,6 +411,20 @@ Route::middleware(['web', 'auth:marketplace_admin'])->prefix('marketplace/api')-
             return response()->json(['success' => false, 'message' => 'Document inexistent sau care nu se poate șterge din tab Documente.'], 404);
         }
 
+        // Document deja depus / înregistrat la primărie: doar cu a doua
+        // confirmare explicită din interfață (confirm_filed=1).
+        if (!request()->boolean('confirm_filed')) {
+            $filedNotice = \App\Services\Marketplace\EventDocumentFilingService::available()
+                ? app(\App\Services\Marketplace\EventDocumentFilingService::class)->filedNotice($event, $found[1], $found[0]->created_at)
+                : null;
+            if ($filedNotice) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $filedNotice . ' Reîncarcă pagina și confirmă a doua oară.',
+                ], 409);
+            }
+        }
+
         try {
             \App\Models\EventGeneratedDocument::deleteFiscalDocument($event, $found[0]);
 
@@ -432,6 +446,20 @@ Route::middleware(['web', 'auth:marketplace_admin'])->prefix('marketplace/api')-
             : null;
         if (!$found) {
             return response()->json(['success' => false, 'message' => 'Document inexistent sau care nu se poate regenera din tab Documente.'], 404);
+        }
+
+        // Document deja depus / înregistrat la primărie: doar cu a doua
+        // confirmare explicită din interfață (confirm_filed=1).
+        if (!request()->boolean('confirm_filed')) {
+            $filedNotice = \App\Services\Marketplace\EventDocumentFilingService::available()
+                ? app(\App\Services\Marketplace\EventDocumentFilingService::class)->filedNotice($event, $found[1], $found[0]->created_at)
+                : null;
+            if ($filedNotice) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $filedNotice . ' Reîncarcă pagina și confirmă a doua oară.',
+                ], 409);
+            }
         }
         [$oldDoc, , $template] = $found;
         if (!$template) {

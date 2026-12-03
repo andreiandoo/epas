@@ -28,30 +28,16 @@
 
     // Depunerile la primărie ale evenimentului, ca Șterge / Regenerează să
     // ceară a doua confirmare pe un document deja depus sau înregistrat.
+    $filingService = app(\App\Services\Marketplace\EventDocumentFilingService::class);
     $fiscalFilings = [];
     try {
-        $fiscalFilings = app(\App\Services\Marketplace\EventDocumentFilingService::class)
-            ->currentFilings([$event->id])[$event->id] ?? [];
+        $fiscalFilings = $filingService->currentFilings([$event->id])[$event->id] ?? [];
     } catch (\Throwable $e) {
         report($e);
     }
-    $filingNotice = function (?string $type, $createdAt) use ($fiscalFilings): ?string {
-        $filing = $type ? ($fiscalFilings[$type] ?? null) : null;
-        if (!$filing || !$createdAt) {
-            return null;
-        }
-        $generatedAt = \Illuminate\Support\Carbon::parse($createdAt)->format('Y-m-d H:i:s');
-        if (!\App\Services\Marketplace\EventDocumentFilingService::covers($filing, $generatedAt)) {
-            return null;
-        }
-        if (!empty($filing['registration_number'])) {
-            return 'Acest document a fost deja înregistrat la primărie (nr. ' . $filing['registration_number']
-                . (!empty($filing['registration_date']) ? ' din ' . $filing['registration_date'] : '') . ').';
-        }
-
-        return 'Acest document a fost deja depus la primărie (' . ($filing['method_label'] ?? 'depus')
-            . ', ' . \Illuminate\Support\Carbon::parse($filing['filed_at'])->format('d.m.Y') . ').';
-    };
+    $filingNotice = fn (?string $type, $createdAt) => $type
+        ? $filingService->filedNotice($event, $type, $createdAt, $fiscalFilings)
+        : null;
     foreach ($eventGeneratedDocs as $doc) {
         $template = $doc->template;
         $docType = $template?->type;
@@ -248,7 +234,7 @@
                 @if(!empty($item['can_delete']) && !empty($item['fiscal_doc_id']))
                     @php
                         $docApi = '/marketplace/api/events/' . $event->id . '/generated-document/' . $item['fiscal_doc_id'];
-                        $docQs = '?source=' . $item['fiscal_source'];
+                        $docQs = '?source=' . $item['fiscal_source'] . (!empty($item['filing_notice']) ? '&confirm_filed=1' : '');
                         $docName = addslashes($item['template_name']);
                         // A doua confirmare pentru un document deja depus / înregistrat.
                         $filedCheck = !empty($item['filing_notice'])

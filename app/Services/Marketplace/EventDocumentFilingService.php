@@ -273,6 +273,32 @@ class EventDocumentFilingService
      * platform, with no document generated here, covers whatever is
      * generated afterwards.
      */
+    /**
+     * Textul de avertizare pentru un document generat deja depus sau
+     * înregistrat la primărie, null dacă depunerea nu îl acoperă.
+     * $filings = currentFilings()[event_id], ca lista să nu interogheze
+     * pentru fiecare rând.
+     */
+    public function filedNotice(Event $event, string $type, $createdAt, ?array $filings = null): ?string
+    {
+        $filings ??= $this->currentFilings([$event->id])[$event->id] ?? [];
+        $filing = $filings[$type] ?? null;
+        if (! $filing || ! $createdAt) {
+            return null;
+        }
+        $generatedAt = \Illuminate\Support\Carbon::parse($createdAt)->format('Y-m-d H:i:s');
+        if (! static::covers($filing, $generatedAt)) {
+            return null;
+        }
+        if (! empty($filing['registration_number'])) {
+            return 'Acest document a fost deja înregistrat la primărie (nr. ' . $filing['registration_number']
+                . (! empty($filing['registration_date']) ? ' din ' . $filing['registration_date'] : '') . ').';
+        }
+
+        return 'Acest document a fost deja depus la primărie (' . ($filing['method_label'] ?? 'depus')
+            . ', ' . \Illuminate\Support\Carbon::parse($filing['filed_at'])->format('d.m.Y') . ').';
+    }
+
     public static function covers(?array $filing, ?string $generatedAt): bool
     {
         if (! $filing) {
