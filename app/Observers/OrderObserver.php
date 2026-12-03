@@ -612,12 +612,13 @@ class OrderObserver
      */
     protected function bustOrganizerBreakdownCache(Order $order): void
     {
-        $organizerId = $order->marketplace_organizer_id;
-        if (!$organizerId) {
-            return;
-        }
         try {
-            \Illuminate\Support\Facades\Cache::forget("organizer:{$organizerId}:breakdowns:v1");
+            // Orders without an organizer (multi-event / older ones) go through the event
+            if ($order->marketplace_organizer_id) {
+                \App\Support\Marketplace\OrganizerStatsCache::forget($order->marketplace_organizer_id);
+            } else {
+                \App\Support\Marketplace\OrganizerStatsCache::forgetForEvent($order->event_id);
+            }
         } catch (\Throwable $e) {
             // Never let cache hiccups block order persistence.
         }

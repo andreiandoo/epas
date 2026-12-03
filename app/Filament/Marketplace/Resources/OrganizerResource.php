@@ -1614,8 +1614,8 @@ class OrganizerResource extends Resource
                         'Se va trimite un email către ' . ($record->email ?: '(fără email)')
                         . ' cu un CTA "Semnează acum" ce duce la /organizator/semneaza-contract.')
                     ->modalSubmitActionLabel(__('Trimite email'))
-                    ->visible(fn (MarketplaceOrganizer $record): bool =>
-                        $record->isContractSignatureRequired() && !$record->hasSignedContract() && filled($record->email))
+                    ->visible(fn (MarketplaceOrganizer $record, $livewire): bool =>
+                        $record->isContractSignatureRequired() && filled($record->email) && ! self::hasSignedContractForPage($record, $livewire))
                     ->action(function (MarketplaceOrganizer $record): void {
                         $sent = app(OrganizerContractService::class)->notifyContractReadyForSignature($record);
                         \Filament\Notifications\Notification::make()
@@ -1826,7 +1826,7 @@ class OrganizerResource extends Resource
         }
 
         $cached = \Illuminate\Support\Facades\Cache::remember(
-            "organizer:{$organizerId}:breakdowns:v1",
+            \App\Support\Marketplace\OrganizerStatsCache::breakdownsKey($organizerId),
             now()->addMinutes(5),
             function () use ($organizerId) {
                 $service = app(\App\Services\Marketplace\SalesBreakdownService::class);
@@ -1881,7 +1881,7 @@ class OrganizerResource extends Resource
         }
 
         $counts = \Illuminate\Support\Facades\Cache::remember(
-            "organizer:{$organizerId}:event-counts:v2",
+            \App\Support\Marketplace\OrganizerStatsCache::eventCountsKey($organizerId),
             now()->addMinutes(5),
             function () use ($organizerId) {
                 // $record->events() returns MarketplaceEvent (a different model that
@@ -2267,8 +2267,25 @@ class OrganizerResource extends Resource
 
     protected static function isContractSignedForPage(MarketplaceOrganizer $record, $livewire = null): bool
     {
+        return self::contractDocStateForPage($record, $livewire) === true;
+    }
+
+    /**
+     * Model rule (MarketplaceOrganizer::hasSignedContract): the latest contract document,
+     * or the signing date when there is no document. No query per row.
+     */
+    protected static function hasSignedContractForPage(MarketplaceOrganizer $record, $livewire = null): bool
+    {
+        return self::contractDocStateForPage($record, $livewire) ?? ($record->contract_signed_at !== null);
+    }
+
+    /** true / false = signed marker on the latest contract document, null = no contract document. */
+    protected static function contractDocStateForPage(MarketplaceOrganizer $record, $livewire = null): ?bool
+    {
+        // Stored as 1 / 0 / -1: WeakMap::offsetExists() is false for a null value
+        $fromMap = fn (MarketplaceOrganizer $r): ?bool => match (self::contractSignedMap()[$r]) { 1 => true, 0 => false, default => null };
         if (self::contractSignedMap()->offsetExists($record)) {
-            return (bool) self::contractSignedMap()[$record];
+            return $fromMap($record);
         }
 
         $records = [];
@@ -2299,10 +2316,10 @@ class OrganizerResource extends Resource
         }
 
         foreach ($targets as $id => $model) {
-            self::contractSignedMap()[$model] = ! empty(($latest[$id] ?? null)?->document_data['signed'] ?? null);
+            self::contractSignedMap()[$model] = isset($latest[$id]) ? (empty($latest[$id]->document_data['signed'] ?? null) ? 0 : 1) : -1;
         }
 
-        return (bool) self::contractSignedMap()[$record];
+        return $fromMap($record);
     }
 
     /** Subquery with the organizers that have a signed contract document (list filter / tabs). */
