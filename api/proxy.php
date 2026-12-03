@@ -5490,6 +5490,11 @@ if ($action === 'order-confirmation' && $response !== false && $statusCode >= 20
     }
 }
 
+// Orele vin din API ca HH:MM:SS; pe site afișăm doar HH:MM
+if ($response !== false && empty($rawResponse) && !str_starts_with((string) $action, 'organizer')) {
+    $response = preg_replace('/"([A-Za-z_]*time)":"(\d{2}:\d{2}):\d{2}"/', '"$1":"$2"', $response);
+}
+
 // Store in cache if cacheable
 if ($useCache && $response !== false) {
     ApiCache::set($action, $_GET, $response, $statusCode);
