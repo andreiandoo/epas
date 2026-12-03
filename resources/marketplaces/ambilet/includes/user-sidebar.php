@@ -23,6 +23,7 @@ $userMenuIcons = [
     'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/>',
     'out' => '<path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l-5-5 5-5M5 12h12"/>',
     'close' => '<path d="M6 6l12 12M18 6L6 18"/>',
+    'spark' => '<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
 ];
 $userMenuIcon = function (string $name) use ($userMenuIcons): string {
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . ($userMenuIcons[$name] ?? '') . '</svg>';
@@ -32,6 +33,12 @@ $userMenuIcon = function (string $name) use ($userMenuIcons): string {
 $userMenuItems = [
     ['group' => 'Contul tău'],
     ['page' => 'dashboard', 'url' => '/cont', 'label' => 'Panou', 'icon' => 'home'],
+];
+// Recap-ul anului: în meniu doar când e pornit din config
+if (RECAP_PUBLIC) {
+    $userMenuItems[] = ['page' => 'recap', 'url' => '/cont/recap', 'label' => 'Recap ' . date('Y'), 'icon' => 'spark'];
+}
+$userMenuItems = [...$userMenuItems,
     ['group' => 'Bilete și plăți'],
     ['page' => 'tickets', 'url' => '/cont/bilete', 'label' => 'Biletele mele', 'icon' => 'ticket'],
 ];

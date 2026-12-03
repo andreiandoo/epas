@@ -1518,6 +1518,27 @@ switch ($action) {
         $requiresAuth = true;
         break;
 
+    // Recap-ul anului: datele clientului, linkul de distribuit și pagina publică
+    case 'customer.recap':
+        $method = 'GET';
+        $endpoint = '/customer/recap' . (isset($_GET['year']) ? '?year=' . (int) $_GET['year'] : '');
+        $requiresAuth = true;
+        break;
+
+    case 'customer.recap.share':
+        $method = 'POST';
+        $endpoint = '/customer/recap/share';
+        $body = file_get_contents('php://input');
+        $requiresAuth = true;
+        break;
+
+    case 'recap.public':
+        $code = strtolower(preg_replace('/[^a-z0-9]/i', '', $_GET['c'] ?? ''));
+        if (strlen($code) < 8) { http_response_code(400); echo json_encode(['error' => 'Cod invalid']); exit; }
+        $method = 'GET';
+        $endpoint = '/recap/' . $code;
+        break;
+
     // Setări: autentificare în doi pași
     case 'customer.2fa.status':
         $method = 'GET';

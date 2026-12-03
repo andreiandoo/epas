@@ -166,6 +166,8 @@ const AmbiletAPI = {
         if (endpoint === '/customer/settings') return 'customer.settings';
         if (endpoint === '/customer/avatar') return 'customer.avatar';
         if (endpoint === '/customer/profile-data') return 'customer.profile-data';
+        if (endpoint === '/customer/recap') return 'customer.recap';
+        if (endpoint === '/customer/recap/share') return 'customer.recap.share';
         // Setări: doi pași, sesiuni active, exportul datelor
         if (endpoint === '/customer/2fa/status') return 'customer.2fa.status';
         if (endpoint === '/customer/2fa/initiate') return 'customer.2fa.initiate';

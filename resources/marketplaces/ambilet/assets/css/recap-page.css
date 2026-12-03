@@ -1,0 +1,46 @@
+/* Recap-ul anului: pagina din cont și pagina publică /recap/{cod} */
+.rp { display: flex; flex-direction: column; gap: 22px; }
+.rp-empty { padding: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.rp-empty p { color: #64748B; margin: 0; }
+.rp-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.rp-pick button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; border-radius: 16px; border: 2px solid #E2E8F0; background: #fff; text-align: left; cursor: pointer; font: inherit; color: #1E293B; transition: border-color .15s; }
+.rp-pick button[aria-checked="true"] { border-color: #A51C30; }
+.rp-pick button:focus-visible { outline: 2px solid #A51C30; outline-offset: 2px; }
+.rp-pick b { font-size: 14px; font-weight: 800; }
+.rp-pick span { font-size: 12px; color: #64748B; }
+.rp-pick .th { display: block; width: 100%; aspect-ratio: 16/10; border-radius: 10px; margin-bottom: 4px; }
+.rp-pick .ta { background: radial-gradient(60% 50% at 50% 0%, rgba(255,255,255,.25), transparent), linear-gradient(160deg, #C41E3A, #8B1728 60%, #0B0D14); }
+.rp-pick .tb { background: linear-gradient(90deg, transparent 30%, #FFFDF8 30% 70%, transparent 70%), linear-gradient(#1E293B, #0B0D14); }
+.rp-pick .tc { background: linear-gradient(#A51C30 0 40%, #fff 40%) center/62% 80% no-repeat, linear-gradient(160deg, #475569, #1E293B); }
+.rp-pick .td { background: linear-gradient(135deg, #C41E3A, #8B1728) center/44% 80% no-repeat, radial-gradient(80% 60% at 50% 50%, #334155, #0F172A); }
+.rp-stage { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.rp-preview .screen { box-shadow: 0 24px 50px -24px rgba(15, 23, 42, .55); }
+.rp-side { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.rp-share { width: 100%; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.rp-share > b { font-size: 16px; font-weight: 800; }
+.rp-sw { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #1E293B; cursor: pointer; min-height: 36px; }
+.rp-sw input { width: 18px; height: 18px; accent-color: #A51C30; }
+.rp-note { margin: 0; font-size: 13px; color: #64748B; overflow-wrap: anywhere; }
+.rp-soon { margin-top: 6px; padding: 12px 14px; border-radius: 12px; background: #F8FAFC; border: 1px dashed #CBD5E1; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #64748B; }
+.rp-soon b { color: #1E293B; font-size: 14px; }
+@media (max-width: 900px) {
+  .rp-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-stage { grid-template-columns: minmax(0, 1fr); }
+  .rp-preview { max-width: 380px; width: 100%; margin: 0 auto; }
+}
+
+/* pagina publică */
+.rv { min-height: 100vh; min-height: 100dvh; background: radial-gradient(80% 60% at 50% 30%, #2A0A12, #07080B 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; color: #fff; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
+.rv-stage { position: relative; width: min(420px, 100%, calc((100dvh - 150px) * 9 / 16)); }
+.rv-tap { position: absolute; inset: 0; z-index: 50; border: 0; border-radius: 24px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; color: #fff; font: inherit; background: radial-gradient(90% 60% at 50% 40%, #C41E3A, #8B1728 60%, #3A0A14); }
+.rv-tap img { height: 46px; }
+.rv-tap b { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.rv-tap span { font-size: 15px; opacity: .85; }
+.rv-tap i { width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; position: relative; margin-top: 8px; }
+.rv-tap i::after { content: ""; position: absolute; left: 40%; top: 28%; border-left: 20px solid #fff; border-top: 13px solid transparent; border-bottom: 13px solid transparent; }
+.rv-spot { width: min(420px, 100%); }
+.rv-cta { width: min(420px, 100%); display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.rv-cta a { display: block; padding: 14px; border-radius: 14px; background: #fff; color: #A51C30; font-weight: 800; text-decoration: none; }
+.rv-cta small { font-size: 12px; opacity: .7; }
+.rv-miss { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.rv-miss a { color: #fff; font-weight: 700; }

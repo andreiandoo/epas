@@ -1,0 +1,88 @@
+/**
+ * /cont/recap: clientul își vede recap-ul, alege modelul și îl distribuie.
+ * Datele: GET /customer/recap. Linkul public: POST /customer/recap/share → /recap/{cod}.
+ */
+const UserRecap = {
+    data: null,
+    model: 'A',
+    player: null,
+
+    async init() {
+        if (!AmbiletAuth.isLoggedIn()) {
+            window.location.href = '/autentificare?redirect=/cont/recap';
+            return;
+        }
+        let res = null;
+        try {
+            res = await AmbiletAPI.get('/customer/recap');
+        } catch (e) { /* mai jos */ }
+        document.getElementById('recap-loading').hidden = true;
+        const d = res && res.data;
+        if (!d || d.empty || !d.events) {
+            document.getElementById('recap-empty').hidden = false;
+            return;
+        }
+        this.data = d;
+        document.getElementById('recap-main').hidden = false;
+        this.bind();
+        this.show('A');
+    },
+
+    show(model) {
+        this.model = model;
+        document.querySelectorAll('[data-model]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.model === model)));
+        if (this.player) this.player.stop();
+        this.player = AmbRecap.mount(document.getElementById('recap-screen'), model, this.data, { loop: true });
+        this.player.play();
+    },
+
+    async shareUrl() {
+        const body = {
+            model: this.model,
+            hide_name: document.getElementById('recap-hide-name').checked,
+            hide_places: document.getElementById('recap-hide-places').checked,
+        };
+        const res = await AmbiletAPI.post('/customer/recap/share', body);
+        const token = res && res.data && res.data.token;
+        if (!token) throw new Error((res && res.message) || 'Nu am putut face linkul.');
+        return window.location.origin + '/recap/' + token;
+    },
+
+    note(text) {
+        document.getElementById('recap-share-note').textContent = text;
+    },
+
+    bind() {
+        document.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => this.show(b.dataset.model)));
+        document.getElementById('recap-replay').addEventListener('click', () => this.show(this.model));
+
+        // Fereastra WhatsApp se deschide imediat (altfel browserul o blochează), apoi primește linkul
+        document.getElementById('recap-wa').addEventListener('click', async () => {
+            const win = window.open('', '_blank');
+            try {
+                const url = await this.shareUrl();
+                const text = `Anul meu pe scenă, pe AmBilet: ${url}`;
+                const wa = 'https://wa.me/?text=' + encodeURIComponent(text);
+                if (win) win.location.href = wa; else window.location.href = wa;
+            } catch (e) {
+                if (win) win.close();
+                this.note(e.message || 'Nu am putut face linkul. Încearcă din nou.');
+            }
+        });
+
+        document.getElementById('recap-copy').addEventListener('click', async (ev) => {
+            const btn = ev.currentTarget;
+            try {
+                const url = await this.shareUrl();
+                try { await navigator.clipboard.writeText(url); this.note('Linkul e copiat: ' + url); }
+                catch (e) { this.note('Linkul tău: ' + url); }
+                btn.textContent = 'Link copiat';
+                setTimeout(() => { btn.textContent = 'Copiază linkul'; }, 2500);
+            } catch (e) {
+                this.note(e.message || 'Nu am putut face linkul. Încearcă din nou.');
+            }
+        });
+    },
+};
+
+document.addEventListener('DOMContentLoaded', () => UserRecap.init());

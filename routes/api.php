@@ -4604,6 +4604,24 @@ Route::prefix('marketplace-client/customer/shorts')
             ->name('api.marketplace-client.customer.shorts.watched');
     });
 
+// Recap-ul anului (story Instagram/Facebook + link public pentru WhatsApp)
+Route::prefix('marketplace-client/customer/recap')
+    ->middleware(['throttle:60,1,recap-customer:', 'marketplace.auth', 'auth:sanctum'])
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\MarketplaceClient\Recap\RecapController::class, 'show'])
+            ->name('api.marketplace-client.customer.recap');
+        Route::post('/share', [\App\Http\Controllers\Api\MarketplaceClient\Recap\RecapController::class, 'share'])
+            ->middleware('throttle:20,1,recap-share:')
+            ->name('api.marketplace-client.customer.recap.share');
+    });
+Route::prefix('marketplace-client/recap')
+    ->middleware(['throttle:120,1,recap-public:', 'marketplace.auth'])
+    ->group(function () {
+        Route::get('/{token}', [\App\Http\Controllers\Api\MarketplaceClient\Recap\RecapController::class, 'public'])
+            ->where('token', '[a-z0-9]{8,24}')
+            ->name('api.marketplace-client.recap.public');
+    });
+
 // Shorts — graful de urmărire din spatele segmentului „Following" (B2).
 Route::prefix('marketplace-client/customer/follows')
     ->middleware(['throttle:120,1', 'marketplace.auth', 'auth:sanctum'])
