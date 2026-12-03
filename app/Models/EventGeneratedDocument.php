@@ -134,6 +134,63 @@ class EventGeneratedDocument extends Model
     // Static Methods
     // =========================================
 
+    /** Documentele fiscale care se pot șterge / regenera din tab-ul Documente. */
+    public const FISCAL_TYPES = ['declaratie_impozite', 'cerere_avizare', 'pv_distrugere'];
+
+    /**
+     * Găsește un document fiscal al evenimentului, din oricare sursă:
+     * 'event' = EventGeneratedDocument (generat din tab), 'organizer' =
+     * OrganizerDocument (generat din Documente organizatori). Întoarce
+     * [model, tip, template] sau null dacă nu există / nu e fiscal.
+     */
+    public static function findFiscalDocument(Event $event, string $source, int $id): ?array
+    {
+        if ($source === 'organizer') {
+            $doc = OrganizerDocument::where('event_id', $event->id)->find($id);
+            if (!$doc || !in_array($doc->document_type, self::FISCAL_TYPES, true)) {
+                return null;
+            }
+            $template = $doc->tax_template_id ? MarketplaceTaxTemplate::find($doc->tax_template_id) : null;
+            if (!$template || $template->type !== $doc->document_type) {
+                $template = MarketplaceTaxTemplate::where('marketplace_client_id', $event->marketplace_client_id)
+                    ->where('type', $doc->document_type)
+                    ->where('is_active', true)
+                    ->first();
+            }
+
+            return [$doc, $doc->document_type, $template];
+        }
+
+        $doc = static::with('template')->where('event_id', $event->id)->find($id);
+        $type = $doc?->template?->type;
+        if (!$doc || !in_array($type, self::FISCAL_TYPES, true)) {
+            return null;
+        }
+
+        return [$doc, $type, $doc->template];
+    }
+
+    /**
+     * Șterge definitiv un document fiscal: fișierul și ambele rânduri
+     * (EventGeneratedDocument + OrganizerDocument) care indică același PDF.
+     */
+    public static function deleteFiscalDocument(Event $event, Model $doc): void
+    {
+        $filePath = $doc->file_path;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($event, $doc, $filePath) {
+            if ($filePath) {
+                OrganizerDocument::where('event_id', $event->id)->where('file_path', $filePath)->delete();
+                static::where('event_id', $event->id)->where('file_path', $filePath)->delete();
+            }
+            $doc->delete();
+        });
+
+        if ($filePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($filePath)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($filePath);
+        }
+    }
+
     public static function generateDocument(
         Event $event,
         MarketplaceTaxTemplate $template,

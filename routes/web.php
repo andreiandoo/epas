@@ -399,43 +399,20 @@ Route::middleware(['web', 'auth:marketplace_admin'])->prefix('marketplace/api')-
     // the Documente tab re-shows the "Generează" button for the template.
     // Whitelisted to declaratie_impozite, cerere_avizare, pv_distrugere —
     // decont / organizer_contract docs go through their own admin flows.
+    // ?source=organizer → documentul vine din Documente organizatori
+    // (OrganizerDocument fără pereche în event_generated_documents).
     Route::delete('/events/{eventId}/generated-document/{docId}', function (int $eventId, int $docId) {
         $clientId = auth('marketplace_admin')->user()?->marketplace_client_id;
-        $doc = \App\Models\EventGeneratedDocument::with('template')
-            ->where('event_id', $eventId)
-            ->where('id', $docId)
-            ->whereHas('event', fn ($q) => $q->where('marketplace_client_id', $clientId))
-            ->first();
-        if (!$doc) {
-            return response()->json(['success' => false, 'message' => 'Document inexistent'], 404);
-        }
-        $allowedTypes = ['declaratie_impozite', 'cerere_avizare', 'pv_distrugere'];
-        $templateType = $doc->template?->type;
-        if (!in_array($templateType, $allowedTypes, true)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Tipul acestui document nu poate fi șters din tab Documente.',
-            ], 403);
+        $event = \App\Models\Event::where('marketplace_client_id', $clientId)->find($eventId);
+        $found = $event
+            ? \App\Models\EventGeneratedDocument::findFiscalDocument($event, (string) request()->query('source', 'event'), $docId)
+            : null;
+        if (!$found) {
+            return response()->json(['success' => false, 'message' => 'Document inexistent sau care nu se poate șterge din tab Documente.'], 404);
         }
 
         try {
-            $filePath = $doc->file_path;
-
-            \Illuminate\Support\Facades\DB::transaction(function () use ($doc, $filePath) {
-                // Remove dual-written OrganizerDocument row that points at
-                // the same PDF (created by EventGeneratedDocument::generateDocument
-                // at generate time). Delete BEFORE the disk file so a
-                // failed disk unlink doesn't leave dangling DB rows.
-                if ($filePath) {
-                    \App\Models\OrganizerDocument::where('event_id', $doc->event_id)
-                        ->where('file_path', $filePath)
-                        ->delete();
-                }
-                $doc->delete();
-                if ($filePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($filePath)) {
-                    \Illuminate\Support\Facades\Storage::disk('public')->delete($filePath);
-                }
-            });
+            \App\Models\EventGeneratedDocument::deleteFiscalDocument($event, $found[0]);
 
             return response()->json(['success' => true, 'message' => 'Document șters']);
         } catch (\Throwable $e) {
@@ -443,6 +420,37 @@ Route::middleware(['web', 'auth:marketplace_admin'])->prefix('marketplace/api')-
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     })->name('marketplace.events.delete-generated-document');
+
+    // Regenerează un document fiscal cu datele de acum: întâi generează
+    // documentul nou, abia apoi îl șterge pe cel vechi (dacă generarea
+    // eșuează, cel vechi rămâne).
+    Route::post('/events/{eventId}/generated-document/{docId}/regenerate', function (int $eventId, int $docId) {
+        $admin = auth('marketplace_admin')->user();
+        $event = \App\Models\Event::where('marketplace_client_id', $admin?->marketplace_client_id)->find($eventId);
+        $found = $event
+            ? \App\Models\EventGeneratedDocument::findFiscalDocument($event, (string) request()->query('source', 'event'), $docId)
+            : null;
+        if (!$found) {
+            return response()->json(['success' => false, 'message' => 'Document inexistent sau care nu se poate regenera din tab Documente.'], 404);
+        }
+        [$oldDoc, , $template] = $found;
+        if (!$template) {
+            return response()->json(['success' => false, 'message' => 'Nu există un șablon activ pentru acest tip de document.'], 422);
+        }
+
+        try {
+            $newDoc = \App\Models\EventGeneratedDocument::generateDocument(event: $event, template: $template, generatedBy: $admin);
+            if (!($oldDoc instanceof \App\Models\EventGeneratedDocument && $oldDoc->id === $newDoc->id)
+                && $oldDoc->file_path !== $newDoc->file_path) {
+                \App\Models\EventGeneratedDocument::deleteFiscalDocument($event, $oldDoc);
+            }
+
+            return response()->json(['success' => true, 'message' => "Document regenerat: {$newDoc->filename}"]);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    })->whereNumber('eventId')->whereNumber('docId')->name('marketplace.events.regenerate-generated-document');
 
     // File an event's fiscal documents with the city hall: email them, confirm
     // a filing made through the registry's third-party solution, or undo one.

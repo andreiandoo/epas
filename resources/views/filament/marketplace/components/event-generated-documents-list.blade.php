@@ -24,7 +24,7 @@
     // regenerates from this tab (declaratie_impozite, cerere_avizare,
     // pv_distrugere). Decont / organizer_contract come through their own
     // admin flows and shouldn't be deletable here.
-    $deletableTypes = ['declaratie_impozite', 'cerere_avizare', 'pv_distrugere'];
+    $deletableTypes = \App\Models\EventGeneratedDocument::FISCAL_TYPES;
     foreach ($eventGeneratedDocs as $doc) {
         $template = $doc->template;
         $docType = $template?->type;
@@ -41,7 +41,8 @@
             'context' => $template?->name ? "Template: {$template->name}" : null,
             'badge_color' => 'blue',
             'icon' => 'doc',
-            'event_generated_id' => $doc->id,
+            'fiscal_doc_id' => $doc->id,
+            'fiscal_source' => 'event',
             'can_delete' => in_array($docType, $deletableTypes, true),
             'template_name' => $template?->name ?? 'documentul',
         ]);
@@ -78,6 +79,12 @@
             'icon' => 'decont',
             'payout_id' => $payout?->id,
             'internal_ref' => $internalRef,
+            // Cerere / impozit / PV generate din Documente organizatori:
+            // se șterg și se regenerează la fel ca cele generate din tab.
+            'fiscal_doc_id' => $doc->id,
+            'fiscal_source' => 'organizer',
+            'can_delete' => in_array($doc->document_type, $deletableTypes, true),
+            'template_name' => $doc->title ?? 'documentul',
             // La descărcare, deconturile primesc numele cu seria AmBilet
             // (și cele generate înainte de schimbarea numelor).
             'download_name' => ($payout && $internalRef !== null) ? $payout->decontPdfFileName() : ($doc->file_name ?? null),
@@ -209,14 +216,49 @@
                         {{ __('Vezi decont') }}
                     </a>
                 @endif
-                @if(!empty($item['can_delete']) && !empty($item['event_generated_id']))
+                @if(!empty($item['can_delete']) && !empty($item['fiscal_doc_id']))
+                    @php
+                        $docApi = '/marketplace/api/events/' . $event->id . '/generated-document/' . $item['fiscal_doc_id'];
+                        $docQs = '?source=' . $item['fiscal_source'];
+                        $docName = addslashes($item['template_name']);
+                    @endphp
                     <button
                         type="button"
                         x-data="{ loading: false }"
                         x-on:click="
-                            if (!confirm('Ești sigur? {{ addslashes($item['template_name']) }} va fi șters definitiv (fișier + înregistrare) și vei putea apoi genera unul nou.')) return;
+                            if (!confirm('{{ $docName }} va fi generat din nou cu datele de acum, iar documentul actual va fi șters. Continui?')) return;
                             loading = true;
-                            fetch('/marketplace/api/events/{{ $event->id }}/generated-document/{{ $item['event_generated_id'] }}', {
+                            fetch('{{ $docApi }}/regenerate{{ $docQs }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                },
+                            })
+                            .then(r => r.json())
+                            .then(data => {
+                                loading = false;
+                                if (data.success) { window.location.reload(); }
+                                else { alert(data.message || 'Eroare la regenerare'); }
+                            })
+                            .catch(e => { loading = false; alert('Eroare: ' + e.message); })
+                        "
+                        x-bind:disabled="loading"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-amber-600 rounded hover:bg-amber-700 dark:bg-amber-700 dark:hover:bg-amber-800 transition disabled:opacity-50"
+                    >
+                        <svg x-show="!loading" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <template x-if="loading">
+                            <svg class="animate-spin w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                        </template>
+                        <span x-text="loading ? '{{ __('Se regenerează...') }}' : '{{ __('Regenerează') }}'"></span>
+                    </button>
+                    <button
+                        type="button"
+                        x-data="{ loading: false }"
+                        x-on:click="
+                            if (!confirm('Ești sigur? {{ $docName }} va fi șters definitiv (fișier + înregistrare) și vei putea apoi genera unul nou.')) return;
+                            loading = true;
+                            fetch('{{ $docApi }}{{ $docQs }}', {
                                 method: 'DELETE',
                                 headers: {
                                     'Content-Type': 'application/json',
@@ -241,7 +283,7 @@
                         <template x-if="loading">
                             <svg class="animate-spin w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
                         </template>
-                        <span x-text="loading ? 'Se șterge...' : 'Șterge'"></span>
+                        <span x-text="loading ? '{{ __('Se șterge...') }}' : '{{ __('Șterge') }}'"></span>
                     </button>
                 @endif
             </div>

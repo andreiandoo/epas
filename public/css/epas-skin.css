@@ -4301,8 +4301,10 @@ tr.event-row-cancelled > td {
 	color: var(--metro-text-primary) !important;
 }
 
+/* Elementele cu dark:border-<culoare> explicit (etichete colorate) își păstrează culoarea. */
 .dark [class*="border-gray"],
-.dark .border {
+.dark .border:not([class*="dark:border-"]),
+.dark .border[class*="dark:border-gray"] {
 	border-color: var(--metro-border) !important;
 }
 
