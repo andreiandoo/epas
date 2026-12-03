@@ -114,3 +114,9 @@
   .ab-sess { grid-template-columns: 40px minmax(0, 1fr); }
   .ab-sess > :last-child { grid-column: 2; justify-self: start; }
 }
+
+/* v2 03.12.2026: scurtături spre setările căutate cel mai des */
+.ab-jumpers { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-jumpers a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; min-height: 40px; border-radius: 999px; background: #fff; border: 1px solid var(--ab-line); text-decoration: none; font-size: 13px; font-weight: 600; color: var(--ab-ink); transition: border-color .15s, color .15s; }
+.ab-jumpers a:hover { border-color: #CBD5E1; color: var(--ab-primary); }
+.ab-jumpers a .i { width: 16px; height: 16px; color: var(--ab-primary); }

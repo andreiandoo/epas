@@ -28,70 +28,83 @@ $userMenuIcon = function (string $name) use ($userMenuIcons): string {
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . ($userMenuIcons[$name] ?? '') . '</svg>';
 };
 
+// Meniul pe grupuri, după macheta aprobată 03.12.2026
 $userMenuItems = [
-    ['page' => 'dashboard', 'url' => '/cont', 'label' => 'Dashboard', 'icon' => 'home'],
+    ['group' => 'Contul tău'],
+    ['page' => 'dashboard', 'url' => '/cont', 'label' => 'Panou', 'icon' => 'home'],
+    ['group' => 'Bilete și plăți'],
     ['page' => 'tickets', 'url' => '/cont/bilete', 'label' => 'Biletele mele', 'icon' => 'ticket'],
-    ['page' => 'orders', 'url' => '/cont/comenzi', 'label' => 'Comenzi', 'icon' => 'bag'],
-    ['page' => 'invoices', 'url' => '/cont/facturi', 'label' => 'Facturi', 'icon' => 'file'],
-    ['page' => 'rewards', 'url' => '/cont/puncte', 'label' => 'Puncte & Recompense', 'icon' => 'coin'],
-    ['page' => 'referrals', 'url' => '/cont/invitatii', 'label' => 'Invită prieteni', 'icon' => 'invite'],
-    ['page' => 'watchlist', 'url' => '/cont/favorite', 'label' => 'Favorite', 'icon' => 'heart'],
-    ['page' => 'profile', 'url' => '/cont/profil', 'label' => 'Profil', 'icon' => 'user'],
-    ['page' => 'settings', 'url' => '/cont/setari', 'label' => 'Setări', 'icon' => 'gear'],
-    ['page' => 'help', 'url' => '/cont/ajutor', 'label' => 'Ajutor', 'icon' => 'help'],
 ];
-
+// Abonamente: în meniu doar în modul test; la lansare intră în listă
+if (!empty($_COOKIE['amb_pass_test'])) {
+    $userMenuItems[] = ['page' => 'passes', 'url' => '/cont/abonamente', 'label' => 'Abonamente', 'icon' => 'card'];
+}
+$userMenuItems[] = ['page' => 'orders', 'url' => '/cont/comenzi', 'label' => 'Comenzi', 'icon' => 'bag'];
+$userMenuItems[] = ['page' => 'invoices', 'url' => '/cont/facturi', 'label' => 'Facturi', 'icon' => 'file'];
+$userMenuItems[] = ['group' => 'Beneficii'];
+$userMenuItems[] = ['page' => 'rewards', 'url' => '/cont/puncte', 'label' => 'Puncte & Recompense', 'icon' => 'coin'];
 // Carduri cadou: în meniu după lansare (sau în modul test)
 if (GIFT_CARDS_PUBLIC || !empty($_COOKIE['amb_pass_test'])) {
-    array_splice($userMenuItems, 5, 0, [[
-        'page' => 'gift-cards', 'url' => '/cont/carduri-cadou', 'label' => 'Carduri cadou', 'icon' => 'gift',
-    ]]);
+    $userMenuItems[] = ['page' => 'gift-cards', 'url' => '/cont/carduri-cadou', 'label' => 'Carduri cadou', 'icon' => 'gift'];
 }
-
-// Abonamente: în meniu doar în modul test; la lansare intră în lista de mai sus
-if (!empty($_COOKIE['amb_pass_test'])) {
-    array_splice($userMenuItems, 2, 0, [[
-        'page' => 'passes', 'url' => '/cont/abonamente', 'label' => 'Abonamente', 'icon' => 'card',
-    ]]);
-}
+$userMenuItems[] = ['page' => 'referrals', 'url' => '/cont/invitatii', 'label' => 'Invită prieteni', 'icon' => 'invite'];
+$userMenuItems[] = ['group' => 'Despre tine'];
+$userMenuItems[] = ['page' => 'watchlist', 'url' => '/cont/favorite', 'label' => 'Favorite', 'icon' => 'heart'];
+$userMenuItems[] = ['page' => 'profile', 'url' => '/cont/profil', 'label' => 'Profil', 'icon' => 'user'];
+$userMenuItems[] = ['page' => 'settings', 'url' => '/cont/setari', 'label' => 'Setări', 'icon' => 'gear'];
+$userMenuItems[] = ['page' => 'help', 'url' => '/cont/ajutor', 'label' => 'Ajutor', 'icon' => 'help'];
 $currentPage = $currentPage ?? 'dashboard';
 ?>
 
 <style>
-.amb-side { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; color: #1E293B; background: #fff; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+/* Meniul contului: bandă închisă la culoare; pe desktop ocupă toată stânga ecranului */
+.amb-acc { --amb-edge: max(16px, calc((100vw - 1280px) / 2)); padding: 24px 16px; }
+.amb-acc__main { min-width: 0; }
+#user-sidebar { background: #1E293B; }
+.amb-side { position: relative; z-index: 1; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; color: #fff; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
 .amb-side svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.amb-side .who { display: flex; gap: 10px; align-items: center; padding: 6px 6px 2px; min-width: 0; }
-.amb-side .ava { width: 40px; height: 40px; border-radius: 50%; background: #FBEFF1; color: #A51C30; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; overflow: hidden; }
-.amb-side .who b { display: block; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.amb-side .who small { display: block; color: #64748B; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.amb-side .pts { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #F8FAFC; border-radius: 12px; padding: 8px 10px; font-size: 13px; color: #64748B; }
-.amb-side .pts b { font-size: 15px; color: #1E293B; margin-left: 4px; }
-.amb-side .pts a { color: #A51C30; font-weight: 700; text-decoration: none; font-size: 13px; min-height: 32px; display: inline-flex; align-items: center; }
+.amb-side .who { display: flex; gap: 12px; align-items: center; padding: 0 4px; min-width: 0; }
+.amb-side .ava { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; overflow: hidden; box-shadow: 0 0 0 2px #1E293B, 0 0 0 4px #E67E22; }
+.amb-side .who b { display: block; font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-side .who small { display: block; color: rgba(255,255,255,.55); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-side .pts { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 11px 14px; font-size: 13px; color: rgba(255,255,255,.65); }
+.amb-side .pts > span { display: flex; flex-direction: column; gap: 2px; }
+.amb-side .pts b { font-size: 20px; font-weight: 800; color: #fff; }
+.amb-side .pts a { color: #FDA4AF; font-weight: 700; text-decoration: none; font-size: 13px; min-height: 32px; display: inline-flex; align-items: center; }
 .amb-side nav { display: flex; flex-direction: column; gap: 1px; }
-.amb-side nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; min-height: 40px; border-radius: 10px; text-decoration: none; color: #64748B; font-weight: 500; font-size: 14px; }
-.amb-side nav a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.amb-side nav a[aria-current="page"] { background: #FBEFF1; color: #A51C30; font-weight: 700; }
-.amb-side .out { border-top: 1px solid #E2E8F0; padding-top: 6px; }
-.amb-side .out button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; min-height: 40px; border: 0; background: none; border-radius: 10px; color: #64748B; font: 500 14px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; cursor: pointer; text-align: left; }
-.amb-side :focus-visible { outline: 2px solid #A51C30; outline-offset: 2px; }
+.amb-side nav .grp { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.4); padding: 12px 10px 6px; }
+.amb-side nav .grp:first-child { padding-top: 0; }
+.amb-side nav a { display: flex; align-items: center; gap: 12px; padding: 6px 10px; min-height: 44px; border-radius: 12px; text-decoration: none; color: rgba(255,255,255,.75); font-weight: 600; font-size: 14px; }
+.amb-side nav a .ib { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.06); flex: none; }
+.amb-side nav a .ib svg.i { width: 17px; height: 17px; }
+.amb-side nav a span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-side nav a[aria-current="page"] { background: #fff; color: #1E293B; font-weight: 700; box-shadow: 0 10px 24px -12px rgba(0,0,0,.6); }
+.amb-side nav a[aria-current="page"] .ib { background: #A51C30; color: #fff; }
+.amb-side .out { border-top: 1px solid rgba(255,255,255,.1); padding-top: 10px; }
+.amb-side .out button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; min-height: 44px; border: 0; background: none; border-radius: 10px; color: rgba(255,255,255,.55); font: 500 14px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; cursor: pointer; text-align: left; }
+.amb-side :focus-visible { outline: 2px solid #FDA4AF; outline-offset: 2px; }
 .amb-side .x { display: none; }
 @media (hover: hover) {
-  .amb-side nav a:not([aria-current="page"]):hover { background: #F8FAFC; color: #1E293B; }
-  .amb-side .out button:hover { background: #F8FAFC; color: #A51C30; }
+  .amb-side nav a:not([aria-current="page"]):hover { background: rgba(255,255,255,.08); color: #fff; }
+  .amb-side .out button:hover { background: rgba(255,255,255,.08); color: #fff; }
 }
 @media (prefers-reduced-motion: no-preference) { .amb-side nav a, .amb-side .out button { transition: background-color .15s ease, color .15s ease; } }
 @media (min-width: 1024px) {
-  #user-sidebar { width: 250px; position: sticky; top: 88px; align-self: flex-start; overflow: visible; }
-  .amb-side { border: 1px solid #E2E8F0; border-radius: 16px; }
+  .amb-acc { display: grid; grid-template-columns: calc(var(--amb-edge) + 272px) minmax(0, 1fr); padding: 0; min-height: calc(100vh - 68px); }
+  .amb-acc__main { padding: 32px var(--amb-edge) 72px 36px; }
+  #user-sidebar { position: relative !important; width: auto; display: flex; justify-content: flex-end; overflow: clip; transform: none; }
+  /* lumina și textura din fundalul meniului */
+  #user-sidebar::before { content: ""; position: absolute; right: -120px; bottom: -160px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(165,28,48,.45), rgba(165,28,48,0) 65%); pointer-events: none; }
+  #user-sidebar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 1px, transparent 1px 14px); pointer-events: none; }
+  .amb-side { position: sticky; top: 76px; align-self: flex-start; width: 272px; padding: 28px 18px 40px 0; }
 }
 @media (max-width: 1023px) {
   /* butonul „Meniul meu” apărea doar sub 769px; pe tabletă meniul nu avea nicio cale de acces */
   #mobile-sidebar-toggle { display: flex; }
   #mobile-toggle-sentinel { display: block; }
   .amb-side { min-height: 100%; padding: 16px; padding-top: max(16px, env(safe-area-inset-top, 0px)); }
-  .amb-side .x { display: grid; place-items: center; position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; background: none; color: #64748B; border-radius: 10px; cursor: pointer; }
+  .amb-side .x { display: grid; place-items: center; position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; background: none; color: rgba(255,255,255,.7); border-radius: 10px; cursor: pointer; }
   .amb-side .who { padding-right: 48px; }
-  .amb-side nav a { min-height: 44px; }
 }
 </style>
 
@@ -99,7 +112,7 @@ $currentPage = $currentPage ?? 'dashboard';
 <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-black/50 lg:hidden"></div>
 
 <!-- Sidebar -->
-<aside id="user-sidebar" class="mobile:z-[1000] fixed lg:static inset-y-0 right-0 z-50 w-72 bg-white lg:bg-transparent transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex-shrink-0 overflow-y-auto" aria-label="Meniul contului">
+<aside id="user-sidebar" class="mobile:z-[1000] fixed lg:static inset-y-0 right-0 z-50 w-72 transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex-shrink-0 overflow-y-auto" aria-label="Meniul contului">
     <div class="amb-side">
         <button id="close-sidebar" class="x" type="button" aria-label="Închide meniul"><?= $userMenuIcon('close') ?></button>
 
@@ -111,12 +124,15 @@ $currentPage = $currentPage ?? 'dashboard';
             </div>
         </div>
 
-        <div class="pts"><span>Punctele tale<b class="num" id="sidebar-user-points">0</b></span><a href="/cont/puncte">Vezi</a></div>
+        <div class="pts"><span>Punctele tale<b class="num" id="sidebar-user-points">0</b></span><a href="/cont/puncte">Folosește</a></div>
 
         <nav aria-label="Secțiunile contului">
             <?php foreach ($userMenuItems as $item):
+                if (isset($item['group'])): ?>
+            <div class="grp"><?= $item['group'] ?></div>
+            <?php continue; endif;
                 $isActive = $currentPage === $item['page']; ?>
-            <a href="<?= $item['url'] ?>"<?= $isActive ? ' aria-current="page"' : '' ?>><?= $userMenuIcon($item['icon']) ?><span><?= $item['label'] ?></span></a>
+            <a href="<?= $item['url'] ?>"<?= $isActive ? ' aria-current="page"' : '' ?>><span class="ib"><?= $userMenuIcon($item['icon']) ?></span><span><?= $item['label'] ?></span></a>
             <?php endforeach; ?>
         </nav>
 

@@ -145,3 +145,142 @@
 @media (prefers-reduced-motion:reduce){.ev-cd__live i{animation:none}}
 .ev-cd-bar{display:flex;align-items:center;justify-content:center;gap:6px;margin:-4px 0 10px;font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
 .ev-cd-bar svg{width:15px;height:15px;flex:0 0 auto}
+
+/* ---------- Pe scenă (artiști) + Cum ajungi ---------- */
+.ev-st{margin-bottom:16px;color:#fff}
+.ev-st a{text-decoration:none}
+.ev-st__eyebrow{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#F87171}
+.ev-st__clamp2,.ev-st__clamp3{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.ev-st__clamp2{-webkit-line-clamp:2}.ev-st__clamp3{-webkit-line-clamp:3}
+.ev-st__bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.ev-st__hl{display:inline-flex;align-items:center;gap:5px;width:max-content;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#1A1204;background:linear-gradient(90deg,#F5C451,#E9A23B);padding:4px 9px;border-radius:999px}
+.ev-st__hl--co{background:rgba(255,255,255,.88)}
+.ev-st__hl svg{width:10px;height:10px}
+.ev-st__acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ev-st__btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:12px;font-weight:700;font-size:14px;white-space:nowrap;border:1px solid transparent;transition:transform .15s,background-color .15s}
+.ev-st__btn svg{width:18px;height:18px;flex:0 0 auto}
+.ev-st__btn:hover{transform:translateY(-1px)}
+.ev-st__btn--sm{padding:8px 12px;font-size:13px;border-radius:10px}
+.ev-st__btn--sm svg{width:16px;height:16px}
+.ev-st__btn--spot{background:#1DB954;color:#04160A!important}
+.ev-st__btn--glass{background:rgba(255,255,255,.12);color:#fff!important;border-color:rgba(255,255,255,.18)}
+.ev-st__btn--glass:hover{background:rgba(255,255,255,.2)}
+.ev-st__soc{display:flex;flex-wrap:wrap;gap:8px}
+.ev-st__soc a{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);color:#fff!important;transition:background-color .15s}
+.ev-st__soc a:hover{background:rgba(255,255,255,.22)}
+.ev-st__soc svg{width:16px;height:16px}
+.ev-st__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+/* 1 artist */
+.ev-st__hero{position:relative;border-radius:24px;overflow:hidden;background:#07080B;min-height:340px;display:flex;align-items:flex-end}
+.ev-st__hero .ev-st__bg{background-position:70% center}
+.ev-st__hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#07080B 0%,rgba(7,8,11,.92) 30%,rgba(7,8,11,.35) 62%,rgba(7,8,11,0) 100%),linear-gradient(0deg,rgba(7,8,11,.7),transparent 45%)}
+.ev-st__heroTxt{position:relative;z-index:1;padding:34px 36px;max-width:58%;display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.ev-st__heroTxt p{color:rgba(255,255,255,.75);font-size:15px;line-height:1.55}
+.ev-st__heroName{margin:0;font-size:54px;font-weight:800;letter-spacing:-.035em;line-height:.95;text-transform:uppercase;color:#fff}
+.ev-st__heroName a,.ev-st__tallName a,.ev-st__cardName a{color:inherit!important}
+.ev-st__hero.is-noimg{min-height:0}
+.ev-st__hero.is-noimg .ev-st__heroTxt{max-width:none}
+/* 2 artiști */
+.ev-st__duo{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:24px;overflow:hidden;background:#07080B}
+.ev-st__duoHead{grid-column:1/-1;padding:18px 28px 14px;display:flex;align-items:center;justify-content:space-between}
+.ev-st__duoHead b,.ev-st__head b{font-size:13px;font-weight:700;color:rgba(255,255,255,.55)}
+.ev-st__duoItem,.ev-st__hdMain{position:relative;min-height:380px;display:flex;align-items:flex-end;overflow:hidden;background:#12141A}
+.ev-st__duoItem::after,.ev-st__hdMain::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07080B 8%,rgba(7,8,11,.75) 42%,rgba(7,8,11,.05) 78%)}
+.ev-st__tallTxt{position:relative;z-index:1;padding:26px 28px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%}
+.ev-st__tallTxt p{color:rgba(255,255,255,.72);font-size:14px;line-height:1.5}
+.ev-st__tallTxt .ev-st__row{width:100%}
+.ev-st__tallName{margin:0;font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1;text-transform:uppercase;color:#fff}
+.ev-st__duoItem.is-noimg,.ev-st__hdMain.is-noimg{min-height:220px}
+/* 3+ artiști */
+.ev-st__dark{border-radius:24px;background:#07080B;padding:26px;display:flex;flex-direction:column;gap:18px}
+.ev-st__head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ev-st__head h3{margin:4px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em;color:#fff}
+.ev-st__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ev-st__grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ev-st__card{position:relative;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#12141A;border:1px solid rgba(255,255,255,.07);min-width:0}
+.ev-st__cardImg{display:block;aspect-ratio:16/11;background:#1B1E26;overflow:hidden}
+.ev-st__cardImg img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block;transition:transform .4s}
+.ev-st__card:hover .ev-st__cardImg img{transform:scale(1.04)}
+.ev-st__cardBadge{position:absolute;top:10px;left:10px;z-index:1}
+.ev-st__cardBody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.ev-st__cardName{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2;color:#fff}
+.ev-st__cardBody p{font-size:13px;color:rgba(255,255,255,.62);line-height:1.5}
+.ev-st__cardFoot{margin-top:auto;padding-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ev-st__cardFoot .ev-st__soc a{width:30px;height:30px}
+.ev-st__cardFoot .ev-st__soc svg{width:14px;height:14px}
+.ev-st__more{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#F87171!important}
+.ev-st__more svg{width:14px;height:14px}
+.ev-st__hd{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px}
+.ev-st__hd .ev-st__hdMain{border-radius:18px;min-height:360px}
+.ev-st__hdMain--wide{border-radius:18px;min-height:320px}
+.ev-st__hdSide{display:flex;flex-direction:column;gap:14px}
+.ev-st__mini{display:grid;grid-template-columns:120px minmax(0,1fr);border-radius:16px;overflow:hidden;background:#12141A;border:1px solid rgba(255,255,255,.07);flex:1}
+.ev-st__miniImg{display:block;background:#1B1E26;min-height:110px}
+.ev-st__miniImg img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.ev-st__miniBody{padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;justify-content:center;min-width:0}
+.ev-st__mini .ev-st__cardName{font-size:16px}
+/* Cum ajungi */
+.ev-go{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;background:#fff;border:1px solid #E2E8F0;border-radius:20px;padding:14px 16px 14px 14px;color:#1E293B}
+.ev-go__thumb{width:150px;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#F1F5F9;display:flex;align-items:center;justify-content:center}
+.ev-go__thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ev-go__thumb.is-logo{background:#fff;border:1px solid #E2E8F0;padding:10px}
+.ev-go__thumb.is-logo img{object-fit:contain}
+.ev-go__thumb.is-empty{color:#A51C30}
+.ev-go__thumb.is-empty svg{width:34px;height:34px}
+.ev-go__info{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.ev-go__eyebrow{color:#A51C30}
+.ev-go__info h3{margin:0;font-size:19px;font-weight:800;color:#1E293B}
+.ev-go__addr{font-size:14px;color:#64748B}
+.ev-go__desc{font-size:13px;color:#94A3B8;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.ev-go__amen{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ev-go__amen span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#F1F5F9;color:#475569}
+.ev-go__more{font-size:13px;font-weight:700;color:#A51C30!important;margin-top:4px;text-decoration:none}
+.ev-go__more:hover{text-decoration:underline}
+.ev-go__nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ev-go__btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:12px;font-weight:700;font-size:14px;white-space:nowrap;background:#fff;color:#1E293B!important;border:1px solid #E2E8F0;text-decoration:none}
+.ev-go__btn svg{width:18px;height:18px}
+.ev-go__btn--dark{background:#1E293B;color:#fff!important;border-color:#1E293B}
+.ev-go__btn:hover{filter:brightness(.96)}
+@media (max-width:1023px){
+  .ev-st__grid--4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:767px){
+  .ev-st__hero{min-height:0;flex-direction:column;align-items:stretch}
+  .ev-st__hero .ev-st__bg{position:relative;inset:auto;aspect-ratio:16/9;background-position:center}
+  .ev-st__hero::after{background:linear-gradient(0deg,#07080B 0%,rgba(7,8,11,.6) 30%,transparent 60%);bottom:auto;height:calc((100vw - 32px) * 9 / 16)}
+  .ev-st__hero.is-noimg::after{display:none}
+  .ev-st__heroTxt{max-width:none;padding:4px 18px 22px;margin-top:-34px}
+  .ev-st__hero.is-noimg .ev-st__heroTxt{margin-top:0;padding-top:22px}
+  .ev-st__heroName{font-size:36px}
+  .ev-st__duo{grid-template-columns:1fr}
+  .ev-st__duoItem{min-height:300px}
+  .ev-st__duoHead{padding:16px 18px 10px}
+  .ev-st__tallTxt{padding:20px 18px}
+  .ev-st__tallName{font-size:28px}
+  .ev-st__dark{padding:18px 14px}
+  .ev-st__grid,.ev-st__grid--4{grid-template-columns:1fr;gap:10px}
+  .ev-st__grid .ev-st__card{display:grid;grid-template-columns:108px minmax(0,1fr)}
+  .ev-st__grid .ev-st__cardImg{aspect-ratio:auto;height:100%;min-height:96px}
+  .ev-st__grid .ev-st__cardBadge{position:static;padding:12px 14px 0;grid-column:2;grid-row:1}
+  .ev-st__grid .ev-st__cardBody{padding:12px 14px}
+  .ev-st__grid .ev-st__cardName{font-size:16px}
+  .ev-st__grid .ev-st__cardBody p{-webkit-line-clamp:2}
+  .ev-st__grid .ev-st__soc{display:none}
+  .ev-st__hd{grid-template-columns:1fr}
+  .ev-st__hd .ev-st__hdMain,.ev-st__hdMain--wide{min-height:300px}
+  .ev-st__mini{grid-template-columns:108px minmax(0,1fr)}
+  .ev-go{grid-template-columns:96px minmax(0,1fr)}
+  .ev-go__thumb{width:96px}
+  .ev-go__nav{grid-column:1/-1;justify-content:stretch}
+  .ev-go__nav .ev-go__btn{flex:1}
+}
+
+/* Countdown pe desktop: discret, fără fundal, nu concurează cu biletele */
+.sticky-cart .ev-cd{background:transparent;border:0;border-radius:0;padding:2px 4px 10px;margin-bottom:6px}
+.sticky-cart .ev-cd__lbl{font-size:12px;font-weight:500;color:#94A3B8}
+.sticky-cart .ev-cd__lbl b{font-size:13px;font-weight:700;color:#64748B}
+.sticky-cart .ev-cd__digits{gap:10px}
+.sticky-cart .ev-cd__d,.sticky-cart .ev-cd__d--hot{min-width:0;padding:0;background:transparent;color:#64748B;display:flex;align-items:baseline;gap:4px}
+.sticky-cart .ev-cd__d b{font-size:20px;font-weight:800;color:#64748B}
+.sticky-cart .ev-cd__d span{margin:0;font-size:11px;letter-spacing:.04em;color:#94A3B8}
+.sticky-cart .ev-cd__live i{background:#A51C30}

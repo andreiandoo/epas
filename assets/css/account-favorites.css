@@ -55,3 +55,15 @@
   .ab-evc:hover, .ab-arc:hover, .ab-vnc:hover { border-color: #CBD5E1; }
   .ab-evc h3 a:hover, .ab-arc h3 a:hover, .ab-vnc h3 a:hover { color: var(--ab-primary); }
 }
+
+/* v2 03.12.2026: favoritul cu ultimele bilete sus (fundal cald, fără bandă colorată în stânga); notificările jos, discret */
+.ab-hot { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--ab-warn-soft); border: 1px solid #F6D9A8; flex-wrap: wrap; }
+.ab-hot .ab-poster { width: 64px; height: 64px; border-radius: 12px; flex: none; }
+.ab-hot .tx { flex: 1; min-width: 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.ab-hot .tx b { font-size: 15px; }
+.ab-hot .tx b a { color: inherit; text-decoration: none; }
+.ab-hot .tx > span:last-child { font-size: 13px; color: var(--ab-muted); }
+.ab-quiet-note { font-size: 13px; color: var(--ab-muted); display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.ab-quiet-note > span { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ab-quiet-note .i { width: 16px; height: 16px; }
+.ab-quiet-note a { color: var(--ab-primary); font-weight: 700; text-decoration: none; }

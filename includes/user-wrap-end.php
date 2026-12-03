@@ -2,7 +2,6 @@
 
 ?>
         </main>
-    </div>
 </div>
 <!-- Mobile Menu Toggle -->
 <button id="mobile-sidebar-toggle" class="sticky left-0 right-0 z-40 items-center justify-center hidden mx-auto text-white rounded-full shadow-lg mobile:flex gap-x-2 lg:hidden h-14 bg-primary bottom-4" style="width: 90%;" aria-label="Toggle user menu">

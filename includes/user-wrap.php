@@ -5,10 +5,8 @@
 
 
 <!-- Main Container with Sidebar -->
-<div class="px-4 py-6 mx-auto max-w-7xl lg:py-8 mt-17 mobile:mt-18">
-    <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <!-- Sidebar -->
+<!-- Contul: pe desktop toată partea stângă a ecranului e meniul, dreapta e conținutul -->
+<div class="amb-acc mt-17 mobile:mt-18">
         <?php require_once dirname(__DIR__) . '/includes/user-sidebar.php'; ?>
 
-        <!-- Main Content -->
-        <main class="flex-1 min-w-0 mobile:min-h-screen">
+        <main class="amb-acc__main mobile:min-h-screen">
