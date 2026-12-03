@@ -307,3 +307,20 @@ Regula: după fiecare tură de pagini notez aici problemele găsite; le reparăm
 ### Pagini rămase (2026-11-30)
 - Designuri în artefact (versiunea 25, pagina „Pagini rămase”): Setări (meniu lateral pe 5 grupe), Consolă chat (coadă / conversație / context), Import evenimente (pași + carduri; view comun cu Admin/Tenant → copie pentru marketplace), Analytics eveniment (antet unit, indicatori, perechi de carduri). În așteptarea aprobării.
 - Implementate 2026-11-30 (de verificat pe live): Setări b53242188 (tab-uri verticale pe 5 grupe, 824 linii de conținut identice; API-urile server-side rămân în cardul Tracking, unde sunt definite), Import 4705dc4b3 (doar marketplace; comutatorul eveniment existent rămas comutator), Analytics 5b23b1099 (doar clase CSS + acțiuni grupate), Consolă chat 821a17ac7 (listele în coloană fixă, listTab nou; togglePanel păstrat în clasă).
+
+### Ambilet /cont: Setări, Panou, Favorite, Profil (2026-12-03)
+Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 (263873011, 001328612, fd4387b94, 50fd7a0f3, a5d575bbd). Probleme găsite pe drum:
+- [x] Profil gol pentru toți clienții: calculul căuta `marketplace_event_id`, comenzile AmBilet au `event_id`. Rescris pe biletele deținute (50fd7a0f3).
+- [x] Profil: „Evenimente” număra doar evenimentele cu categorie; „Artiști văzuți” punea la socoteală favoritele; cheltuiala includea comenzi rambursate; bulina de nivel afișa punctele (50fd7a0f3).
+- [x] Profil: evenimentele de copii ieșeau „Explorator”; tip nou Familist (+ Curios, Party Lover); obiceiurile doar de la 3 evenimente (a5d575bbd).
+- [x] Favorite: inima de pe pagina de eveniment nu adăuga la favorite pentru clienții logați (salva doar interesul pe sesiune) (fd4387b94).
+- [x] Favorite: lista arăta doar primele 12 (fd4387b94).
+- [x] QR-urile cerute de la api.qrserver.com (bilete, abonamente, personal, EPK etc.), desenate acum în browser (d3310b4c7).
+- [x] Setări: exportul GDPR mereu 429 (throttle fără prefix împărțea contorul grupului); la fel pe alte 8 rute (21c04094e, a51d53109).
+- [x] Setări: selectorul de limbă nu salva nimic (21c04094e).
+- [x] api.js: adăugarea la favorite (POST /customer/watchlist) ajungea la listare, iar actualizarea (PUT) ajungea la ștergere; verificarea chema `/customer/watchlist/check?event_id=`, ruta e `/check/{event}`. „Anulează” din Favorite folosește acum adăugarea reală, nu toggle-interest (care umfla contorul de interes).
+- [x] Setări pe telefon: comutatoarele aveau 28px înălțime; zona de atingere mărită la 44px, aspectul neschimbat.
+- [x] Verificat pe telefon (375px, iframe pe live): Panou, Favorite, Setări, Profil fără depășiri pe orizontală (meniul din Setări se derulează intenționat).
+- [~] Favoritele puse înainte de fd4387b94 nu se pot recupera: erau doar interes pe sesiune, fără legătură cu clientul.
+- [~] Facebook nu primește imaginea „Anul tău pe AmBilet”, doar linkul (limita Facebook); pe telefon „Partajează” trimite imaginea prin meniul sistemului.
+- [~] După `git pull` pe core, modificările de PHP apar doar după repornirea FPM (OPcache).

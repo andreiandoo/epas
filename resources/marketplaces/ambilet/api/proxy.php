@@ -1883,9 +1883,14 @@ switch ($action) {
 
     case 'customer.watchlist.check':
         $method = 'GET';
-        $params = [];
-        if (isset($_GET['event_id'])) $params['event_id'] = $_GET['event_id'];
-        $endpoint = '/customer/watchlist/check' . ($params ? '?' . http_build_query($params) : '');
+        // Core route is /customer/watchlist/check/{event}
+        $checkId = (int) ($_GET['event_id'] ?? 0);
+        if ($checkId <= 0) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Missing event ID']);
+            exit;
+        }
+        $endpoint = '/customer/watchlist/check/' . $checkId;
         $requiresAuth = true;
         break;
 

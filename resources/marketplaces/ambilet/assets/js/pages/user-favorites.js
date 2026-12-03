@@ -251,8 +251,7 @@ const FavoritesPage = {
         }
         this.toast(`„${name}” a fost scos din favorite`, async () => {
             try {
-                // Same call as the heart on the event page (adds it back to the watchlist for a logged-in client)
-                if (type === 'event') await AmbiletAPI.post('/events/' + encodeURIComponent(item.slug || item.id) + '/toggle-interest');
+                if (type === 'event') await AmbiletAPI.customer.addToWatchlist(item.event_id || item.id);
                 else await AmbiletAPI.customer.removeFromWatchlist(type, item.id); // aceeași comutare îl adaugă la loc
                 this[list].splice(Math.min(idx, this[list].length), 0, item);
                 this.render();

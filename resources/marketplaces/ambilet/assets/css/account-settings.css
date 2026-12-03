@@ -69,6 +69,7 @@
 .ab-switch-btn[aria-checked="true"] { background: var(--ab-primary); }
 .ab-switch-btn[aria-checked="true"]::after { translate: 20px 0; }
 .ab-switch-btn[disabled] { opacity: .55; cursor: not-allowed; }
+.ab-switch-btn::before { content: ""; position: absolute; inset: -8px -4px; } /* 44px zona de atingere, aspect neschimbat */
 @media (prefers-reduced-motion: reduce) { .ab-switch-btn::after { transition: none; } }
 
 .ab-block { border: 1px solid var(--ab-line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }

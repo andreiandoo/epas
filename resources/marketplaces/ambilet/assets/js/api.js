@@ -46,7 +46,7 @@ const AmbiletAPI = {
 
         // Separate path from query string so routing regexes match correctly
         const [endpointPath, endpointQuery] = endpoint.split('?');
-        const action = this.getProxyAction(endpointPath);
+        const action = this.methodAction(this.getProxyAction(endpointPath), options.method);
         const params = this.getProxyParams(endpointPath);
 
         // Handle unknown endpoints
@@ -132,6 +132,16 @@ const AmbiletAPI = {
     /**
      * Convert endpoint to proxy action
      */
+    /**
+     * Same path, different action by HTTP method (the path map alone cannot tell them apart).
+     */
+    methodAction(action, method) {
+        const m = String(method || 'GET').toUpperCase();
+        if (action === 'customer.watchlist' && m === 'POST') return 'customer.watchlist.add';
+        if (action === 'customer.watchlist.remove' && m === 'PUT') return 'customer.watchlist.update';
+        return action;
+    },
+
     getProxyAction(endpoint) {
         // Factură pe persoană juridică (client + organizator)
         if (endpoint === '/customer/company-invoice/lookup') return 'company-invoice.lookup';
