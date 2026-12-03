@@ -22,6 +22,9 @@ class RecapSendCommand extends Command
     public function handle(): int
     {
         $year = (int) ($this->argument('year') ?: now('Europe/Bucharest')->year);
+        if ($this->option('customer')) {
+            return $this->sendOne($year, (int) $this->option('customer'));
+        }
         $q = RecapSnapshot::query()->where('year', $year)->where('marketplace_client_id', (int) $this->option('client'))
             ->whereNull('unsubscribed_at')
             ->whereHas('customer', function ($c) {
@@ -31,11 +34,7 @@ class RecapSendCommand extends Command
                 }
             });
 
-        if ($this->option('customer')) {
-            $q->where('marketplace_customer_id', (int) $this->option('customer'))->update(['emailed_at' => null]);
-        } else {
-            $q->whereNull('emailed_at');
-        }
+        $q->whereNull('emailed_at');
         if ($this->option('limit')) {
             $q->limit((int) $this->option('limit'));
         }
@@ -52,6 +51,35 @@ class RecapSendCommand extends Command
         }
         $minutes = (int) ceil(count($ids) / $perMinute);
         $this->info("Puse pe coadă; trimiterea durează în jur de {$minutes} minute.");
+
+        return self::SUCCESS;
+    }
+
+    /** Test pe un singur client: trimite oricum (fără filtrul de marketing) și spune clar de ce nu, dacă nu se poate. */
+    private function sendOne(int $year, int $customerId): int
+    {
+        $snap = RecapSnapshot::where('year', $year)->where('marketplace_customer_id', $customerId)->first();
+        if (! $snap) {
+            $this->warn("Clientul {$customerId} nu are recap pregătit pentru {$year}. Rulează: php artisan recap:prepare {$year} --customer={$customerId}");
+            $this->line('Dacă și după asta lipsește, clientul nu are bilete plătite la evenimente deja încheiate în ' . $year . '.');
+
+            return self::FAILURE;
+        }
+        $c = $snap->customer;
+        if (! $c || ! $c->email) {
+            $this->warn('Clientul nu are adresă de email.');
+
+            return self::FAILURE;
+        }
+        $this->line("{$c->email}: {$snap->events} seri, acord marketing " . ($c->accepts_marketing ? 'da' : 'nu') . ($c->email_suppressed ? ', adresă blocată (bounce/spam)' : ''));
+        if ($c->email_suppressed) {
+            $this->warn('Adresa e blocată, nu trimit.');
+
+            return self::FAILURE;
+        }
+        $snap->forceFill(['emailed_at' => null, 'unsubscribed_at' => null])->save();
+        SendRecapEmailJob::dispatchSync($snap->id);
+        $this->info('Trimis acum. Linkul: ' . rtrim((string) $snap->marketplaceClient?->domain, '/') . '/recapul-meu/' . $snap->token);
 
         return self::SUCCESS;
     }
