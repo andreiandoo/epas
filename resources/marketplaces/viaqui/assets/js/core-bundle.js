@@ -22,9 +22,11 @@ const BILETEONLINE_CONFIG = {
     SUPPORT_EMAIL: 'contact@viaqui.com',
 
     // Currency
-    CURRENCY: 'RON',
-    CURRENCY_SYMBOL: 'lei',
-    CURRENCY_LOCALE: 'ro-RO',
+    // The marketplace's currency. An operator may sell in another one: a basket then carries its own currency
+    // (BileteOnlineCart.getCurrency()) and prices are written with BileteOnlineUtils.formatCurrency(amount, currency).
+    CURRENCY: 'EUR',
+    CURRENCY_SYMBOL: '€',
+    CURRENCY_LOCALE: 'en-GB',
 
     // Tax Configuration (Romanian specific)
     TAXES: {
@@ -33,7 +35,7 @@ const BILETEONLINE_CONFIG = {
     },
 
     // Points/Rewards
-    POINTS_PER_CURRENCY: 0.1,  // 1 point per 10 lei
+    POINTS_PER_CURRENCY: 0.1,  // 1 point per 10 units of the marketplace's currency
 
     // Cart Configuration
     CART_RESERVATION_MINUTES: 15,
@@ -98,6 +100,43 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = BILETEONLINE_CONFIG;
 }
 
+/**
+ * An answer meant for one account must never be served to another.
+ *
+ * The CDN in front of the site caches /api/proxy.php by address alone, so two visitors asking the same question got
+ * the same answer — the second one reading the first one's account, and an operator seeing minutes-old data after a
+ * change. Every call that carries a token now gets a unique address, which no shared cache can match. The origin also
+ * marks these answers private (api/proxy.php); this is the belt to that pair of braces, and it costs one parameter.
+ */
+(function () {
+    if (typeof window === 'undefined' || !window.fetch || window.__boPrivateFetch) return;
+    window.__boPrivateFetch = true;
+    var nativeFetch = window.fetch.bind(window);
+
+    function carriesToken(input, init) {
+        var headers = (init && init.headers) || null;
+        if (!headers) return false;
+        try {
+            if (typeof Headers !== 'undefined' && headers instanceof Headers) return !!headers.get('Authorization');
+            if (Array.isArray(headers)) return headers.some(function (pair) { return String(pair[0]).toLowerCase() === 'authorization'; });
+            return Object.keys(headers).some(function (k) { return k.toLowerCase() === 'authorization'; });
+        } catch (e) {
+            return false;
+        }
+    }
+
+    window.fetch = function (input, init) {
+        try {
+            if (typeof input === 'string' && input.indexOf('/api/proxy.php') !== -1
+                && input.indexOf('_nc=') === -1 && carriesToken(input, init)) {
+                input += (input.indexOf('?') === -1 ? '?' : '&') + '_nc='
+                    + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            }
+        } catch (e) {}
+        return nativeFetch(input, init);
+    };
+})();
+
 
 /* === utils.js === */
 /**
@@ -113,23 +152,34 @@ const BileteOnlineUtils = {
      * @param {number} value - Number to format
      */
     formatNumber(value) {
-        return new Intl.NumberFormat(BILETEONLINE_CONFIG.CURRENCY_LOCALE || 'ro-RO').format(value);
+        return new Intl.NumberFormat(BILETEONLINE_CONFIG.CURRENCY_LOCALE || 'en-GB').format(value);
     },
 
     // ==================== CURRENCY FORMATTING ====================
 
-    /**
-     * Format currency value
-     * @param {number} value - Amount to format
-     * @param {boolean} showSymbol - Whether to show currency symbol
-     */
-    formatCurrency(value, showSymbol = true) {
-        const formatted = new Intl.NumberFormat(BILETEONLINE_CONFIG.CURRENCY_LOCALE, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }).format(value);
+    /** How each currency is written: [sign, sign before the amount?, decimals when the amount is not whole]. Same table as includes/v2/currency.php. */
+    CURRENCIES: {
+        EUR: ['€', true, 2], GBP: ['£', true, 2], CHF: ['CHF ', true, 2], CZK: [' Kč', false, 0], PLN: [' zł', false, 0],
+        HUF: [' Ft', false, 0], RON: [' lei', false, 2], SEK: [' kr', false, 0], NOK: [' kr', false, 0], DKK: [' kr', false, 0],
+        ISK: [' kr', false, 0], RSD: [' RSD', false, 0], UAH: ['₴', true, 0], MDL: [' MDL', false, 0], ALL: [' L', false, 0],
+        MKD: [' den', false, 0], BAM: [' KM', false, 2]
+    },
 
-        return showSymbol ? `${formatted} ${BILETEONLINE_CONFIG.CURRENCY_SYMBOL}` : formatted;
+    /**
+     * An amount as it is written in its currency: "€35", "£12.50", "490 Kč".
+     * @param {number} value - the amount, in whole units of the currency
+     * @param {string|boolean} currency - the currency code (default: the marketplace's). For a basket pass
+     *        BileteOnlineCart.getCurrency(), for an order its `currency`. `false` returns the number without the sign.
+     */
+    formatCurrency(value, currency = true) {
+        const code = (typeof currency === 'string' && currency ? currency : BILETEONLINE_CONFIG.CURRENCY).toUpperCase();
+        const style = this.CURRENCIES[code] || [' ' + code, false, 2];
+        const n = Number(value) || 0;
+        // money paid at checkout keeps its cents; only currencies without a small unit in everyday use are whole
+        const digits = style[2] === 0 ? 0 : (Math.abs(n - Math.round(n)) < 0.005 ? 0 : style[2]);
+        const formatted = new Intl.NumberFormat('en-GB', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+        if (currency === false) return formatted;
+        return style[1] ? style[0] + formatted : formatted + style[0];
     },
 
     /**
@@ -157,7 +207,7 @@ const BileteOnlineUtils = {
             full: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }
         };
 
-        return d.toLocaleDateString('ro-RO', options[format] || options.medium);
+        return d.toLocaleDateString('en-GB', options[format] || options.medium);
     },
 
     /**
@@ -182,7 +232,7 @@ const BileteOnlineUtils = {
     },
 
     /**
-     * Get relative time (e.g., "Ã®n 2 zile", "acum 3 ore")
+     * Get relative time (e.g., "in 2 days", "3 hours ago")
      */
     getRelativeTime(date) {
         const now = new Date();
@@ -195,17 +245,17 @@ const BileteOnlineUtils = {
         if (diffDays > 30) {
             return this.formatDate(date, 'medium');
         } else if (diffDays > 1) {
-            return `Ã®n ${diffDays} zile`;
+            return `in ${diffDays} days`;
         } else if (diffDays === 1) {
-            return 'mÃ¢ine';
+            return 'tomorrow';
         } else if (diffDays === 0 && diffHours > 0) {
-            return `Ã®n ${diffHours} ore`;
+            return `in ${diffHours} hours`;
         } else if (diffMinutes > 0) {
-            return `Ã®n ${diffMinutes} minute`;
+            return `in ${diffMinutes} minutes`;
         } else if (diffMinutes === 0) {
-            return 'acum';
+            return 'now';
         } else {
-            return 'trecut';
+            return 'past';
         }
     },
 
@@ -328,18 +378,18 @@ const BileteOnlineUtils = {
         const feedback = [];
 
         if (password.length >= 8) score++;
-        else feedback.push('Minim 8 caractere');
+        else feedback.push('At least 8 characters');
 
         if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
-        else feedback.push('Litere mari È™i mici');
+        else feedback.push('Upper and lower case letters');
 
         if (/[0-9]/.test(password)) score++;
-        else feedback.push('Cel puÈ›in o cifrÄƒ');
+        else feedback.push('At least one digit');
 
         if (/[^a-zA-Z0-9]/.test(password)) score++;
-        else feedback.push('Un caracter special');
+        else feedback.push('One special character');
 
-        const labels = ['Foarte slabÄƒ', 'SlabÄƒ', 'Medie', 'BunÄƒ', 'ExcelentÄƒ'];
+        const labels = ['Very weak', 'Weak', 'Fair', 'Good', 'Excellent'];
 
         return {
             score,
@@ -767,10 +817,38 @@ const BileteOnlineAPI = {
     },
 
     /**
+     * /organizer/activities-module/{meta|summary|uploads|locations|products|bookings}[/{id}|/day|/export][/{verb}]
+     * → {action, id} for the proxy's organizer.am.* actions; null for any other path.
+     */
+    _amRoute(endpoint) {
+        // the cash desk: /pos/catalog|day|session|sale|sales and /pos/session/{id}/close
+        const pos = /^\/organizer\/activities-module\/pos\/(catalog|day|session|sale|sales)(?:\/(\d+)\/close)?$/.exec(endpoint || '');
+        if (pos) return pos[2] ? { action: 'organizer.am.pos.close', id: pos[2] } : { action: 'organizer.am.pos.' + pos[1], id: null };
+        const m = /^\/organizer\/activities-module\/(meta|summary|uploads|locations|products|bookings)(?:\/(\d+|day|export))?(?:\/(submit|publish|duplicate|no-show))?$/.exec(endpoint || '');
+        if (!m) return null;
+        const [, what, sub, verb] = m;
+        const id = sub && /^\d+$/.test(sub) ? sub : null;
+        const one = { locations: 'location', products: 'product', bookings: 'booking' }[what];
+        let action = null;
+        if (what === 'meta') action = 'organizer.am.meta';
+        else if (what === 'summary') action = 'organizer.am.summary';
+        else if (what === 'uploads') action = 'organizer.am.upload';
+        else if (what === 'bookings' && sub === 'day') action = 'organizer.am.bookings.day';
+        else if (what === 'bookings' && sub === 'export') action = 'organizer.am.bookings.export';
+        else if (id && verb) action = 'organizer.am.' + one + '.' + verb;
+        else if (id && what !== 'bookings') action = 'organizer.am.' + one;
+        else if (!sub && !verb) action = 'organizer.am.' + what;
+        return action ? { action, id } : null;
+    },
+
+    /**
      * Convert endpoint to proxy action
      */
     getProxyAction(endpoint, method) {
         method = (method || 'GET').toUpperCase();
+        // Activities module, the operator's locations, products and bookings (proxy: organizer.am.*)
+        const am = this._amRoute(endpoint);
+        if (am) return am.action;
         // Customer auth endpoints
         if (endpoint === '/customer/register') return 'customer.register';
         if (endpoint === '/customer/login') return 'customer.login';
@@ -895,6 +973,9 @@ const BileteOnlineAPI = {
         if (endpoint === '/organizer/event-categories') return 'organizer.event-categories';
         if (endpoint === '/organizer/event-genres' || endpoint.includes('/organizer/event-genres?')) return 'organizer.event-genres';
         if (endpoint === '/organizer/venues' || endpoint.includes('/organizer/venues?')) return 'organizer.venues';
+        // A venue's gates, before the public /venues rules further down, which would otherwise take this path.
+        if (endpoint.match(/^\/organizer\/venues\/\d+\/gates\/\d+$/)) return 'organizer.venue-gates.item';
+        if (endpoint.match(/^\/organizer\/venues\/\d+\/gates$/)) return 'organizer.venue-gates.collection';
         if (endpoint === '/organizer/artists' || endpoint.includes('/organizer/artists?')) return 'organizer.artists';
 
         // Newsletter
@@ -1015,6 +1096,7 @@ const BileteOnlineAPI = {
         if (endpoint === '/organizer/settings/notifications') return 'organizer.notifications';
         if (endpoint === '/organizer/contract') return 'organizer.contract';
         if (endpoint === '/organizer/contract/download') return 'organizer.contract.download';
+        if (endpoint === '/organizer/contract/sign') return 'organizer.contract.sign';
         if (endpoint === '/organizer/documents/upload') return 'organizer.documents.upload';
         if (endpoint === '/organizer/profile') return 'organizer.profile';
         if (endpoint === '/organizer/password') return 'organizer.password';
@@ -1059,7 +1141,9 @@ const BileteOnlineAPI = {
         if (endpoint.includes('/organizer/notifications/unread-count')) return 'organizer.notifications.unread-count';
         if (endpoint.includes('/organizer/notifications/mark-read')) return 'organizer.notifications.mark-read';
         if (endpoint.includes('/organizer/notifications/mark-all-read')) return 'organizer.notifications.mark-all-read';
+        if (endpoint === '/organizer/notifications/read-all') return 'organizer.notifications.read-all';
         if (endpoint.match(/\/organizer\/notifications\/\d+\/read$/)) return 'organizer.notifications.read';
+        if (endpoint.match(/\/organizer\/notifications\/\d+$/)) return 'organizer.notifications.delete';
         if (endpoint === '/organizer/notifications' || endpoint.includes('/organizer/notifications?')) return 'organizer.notifications';
 
         // Organizer dashboard
@@ -1081,8 +1165,6 @@ const BileteOnlineAPI = {
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/pos-sale/)) return 'organizer.event.leisure.pos-sale';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/shifts\/\d+/)) return 'organizer.event.leisure.shifts.item';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/shifts/)) return 'organizer.event.leisure.shifts.collection';
-        if (endpoint.match(/\/organizer\/venues\/\d+\/gates\/\d+/)) return 'organizer.venue-gates.item';
-        if (endpoint.match(/\/organizer\/venues\/\d+\/gates/)) return 'organizer.venue-gates.collection';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/products\/reorder/)) return 'organizer.event.leisure.products.reorder';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/products\/\d+/)) return 'organizer.event.leisure.products.item';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/products/)) return 'organizer.event.leisure.products.collection';
@@ -1092,6 +1174,34 @@ const BileteOnlineAPI = {
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/boat-rentals\/start/)) return 'organizer.event.leisure.rentals.start';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/boat-rentals\/\d+\/end/)) return 'organizer.event.leisure.rentals.end';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/boat-rentals\/\d+\/finalize/)) return 'organizer.event.leisure.rentals.finalize';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/upload-image$/)) return 'organizer.event.leisure.upload-image';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/issuers$/)) return 'organizer.event.leisure.issuers';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/payouts$/)) return 'organizer.event.leisure.payouts';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/settlement\/cumulative$/)) return 'organizer.event.leisure.settlement.cumulative';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/settlement$/)) return 'organizer.event.leisure.settlement';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/scans-detail$/)) return 'organizer.event.leisure.scans-detail';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/scans$/)) return 'organizer.event.leisure.scans';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/sales\/summary$/)) return 'organizer.event.leisure.sales.summary';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/sales\/range-csv$/)) return 'organizer.event.leisure.sales.range-csv';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/invoices$/)) return 'organizer.event.leisure.invoices.index';
+        if (endpoint.match(/^\/organizer\/leisure\/staff-checkins$/)) return 'organizer.leisure.staff.checkins';
+        if (endpoint.match(/^\/organizer\/leisure\/staff-export$/)) return 'organizer.leisure.staff.export';
+        if (endpoint.match(/^\/organizer\/leisure\/staff\/\d+$/)) return 'organizer.leisure.staff.item';
+        if (endpoint.match(/^\/organizer\/leisure\/staff$/)) return 'organizer.leisure.staff.collection';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/orders\/deletion-history$/)) return 'organizer.event.leisure.orders.deletion-history';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/orders\/\d+$/)) {
+            return method === 'DELETE' ? 'organizer.event.leisure.orders.destroy' : 'organizer.event.leisure.orders.show';
+        }
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/orders$/)) return 'organizer.event.leisure.orders.index';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/tickets\/\d+\/manual-checkin$/)) return 'organizer.event.leisure.tickets.manual-checkin';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/weather$/)) return 'organizer.event.leisure.weather';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/dashboard\/compare$/)) return 'organizer.event.leisure.dashboard.compare';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/cashier\/current$/)) return 'organizer.event.leisure.cashier.current';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/cashier\/open$/)) return 'organizer.event.leisure.cashier.open';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/cashier\/close$/)) return 'organizer.event.leisure.cashier.close';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/cashier\/sessions/)) return 'organizer.event.leisure.cashier.sessions';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/cashier\/sales-csv/)) return 'organizer.event.leisure.cashier.sales-csv';
+        if (endpoint.match(/\/organizer\/orders\/\d+\/generate-invoice$/)) return 'organizer.orders.generate-invoice';
         if (endpoint === '/organizer/me/active-shift') return 'organizer.me.active-shift';
 
         if (endpoint.match(/\/organizer\/events\/\d+\/analytics/)) return 'organizer.event.analytics';
@@ -1100,6 +1210,7 @@ const BileteOnlineAPI = {
         if (endpoint.match(/\/organizer\/events\/\d+\/milestones\/\d+$/)) return 'organizer.event.milestone';
         if (endpoint.match(/\/organizer\/events\/\d+\/milestones$/)) return 'organizer.event.milestones';
         if (endpoint.match(/\/organizer\/events\/\d+\/images$/)) return 'organizer.event.images';
+        if (endpoint.match(/\/organizer\/events\/\d+\/staff-report/)) return 'organizer.event.staff-report';
         if (endpoint.match(/\/organizer\/events\/\d+\/participants\/export$/)) return 'organizer.event.participants.export';
         if (endpoint.match(/\/organizer\/events\/\d+\/participants$/)) return 'organizer.event.participants';
         if (endpoint.match(/\/organizer\/events\/\d+\/check-in\//)) return 'organizer.event.checkin';
@@ -1122,6 +1233,10 @@ const BileteOnlineAPI = {
         if (endpoint === '/organizer/payouts' || endpoint.includes('/organizer/payouts?')) return 'organizer.payouts';
 
         // Organizer promo codes
+        if (endpoint.match(/\/organizer\/promo-codes\/\d+\/activate$/)) return 'organizer.promo-code.activate';
+        if (endpoint.match(/\/organizer\/promo-codes\/\d+\/deactivate$/)) return 'organizer.promo-code.deactivate';
+        if (endpoint.match(/\/organizer\/promo-codes\/\d+\/stats$/)) return 'organizer.promo-code.stats';
+        if (endpoint.match(/\/organizer\/promo-codes\/\d+\/usage$/)) return 'organizer.promo-code.usage';
         if (endpoint.match(/\/organizer\/promo-codes\/\d+$/)) return 'organizer.promo-code';
         if (endpoint === '/organizer/promo-codes' || endpoint.includes('/organizer/promo-codes?')) return 'organizer.promo-codes';
 
@@ -1132,6 +1247,8 @@ const BileteOnlineAPI = {
         if (endpoint === '/organizer/team/remove') return 'organizer.team.remove';
         if (endpoint === '/organizer/team/resend-invite') return 'organizer.team.resend-invite';
         if (endpoint === '/organizer/team/resend-all-invites') return 'organizer.team.resend-all-invites';
+        if (endpoint === '/organizer/team/activate') return 'organizer.team.activate';
+        if (endpoint === '/organizer/team/reset-password') return 'organizer.team.reset-password';
 
         // Organizer billing/invoices
         if (endpoint.match(/\/organizer\/invoices\/\d+\/pdf$/)) return 'organizer.invoice.pdf';
@@ -1190,6 +1307,7 @@ const BileteOnlineAPI = {
         if (endpoint === '/organizer/services/email-audiences' || endpoint.includes('/organizer/services/email-audiences?')) return 'organizer.services.email-audiences';
         if (endpoint.match(/\/organizer\/services\/orders\/[^\/\?]+\/pay$/)) return 'organizer.services.orders.pay';
         if (endpoint.match(/\/organizer\/services\/orders\/[^\/\?]+\/cancel$/)) return 'organizer.services.orders.cancel';
+        if (endpoint.match(/\/organizer\/services\/orders\/[^\/\?]+\/tracking-pixels$/)) return 'organizer.services.orders.tracking-pixels';
         if (endpoint.match(/\/organizer\/services\/orders\/[^\/\?]+$/)) return 'organizer.services.orders.show';
         if (endpoint === '/organizer/services/orders' || endpoint.includes('/organizer/services/orders?')) return 'organizer.services.orders';
 
@@ -1200,6 +1318,8 @@ const BileteOnlineAPI = {
      * Extract params from endpoint for proxy
      */
     getProxyParams(endpoint) {
+        const am = this._amRoute(endpoint);
+        if (am) return am.id ? 'id=' + encodeURIComponent(am.id) : '';
         // Extract event ID + optional shift ID from leisure shifts CRUD
         const leisureShiftMatch = endpoint.match(/^\/organizer\/events\/(\d+)\/leisure\/shifts\/(\d+)/);
         if (leisureShiftMatch) {
@@ -1224,6 +1344,30 @@ const BileteOnlineAPI = {
         if (venueGatesMatch) {
             return `venue=${encodeURIComponent(venueGatesMatch[1])}`;
         }
+        // Extract order ID from /organizer/orders/{id}/generate-invoice (POS invoice)
+        const genInvoiceMatch = endpoint.match(/\/organizer\/orders\/(\d+)\/generate-invoice$/);
+        if (genInvoiceMatch) {
+            return `id=${encodeURIComponent(genInvoiceMatch[1])}`;
+        }
+
+        // Extract the person's id from the venue staff endpoints
+        const venueStaffMatch = endpoint.match(/^\/organizer\/leisure\/staff\/(\d+)$/);
+        if (venueStaffMatch) {
+            return `id=${encodeURIComponent(venueStaffMatch[1])}`;
+        }
+
+        // Extract event ID + order ID from the venue's order detail and deletion
+        const venueOrderMatch = endpoint.match(/^\/organizer\/events\/(\d+)\/leisure\/orders\/(\d+)/);
+        if (venueOrderMatch) {
+            return `event=${encodeURIComponent(venueOrderMatch[1])}&order_id=${encodeURIComponent(venueOrderMatch[2])}`;
+        }
+
+        // Extract event ID + ticket ID from the venue's manual check-in
+        const venueCheckinMatch = endpoint.match(/^\/organizer\/events\/(\d+)\/leisure\/tickets\/(\d+)\/manual-checkin/);
+        if (venueCheckinMatch) {
+            return `event=${encodeURIComponent(venueCheckinMatch[1])}&ticket_id=${encodeURIComponent(venueCheckinMatch[2])}`;
+        }
+
         // Extract event ID from leisure organizer endpoints
         const leisureMatch = endpoint.match(/^\/organizer\/events\/(\d+)\/leisure\//);
         if (leisureMatch) {
@@ -1409,6 +1553,12 @@ const BileteOnlineAPI = {
             return `event_id=${encodeURIComponent(eventId)}`;
         }
 
+        // Organizer event staff report - extract event ID
+        const organizerEventStaffReportMatch = endpoint.match(/\/organizer\/events\/(\d+)\/staff-report/);
+        if (organizerEventStaffReportMatch) {
+            return `event_id=${encodeURIComponent(organizerEventStaffReportMatch[1])}`;
+        }
+
         // Organizer event goals - extract event ID and optional goal ID
         const organizerEventGoalMatch = endpoint.match(/\/organizer\/events\/(\d+)\/goals\/(\d+)$/);
         if (organizerEventGoalMatch) {
@@ -1482,7 +1632,7 @@ const BileteOnlineAPI = {
         }
 
         // Organizer promo code endpoint - extract code ID
-        const organizerPromoCodeMatch = endpoint.match(/\/organizer\/promo-codes\/(\d+)$/);
+        const organizerPromoCodeMatch = endpoint.match(/\/organizer\/promo-codes\/(\d+)(?:\/(?:activate|deactivate|stats|usage))?$/);
         if (organizerPromoCodeMatch) {
             return `code_id=${encodeURIComponent(organizerPromoCodeMatch[1])}`;
         }
@@ -1500,7 +1650,7 @@ const BileteOnlineAPI = {
         }
 
         // Organizer notification read - extract notification ID
-        const organizerNotificationReadMatch = endpoint.match(/\/organizer\/notifications\/(\d+)\/read$/);
+        const organizerNotificationReadMatch = endpoint.match(/\/organizer\/notifications\/(\d+)(?:\/read)?$/);
         if (organizerNotificationReadMatch) {
             return `id=${encodeURIComponent(organizerNotificationReadMatch[1])}`;
         }
@@ -3711,6 +3861,10 @@ const BileteOnlineAuth = {
 
         // Don't show if already logged in
         if (this.isLoggedIn()) return;
+
+        // v2 pages (header #hdr) show the invite in their own design (sign-up form); this Tailwind banner would
+        // land unstyled at the top of the page there
+        if (document.getElementById('hdr')) return;
 
         // Create banner if it doesn't exist
         let banner = document.getElementById('referral-banner');

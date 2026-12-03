@@ -166,7 +166,7 @@ Ce măsurăm la lansarea treptată: cât de des se apasă „Vezi coșul complet
 4. Urmărire după lansare: mutări reușite / eșuate, locuri pierdute, plăți eșuate la 3-D Secure pe comenzile cu locuri (înainte și după).
 5. Comutator de oprire: dacă apare o problemă, revine la comportamentul de azi (fără banner pentru locuri), fără deploy.
 
-## 6. Cum măsurăm rezultatul
+## 9. Cum măsurăm rezultatul
 
 Pe telefon, înainte și după (sau între cele două jumătăți):
 - vizite pe pagina evenimentului → coș (azi 4,0%);

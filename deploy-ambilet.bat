@@ -82,7 +82,7 @@ echo %DATE% %TIME% > .deploy-timestamp
 
 :: Unique token for THIS deploy, written to a web-readable file. After pushing we
 :: poll ambilet.ro for it, so we know cPanel's auto-pull has actually landed
-:: before we reset OPcache. The old code just slept 8 seconds and reset blindly —
+:: before we reset OPcache. The old code just slept 8 seconds and reset blindly ?
 :: when the pull took longer, the reset flushed the cache while the OLD files
 :: were still on disk, PHP re-cached the old bytecode, and the deploy looked like
 :: it did nothing until you ran the script a second time.
