@@ -60,10 +60,10 @@ include 'includes/head.php';
         <h2 class="rv-inv__h" id="rv-inv-title">Și tu ai avut un an pe scenă.</h2>
         <p class="rv-inv__p">Îți facem povestea lui din biletele tale de pe AmBilet: serile, sălile, artiștii, animate și cu muzică. Durează câteva secunde.</p>
         <ul class="rv-inv__models" aria-label="Patru modele din care alegi">
-            <li><i class="t1"></i><span>Povestea anului</span></li>
-            <li><i class="t2"></i><span>Bonul anului</span></li>
-            <li><i class="t3"></i><span>Afișul meu</span></li>
-            <li><i class="t4"></i><span>Pașaportul meu</span></li>
+            <li><i class="t1"></i><span>Povestea mea</span></li>
+            <li><i class="t2"></i><span>Contabil eveniment</span></li>
+            <li><i class="t3"></i><span>Festivalul meu</span></li>
+            <li><i class="t4"></i><span>Oriunde, spectator</span></li>
         </ul>
         <a class="rx-btn rx-btn--primary rv-inv__go" href="/cont/recap">Vreau recap-ul meu
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>

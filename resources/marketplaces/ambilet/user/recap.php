@@ -30,10 +30,10 @@ $recapYear = (int) date('Y');
 
         <div class="rp" id="recap-main" hidden>
             <div class="rp-pick" role="radiogroup" aria-label="Modelul recap-ului">
-                <button type="button" role="radio" aria-checked="true" data-model="A"><i class="th ta"></i><b>Povestea anului</b><span>Capitolele anului tău</span></button>
-                <button type="button" role="radio" aria-checked="false" data-model="B"><i class="th tb"></i><b>Bonul anului</b><span>Toate serile, la bon</span></button>
-                <button type="button" role="radio" aria-checked="false" data-model="C"><i class="th tc"></i><b>Afișul meu</b><span>Festivalul tău</span></button>
-                <button type="button" role="radio" aria-checked="false" data-model="D"><i class="th td"></i><b>Pașaportul meu</b><span>Ștampilele anului</span></button>
+                <button type="button" role="radio" aria-checked="true" data-model="A"><i class="th ta"></i><b>Povestea mea</b><span>Capitolele anului tău</span></button>
+                <button type="button" role="radio" aria-checked="false" data-model="B"><i class="th tb"></i><b>Contabil eveniment</b><span>Toate serile, la bon</span></button>
+                <button type="button" role="radio" aria-checked="false" data-model="C"><i class="th tc"></i><b>Festivalul meu</b><span>Festivalul tău</span></button>
+                <button type="button" role="radio" aria-checked="false" data-model="D"><i class="th td"></i><b>Oriunde, spectator</b><span>Ștampilele anului</span></button>
             </div>
 
             <div class="rp-stage">
@@ -48,7 +48,7 @@ $recapYear = (int) date('Y');
                         <label class="rp-sw"><input type="checkbox" id="recap-hide-places"><span>Ascunde sălile și orașele</span></label>
                         <button type="button" class="ab-btn primary" id="recap-wa">Trimite pe WhatsApp</button>
                         <button type="button" class="ab-btn" id="recap-copy">Copiază linkul</button>
-                        <p class="rp-note" id="recap-share-note">Linkul arată recap-ul animat, cu piesa artistului tău, oricui îl deschide.</p>
+                        <p class="rp-note" id="recap-share-note"></p>
                         <div class="rp-soon"><b>Story pentru Instagram și Facebook</b><span>Video-ul vertical, gata de pus pe story, vine în curând.</span></div>
                     </div>
                 </div>

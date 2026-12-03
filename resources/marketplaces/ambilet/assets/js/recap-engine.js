@@ -259,7 +259,7 @@
 
 
 
-  const BUILD={A:()=>renumber(buildA()),B:buildB,C:buildC,D:buildD};
+  const BUILD={A:()=>buildA().map(sl=>({...sl, html:sl.html.replace(/Capitolul \d+: /,'')})),B:buildB,C:buildC,D:buildD};
   // datele de la server → forma folosită de modele
   function prep(r){
     const d=Object.assign({},r);

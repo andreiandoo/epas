@@ -400,3 +400,11 @@
 .rcp .mq__in span{font:600 2.8cqw/1 var(--font);color:rgba(255,255,255,.7)}
 @keyframes rcp-mqblink{50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.rcp .mq::after{animation:none}.rcp .cmap__sq img{animation:none;opacity:1}}
+
+/* punctele și traseul deasupra plăcilor hărții */
+.rcp .cmap + svg{position:relative;z-index:1}
+/* subtitlurile din genericul final, mai strânse */
+.rcp .roll .grp small{letter-spacing:.08em}
+/* bonul iese din fanta imprimantei: hârtia e în fața capacului, cu marginea de jos în fantă */
+.rcp .B .paper2{z-index:7;bottom:calc(177.8cqw - 115.9cqw)}
+.rcp .B .printer .slot{left:3cqw;right:3cqw}
