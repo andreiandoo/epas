@@ -25,6 +25,33 @@
     // pv_distrugere). Decont / organizer_contract come through their own
     // admin flows and shouldn't be deletable here.
     $deletableTypes = \App\Models\EventGeneratedDocument::FISCAL_TYPES;
+
+    // Depunerile la primărie ale evenimentului, ca Șterge / Regenerează să
+    // ceară a doua confirmare pe un document deja depus sau înregistrat.
+    $fiscalFilings = [];
+    try {
+        $fiscalFilings = app(\App\Services\Marketplace\EventDocumentFilingService::class)
+            ->currentFilings([$event->id])[$event->id] ?? [];
+    } catch (\Throwable $e) {
+        report($e);
+    }
+    $filingNotice = function (?string $type, $createdAt) use ($fiscalFilings): ?string {
+        $filing = $type ? ($fiscalFilings[$type] ?? null) : null;
+        if (!$filing || !$createdAt) {
+            return null;
+        }
+        $generatedAt = \Illuminate\Support\Carbon::parse($createdAt)->format('Y-m-d H:i:s');
+        if (!\App\Services\Marketplace\EventDocumentFilingService::covers($filing, $generatedAt)) {
+            return null;
+        }
+        if (!empty($filing['registration_number'])) {
+            return 'Acest document a fost deja înregistrat la primărie (nr. ' . $filing['registration_number']
+                . (!empty($filing['registration_date']) ? ' din ' . $filing['registration_date'] : '') . ').';
+        }
+
+        return 'Acest document a fost deja depus la primărie (' . ($filing['method_label'] ?? 'depus')
+            . ', ' . \Illuminate\Support\Carbon::parse($filing['filed_at'])->format('d.m.Y') . ').';
+    };
     foreach ($eventGeneratedDocs as $doc) {
         $template = $doc->template;
         $docType = $template?->type;
@@ -43,6 +70,7 @@
             'icon' => 'doc',
             'fiscal_doc_id' => $doc->id,
             'fiscal_source' => 'event',
+            'filing_notice' => in_array($docType, $deletableTypes, true) ? $filingNotice($docType, $doc->created_at) : null,
             'can_delete' => in_array($docType, $deletableTypes, true),
             'template_name' => $template?->name ?? 'documentul',
         ]);
@@ -83,6 +111,7 @@
             // se șterg și se regenerează la fel ca cele generate din tab.
             'fiscal_doc_id' => $doc->id,
             'fiscal_source' => 'organizer',
+            'filing_notice' => in_array($doc->document_type, $deletableTypes, true) ? $filingNotice($doc->document_type, $doc->created_at) : null,
             'can_delete' => in_array($doc->document_type, $deletableTypes, true),
             'template_name' => $doc->title ?? 'documentul',
             // La descărcare, deconturile primesc numele cu seria AmBilet
@@ -221,12 +250,16 @@
                         $docApi = '/marketplace/api/events/' . $event->id . '/generated-document/' . $item['fiscal_doc_id'];
                         $docQs = '?source=' . $item['fiscal_source'];
                         $docName = addslashes($item['template_name']);
+                        // A doua confirmare pentru un document deja depus / înregistrat.
+                        $filedCheck = !empty($item['filing_notice'])
+                            ? " && confirm(" . e(json_encode($item['filing_notice'] . ' Documentul depus va fi șters definitiv. Confirmi a doua oară că vrei să continui?', JSON_UNESCAPED_UNICODE)) . ")"
+                            : '';
                     @endphp
                     <button
                         type="button"
                         x-data="{ loading: false }"
                         x-on:click="
-                            if (!confirm('{{ $docName }} va fi generat din nou cu datele de acum, iar documentul actual va fi șters. Continui?')) return;
+                            if (!(confirm('{{ $docName }} va fi generat din nou cu datele de acum, iar documentul actual va fi șters. Continui?'){!! $filedCheck !!})) return;
                             loading = true;
                             fetch('{{ $docApi }}/regenerate{{ $docQs }}', {
                                 method: 'POST',
@@ -256,7 +289,7 @@
                         type="button"
                         x-data="{ loading: false }"
                         x-on:click="
-                            if (!confirm('Ești sigur? {{ $docName }} va fi șters definitiv (fișier + înregistrare) și vei putea apoi genera unul nou.')) return;
+                            if (!(confirm('Ești sigur? {{ $docName }} va fi șters definitiv (fișier + înregistrare) și vei putea apoi genera unul nou.'){!! $filedCheck !!})) return;
                             loading = true;
                             fetch('{{ $docApi }}{{ $docQs }}', {
                                 method: 'DELETE',
