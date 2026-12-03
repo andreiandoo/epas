@@ -200,6 +200,7 @@ class EventAnalyticsService
         // Calendar days (an event later today is 0 days away, not a fraction)
         $daysUntil = $startDate ? (int) now()->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse($startDate)->startOfDay(), false) : 0;
         $statusLabel = $isMarketplace ? $event->status : ($event->status_label ?? $event->status);
+        $statusLabel = $statusLabel ? __($statusLabel) : null;
 
         return [
             'revenue' => [
@@ -557,16 +558,23 @@ class EventAnalyticsService
                   ->orWhereNull('created_at');
             })
             ->whereNotNull('city')
-            ->selectRaw("
-                city,
-                country_code,
-                COUNT(*) as tickets,
-                SUM(event_value) as revenue
-            ")
-            ->groupBy('city', 'country_code')
-            ->orderByDesc('tickets')
-            ->limit($limit)
-            ->get();
+            ->orderBy('id')
+            ->get(['id', 'order_id', 'city', 'country_code', 'event_value']);
+
+        // One purchase per order (the purchase event can be recorded several times), at its first location
+        $byOrder = [];
+        foreach ($locations as $row) {
+            $byOrder[$row->order_id ? 'o' . $row->order_id : 'r' . $row->id] ??= $row;
+        }
+        $grouped = [];
+        foreach ($byOrder as $row) {
+            $key = $row->city . '|' . $row->country_code;
+            $grouped[$key] ??= (object) ['city' => $row->city, 'country_code' => $row->country_code, 'tickets' => 0, 'revenue' => 0.0];
+            $grouped[$key]->tickets++;
+            $grouped[$key]->revenue += (float) $row->event_value;
+        }
+        usort($grouped, fn ($a, $b) => $b->tickets <=> $a->tickets ?: $b->revenue <=> $a->revenue);
+        $locations = collect(array_slice($grouped, 0, $limit));
 
         // Get country names
         $countryNames = [
@@ -587,8 +595,8 @@ class EventAnalyticsService
                 'country' => $country,
                 'country_code' => $countryCode,
                 'flag' => $flags[$countryCode] ?? $flags[$country] ?? '🌍',
-                'tickets' => $loc->tickets,
-                'revenue' => $loc->revenue ?? 0,
+                'tickets' => $loc->tickets, // orders, one per order
+                'revenue' => round($loc->revenue ?? 0, 2),
             ];
         })->toArray();
     }

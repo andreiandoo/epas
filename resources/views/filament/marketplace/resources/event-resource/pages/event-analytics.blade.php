@@ -406,13 +406,13 @@
                 <div class="space-y-3">
                     <template x-for="l in topLocations" :key="l.city">
                         <div class="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                            <div class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xl" x-text="l.flag"></div>
+                            <div class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center font-mono text-[11px] font-bold tracking-wide text-gray-600 dark:text-gray-300" x-text="countryCode(l)"></div>
                             <div class="flex-1">
                                 <div class="text-sm font-medium text-gray-800 dark:text-gray-200" x-text="l.city"></div>
                                 <div class="text-xs text-gray-400" x-text="l.country"></div>
                             </div>
                             <div class="text-right">
-                                <div class="text-sm font-semibold text-gray-900 dark:text-white" x-text="l.tickets.toLocaleString('ro-RO') + ' ' + (l.tickets === 1 ? @js(__('bilet')) : @js(__('bilete')))"></div>
+                                <div class="text-sm font-semibold text-gray-900 dark:text-white" x-text="l.tickets.toLocaleString('ro-RO') + ' ' + (l.tickets === 1 ? @js(__('comandă')) : @js(__('comenzi')))"></div>
                                 <div class="text-xs text-gray-400" x-text="formatCurrency(l.revenue)"></div>
                             </div>
                         </div>
@@ -1183,7 +1183,14 @@
                             <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-700/50">
                                 <div class="text-xs text-gray-500 mb-2">{{ __('Location') }}</div>
                                 <div class="flex items-center gap-2">
-                                    <span class="text-lg">{{ $this->selectedBuyer['location']['flag'] ?? '🌍' }}</span>
+                                    @php
+                                        $buyerCc = strtoupper((string) ($this->selectedBuyer['location']['country_code'] ?? ''));
+                                        if ($buyerCc === '' && ! empty($this->selectedBuyer['location']['flag'])) {
+                                            // Flag emoji = two regional-indicator letters
+                                            $buyerCc = implode('', array_map(fn ($ch) => ($o = mb_ord($ch)) >= 0x1F1E6 && $o <= 0x1F1FF ? chr($o - 0x1F1E6 + 65) : '', mb_str_split($this->selectedBuyer['location']['flag'])));
+                                        }
+                                    @endphp
+                                    <span class="font-mono text-[11px] font-bold tracking-wide text-gray-600 dark:text-gray-300 px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-600">{{ $buyerCc ?: '—' }}</span>
                                     <span class="text-sm text-gray-700 dark:text-gray-300">{{ $this->selectedBuyer['location']['city'] ?? __('Necunoscut') }}</span>
                                 </div>
                             </div>
@@ -1280,7 +1287,7 @@
                     <div class="p-2 max-h-64 overflow-y-auto">
                         <template x-for="(a, i) in liveActivities" :key="i">
                             <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors">
-                                <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg" x-text="a.flag"></div>
+                                <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-mono text-[10px] font-bold text-slate-600" x-text="countryCode(a)"></div>
                                 <div class="flex-1 min-w-0">
                                     <div class="text-sm text-slate-800 truncate" x-text="a.action"></div>
                                     <div class="text-xs text-slate-400" x-text="a.city + ', ' + a.country"></div>
@@ -1298,7 +1305,7 @@
                         <template x-for="l in topLocations.slice(0, 5)" :key="l.city">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
-                                    <span x-text="l.flag"></span>
+                                    <span class="font-mono text-[10px] font-bold text-slate-500 w-6" x-text="countryCode(l)"></span>
                                     <span class="text-sm text-slate-600" x-text="l.city"></span>
                                 </div>
                                 <div class="flex items-center gap-2">
@@ -1569,6 +1576,14 @@
                 },
 
                 // Sales stop at the event: never forecast past it (an event today has 1 day left)
+                // Two-letter country code instead of the flag emoji (from country_code, else read back from the flag)
+                countryCode(x) {
+                    const code = String(x?.country_code || '').trim().toUpperCase();
+                    if (/^[A-Z]{2}$/.test(code)) return code;
+                    const letters = [...String(x?.flag || '')].map((c) => c.codePointAt(0)).filter((p) => p >= 0x1F1E6 && p <= 0x1F1FF).map((p) => String.fromCharCode(p - 0x1F1E6 + 65)).join('');
+                    return letters.length === 2 ? letters : '—';
+                },
+
                 forecastDays(days) {
                     const left = Number(this.overview?.event?.days_until);
                     return Number.isFinite(left) ? Math.max(1, Math.min(days, left + 1)) : days;

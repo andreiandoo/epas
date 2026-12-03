@@ -5215,5 +5215,7 @@
     "No tracking occurs without explicit user consent via your cookie consent banner.": "Nu se face nicio urmărire fără consimțământul explicit al utilizatorului prin bannerul de cookie-uri.",
     "Online": "Online",
     "Offline": "Offline",
-    "Tax Report: :event": "Raport fiscal: :event"
+    "Tax Report: :event": "Raport fiscal: :event",
+    "On Sale": "În vânzare",
+    "Door Sales": "Doar la intrare"
 }

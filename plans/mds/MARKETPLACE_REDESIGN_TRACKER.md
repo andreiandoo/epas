@@ -340,3 +340,4 @@ Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 
 - [x] Analytics: suma pe surse de trafic (7,7K + 515 + 215 RON) depășește venitul total (7,1K RON) — atribuirea pe surse numără altfel decât totalul.
 - [x] Analytics: prognoza arată „următoarele 7 zile” și pentru un eveniment care are loc azi, cu încasări 0 RON dar +26 / +60 bilete.
 - Reparat Analytics: fiecare comandă numărată o dată pe surse (evenimentul purchase se înregistra de mai multe ori), la sursa primei achiziții; încasările din prognoză erau adunate ca text (0 RON); prognoza se oprește la data evenimentului; zilele până la eveniment calendaristice; date, numere și texte în limba panoului; inițiala sursei în loc de emoji.
+- [x] Analytics: steagurile (top locații, fereastra globului, fișa cumpărătorului) înlocuite cu codul țării; top locații numără o comandă o dată (era fiecare înregistrare purchase, afișată ca „bilete”); statusul evenimentului tradus („On Sale”).
