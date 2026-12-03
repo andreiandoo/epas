@@ -2076,242 +2076,181 @@ const EventPage = {
      * Render all artists in the artist section
      */
     renderArtists(artists) {
-        if (!artists || !artists.length) return;
+        artists = (artists || []).filter(Boolean);
+        if (!artists.length) return;
         document.getElementById(this.elements.artistSection).style.display = 'block';
 
-        var socialIcons = {
-            facebook: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
-            instagram: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>',
-            tiktok: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
-            youtube: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
-            spotify: '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>',
-            website: '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>'
+        var esc = this.escapeHtml.bind(this);
+        var ICO = {
+            facebook: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.07C24 5.45 18.63.07 12 .07S0 5.45 0 12.07c0 5.99 4.39 10.95 10.13 11.85v-8.38H7.08v-3.47h3.05V9.43c0-3.01 1.79-4.67 4.53-4.67 1.31 0 2.69.24 2.69.24v2.95h-1.51c-1.49 0-1.96.93-1.96 1.87v2.25h3.33l-.53 3.47h-2.8v8.38C19.61 23.03 24 18.06 24 12.07z"/></svg>',
+            instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
+            tiktok: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
+            youtube: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.19a3 3 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3 3 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3 3 0 0 0 2.12 2.14c1.87.5 9.38.5 9.38.5s7.5 0 9.38-.5a3 3 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>',
+            website: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg>',
+            spotify: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.52 17.34c-.24.36-.66.48-1.02.24-2.82-1.74-6.36-2.1-10.56-1.14-.42.12-.78-.18-.9-.54-.12-.42.18-.78.54-.9 4.56-1.02 8.52-.6 11.64 1.32.42.18.48.66.3 1.02zm1.44-3.3c-.3.42-.84.6-1.26.3-3.24-1.98-8.16-2.58-11.94-1.38-.48.12-1.02-.12-1.14-.6-.12-.48.12-1.02.6-1.14C9.6 9.9 15 10.56 18.72 12.84c.36.18.54.78.24 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.3c-.6.18-1.2-.18-1.38-.72-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.72 1.62.54.3.72 1.02.42 1.56-.3.42-1.02.6-1.56.3z"/></svg>',
+            arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+            star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>'
         };
-        var socialColors = {
-            facebook: 'hover:text-[#1877F2]',
-            instagram: 'hover:text-[#E4405F]',
-            tiktok: 'hover:text-black',
-            youtube: 'hover:text-[#FF0000]',
-            spotify: 'hover:text-[#1DB954]',
-            website: 'hover:text-primary'
-        };
+        var LABEL = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', website: 'Website' };
 
-        // Helpers shared across the layout modes below.
-        function buildStatusBadge(artist, compact) {
-            var starSvg = '<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
-            var pad = compact ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-xs';
-            if (artist.is_headliner === true) {
-                return '<span class="inline-flex items-center gap-1 ' + pad + ' font-bold text-white rounded-full bg-gradient-to-r from-amber-500 to-amber-600 shadow-sm">' + starSvg + 'HEADLINER</span>';
-            }
-            if (artist.is_co_headliner === true) {
-                return '<span class="inline-flex items-center gap-1 ' + pad + ' font-bold rounded-full bg-secondary/10 text-secondary">' + starSvg + 'CO-HEADLINER</span>';
-            }
+        function plain(html) {
+            var d = document.createElement('div');
+            d.innerHTML = html || '';
+            return (d.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+        function norm(a) {
+            var links = a.social_links || {};
+            return {
+                name: a.name || '',
+                url: a.slug ? '/artist/' + encodeURIComponent(a.slug) : '',
+                img: a.image_url || a.image || '',
+                bio: plain(a.bio || a.description),
+                spotify: links.spotify || '',
+                links: links,
+                head: a.is_headliner === true,
+                co: a.is_co_headliner === true
+            };
+        }
+        // Linkurile sociale stau separat de linkul spre profil (nu se pot pune <a> în <a>)
+        function socials(x) {
+            var h = '';
+            ['facebook', 'instagram', 'tiktok', 'youtube', 'website'].forEach(function(k) {
+                if (x.links[k]) h += '<a href="' + esc(x.links[k]) + '" target="_blank" rel="noopener noreferrer" aria-label="' + LABEL[k] + '" title="' + LABEL[k] + '">' + ICO[k] + '</a>';
+            });
+            return h ? '<div class="ev-st__soc">' + h + '</div>' : '';
+        }
+        function badge(x) {
+            if (x.head) return '<span class="ev-st__hl">' + ICO.star + 'Headliner</span>';
+            if (x.co) return '<span class="ev-st__hl ev-st__hl--co">' + ICO.star + 'Co-headliner</span>';
             return '';
         }
-
-        function buildSocialLinksHtml(artist, compact) {
-            var socialLinks = artist.social_links || {};
-            if (!Object.keys(socialLinks).length) return '';
-            var padClass = compact ? 'p-1.5' : 'p-2';
-            var gapClass = compact ? 'gap-2' : 'gap-3';
-            var html = '<div class="flex items-center flex-wrap ' + gapClass + '">';
-            for (var platform in socialLinks) {
-                if (socialLinks.hasOwnProperty(platform) && socialIcons[platform]) {
-                    html += '<a href="' + socialLinks[platform] + '" target="_blank" rel="noopener noreferrer" class="' + padClass + ' text-muted transition-colors rounded-full bg-surface ' + (socialColors[platform] || 'hover:text-primary') + '" title="' + platform.charAt(0).toUpperCase() + platform.slice(1) + '">' + socialIcons[platform] + '</a>';
-                }
-            }
-            html += '</div>';
-            return html;
+        function buttons(x, small, label) {
+            var c = small ? ' ev-st__btn--sm' : '';
+            var h = '';
+            if (x.spotify) h += '<a class="ev-st__btn ev-st__btn--spot' + c + '" href="' + esc(x.spotify) + '" target="_blank" rel="noopener noreferrer">' + ICO.spotify + (small ? 'Spotify' : 'Ascultă pe Spotify') + '</a>';
+            if (x.url) h += '<a class="ev-st__btn ev-st__btn--glass' + c + '" href="' + x.url + '">' + (label || 'Profil') + ICO.arrow + '</a>';
+            return h ? '<div class="ev-st__acts">' + h + '</div>' : '';
+        }
+        function nameEl(x, tag, cls) {
+            var n = esc(x.name);
+            return '<' + tag + ' class="' + cls + '">' + (x.url ? '<a href="' + x.url + '">' + n + '</a>' : n) + '</' + tag + '>';
+        }
+        function bg(x) {
+            return x.img ? '<div class="ev-st__bg" style="background-image:url(\'' + esc(x.img).replace(/\(/g, '%28').replace(/\)/g, '%29') + '\')"></div>' : '';
+        }
+        function hero(x) {
+            return '<article class="ev-st__hero' + (x.img ? '' : ' is-noimg') + '">' + bg(x) +
+                '<div class="ev-st__heroTxt">' +
+                    '<span class="ev-st__eyebrow">Pe scenă</span>' + badge(x) +
+                    nameEl(x, 'h3', 'ev-st__heroName') +
+                    (x.bio ? '<p class="ev-st__clamp3">' + esc(x.bio) + '</p>' : '') +
+                    buttons(x, false, 'Profilul artistului') + socials(x) +
+                '</div></article>';
+        }
+        function tall(x, cls) { // poză pe toată înălțimea, textul peste poză
+            return '<article class="' + cls + (x.img ? '' : ' is-noimg') + '">' + bg(x) +
+                '<div class="ev-st__tallTxt">' + badge(x) + nameEl(x, 'h3', 'ev-st__tallName') +
+                    (x.bio ? '<p class="ev-st__clamp2">' + esc(x.bio) + '</p>' : '') +
+                    '<div class="ev-st__row">' + buttons(x, true) + socials(x) + '</div>' +
+                '</div></article>';
+        }
+        function card(x) {
+            var img = x.img ? '<img src="' + esc(x.img) + '" alt="' + esc(x.name) + '" loading="lazy">' : '';
+            return '<article class="ev-st__card">' +
+                (x.url ? '<a class="ev-st__cardImg" href="' + x.url + '" tabindex="-1" aria-hidden="true">' + img + '</a>' : '<div class="ev-st__cardImg">' + img + '</div>') +
+                (badge(x) ? '<div class="ev-st__cardBadge">' + badge(x) + '</div>' : '') +
+                '<div class="ev-st__cardBody">' + nameEl(x, 'h4', 'ev-st__cardName') +
+                    (x.bio ? '<p class="ev-st__clamp3">' + esc(x.bio) + '</p>' : '') +
+                    '<div class="ev-st__cardFoot">' + (x.url ? '<a class="ev-st__more" href="' + x.url + '">Profil' + ICO.arrow + '</a>' : '<span></span>') + socials(x) + '</div>' +
+                '</div></article>';
+        }
+        function mini(x) {
+            var img = x.img ? '<img src="' + esc(x.img) + '" alt="' + esc(x.name) + '" loading="lazy">' : '';
+            return '<article class="ev-st__mini">' +
+                (x.url ? '<a class="ev-st__miniImg" href="' + x.url + '" tabindex="-1" aria-hidden="true">' + img + '</a>' : '<div class="ev-st__miniImg">' + img + '</div>') +
+                '<div class="ev-st__miniBody">' + badge(x) + nameEl(x, 'h4', 'ev-st__cardName') +
+                    (x.url ? '<a class="ev-st__more" href="' + x.url + '">Profil' + ICO.arrow + '</a>' : '') +
+                '</div></article>';
+        }
+        function head(n) {
+            return '<div class="ev-st__head"><div><span class="ev-st__eyebrow">Pe scenă</span><h3>Cine urcă pe scenă</h3></div><b>' + n + ' artiști</b></div>';
         }
 
-        // Dynamic layout by count:
-        //  1        → full-row hero card with description + CTA (unchanged look)
-        //  2        → two side-by-side compact cards (image + short desc + CTA)
-        //  3+       → responsive grid of image-name cards (no description)
-        var count = artists.length;
-        var mode = count === 1 ? 'single' : (count === 2 ? 'duo' : 'grid');
-        var allHtml = '';
-        var i, artist, artistImage, artistLink, artistDescription, isHeadliner;
+        var list = artists.map(norm);
+        var count = list.length;
+        var heads = list.filter(function(x) { return x.head; });
+        var html;
 
-        if (mode === 'single') {
-            artist = artists[0];
-            artistImage = artist.image_url || artist.image || '/assets/images/default-artist.png';
-            artistLink = artist.slug ? '/artist/' + artist.slug : '#';
-            artistDescription = artist.bio || artist.description || '';
-            isHeadliner = artist.is_headliner === true;
-
-            var statusBadgeHtml = buildStatusBadge(artist, false);
-            var socialLinksHtml = buildSocialLinksHtml(artist, false);
-            var imageColClass = isHeadliner ? 'md:w-2/5' : 'md:w-1/4';
-            var contentColClass = isHeadliner ? 'md:w-3/5' : 'md:w-3/4';
-            var nameClass = isHeadliner ? 'text-2xl' : 'text-xl';
-            var containerClass = isHeadliner ? 'p-4 -m-4 rounded-2xl bg-gradient-to-r from-amber-50 to-transparent border border-amber-100' : '';
-
-            allHtml = '<div class="flex flex-col gap-6 md:flex-row ' + containerClass + '">' +
-                '<div class="' + imageColClass + '">' +
-                    '<a href="' + artistLink + '" class="relative block">' +
-                        '<img src="' + artistImage + '" alt="' + artist.name + '" class="object-cover w-full transition-transform aspect-square rounded-2xl hover:scale-105 mobile:h-40" loading="lazy" width="300" height="300">' +
-                        (isHeadliner ? '<div class="absolute px-2 py-1 text-xs font-bold text-white rounded-lg shadow-lg top-3 left-3 bg-gradient-to-r from-amber-500 to-amber-600">★ HEADLINER</div>' : '') +
-                    '</a>' +
-                '</div>' +
-                '<div class="' + contentColClass + '">' +
-                    '<div class="flex flex-wrap items-center gap-3 mb-2 mobile:justify-between">' +
-                        '<a href="' + artistLink + '" class="' + nameClass + ' font-bold text-secondary hover:text-primary">' + artist.name + '</a>' +
-                        statusBadgeHtml +
-                        (artist.verified ? '<span class="px-3 py-1 text-xs font-bold rounded-full bg-primary/10 text-primary">Verified</span>' : '') +
-                    '</div>' +
-                    (artistDescription ? '<p class="mb-2 leading-relaxed text-muted">' + artistDescription + '</p>' : '<p class="mb-4 leading-relaxed text-muted">Detalii despre artist vor fi disponibile în curând.</p>') +
-                    '<div class="flex items-center mobile:flex-col gap-4">' +
-                        '<a href="' + artistLink + '" class="inline-flex mobile:flex items-center gap-2 font-semibold text-primary border border-primary rounded-md py-2 px-6 mobile:justify-center hover:bg-primary hover:text-white transition-all ease-in-out duration-200">' +
-                            'Vezi profilul artistului' +
-                            '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>' +
-                        '</a>' +
-                        socialLinksHtml +
-                    '</div>' +
-                '</div>' +
-            '</div>';
-        } else if (mode === 'duo') {
-            allHtml = '<div class="grid grid-cols-1 md:grid-cols-2 gap-6">';
-            for (i = 0; i < artists.length; i++) {
-                artist = artists[i];
-                if (!artist) continue;
-                artistImage = artist.image_url || artist.image || '/assets/images/default-artist.png';
-                artistLink = artist.slug ? '/artist/' + artist.slug : '#';
-                artistDescription = artist.bio || artist.description || '';
-                isHeadliner = artist.is_headliner === true;
-
-                allHtml += '<div class="flex flex-col gap-4 sm:flex-row bg-white border border-border rounded-2xl p-4">' +
-                    '<div class="sm:w-2/5 flex-shrink-0">' +
-                        '<a href="' + artistLink + '" class="relative block">' +
-                            '<img src="' + artistImage + '" alt="' + artist.name + '" class="object-cover w-full aspect-square rounded-xl hover:scale-105 transition-transform" loading="lazy" width="220" height="220">' +
-                            (isHeadliner ? '<div class="absolute px-2 py-0.5 text-[10px] font-bold text-white rounded-md shadow-lg top-2 left-2 bg-gradient-to-r from-amber-500 to-amber-600">★ HEADLINER</div>' : '') +
-                        '</a>' +
-                    '</div>' +
-                    '<div class="sm:w-3/5 min-w-0 flex flex-col">' +
-                        '<div class="flex flex-wrap items-center gap-2 mb-2">' +
-                            '<a href="' + artistLink + '" class="text-lg font-bold text-secondary hover:text-primary line-clamp-1">' + artist.name + '</a>' +
-                            buildStatusBadge(artist, true) +
-                        '</div>' +
-                        (artistDescription ? '<p class="mb-3 text-sm leading-relaxed text-muted line-clamp-3">' + artistDescription + '</p>' : '') +
-                        '<div class="mt-auto flex flex-wrap items-center gap-3">' +
-                            '<a href="' + artistLink + '" class="inline-flex items-center gap-1 text-sm font-semibold text-primary border border-primary rounded-md py-1.5 px-4 hover:bg-primary hover:text-white transition-all">' +
-                                'Vezi profilul' +
-                                '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>' +
-                            '</a>' +
-                            buildSocialLinksHtml(artist, true) +
-                        '</div>' +
-                    '</div>' +
-                '</div>';
+        if (count === 1) {
+            html = hero(list[0]);
+        } else if (count === 2) {
+            html = '<div class="ev-st__duo"><div class="ev-st__duoHead"><span class="ev-st__eyebrow">Pe scenă</span><b>2 artiști</b></div>' +
+                list.map(function(x) { return tall(x, 'ev-st__duoItem'); }).join('') + '</div>';
+        } else if (heads.length === 1) {
+            var main = heads[0];
+            var rest = list.filter(function(x) { return x !== main; });
+            if (count === 3) {
+                html = '<div class="ev-st__dark">' + head(count) +
+                    '<div class="ev-st__hd">' + tall(main, 'ev-st__hdMain') +
+                    '<div class="ev-st__hdSide">' + rest.map(mini).join('') + '</div></div></div>';
+            } else {
+                html = '<div class="ev-st__dark">' + head(count) + tall(main, 'ev-st__hdMain ev-st__hdMain--wide') +
+                    '<div class="ev-st__grid ev-st__grid--4">' + rest.map(card).join('') + '</div></div>';
             }
-            allHtml += '</div>';
         } else {
-            // Festival-poster grid: portrait 3:4 cards, full-bleed image,
-            // name overlaid at the bottom over a dark gradient, headliner
-            // badge stickers the top-left, hover reveals a circular arrow
-            // pill in the top-right. No description in this mode.
-            allHtml = '<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">';
-            for (i = 0; i < artists.length; i++) {
-                artist = artists[i];
-                if (!artist) continue;
-                artistImage = artist.image_url || artist.image || '/assets/images/default-artist.png';
-                artistLink = artist.slug ? '/artist/' + artist.slug : '#';
-                isHeadliner = artist.is_headliner === true;
-                var badgeHtml = buildStatusBadge(artist, true);
-
-                allHtml += '<a href="' + artistLink + '" class="group relative block overflow-hidden rounded-2xl aspect-[3/4] shadow-sm hover:shadow-xl transition-all duration-300' + (isHeadliner ? ' ring-2 ring-amber-400/60 ring-offset-2 ring-offset-white' : '') + '">' +
-                    // Full-bleed image with hover zoom.
-                    '<img src="' + artistImage + '" alt="' + artist.name + '" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy" width="300" height="400">' +
-                    // Vignette + bottom-heavy gradient so the name reads on ANY photo.
-                    '<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>' +
-                    // Headliner / co-headliner sticker, if any.
-                    (badgeHtml ? '<div class="absolute top-3 left-3 z-10">' + badgeHtml + '</div>' : '') +
-                    // Verified checkmark micro-badge, top-right (below hover arrow layer).
-                    (artist.verified ? '<div class="absolute top-3 right-3 z-10 flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white shadow-md" title="Artist verificat"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg></div>' : '') +
-                    // Hover-only arrow pill, slides in from the right.
-                    '<div class="absolute right-3 z-20 flex items-center justify-center w-9 h-9 rounded-full bg-white text-primary shadow-lg opacity-0 translate-x-3 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" style="bottom:5rem;">' +
-                        '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>' +
-                    '</div>' +
-                    // Name + tiny "vezi profilul" hint at the bottom.
-                    '<div class="absolute inset-x-0 bottom-0 p-3 md:p-4">' +
-                        '<div class="text-white font-extrabold text-base md:text-lg leading-tight line-clamp-2 group-hover:text-primary-foreground transition-colors" style="text-shadow: 0 2px 8px rgba(0,0,0,0.5);">' + artist.name + '</div>' +
-                        '<div class="mt-1 text-[11px] font-medium text-white/80 opacity-0 max-h-0 group-hover:opacity-100 group-hover:max-h-8 transition-all duration-300">Vezi profilul artistului →</div>' +
-                    '</div>' +
-                '</a>';
-            }
-            allHtml += '</div>';
+            html = '<div class="ev-st__dark">' + head(count) +
+                '<div class="ev-st__grid' + (count > 3 ? ' ev-st__grid--4' : '') + '">' + list.map(card).join('') + '</div></div>';
         }
 
-        document.getElementById(this.elements.artistContent).innerHTML = allHtml;
+        document.getElementById(this.elements.artistContent).innerHTML = '<div class="ev-st">' + html + '</div>';
     },
 
     /**
-     * Render venue section
+     * Locația: rând „Cum ajungi”, cu Google Maps și Waze
      */
     renderVenue(venue) {
-        var googleMapsUrl = venue.google_maps_url || null;
-        if (!googleMapsUrl && venue.latitude && venue.longitude) {
-            googleMapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + venue.latitude + ',' + venue.longitude;
-        }
+        var esc = this.escapeHtml.bind(this);
+        var hasCoords = venue.latitude && venue.longitude;
+        var city = venue.city || '';
+        var street = (venue.address || '').trim();
+        var addr = [street, city].filter(Boolean).join(', ');
+        var query = [venue.name, street, city].filter(Boolean).join(', ');
 
-        var venueAddress = venue.address || '';
-        if (venue.city) {
-            venueAddress = venueAddress ? venueAddress + ', ' + venue.city : venue.city;
-        }
-        if (venue.state && venue.state !== venue.city) {
-            venueAddress = venueAddress ? venueAddress + ', ' + venue.state : venue.state;
-        }
+        var mapsUrl = venue.google_maps_url
+            || (hasCoords ? 'https://www.google.com/maps/search/?api=1&query=' + venue.latitude + ',' + venue.longitude
+                : (query ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query) : ''));
+        var wazeUrl = hasCoords
+            ? 'https://waze.com/ul?ll=' + venue.latitude + ',' + venue.longitude + '&navigate=yes'
+            : (query ? 'https://waze.com/ul?q=' + encodeURIComponent(query) + '&navigate=yes' : '');
 
-        // Split-hero card: photo left (dominant), meta+CTA right. Uses the
-        // same rounded-3xl white shell + shadow-sm treatment as the tour
-        // events section for visual consistency with the rest of the page.
-        var pinSvg = '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
+        var d = document.createElement('div');
+        d.innerHTML = venue.description || '';
+        var desc = (d.textContent || '').replace(/\s+/g, ' ').trim();
 
-        var html = '<div class="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-3xl">' +
-            '<div class="grid md:grid-cols-2 lg:grid-cols-[3fr_2fr]">' +
-                // LEFT — big photo with overlay badge
-                '<div class="relative overflow-hidden aspect-[16/10] md:aspect-auto md:min-h-[340px]">' +
-                    '<img src="' + (venue.image || '/assets/images/default-venue.png') + '" alt="' + venue.name + '" class="absolute inset-0 w-full h-full object-cover" loading="lazy" width="800" height="500">' +
-                    '<div class="absolute inset-0 bg-gradient-to-tr from-black/50 via-black/10 to-transparent"></div>' +
-                    '<div class="absolute top-4 left-4">' +
-                        '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white rounded-full bg-primary shadow-md">' +
-                            '<span class="w-3.5 h-3.5">' + pinSvg + '</span>' +
-                            'LOCAȚIE' +
-                        '</span>' +
-                    '</div>' +
-                    (venue.city ? '<div class="absolute bottom-4 left-4 text-2xl font-extrabold text-white md:hidden" style="text-shadow: 0 2px 8px rgba(0,0,0,0.6);">' + venue.city + '</div>' : '') +
-                '</div>' +
+        var mapSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20l-5.45-2.72A1 1 0 0 1 3 16.38V5.62a1 1 0 0 1 1.45-.9L9 7m0 13 6-3m-6 3V7m6 10 4.55 2.28A1 1 0 0 0 21 18.38V7.62a1 1 0 0 0-.55-.9L15 4m0 13V4m0 0L9 7"/></svg>';
+        var navSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8-8-2z"/></svg>';
+        var pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.66 16.66 13.41 20.9a2 2 0 0 1-2.83 0l-4.24-4.24a8 8 0 1 1 11.32 0z"/><circle cx="12" cy="11" r="3"/></svg>';
 
-                // RIGHT — details
-                '<div class="p-6 md:p-8 flex flex-col">' +
-                    '<h3 class="mb-3 text-2xl md:text-3xl font-extrabold text-secondary leading-tight">' + venue.name + '</h3>' +
-                    '<div class="flex items-start gap-2 mb-4 text-sm text-muted">' +
-                        '<span class="flex-shrink-0 w-4 h-4 mt-0.5 text-primary">' + pinSvg + '</span>' +
-                        '<span>' + venueAddress + '</span>' +
-                    '</div>' +
-                    (venue.description ? '<p class="mb-4 text-sm leading-relaxed text-muted line-clamp-3">' + venue.description + '</p>' : '');
+        var thumb = venue.image
+            ? '<div class="ev-go__thumb"><img src="' + esc(venue.image) + '" alt="' + esc(venue.name) + '" loading="lazy" onload="if(this.naturalWidth&&this.naturalHeight&&this.naturalWidth/this.naturalHeight<1.3)this.parentNode.classList.add(\'is-logo\')"></div>'
+            : '<div class="ev-go__thumb is-empty">' + pinSvg + '</div>';
 
-        if (venue.amenities && venue.amenities.length) {
-            html += '<div class="flex flex-wrap gap-2 mb-5">';
-            venue.amenities.forEach(function(a) {
-                html += '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full bg-success/10 text-success border border-success/20">' +
-                    '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' +
-                    a +
-                '</span>';
-            });
-            html += '</div>';
-        }
+        var amen = (venue.amenities || []).filter(Boolean).slice(0, 4).map(function(a) { return '<span>' + esc(a) + '</span>'; }).join('');
 
-        if (googleMapsUrl) {
-            html += '<div class="mt-auto pt-2 flex flex-wrap gap-3">' +
-                '<a href="' + googleMapsUrl + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 py-2.5 px-5 text-sm font-semibold text-white transition-all rounded-xl bg-secondary hover:bg-secondary/90 shadow-sm hover:shadow-md">' +
-                    '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>' +
-                    'Deschide harta' +
-                    '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>' +
-                '</a>' +
-            '</div>';
-        }
-
-        html += '</div></div></div>';
+        var html = '<article class="ev-go">' + thumb +
+            '<div class="ev-go__info">' +
+                '<span class="ev-st__eyebrow ev-go__eyebrow">Cum ajungi</span>' +
+                '<h3>' + esc(venue.name || 'Locație TBA') + '</h3>' +
+                (addr ? '<span class="ev-go__addr">' + esc(addr) + '</span>' : '') +
+                (desc ? '<span class="ev-go__desc">' + esc(desc) + '</span>' : '') +
+                (amen ? '<div class="ev-go__amen">' + amen + '</div>' : '') +
+                (venue.slug ? '<a class="ev-go__more" href="/locatie/' + encodeURIComponent(venue.slug) + '">Alte evenimente la ' + esc(venue.name) + ' →</a>' : '') +
+            '</div>' +
+            ((mapsUrl || wazeUrl) ? '<div class="ev-go__nav">' +
+                (mapsUrl ? '<a class="ev-go__btn ev-go__btn--dark" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer">' + mapSvg + 'Google Maps</a>' : '') +
+                (wazeUrl ? '<a class="ev-go__btn" href="' + esc(wazeUrl) + '" target="_blank" rel="noopener noreferrer">' + navSvg + 'Waze</a>' : '') +
+            '</div>' : '') +
+        '</article>';
 
         document.getElementById(this.elements.venueContent).innerHTML = html;
     },
