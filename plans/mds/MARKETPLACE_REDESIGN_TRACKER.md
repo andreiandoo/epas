@@ -349,3 +349,20 @@ Găsite la inventarul pentru macheta paginii de eveniment pe mobil (verificarea:
 - [x] Beneficiari: cu „date diferite pentru fiecare bilet” bifat, numele și emailul fiecărui bilet sunt obligatorii (email valid); câmpul greșit e marcat și primește focus.
 - [x] Card cultural: la alegerea lui apare caseta cu taxa de administrare (procentul din setări, nu 4% fix) și redirecționarea.
 - [x] Codul de reducere și în caseta de coș din antet (aceeași validare ca /cos); nu și în plată (decizie 03.12).
+
+### Revizia drumului de cumpărare (2026-12-03): grave, nereparate
+Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiunea 9.
+- [ ] G1 Comanda cu emailul altcuiva rescrie numele/telefonul contului și setează parola dacă lipsește.
+- [ ] G2 Prețul pe dată (spectacole) nu e folosit de server: clientul plătește alt preț decât vede.
+- [ ] G3 Codul de reducere invalid la plată e scos fără mesaj; totalul nu e comparat înainte de Netopia.
+- [ ] G4 Plata confirmată după expirare: locuri vândute de două ori, sold card cadou folosit de două ori.
+- [ ] G5 Taxa de retur și taxa cardului cultural luate din browser.
+- [ ] G6 Plata nu verifică cine deține locurile.
+- [ ] G7 Expirarea unei comenzi vechi poate șterge rezervarea nouă a altui client.
+- [ ] G8 Comandă plătită fără locuri marcate vândute (doar log).
+- [ ] G9 Răspunsul „comandă duplicat” blochează clientul.
+- [ ] G10 „Folosește abonamentul” lasă în coș bilete plătibile.
+- [ ] G11 Eveniment amânat cu dată nouă nu se poate cumpăra.
+- [ ] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon.
+- [ ] G13 Folosirea codurilor de reducere nu se anulează la comenzi neplătite.
+- [ ] G14 Coș cu mai multe evenimente: se plătește doar prima comandă (de verificat pe server).

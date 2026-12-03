@@ -176,3 +176,87 @@ Pe telefon, înainte și după (sau între cele două jumătăți):
 - comenzi expirate și refuzate.
 
 Cifrele se citesc doar de după măsurarea reparată pe 03.12.2026 (dfcfe42f9): roboții excluși, o achiziție pe comandă, achizițiile lipsă completate.
+
+---
+
+## 9. Revizia completă (03.12.2026)
+
+Fiecare scenariu din secțiunile 1–4, 6 și 7 a fost urmărit în cod (frontend AmBilet + core), fără teste la rulare. Rezultatul: o parte din riscuri **există deja pe site-ul de azi**, independent de redesign. Ele trebuie rezolvate (sau decis conștient că rămân) înainte de noul flux, altfel noul coș le moștenește.
+
+Notă: „azi” = codul de pe `core` la 03.12.2026. Referințele de fișier sunt în rapoartele de revizie; aici e doar concluzia.
+
+### 9.1 Grave, pe site-ul de azi (bani, securitate, locuri)
+
+| # | Problemă | Efect | Unde |
+|---|---|---|---|
+| G1 | **Comanda trimisă cu emailul altcuiva rescrie numele și telefonul contului acelui client; dacă acel cont nu are parolă, setează parola trimisă** | Preluare de cont / date modificate de oricine | `CheckoutController` (crearea / actualizarea clientului) |
+| G2 | **Prețul pe dată (spectacole cu `ticket_overrides`) nu e folosit de server** | Clientul vede un preț și plătește altul (mai mult sau mai puțin) | `CheckoutController` prețul biletului; pagina eveniment folosește override-ul |
+| G3 | **Cod de reducere invalid la plată e scos fără mesaj**, iar pagina nu compară totalul comenzii cu cel afișat înainte de Netopia | Clientul vede reducerea, plătește fără ea | checkout server + `checkout-page.js` redirect |
+| G4 | **Plata confirmată după expirarea comenzii** reactivează biletele fără să rezerve din nou stocul / locurile și fără să reia suma dată înapoi pe cardul cadou | Locuri vândute de două ori, sold card cadou folosit de două ori | `PaymentController` (callback) vs `orders:expire-pending` |
+| G5 | **Taxa de retur și taxa cardului cultural sunt luate din browser** (serverul doar adaugă TVA) | Se poate plăti mai puțin decât trebuie; taxa de retur nu respectă „doar biletele returnabile” | `CheckoutController` |
+| G6 | **Plata nu verifică cine deține locurile**; doar că nu sunt vândute / blocate | Două comenzi în așteptare pe același loc; prelungirea rezervării nu ține cont de sesiune | `CheckoutController`, `PaymentController` |
+| G7 | **Expirarea unei comenzi vechi poate șterge rezervarea nouă a altui client** pe același loc (fereastră de 2–5 minute) | Loc „liber” deși e rezervat de altcineva | `CleanupExpiredOrders`, `Order::releaseSeatsAndRestoreStock` |
+| G8 | **Comandă plătită fără locuri marcate vândute** dacă un singur loc din grup nu mai e disponibil la confirmare (doar se scrie în log) | Plată încasată, locuri rămase de vânzare | `SeatHoldService::confirmPurchase` + callback plată |
+| G9 | **Răspunsul „comandă duplicat” (aceleași locuri) nu e înțeles de pagină** → „Nu s-a putut crea comanda” | Clientul blocat 15–45 de minute | `CheckoutController` vs `checkout-page.js` |
+| G10 | **„Folosește abonamentul” pe pagina evenimentului nu scoate din coș biletele fără loc** | Clientul poate plăti și bilete pe care le-a primit deja prin abonament | `passes-reserve.js` |
+| G11 | **Eveniment amânat cu dată nouă nu se poate cumpăra** (biletele arată de vânzare, butonul blochează „Amânat”) | Vânzări pierdute | `event-single.js` (`purchaseBlockedLabel`) |
+| G12 | **Eveniment „doar la intrare” cu hartă: harta se poate deschide de pe telefon și locurile se pot rezerva** | Rezervări pe un eveniment care nu vinde online | `event-single.js` + `event-drawer.js` |
+| G13 | **Folosirea codurilor de reducere nu se anulează** la comandă expirată / eșuată / anulată | Limitele de folosire se consumă pe comenzi neplătite; reîncercarea pierde codul | `CheckoutController` (`recordUsage`) |
+| G14 | **Coș cu mai multe evenimente: pagina plătește doar prima comandă** dacă serverul creează câte una pe eveniment | De verificat ce face serverul | `checkout-page.js` |
+
+### 9.2 Importante, pe site-ul de azi (totaluri, hartă, timer)
+
+- **Patru calcule de total diferite** (pagina eveniment, /cos, plată, coșul din antet). Diferențe confirmate:
+  - coșul din antet ignoră comisionul minim al organizatorului;
+  - rotunjirea comisionului: serverul și pagina de eveniment rotunjesc pe bilet, coșul și plata nu → diferențe de bani;
+  - un comision de 0% devine 5% în browser (`|| 5`), serverul păstrează 0%;
+  - pentru biletele gratuite cu cod, browserul pune comision 0, serverul aplică comisionul fix.
+- **Harta de locuri:**
+  - **Rezervare:**
+    - eșecul rezervării duce oricum la /cos;
+    - liniile evenimentului sunt șterse din coș înainte de rezervare, așa că la eșec se pierd local, iar pe server rămân rezervate;
+    - reconfirmarea cu locuri deja rezervate de același client dă eroare (409);
+    - schimbarea a 6 locuri pe alte 6 depășește limita de 10 pe sesiune.
+  - **Locuri rămase rezervate fără să fie în coș:**
+    - la un eșec parțial pe mai multe tipuri;
+    - când un tip e deselectat complet.
+  - **Spectacole:** pe hartă liniile ignoră data aleasă (cheie, preț, câmpuri), iar refacerea selecției la „Înapoi” amestecă datele.
+  - **Validări lipsă:** nu se verifică pe server că locul aparține tipului de bilet sau evenimentului.
+  - **Invitațiile organizatorului cu locuri:** identificatorul de sesiune are 72 de caractere, coloana are 64, deci probabil eroare la rezervare.
+- **Timerul:**
+  - repornește la fiecare adăugare;
+  - folosește două chei diferite: /cos, plata și leisure își fac propriile 15 minute într-una, iar golirea coșului se uită la cealaltă;
+  - expirarea reală a rezervării de pe server (`hold_expires_at`) nu e folosită;
+  - pagina de plată probabil dă eroare dacă coșul e golit de timer în timp ce e deschisă.
+- **Cod flyer:** /cos și coșul din antet nu știu ce tipuri de bilet declanșează codul gratuit, așa că avertismentul poate lipsi deși plata va eșua.
+- **Plata:**
+  - newsletter-ul bifat nu ajunge nicăieri pe server;
+  - pagina de mulțumire nu se reîmprospătează singură cât plata e „în procesare”;
+  - coșul e golit înainte de plată (la anulare clientul rămâne cu coșul gol);
+  - adresele de întoarcere de la plată nu sunt verificate;
+  - taxa de retur se calculează pe cantități vechi după o modificare din coșul din antet;
+  - verificarea soldului cardului cadou dă eroare la card fără dată de expirare și acceptă cardurile de test.
+- **Pe server mai sunt verificate doar în browser:** potrivirea emailului cu confirmarea, CUI-ul verificat pentru factura pe firmă, datele beneficiarilor (numele minim, emailul obligatoriu).
+
+### 9.3 De verificat pe server (nu se poate stabili din cod)
+1. Formatul ID-ului de sesiune PHP în producție (lungime / caractere): dacă nu are 32–64 caractere alfanumerice, rezervările de locuri nu se mai pot elibera și limita de 10 nu funcționează.
+2. Dacă AmBilet are `payment_fees` cu „trecut la client” (taxă pe care browserul nu o arată).
+3. Dacă există în date comision cu modul `on_top` (serverul îl încasează, browserul nu-l arată).
+4. Dacă indexul unic pe locurile biletelor există în producție.
+5. Dacă limitarea de 120 cereri/minut pe coș/plată se socotește pe IP-ul vizitatorului sau pe al proxy-ului.
+6. Ce face serverul cu un coș cu mai multe evenimente (o comandă sau mai multe).
+
+### 9.4 Ce înseamnă pentru redesign
+1. **Un singur calcul de total**, folosit de pagina eveniment, coșul de pe pagină, /cos, coșul din antet și (ca previzualizare) plata — și același ca al serverului (rotunjiri, 0%, comision minim, prețul pe dată). Altfel „Cum se compune” nu poate garanta totalul.
+2. **Plata compară totalul serverului cu cel afișat** înainte de Netopia și cere confirmare dacă diferă.
+3. **Timer refăcut** după decizia 2, pe o singură cheie, aliniat la expirarea reală a rezervării.
+4. **Harta**: rezervarea întoarce clar reușit / eșuat; înlocuirea locurilor se face atomic pe server (eliberează vechile + rezervă noile, fără 409 pe propriile locuri și fără limita depășită); fără locuri orfane.
+5. **Mutarea rezervărilor (decizia 5)** cere întâi G6 și G7 rezolvate: fără verificarea proprietarului la plată, mutarea nu protejează nimic.
+6. **Leisure** folosește același `cart.js`: orice schimbare de timer / adăugare trebuie testată și acolo.
+7. Tracking: un singur „adaugă în coș” pe adăugare, nu în modul test, valoarea fără biletele gratuite.
+
+### 9.5 Ordinea propusă
+1. Problemele grave G1–G14 pe site-ul de azi (separat de redesign, fiecare cu decizia ta).
+2. Verificările 9.3 pe server.
+3. Unificarea calculului de total + timerul + rezervarea pe hartă (fundația redesign-ului, utile și fără el).
+4. Abia apoi coșul de pe pagină, în lansare treptată.
