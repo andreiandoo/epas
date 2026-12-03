@@ -324,3 +324,6 @@ Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 
 - [~] Favoritele puse înainte de fd4387b94 nu se pot recupera: erau doar interes pe sesiune, fără legătură cu clientul.
 - [~] Facebook nu primește imaginea „Anul tău pe AmBilet”, doar linkul (limita Facebook); pe telefon „Partajează” trimite imaginea prin meniul sistemului.
 - [~] După `git pull` pe core, modificările de PHP apar doar după repornirea FPM (OPcache).
+- [x] Favorite: eticheta „în 0.4065617534027778 zile” (Carbon 3 întoarce zecimale la diffInDays); acum zile calendaristice, și în „Evenimente următoare” din Panou. „de la” mutat înaintea prețului (de39fe780).
+- [x] Meniul clientului refăcut după machetă; pe tabletă (769–1023px) meniul nu avea niciun acces, butonul „Meniul meu” apărea doar sub 769px (de39fe780).
+- [~] Testul inimii pe contul de test a lăsat contorul de interes al evenimentului 5363 la 1 (toggle-interest îl crește; scoaterea din favorite nu îl scade).
