@@ -197,7 +197,8 @@ class EventAnalyticsService
 
         // Event info - different field names for MarketplaceEvent
         $startDate = $isMarketplace ? $event->starts_at : $event->start_date;
-        $daysUntil = $startDate ? (int) round(now()->diffInDays($startDate, false)) : 0;
+        // Calendar days (an event later today is 0 days away, not a fraction)
+        $daysUntil = $startDate ? (int) now()->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse($startDate)->startOfDay(), false) : 0;
         $statusLabel = $isMarketplace ? $event->status : ($event->status_label ?? $event->status);
 
         return [
@@ -224,7 +225,7 @@ class EventAnalyticsService
             'event' => [
                 'days_until' => $daysUntil,
                 'status' => $statusLabel,
-                'date' => $startDate?->format('d M Y'),
+                'date' => $startDate ? \Illuminate\Support\Carbon::parse($startDate)->locale(app()->getLocale())->translatedFormat('j M Y') : null,
             ],
         ];
     }
@@ -301,8 +302,8 @@ class EventAnalyticsService
             $dailyRecord = $dailyData->get($day);
 
             $chartData[] = [
-                'date' => Carbon::parse($day)->format('d M'),
-                'full_date' => Carbon::parse($day)->format('l, F d'),
+                'date' => Carbon::parse($day)->locale(app()->getLocale())->translatedFormat('j M'),
+                'full_date' => Carbon::parse($day)->locale(app()->getLocale())->translatedFormat('l, j F'),
                 'raw_date' => $day,
                 'revenue' => $dailyRecord?->revenue ?? ($revenueByDay->get($day)?->revenue ?? 0),
                 'tickets' => $dailyRecord?->tickets_sold ?? ($ticketsByDay->get($day)?->tickets ?? 0),
@@ -465,13 +466,33 @@ class EventAnalyticsService
             })
             ->selectRaw("
                 {$sourceCase} as source,
-                COUNT(DISTINCT visitor_id) as visitors,
-                COUNT(CASE WHEN event_type = 'purchase' THEN 1 END) as conversions,
-                SUM(CASE WHEN event_type = 'purchase' THEN event_value ELSE 0 END) as revenue
+                COUNT(DISTINCT visitor_id) as visitors
             ")
             ->groupByRaw($sourceCase)
             ->orderByDesc('visitors')
             ->get();
+
+        // Purchases: one per order (the purchase event can be recorded several times, e.g. a
+        // reloaded thank-you page), credited to the source of its first recorded purchase.
+        // Summing every purchase row made the sources add up to more than the event revenue.
+        $purchaseRows = (clone $this->getTrackingQuery($event, $channel ?? null))
+            ->where('event_type', 'purchase')
+            ->where(function ($q) use ($dateRange) {
+                $q->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
+                  ->orWhereNull('created_at');
+            })
+            ->selectRaw("id, order_id, event_value, {$sourceCase} as source")
+            ->orderBy('id')
+            ->get();
+        $byOrder = [];
+        foreach ($purchaseRows as $row) {
+            $byOrder[$row->order_id ? 'o' . $row->order_id : 'r' . $row->id] ??= $row;
+        }
+        $purchases = [];
+        foreach ($byOrder as $row) {
+            $purchases[$row->source]['conversions'] = ($purchases[$row->source]['conversions'] ?? 0) + 1;
+            $purchases[$row->source]['revenue'] = ($purchases[$row->source]['revenue'] ?? 0) + (float) $row->event_value;
+        }
 
         $totalVisitors = $sources->sum('visitors');
 
@@ -485,7 +506,7 @@ class EventAnalyticsService
             'Organic' => ['icon' => '🌱', 'color' => '#22c55e'],
         ];
 
-        return $sources->map(function ($source) use ($totalVisitors, $sourceConfig) {
+        return $sources->map(function ($source) use ($totalVisitors, $sourceConfig, $purchases) {
             $config = $sourceConfig[$source->source] ?? ['icon' => '🔗', 'color' => '#6b7280'];
 
             return [
@@ -494,8 +515,8 @@ class EventAnalyticsService
                 'color' => $config['color'],
                 'visitors' => $source->visitors,
                 'percent' => $totalVisitors > 0 ? round(($source->visitors / $totalVisitors) * 100, 0) : 0,
-                'conversions' => $source->conversions,
-                'revenue' => $source->revenue ?? 0,
+                'conversions' => $purchases[$source->source]['conversions'] ?? 0,
+                'revenue' => round($purchases[$source->source]['revenue'] ?? 0, 2),
             ];
         })->toArray();
     }
@@ -589,9 +610,9 @@ class EventAnalyticsService
                 'title' => $milestone->title,
                 'description' => $milestone->description,
                 'start_date' => $milestone->start_date?->format('Y-m-d'), // ISO format for JS
-                'start_date_formatted' => $milestone->start_date?->format('M d, Y'),
+                'start_date_formatted' => $milestone->start_date?->locale(app()->getLocale())->translatedFormat('j M Y'),
                 'end_date' => $milestone->end_date?->format('Y-m-d'),
-                'end_date_formatted' => $milestone->end_date?->format('M d, Y'),
+                'end_date_formatted' => $milestone->end_date?->locale(app()->getLocale())->translatedFormat('j M Y'),
                 'budget' => $milestone->budget,
                 'currency' => $milestone->currency,
                 'targeting' => $milestone->targeting,
@@ -741,7 +762,7 @@ class EventAnalyticsService
                 'name' => $this->maskName($name),
                 'initials' => $initials,
                 'email' => $maskedEmail,
-                'date' => $order->paid_at?->format('M d, Y H:i') ?? $order->created_at->format('M d, Y H:i'),
+                'date' => ($order->paid_at ?? $order->created_at)->locale(app()->getLocale())->translatedFormat('j M Y, H:i'),
                 'quantity' => $quantity,
                 'ticket_type' => $ticketType,
                 'source' => $this->formatSource($source),
@@ -1166,7 +1187,7 @@ class EventAnalyticsService
             ->get()
             ->map(fn ($h) => [
                 'datetime' => Carbon::parse($h->date)->setHour($h->hour)->format('Y-m-d H:i'),
-                'label' => Carbon::parse($h->date)->format('d M') . ' ' . sprintf('%02d:00', $h->hour),
+                'label' => Carbon::parse($h->date)->locale(app()->getLocale())->translatedFormat('j M') . ' ' . sprintf('%02d:00', $h->hour),
                 'page_views' => $h->page_views,
                 'unique_visitors' => $h->unique_visitors,
                 'purchases' => $h->purchases,
@@ -1196,8 +1217,8 @@ class EventAnalyticsService
             $data = $dailyData->get($dateKey);
 
             $days[] = [
-                'date' => $current->format('d M'),
-                'full_date' => $current->format('l, F d'),
+                'date' => $current->copy()->locale(app()->getLocale())->translatedFormat('j M'),
+                'full_date' => $current->copy()->locale(app()->getLocale())->translatedFormat('l, j F'),
                 'raw_date' => $dateKey,
                 'page_views' => $data?->page_views ?? 0,
                 'unique_visitors' => $data?->unique_visitors ?? 0,

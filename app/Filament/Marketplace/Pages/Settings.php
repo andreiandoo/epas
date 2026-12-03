@@ -1574,7 +1574,7 @@ class Settings extends Page
 
     public function getTitle(): string
     {
-        return 'Settings';
+        return __('Setări');
     }
 
     public function getSubheading(): ?string

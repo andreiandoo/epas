@@ -335,7 +335,8 @@ Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 
 - Verificat pe live 2026-12-03: Setări (16 tab-uri, toate cu conținut), Consolă chat (3 coloane), Import (pașii 1–4), Analytics eveniment (5363) — fără erori.
 
 ### Găsite la verificare (2026-12-03), nereparate
-- Setări: titlul paginii și al tab-ului rămâne „Settings” (netradus).
-- Analytics eveniment (exista dinainte): texte în engleză („+16 today”, „unique”, „Visits -> Purchases”, „On Sale”, „Days Until Event”, comutatorul Revenue / Tickets / Visits, „sales”, „tickets”, „capacity”), mii cu virgulă („1,089”), emoji la sursele de trafic.
-- Analytics: suma pe surse de trafic (7,7K + 515 + 215 RON) depășește venitul total (7,1K RON) — atribuirea pe surse numără altfel decât totalul.
-- Analytics: prognoza arată „următoarele 7 zile” și pentru un eveniment care are loc azi, cu încasări 0 RON dar +26 / +60 bilete.
+- [x] Setări: titlul paginii și al tab-ului rămânea „Settings” (netradus).
+- [x] Analytics eveniment (exista dinainte): texte în engleză („+16 today”, „unique”, „Visits -> Purchases”, „On Sale”, „Days Until Event”, comutatorul Revenue / Tickets / Visits, „sales”, „tickets”, „capacity”), mii cu virgulă („1,089”), emoji la sursele de trafic.
+- [x] Analytics: suma pe surse de trafic (7,7K + 515 + 215 RON) depășește venitul total (7,1K RON) — atribuirea pe surse numără altfel decât totalul.
+- [x] Analytics: prognoza arată „următoarele 7 zile” și pentru un eveniment care are loc azi, cu încasări 0 RON dar +26 / +60 bilete.
+- Reparat Analytics: fiecare comandă numărată o dată pe surse (evenimentul purchase se înregistra de mai multe ori), la sursa primei achiziții; încasările din prognoză erau adunate ca text (0 RON); prognoza se oprește la data evenimentului; zilele până la eveniment calendaristice; date, numere și texte în limba panoului; inițiala sursei în loc de emoji.

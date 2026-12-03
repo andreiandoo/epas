@@ -145,9 +145,9 @@
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
                         <x-heroicon-o-ticket class="w-5 h-5 text-white" />
                     </div>
-                    <span x-show="eventMode === 'live' && overview.tickets?.today" class="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-blue-400" x-text="'+' + overview.tickets?.today + ' today'"></span>
+                    <span x-show="eventMode === 'live' && overview.tickets?.today" class="text-xs font-medium px-2 py-1 rounded-full bg-blue-500/20 text-blue-400" x-text="'+' + overview.tickets?.today + ' ' + @js(__('azi'))"></span>
                 </div>
-                <div class="ep-an-v text-2xl font-bold" x-text="(overview.tickets?.sold || 0).toLocaleString()"></div>
+                <div class="ep-an-v text-2xl font-bold" x-text="(overview.tickets?.sold || 0).toLocaleString('ro-RO')"></div>
                 <div class="text-xs text-gray-400 mt-1">{{ __('Tickets Sold') }}</div>
                 <div class="mt-3 flex items-center gap-2">
                     <div class="ep-an-track flex-1 h-1.5 rounded-full overflow-hidden">
@@ -164,9 +164,9 @@
                         <x-heroicon-o-eye class="w-5 h-5 text-white" />
                     </div>
                 </div>
-                <div class="ep-an-v text-2xl font-bold" x-text="(overview.visits?.total || 0).toLocaleString()"></div>
+                <div class="ep-an-v text-2xl font-bold" x-text="(overview.visits?.total || 0).toLocaleString('ro-RO')"></div>
                 <div class="text-xs text-gray-400 mt-1">{{ __('Total Visits') }}</div>
-                <div class="mt-3 text-[11px] text-gray-500" x-text="(overview.visits?.unique || 0).toLocaleString() + ' unique'"></div>
+                <div class="mt-3 text-[11px] text-gray-500" x-text="(overview.visits?.unique || 0).toLocaleString('ro-RO') + ' ' + @js(__('unici'))"></div>
             </div>
 
             {{-- Conversion Rate --}}
@@ -178,7 +178,7 @@
                 </div>
                 <div class="ep-an-v text-2xl font-bold" x-text="(overview.conversion?.rate || 0) + '%'"></div>
                 <div class="text-xs text-gray-400 mt-1">{{ __('Conversion Rate') }}</div>
-                <div class="mt-3 text-[11px] text-gray-500">Visits -> Purchases</div>
+                <div class="mt-3 text-[11px] text-gray-500">{{ __('Vizite → cumpărări') }}</div>
             </div>
 
             {{-- Days Until / Status --}}
@@ -187,10 +187,10 @@
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center">
                         <x-heroicon-o-calendar class="w-5 h-5 text-white" />
                     </div>
-                    <span class="text-xs font-medium px-2 py-1 rounded-full" :class="eventMode === 'live' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-gray-700 text-gray-400'" x-text="overview.event?.status || 'On Sale'"></span>
+                    <span class="text-xs font-medium px-2 py-1 rounded-full" :class="eventMode === 'live' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-gray-700 text-gray-400'" x-text="overview.event?.status || @js(__('În vânzare'))"></span>
                 </div>
                 <div class="ep-an-v text-2xl font-bold" x-text="eventMode === 'live' ? (overview.event?.days_until || 0) : '—'"></div>
-                <div class="text-xs text-gray-400 mt-1" x-text="eventMode === 'live' ? 'Days Until Event' : 'Event Ended'"></div>
+                <div class="text-xs text-gray-400 mt-1" x-text="eventMode === 'live' ? ((overview.event?.days_until || 0) === 0 ? @js(__('Evenimentul e azi')) : @js(__('Zile până la eveniment'))) : @js(__('Eveniment încheiat'))"></div>
                 <div class="mt-3 text-[11px] text-gray-500" x-text="overview.event?.date || ''"></div>
             </div>
         </div>
@@ -230,7 +230,7 @@
                 {{-- Next 3 Days --}}
                 <div class="ep-an-box rounded-xl p-4 mb-4">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-sm font-medium">{{ __('Next 3 Days') }}</span>
+                        <span class="text-sm font-medium" x-text="forecastLabel(3)">{{ __('Next 3 Days') }}</span>
                         <span class="text-xs px-2 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/30 dark:text-emerald-300 rounded-full" x-text="getForecastConfidence(3) + '%'"></span>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
@@ -245,10 +245,10 @@
                     </div>
                 </div>
 
-                {{-- Next 7 Days --}}
-                <div class="ep-an-box rounded-xl p-4 mb-4">
+                {{-- Next 7 Days (hidden when the event is within the first window) --}}
+                <div class="ep-an-box rounded-xl p-4 mb-4" x-show="forecastDays(7) > forecastDays(3)">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-sm font-medium">{{ __('Next 7 Days') }}</span>
+                        <span class="text-sm font-medium" x-text="forecastLabel(7)">{{ __('Next 7 Days') }}</span>
                         <span class="text-xs px-2 py-0.5 bg-amber-100 text-amber-700 dark:bg-amber-500/30 dark:text-amber-300 rounded-full" x-text="getForecastConfidence(7) + '%'"></span>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
@@ -266,7 +266,7 @@
                 {{-- Summary --}}
                 <div class="ep-an-box rounded-xl p-3 text-center">
                     <div class="ep-an-muted text-xs mb-1">{{ __('Projected by event date') }}</div>
-                    <div class="ep-an-good text-lg font-bold" x-text="Math.min(100, Math.round((overview.tickets?.progress || 0) + getForecastTickets(30) / (overview.tickets?.capacity || 1) * 100)) + '% capacity'"></div>
+                    <div class="ep-an-good text-lg font-bold" x-text="Math.min(100, Math.round((overview.tickets?.progress || 0) + getForecastTickets(30) / (overview.tickets?.capacity || 1) * 100)) + '% ' + @js(__('din capacitate'))"></div>
                 </div>
             </div>
 
@@ -288,7 +288,7 @@
                     </div>
                     <div class="flex justify-between py-2 border-b border-gray-100 dark:border-gray-700">
                         <span class="text-sm text-gray-500">{{ __('Tickets Sold') }}</span>
-                        <span class="text-sm font-bold text-gray-900 dark:text-white" x-text="(overview.tickets?.sold || 0).toLocaleString()"></span>
+                        <span class="text-sm font-bold text-gray-900 dark:text-white" x-text="(overview.tickets?.sold || 0).toLocaleString('ro-RO')"></span>
                     </div>
                     <div class="flex justify-between py-2 border-b border-gray-100 dark:border-gray-700">
                         <span class="text-sm text-gray-500">{{ __('Capacity') }}</span>
@@ -332,7 +332,7 @@
                                         </div>
                                     </td>
                                     <td class="py-3 text-right text-sm text-gray-600 dark:text-gray-400" x-text="t.price + ' RON'"></td>
-                                    <td class="py-3 text-right text-sm font-semibold text-gray-900 dark:text-white" x-text="t.sold.toLocaleString()"></td>
+                                    <td class="py-3 text-right text-sm font-semibold text-gray-900 dark:text-white" x-text="t.sold.toLocaleString('ro-RO')"></td>
                                     <td class="py-3 text-right text-sm font-semibold text-gray-900 dark:text-white" x-text="formatCurrency(t.revenue)"></td>
                                     <td class="py-3 text-right text-sm font-semibold" :class="t.conversion_rate >= 4 ? 'text-emerald-600' : 'text-gray-600'" x-text="t.conversion_rate + '%'"></td>
                                     <td class="py-3 text-right">
@@ -378,12 +378,12 @@
                     <template x-for="s in trafficSources" :key="s.name">
                         <div class="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center" :style="'background:' + s.color + '22'">
-                                <span x-text="s.icon" class="text-lg"></span>
+                                <span class="text-sm font-bold" :style="'color:' + s.color" x-text="(s.name || '?').charAt(0)"></span>
                             </div>
                             <div class="flex-1">
                                 <div class="flex items-center justify-between mb-1">
                                     <span class="text-sm font-medium text-gray-800 dark:text-gray-200" x-text="s.name"></span>
-                                    <span class="text-sm font-semibold text-gray-900 dark:text-white" x-text="s.visitors.toLocaleString()"></span>
+                                    <span class="text-sm font-semibold text-gray-900 dark:text-white" x-text="s.visitors.toLocaleString('ro-RO')"></span>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <div class="flex-1 h-1.5 bg-gray-100 dark:bg-gray-600 rounded-full overflow-hidden">
@@ -394,7 +394,7 @@
                             </div>
                             <div class="text-right">
                                 <div class="text-sm font-medium text-gray-700 dark:text-gray-300" x-text="formatCurrency(s.revenue)"></div>
-                                <div class="text-xs text-gray-400" x-text="s.conversions + ' sales'"></div>
+                                <div class="text-xs text-gray-400" x-text="s.conversions + ' ' + (s.conversions === 1 ? @js(__('vânzare')) : @js(__('vânzări')))"></div>
                             </div>
                         </div>
                     </template>
@@ -412,7 +412,7 @@
                                 <div class="text-xs text-gray-400" x-text="l.country"></div>
                             </div>
                             <div class="text-right">
-                                <div class="text-sm font-semibold text-gray-900 dark:text-white" x-text="l.tickets.toLocaleString() + ' tickets'"></div>
+                                <div class="text-sm font-semibold text-gray-900 dark:text-white" x-text="l.tickets.toLocaleString('ro-RO') + ' ' + (l.tickets === 1 ? @js(__('bilet')) : @js(__('bilete')))"></div>
                                 <div class="text-xs text-gray-400" x-text="formatCurrency(l.revenue)"></div>
                             </div>
                         </div>
@@ -444,8 +444,8 @@
                             </div>
                             <div class="text-sm font-medium text-cyan-800 dark:text-cyan-200">{{ __('Page Views') }}</div>
                         </div>
-                        <div class="text-2xl font-bold text-cyan-900 dark:text-cyan-100" x-text="(funnel.page_views || 0).toLocaleString()"></div>
-                        <div class="text-xs text-cyan-600 dark:text-cyan-400 mt-1" x-text="(funnel.unique_visitors || 0).toLocaleString() + ' unique'"></div>
+                        <div class="text-2xl font-bold text-cyan-900 dark:text-cyan-100" x-text="(funnel.page_views || 0).toLocaleString('ro-RO')"></div>
+                        <div class="text-xs text-cyan-600 dark:text-cyan-400 mt-1" x-text="(funnel.unique_visitors || 0).toLocaleString('ro-RO') + ' ' + @js(__('unici'))"></div>
                     </div>
                     {{-- Bar under card --}}
                     <div class="mt-2 flex flex-col items-center">
@@ -468,7 +468,7 @@
                             </div>
                             <div class="text-sm font-medium text-blue-800 dark:text-blue-200">{{ __('Add to Cart') }}</div>
                         </div>
-                        <div class="text-2xl font-bold text-blue-900 dark:text-blue-100" x-text="(funnel.add_to_cart || 0).toLocaleString()"></div>
+                        <div class="text-2xl font-bold text-blue-900 dark:text-blue-100" x-text="(funnel.add_to_cart || 0).toLocaleString('ro-RO')"></div>
                         <div class="text-xs text-blue-600 dark:text-blue-400 mt-1" x-text="(funnel.view_to_cart_rate || 0) + '% of visitors'"></div>
                     </div>
                     {{-- Bar under card --}}
@@ -492,7 +492,7 @@
                             </div>
                             <div class="text-sm font-medium text-violet-800 dark:text-violet-200">{{ __('Checkout') }}</div>
                         </div>
-                        <div class="text-2xl font-bold text-violet-900 dark:text-violet-100" x-text="(funnel.checkout_started || 0).toLocaleString()"></div>
+                        <div class="text-2xl font-bold text-violet-900 dark:text-violet-100" x-text="(funnel.checkout_started || 0).toLocaleString('ro-RO')"></div>
                         <div class="text-xs text-violet-600 dark:text-violet-400 mt-1" x-text="(funnel.cart_to_checkout_rate || 0) + '% of carts'"></div>
                     </div>
                     {{-- Bar under card --}}
@@ -516,7 +516,7 @@
                             </div>
                             <div class="text-sm font-medium text-emerald-800 dark:text-emerald-200">{{ __('Purchases') }}</div>
                         </div>
-                        <div class="text-2xl font-bold text-emerald-900 dark:text-emerald-100" x-text="(funnel.purchases || 0).toLocaleString()"></div>
+                        <div class="text-2xl font-bold text-emerald-900 dark:text-emerald-100" x-text="(funnel.purchases || 0).toLocaleString('ro-RO')"></div>
                         <div class="text-xs text-emerald-600 dark:text-emerald-400 mt-1" x-text="(funnel.checkout_to_purchase_rate || 0) + '% of checkouts'"></div>
                     </div>
                     {{-- Bar under card --}}
@@ -891,7 +891,7 @@
                         </div>
                     </div>
                     <div class="p-6 space-y-4">
-                        <p class="text-sm text-gray-500">Export your event analytics for the selected period ({{ $this->period }}).</p>
+                        <p class="text-sm text-gray-500">{{ __('Exportă datele de analiză pentru perioada aleasă (:period).', ['period' => $this->period]) }}</p>
 
                         <div class="grid grid-cols-3 gap-3">
                             <button wire:click="exportToCsv" class="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-primary-300 hover:bg-primary-50/50 transition-colors">
@@ -1062,7 +1062,7 @@
                             <x-heroicon-o-arrow-right class="w-5 h-5 text-gray-400" />
                             <div class="flex-1">
                                 <div class="text-xs text-gray-500 mb-1">{{ __('End Date') }}</div>
-                                <div class="font-medium text-gray-900 dark:text-white">{{ $this->selectedMilestone['end_date_formatted'] ?? 'Ongoing' }}</div>
+                                <div class="font-medium text-gray-900 dark:text-white">{{ $this->selectedMilestone['end_date_formatted'] ?? __('În desfășurare') }}</div>
                             </div>
                         </div>
 
@@ -1128,7 +1128,7 @@
                                     {{ $this->selectedBuyer['customer']['initials'] ?? 'U' }}
                                 </div>
                                 <div>
-                                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $this->selectedBuyer['customer']['name'] ?? 'Customer' }}</h2>
+                                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $this->selectedBuyer['customer']['name'] ?? __('Client') }}</h2>
                                     <p class="text-sm text-gray-500">{{ $this->selectedBuyer['customer']['email'] ?? '' }}</p>
                                 </div>
                             </div>
@@ -1184,7 +1184,7 @@
                                 <div class="text-xs text-gray-500 mb-2">{{ __('Location') }}</div>
                                 <div class="flex items-center gap-2">
                                     <span class="text-lg">{{ $this->selectedBuyer['location']['flag'] ?? '🌍' }}</span>
-                                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ $this->selectedBuyer['location']['city'] ?? 'Unknown' }}</span>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ $this->selectedBuyer['location']['city'] ?? __('Necunoscut') }}</span>
                                 </div>
                             </div>
                             <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-700/50">
@@ -1339,16 +1339,16 @@
                 liveActivities: initialData.liveActivity && initialData.liveActivity.length > 0
                     ? initialData.liveActivity
                     : [
-                        {flag: '🇷🇴', action: 'No live visitors', city: '-', country: '-', time: '-'},
+                        {flag: '', action: @js(__('Niciun vizitator acum')), city: '-', country: '-', time: '-'},
                     ],
 
                 // Globe marker data for the map
                 globeData: initialData.globeData || [],
 
                 chartMetrics: [
-                    {key: 'revenue', label: 'Revenue', color: '#8b5cf6', active: true},
-                    {key: 'tickets', label: 'Tickets', color: '#06b6d4', active: true},
-                    {key: 'visits', label: 'Visits', color: '#f59e0b', active: false}
+                    {key: 'revenue', label: @js(__('Revenue')), color: '#8b5cf6', active: true},
+                    {key: 'tickets', label: @js(__('Tickets')), color: '#06b6d4', active: true},
+                    {key: 'visits', label: @js(__('Vizite')), color: '#f59e0b', active: false}
                 ],
 
                 // Polling intervals for live visitor data
@@ -1470,7 +1470,7 @@
                     const locations = this.globeData.map(v => ({
                         lat: v.lat,
                         lng: v.lng,
-                        city: v.city || 'Unknown',
+                        city: v.city || @js(__('Necunoscut')),
                         country: v.country || '',
                         time: v.time || '',
                     }));
@@ -1550,10 +1550,11 @@
                     const recentData = this.chartData?.slice(-7) || [];
                     if (recentData.length === 0) return 0;
 
-                    const avgDaily = recentData.reduce((sum, d) => sum + (d.revenue || 0), 0) / recentData.length;
+                    // Server values can be strings: "0" + "215.00" concatenated instead of adding up
+                    const avgDaily = recentData.reduce((sum, d) => sum + (Number(d.revenue) || 0), 0) / recentData.length;
                     // Apply trend multiplier (slight growth assumption)
                     const trendMultiplier = 1.05;
-                    return Math.round(avgDaily * days * trendMultiplier);
+                    return Math.round(avgDaily * this.forecastDays(days) * trendMultiplier);
                 },
 
                 getForecastTickets(days) {
@@ -1561,10 +1562,22 @@
                     const recentData = this.chartData?.slice(-7) || [];
                     if (recentData.length === 0) return 0;
 
-                    const avgDaily = recentData.reduce((sum, d) => sum + (d.tickets || 0), 0) / recentData.length;
+                    const avgDaily = recentData.reduce((sum, d) => sum + (Number(d.tickets) || 0), 0) / recentData.length;
                     // Apply trend multiplier
                     const trendMultiplier = 1.03;
-                    return Math.round(avgDaily * days * trendMultiplier);
+                    return Math.round(avgDaily * this.forecastDays(days) * trendMultiplier);
+                },
+
+                // Sales stop at the event: never forecast past it (an event today has 1 day left)
+                forecastDays(days) {
+                    const left = Number(this.overview?.event?.days_until);
+                    return Number.isFinite(left) ? Math.max(1, Math.min(days, left + 1)) : days;
+                },
+
+                forecastLabel(days) {
+                    const n = this.forecastDays(days);
+                    if (n < days) return n === 1 ? @js(__('Până la eveniment (azi)')) : @js(__('Până la eveniment')) + ' (' + n + ' ' + @js(__('zile')) + ')';
+                    return days === 3 ? @js(__('Next 3 Days')) : @js(__('Next 7 Days'));
                 },
 
                 getForecastConfidence(days) {
@@ -1763,7 +1776,7 @@
                                 let h = '<div style="background:#fff;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.15);padding:14px;font-size:12px;min-width:220px;"><div style="font-weight:600;color:#1f2937;margin-bottom:10px;">' + (d.full_date || d.date) + '</div>';
                                 self.chartMetrics.forEach(m => {
                                     if (m.active) {
-                                        h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><div style="display:flex;align-items:center;gap:6px;"><div style="width:8px;height:8px;border-radius:50%;background:' + m.color + ';"></div><span style="color:#6b7280;">' + m.label + '</span></div><span style="font-weight:600;color:#1f2937;">' + (m.key === 'revenue' ? self.formatCurrency(d[m.key]) : (d[m.key] || 0).toLocaleString()) + '</span></div>';
+                                        h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><div style="display:flex;align-items:center;gap:6px;"><div style="width:8px;height:8px;border-radius:50%;background:' + m.color + ';"></div><span style="color:#6b7280;">' + m.label + '</span></div><span style="font-weight:600;color:#1f2937;">' + (m.key === 'revenue' ? self.formatCurrency(d[m.key]) : (d[m.key] || 0).toLocaleString('ro-RO')) + '</span></div>';
                                     }
                                 });
 
@@ -1780,10 +1793,10 @@
                                         // Show metrics for ad campaigns
                                         if (m.budget) {
                                             h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;">';
-                                            h += '<div><span style="color:#6b7280;">Budget:</span> <span style="font-weight:600;">' + self.formatCurrency(m.budget) + '</span></div>';
-                                            h += '<div><span style="color:#6b7280;">Revenue:</span> <span style="font-weight:600;color:#10b981;">' + self.formatCurrency(m.attributed_revenue || 0) + '</span></div>';
+                                            h += '<div><span style="color:#6b7280;">' + @js(__('Buget:')) + '</span> <span style="font-weight:600;">' + self.formatCurrency(m.budget) + '</span></div>';
+                                            h += '<div><span style="color:#6b7280;">' + @js(__('Revenue:')) + '</span> <span style="font-weight:600;color:#10b981;">' + self.formatCurrency(m.attributed_revenue || 0) + '</span></div>';
                                             if (m.conversions) {
-                                                h += '<div><span style="color:#6b7280;">Conversions:</span> <span style="font-weight:600;">' + m.conversions + '</span></div>';
+                                                h += '<div><span style="color:#6b7280;">' + @js(__('Conversii:')) + '</span> <span style="font-weight:600;">' + m.conversions + '</span></div>';
                                             }
                                             if (m.cac) {
                                                 h += '<div><span style="color:#6b7280;">CAC:</span> <span style="font-weight:600;">' + self.formatCurrency(m.cac) + '</span></div>';
@@ -1870,7 +1883,7 @@
                             locations = this.globeData.map(v => ({
                                 lat: v.lat,
                                 lng: v.lng,
-                                city: v.city || 'Unknown',
+                                city: v.city || @js(__('Necunoscut')),
                                 country: v.country || '',
                                 time: v.time || '',
                                 isLive: true
