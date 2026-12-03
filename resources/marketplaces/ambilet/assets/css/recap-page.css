@@ -16,6 +16,7 @@
 .rp-stage { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .rp-preview .screen { box-shadow: 0 24px 50px -24px rgba(15, 23, 42, .55); }
 .rp-side { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.rp-ctrl { display: flex; gap: 8px; flex-wrap: wrap; }
 .rp-share { width: 100%; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 .rp-share > b { font-size: 16px; font-weight: 800; }
 .rp-sw { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #1E293B; cursor: pointer; min-height: 36px; }

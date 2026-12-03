@@ -34,6 +34,16 @@ const UserRecap = {
         if (this.player) this.player.stop();
         this.player = AmbRecap.mount(document.getElementById('recap-screen'), model, this.data, { loop: true });
         this.player.play();
+        this.music();
+    },
+
+    // piesa de fond a modelului, pentru tipul lui de spectator; pornește doar după ce omul apasă „Pornește sunetul”
+    music() {
+        const a = document.getElementById('recap-audio');
+        const src = AmbRecap.track(this.data.persona_key, this.model);
+        if (!a.src.endsWith(src)) a.src = src;
+        a.currentTime = 0;
+        if (this.sound) a.play().catch(() => {});
     },
 
     async shareUrl() {
@@ -55,6 +65,13 @@ const UserRecap = {
     bind() {
         document.querySelectorAll('[data-model]').forEach((b) => b.addEventListener('click', () => this.show(b.dataset.model)));
         document.getElementById('recap-replay').addEventListener('click', () => this.show(this.model));
+        document.getElementById('recap-sound').addEventListener('click', (ev) => {
+            const a = document.getElementById('recap-audio');
+            this.sound = !this.sound;
+            ev.currentTarget.setAttribute('aria-pressed', String(this.sound));
+            ev.currentTarget.textContent = this.sound ? 'Oprește sunetul' : 'Pornește sunetul';
+            if (this.sound) a.play().catch(() => {}); else a.pause();
+        });
 
         // Fereastra WhatsApp se deschide imediat (altfel browserul o blochează), apoi primește linkul
         document.getElementById('recap-wa').addEventListener('click', async () => {

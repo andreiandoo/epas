@@ -39,7 +39,8 @@ $recapYear = (int) date('Y');
             <div class="rp-stage">
                 <div class="rcp rp-preview"><div class="screen" id="recap-screen" tabindex="0" aria-label="Previzualizare recap; atinge pentru capitolul următor"></div></div>
                 <div class="rp-side">
-                    <button type="button" class="ab-btn" id="recap-replay">De la capăt</button>
+                    <div class="rp-ctrl"><button type="button" class="ab-btn" id="recap-replay">De la capăt</button><button type="button" class="ab-btn" id="recap-sound" aria-pressed="false">Pornește sunetul</button></div>
+                    <audio id="recap-audio" preload="none" loop></audio>
 
                     <div class="ab-card rp-share">
                         <b>Distribuie</b>

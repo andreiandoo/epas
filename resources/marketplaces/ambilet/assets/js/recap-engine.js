@@ -249,6 +249,7 @@
   }
   window.AmbRecap={
     mount(el,model,data,opts){ opts=opts||{}; D=prep(data); const cls={A:'A',B:'B',C:'C',D:'D'}[model]||'A'; const p=Player(el,BUILD[cls]||BUILD.A,cls); p.loop=!!opts.loop; return p; },
-    personas(){ return null; }
+    // piesa de fond: patru pe fiecare tip de spectator, câte una pe model (Mixkit, vezi assets/audio/recap/LICENTA.txt)
+    track(key,model){ const ok=['drumuri','club','stadion','primul_rand','fidel','cortina','standup','curios','inceput','familie']; const k=ok.includes(key)?key:'curios'; return `/assets/audio/recap/${k}-${({A:1,B:2,C:3,D:4})[model]||1}.mp3`; }
   };
 })();

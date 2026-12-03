@@ -76,6 +76,7 @@ $headExtra = '<link rel="stylesheet" href="' . asset('assets/css/recap.css') . '
             this.style.display = 'none';
             player.play();
             if (spot) { try { spot.play(); } catch (e) { /* playerul rămâne vizibil, cu butonul lui */ } }
+            else { var a = new Audio(AmbRecap.track(RV.recap.persona_key, RV.model)); a.loop = true; a.play().catch(function () {}); }
         });
     })();
     </script>
