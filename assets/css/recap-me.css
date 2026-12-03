@@ -6,8 +6,8 @@
 .rx[data-model="C"] { --g1: #A51C30; --g2: #E67E22; }
 .rx[data-model="D"] { --g1: #8B1728; --g2: #1E293B; }
 .rx, .rx *, .rx *::before, .rx *::after { box-sizing: border-box; }
-.rx button { font: inherit; color: inherit; }
-.rx svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+:where(.rx) button { font: inherit; color: inherit; }
+:where(.rx) svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* lumina ambientală din spatele poveștii, în culorile modelului */
 .rx-amb { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -161,3 +161,9 @@
   .rx-gate__in > * { animation: none; }
   .rx *, .rx-gate, .rx-story, .rx-panel { transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+
+/* head.php pune fundalul în style pe <body>; aici câștigă scena întunecată */
+body.rx { background: #07080B !important; color: #fff; }
+.rx .nw { white-space: nowrap; }
+.rx-gate .rx-logo { height: 56px; }
+.rx-top__logo img { height: 30px; }

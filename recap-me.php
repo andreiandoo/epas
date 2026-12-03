@@ -30,18 +30,16 @@ $noIndex = true;
 $cssBundle = 'static';
 $headExtra = '<link rel="stylesheet" href="' . asset('assets/css/recap.css') . '">'
     . '<link rel="stylesheet" href="' . asset('assets/css/recap-me.css') . '">';
+$bodyClass = 'rx';
 $models = ['A' => 'Povestea anului', 'B' => 'Bonul anului', 'C' => 'Afișul meu', 'D' => 'Pașaportul meu'];
+
+// head.php scrie singur <html>, <head> și <body class="$bodyClass">
+include 'includes/head.php';
 ?>
-<!DOCTYPE html>
-<html lang="ro">
-<head>
-    <?php include 'includes/head.php'; ?>
-</head>
-<body class="rx" data-model="A">
 <?php if (!$ok): ?>
     <main class="rx-gate is-static">
         <div class="rx-gate__in">
-            <img class="rx-logo" src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet">
+            <img class="rx-logo" src="/assets/brand/ambilet-logo.svg" alt="AmBilet">
             <h1 class="rx-h1">Linkul acesta nu mai merge.</h1>
             <p class="rx-sub">Verifică dacă l-ai deschis întreg din email. Recap-ul îl găsești și în contul tău.</p>
             <a class="rx-btn rx-btn--light" href="/cont/recap">Deschide recap-ul din cont</a>
@@ -51,7 +49,7 @@ $models = ['A' => 'Povestea anului', 'B' => 'Bonul anului', 'C' => 'Afișul meu'
     <div class="rx-amb" aria-hidden="true"><i></i><i></i><i></i></div>
 
     <header class="rx-top">
-        <a href="/" class="rx-top__logo"><img src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet"></a>
+        <a href="/" class="rx-top__logo"><img src="/assets/brand/ambilet-logo.svg" alt="AmBilet"></a>
         <div class="rx-top__ctrl">
             <button type="button" class="rx-chip" id="rx-sound" aria-pressed="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/></svg>
@@ -116,9 +114,9 @@ $models = ['A' => 'Povestea anului', 'B' => 'Bonul anului', 'C' => 'Afișul meu'
     <section class="rx-gate" id="rx-gate">
         <div class="rx-beams" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="rx-gate__in">
-            <img class="rx-logo" src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet">
+            <img class="rx-logo" src="/assets/brand/ambilet-logo.svg" alt="AmBilet">
             <p class="rx-k">Recap <?= $year ?></p>
-            <h1 class="rx-h1"><?= $first !== '' ? $h($first) . ', ți-am pregătit' : 'Ți-am pregătit' ?> <em>anul tău pe scenă.</em></h1>
+            <h1 class="rx-h1"><?= $first !== '' ? $h($first) . ', <span class="nw">ți-am</span> pregătit' : '<span class="nw">Ți-am</span> pregătit' ?> <em>anul tău pe scenă.</em></h1>
             <p class="rx-sub"><?= $h($seri) ?>, într-o poveste de un minut. Dă sunetul tare.</p>
             <button type="button" class="rx-play" id="rx-start">
                 <span class="rx-play__ring" aria-hidden="true"></span><span class="rx-play__ring" aria-hidden="true"></span>
@@ -141,6 +139,7 @@ $models = ['A' => 'Povestea anului', 'B' => 'Bonul anului', 'C' => 'Afișul meu'
         </div>
     </section>
 
+    <script>window.AMBILET_CARTO = <?= json_encode(defined('CARTO_API_KEY') ? CARTO_API_KEY : '') ?>;</script>
     <script>window.RECAP_ME = <?= json_encode(['code' => $code, 'recap' => $recap, 'unsub' => $askUnsub && !$unsubscribed], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
     <script src="<?= asset('assets/js/recap-engine.js') ?>"></script>
     <script src="<?= asset('assets/js/pages/recap-me.js') ?>"></script>
