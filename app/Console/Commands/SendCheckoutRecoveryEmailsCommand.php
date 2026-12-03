@@ -29,6 +29,8 @@ class SendCheckoutRecoveryEmailsCommand extends Command
         $dry = (bool) $this->option('dry-run');
         $sent = 0;
         $skipped = [];
+        // Buyer + event pairs handled in this run (a dry run marks nothing on the orders)
+        $done = [];
 
         $clients = MarketplaceClient::query()
             ->when($this->option('marketplace'), fn ($q, $id) => $q->whereKey($id))
@@ -43,7 +45,8 @@ class SendCheckoutRecoveryEmailsCommand extends Command
                 ->whereIn('status', ['expired', 'failed'])
                 ->whereNotNull('customer_email')
                 ->whereBetween('updated_at', [now()->subHours(6), now()->subMinutes(20)])
-                ->orderBy('id')
+                // Newest attempt first: it carries the buyer's latest reason
+                ->orderByDesc('id')
                 ->get();
 
             foreach ($orders as $order) {
@@ -55,6 +58,12 @@ class SendCheckoutRecoveryEmailsCommand extends Command
 
                 $event = $this->eventOf($order);
                 $reason = CheckoutRecoveryEmail::reason($order);
+                $pair = mb_strtolower(trim((string) $order->customer_email)) . '|' . $event->id;
+                if (isset($done[$pair])) {
+                    $skipped['same_run'] = ($skipped['same_run'] ?? 0) + 1;
+                    continue;
+                }
+                $done[$pair] = true;
 
                 if (! $dry) {
                     try {
