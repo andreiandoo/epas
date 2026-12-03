@@ -361,13 +361,13 @@ const OrgPanouNou = {
             const dateOk = !isNaN(d.getTime());
             const dayBadge = dateOk ? (d.getDate() + ' ' + months[d.getMonth()]) : '';
             const venue = [e.venue_name, e.venue_city].filter(Boolean).join(' • ');
-            const poster = e.image ? (typeof getStorageUrl === 'function' ? getStorageUrl(e.image) : e.image) : '/assets/images/default-event.png';
+            const poster = e.image ? (typeof getStorageUrl === 'function' ? getStorageUrl(e.image) : e.image) : '/assets/images/default-event.jpg';
             const soldOut = e.is_sold_out;
 
             return `
             <div class="flex flex-col overflow-hidden transition-all bg-white border shadow-sm group rounded-2xl border-border hover:shadow-lg hover:-translate-y-0.5">
                 <div class="relative h-40 overflow-hidden">
-                    <img src="${poster}" alt="" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105" onerror="this.src='/assets/images/default-event.png'" loading="lazy">
+                    <img src="${poster}" alt="" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105" onerror="this.src='/assets/images/default-event.jpg'" loading="lazy">
                     <div class="absolute inset-x-0 bottom-0 h-16" style="background:linear-gradient(to top,rgba(0,0,0,.55),transparent)"></div>
                     ${dayBadge ? `<span class="absolute px-2.5 py-1 text-xs font-bold text-white rounded-lg top-3 left-3" style="background:rgba(196,30,58,.92)">${dayBadge}</span>` : ''}
                     <span class="absolute px-2 py-1 text-[10px] font-bold rounded-full top-3 right-3 ${soldOut ? 'bg-gray-800/90 text-white' : 'bg-emerald-500/90 text-white'}">${soldOut ? 'SOLD OUT' : 'Activ'}</span>
