@@ -19,6 +19,7 @@ if (!headers_sent()) {
     http_response_code($nfUnavailable ? 503 : 404);
     if ($nfUnavailable) {
         header('Retry-After: 120');
+        header('X-Upstream: ' . preg_replace('/[^\w \/.-]/', '', (string) ($GLOBALS['v2_api_failed_what'] ?? 'unknown')));
     }
 }
 $skipPageCache = true;

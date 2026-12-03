@@ -81,6 +81,7 @@ function navCacheFetch(string $url, array $headers = [], int $timeout = 5) {
     }
     if ($httpCode >= 500) {
         markBackendUnreachable('HTTP ' . $httpCode);
+        $GLOBALS['v2_api_failed_what'] = $httpCode . ' ' . (string) parse_url($url, PHP_URL_PATH);
         return false;
     }
     // Rate limited or key rejected: not an outage, but the body is an error, not data. Fall back to the stale copy
@@ -88,6 +89,7 @@ function navCacheFetch(string $url, array $headers = [], int $timeout = 5) {
     if ($httpCode === 429 || $httpCode === 401 || $httpCode === 403) {
         error_log('[nav-cache] HTTP ' . $httpCode . ' for ' . $url);
         $GLOBALS['v2_api_failed'] = true;
+        $GLOBALS['v2_api_failed_what'] = $httpCode . ' ' . (string) parse_url($url, PHP_URL_PATH);
         return false;
     }
     // Successful fetch — clear any stale outage flag so the banner
