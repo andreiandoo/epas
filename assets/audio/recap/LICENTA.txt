@@ -1,0 +1,50 @@
+Muzica de fond pentru recap-ul anului (story-uri AmBilet)
+Sursa: Mixkit (mixkit.co), licența Mixkit Stock Music Free License: https://mixkit.co/license/#musicFree
+Folosire comercială și pe rețele sociale permisă, fără mențiunea autorului. Interzis în TV, radio, jocuri video, CD/DVD.
+Descărcate pe 2026-12-03; tăiate la 60 s, volum normalizat, 64 kbps.
+
+fișier | titlu | autor | durata originală | sursa
+drumuri-1.mp3 | Hooligans | Michael Ramir C. | PT1M41S | https://assets.mixkit.co/music/998/998.mp3
+drumuri-2.mp3 | Caught on Tape | Michael Ramir C. | PT1M38S | https://assets.mixkit.co/music/1133/1133.mp3
+drumuri-3.mp3 | INFJ Door Slam | Michael Ramir C. | PT2M14S | https://assets.mixkit.co/music/1101/1101.mp3
+drumuri-4.mp3 | Complex Feeling | Michael Ramir C. | PT2M3S | https://assets.mixkit.co/music/1169/1169.mp3
+club-1.mp3 | Dare Me | Michael Ramir C. | PT1M32S | https://assets.mixkit.co/music/1135/1135.mp3
+club-2.mp3 | Sweet September | Arulo | PT1M39S | https://assets.mixkit.co/music/282/282.mp3
+club-3.mp3 | Sleepy Cat | Alejandro Magaña (A. M.) | PT1M59S | https://assets.mixkit.co/music/135/135.mp3
+club-4.mp3 | Hollidays | Grigoriy Nuzhny | PT2M7S | https://assets.mixkit.co/music/690/690.mp3
+stadion-1.mp3 | Epical Drums 01 | Grigoriy Nuzhny | PT1M46S | https://assets.mixkit.co/music/676/676.mp3
+stadion-2.mp3 | Life's a Movie | Arulo | PT2M1S | https://assets.mixkit.co/music/322/322.mp3
+stadion-3.mp3 | Dreaming Big | Ahjay Stelino | PT1M50S | https://assets.mixkit.co/music/31/31.mp3
+stadion-4.mp3 | Driving Ambition | Ahjay Stelino | PT1M42S | https://assets.mixkit.co/music/32/32.mp3
+primul_rand-1.mp3 | Pick it Up | Michael Ramir C. | PT2M5S | https://assets.mixkit.co/music/1116/1116.mp3
+primul_rand-2.mp3 | Techno Fights | Alejandro Magaña (A. M.) | PT1M49S | https://assets.mixkit.co/music/171/171.mp3
+primul_rand-3.mp3 | What About Action? | Diego Nava | PT1M57S | https://assets.mixkit.co/music/474/474.mp3
+primul_rand-4.mp3 | I Do! | Michael Ramir C. | PT2M8S | https://assets.mixkit.co/music/1001/1001.mp3
+fidel-1.mp3 | Pop 01 | Grigoriy Nuzhny | PT2M36S | https://assets.mixkit.co/music/692/692.mp3
+fidel-2.mp3 | We'll Be Okay | Michael Ramir C. | PT1M44S | https://assets.mixkit.co/music/1081/1081.mp3
+fidel-3.mp3 | Girl from Manila | Michael Ramir C. | PT2M29S | https://assets.mixkit.co/music/1174/1174.mp3
+fidel-4.mp3 | Scripted Life | Michael Ramir C. | PT1M54S | https://assets.mixkit.co/music/1040/1040.mp3
+cortina-1.mp3 | Silent Descent | Eugenio Mininni | PT2M40S | https://assets.mixkit.co/music/614/614.mp3
+cortina-2.mp3 | Classical vibes 3 | Grigoriy Nuzhny | PT2M5S | https://assets.mixkit.co/music/683/683.mp3
+cortina-3.mp3 | Possible Dreams | Eugenio Mininni | PT2M39S | https://assets.mixkit.co/music/599/599.mp3
+cortina-4.mp3 | Skyline | Eugenio Mininni | PT3M26S | https://assets.mixkit.co/music/601/601.mp3
+standup-1.mp3 | Secret Garden | Eugenio Mininni | PT2M33S | https://assets.mixkit.co/music/595/595.mp3
+standup-2.mp3 | Comical | Ahjay Stelino | PT1M54S | https://assets.mixkit.co/music/2/2.mp3
+standup-3.mp3 | Bob | Michael Ramir C. | PT2M2S | https://assets.mixkit.co/music/824/824.mp3
+standup-4.mp3 | Upbeat Jazz | Francisco Alvear | PT1M50S | https://assets.mixkit.co/music/644/644.mp3
+curios-1.mp3 | Gimme that Groove! | Michael Ramir C. | PT1M28S | https://assets.mixkit.co/music/872/872.mp3
+curios-2.mp3 | Cat Walk | Arulo | PT2M4S | https://assets.mixkit.co/music/371/371.mp3
+curios-3.mp3 | Funky Martian | Michael Ramir C. | PT1M40S | https://assets.mixkit.co/music/1029/1029.mp3
+curios-4.mp3 | Year 2001 | Michael Ramir C. | PT1M51S | https://assets.mixkit.co/music/860/860.mp3
+inceput-1.mp3 | Forever Love | Ahjay Stelino | PT1M51S | https://assets.mixkit.co/music/38/38.mp3
+inceput-2.mp3 | Mountains | Andrew Ev | PT4M37S | https://assets.mixkit.co/music/187/187.mp3
+inceput-3.mp3 | Discover | Eugenio Mininni | PT2M24S | https://assets.mixkit.co/music/587/587.mp3
+inceput-4.mp3 | A Baby Story | Diego Nava | PT1M34S | https://assets.mixkit.co/music/530/530.mp3
+familie-1.mp3 | Playground Fun | Ahjay Stelino | PT3M2S | https://assets.mixkit.co/music/12/12.mp3
+familie-2.mp3 | Dance with Me | Ahjay Stelino | PT2M22S | https://assets.mixkit.co/music/3/3.mp3
+familie-3.mp3 | Owies Ukulele | Michael Ramir C. | PT2M40S | https://assets.mixkit.co/music/1072/1072.mp3
+familie-4.mp3 | Jumping Around | Ahjay Stelino | PT2M23S | https://assets.mixkit.co/music/8/8.mp3
+organizator-1.mp3 | Happy Times | Alejandro Magaña (A. M.) | PT1M40S | https://assets.mixkit.co/music/158/158.mp3
+organizator-2.mp3 | Turn This Up a Little Louder! | Michael Ramir C. | PT1M53S | https://assets.mixkit.co/music/1048/1048.mp3
+artist-1.mp3 | Fight Back | Michael Ramir C. | PT1M59S | https://assets.mixkit.co/music/1096/1096.mp3
+artist-2.mp3 | A Legend of Love | Michael Ramir C. | PT3M35S | https://assets.mixkit.co/music/1018/1018.mp3

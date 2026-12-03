@@ -53,6 +53,8 @@ define('CARTO_API_KEY', 'cb1_3jw5_1_d9521efce19fbe0388edad3c');
 define('SITE_NAME', 'AmBilet');
 // Cardurile cadou apar în meniuri, footer și sitemap după lansare (vânzarea se pornește din panou)
 if (!defined('GIFT_CARDS_PUBLIC')) define('GIFT_CARDS_PUBLIC', true);
+// Recap-ul anului: linkul din meniul contului apare doar când e pornit; paginile merg oricum (pentru test)
+if (!defined('RECAP_PUBLIC')) define('RECAP_PUBLIC', false);
 define('SITE_TAGLINE', 'Bilete Evenimente Romania');
 define('SITE_URL', 'https://ambilet.ro');
 define('SITE_LOCALE', 'ro');

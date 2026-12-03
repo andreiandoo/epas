@@ -310,6 +310,13 @@ require_once __DIR__ . '/includes/header.php';
                                 <?= htmlspecialchars(ct('secure_processed')) ?>
                             </div>
                         </div>
+
+                        <!-- Card Cultural: the extra fee explained before paying (the rate comes from the payment settings) -->
+                        <div id="culturalCardInfo" class="p-4 mt-4 bg-surface rounded-xl" style="display:none">
+                            <p class="mb-2 text-sm font-semibold text-secondary"><?= htmlspecialchars(ct('cultural_card_surcharge')) ?></p>
+                            <p class="mb-3 text-sm text-muted"><?= str_replace('<strong>4%</strong>', '<strong id="cultural-card-rate">4%</strong>', ct('cultural_card_surcharge_text')) ?></p>
+                            <p class="text-sm text-muted"><?= htmlspecialchars(ct('cultural_card_redirect')) ?></p>
+                        </div>
                     </div>
                 </div>
 

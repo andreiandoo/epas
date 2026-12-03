@@ -1518,6 +1518,38 @@ switch ($action) {
         $requiresAuth = true;
         break;
 
+    // Recap-ul anului: datele clientului, linkul de distribuit și pagina publică
+    case 'customer.recap':
+        $method = 'GET';
+        $endpoint = '/customer/recap' . (isset($_GET['year']) ? '?year=' . (int) $_GET['year'] : '');
+        $requiresAuth = true;
+        break;
+
+    case 'customer.recap.share':
+        $method = 'POST';
+        $endpoint = '/customer/recap/share';
+        $body = file_get_contents('php://input');
+        $requiresAuth = true;
+        break;
+
+    case 'recap.public':
+        $code = strtolower(preg_replace('/[^a-z0-9]/i', '', $_GET['c'] ?? ''));
+        if (strlen($code) < 8) { http_response_code(400); echo json_encode(['error' => 'Cod invalid']); exit; }
+        $method = 'GET';
+        $endpoint = '/recap/' . $code;
+        break;
+
+    // Linkul privat din emailul de final de an (fără cont)
+    case 'recap.private':
+    case 'recap.private.share':
+    case 'recap.private.unsubscribe':
+        $code = strtolower(preg_replace('/[^a-z0-9]/i', '', $_GET['c'] ?? ''));
+        if (strlen($code) < 16 || strlen($code) > 32) { http_response_code(400); echo json_encode(['error' => 'Cod invalid']); exit; }
+        $method = $action === 'recap.private' ? 'GET' : 'POST';
+        $endpoint = '/recap/private/' . $code . ($action === 'recap.private.share' ? '/share' : ($action === 'recap.private.unsubscribe' ? '/unsubscribe' : ''));
+        if ($method === 'POST') { $body = file_get_contents('php://input') ?: '{}'; }
+        break;
+
     // Setări: autentificare în doi pași
     case 'customer.2fa.status':
         $method = 'GET';
