@@ -284,7 +284,7 @@ class TicketType extends Model
             }
             $meta = is_array($model->meta) ? $model->meta : [];
             $restored = false;
-            foreach (['is_invitation', 'is_test', 'pos_seating_copied'] as $key) {
+            foreach (['is_invitation', 'is_test', 'pos_seating_copied', 'ended_sales'] as $key) {
                 if (!empty($old[$key]) && !array_key_exists($key, $meta)) {
                     $meta[$key] = $old[$key];
                     $restored = true;
@@ -567,6 +567,20 @@ class TicketType extends Model
         }
 
         return (int) $this->sale_price_cents;
+    }
+
+    /**
+     * Ultima reducere încheiată de ticket-types:expire-sales (păstrată în
+     * meta.ended_sales, pentru că sale_price_cents se golește la expirare).
+     * Null dacă tipul n-a avut nicio reducere expirată automat.
+     */
+    public function lastEndedSale(): ?array
+    {
+        $meta = is_array($this->meta ?? null) ? $this->meta : [];
+        $sales = is_array($meta['ended_sales'] ?? null) ? $meta['ended_sales'] : [];
+        $last = end($sales);
+
+        return is_array($last) && (int) ($last['sale_price_cents'] ?? 0) > 0 ? $last : null;
     }
 
     /**

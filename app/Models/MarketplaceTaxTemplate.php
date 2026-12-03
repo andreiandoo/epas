@@ -3519,7 +3519,7 @@ class MarketplaceTaxTemplate extends Model
      *  - tipul încă se vinde (status active, fără active_until trecut) → prețul curent;
      *  - tipul nu se mai vinde → prețul cu care s-a vândut ultimul bilet real
      *    (tickets.price, înaintea codurilor de reducere); dacă nu s-a vândut
-     *    nimic, prețul curent.
+     *    nimic, ultima reducere păstrată în meta.ended_sales, apoi prețul curent.
      */
     public static function fiscalUnitPrice(TicketType $tt): float
     {
@@ -3546,6 +3546,10 @@ class MarketplaceTaxTemplate extends Model
                     ->value('price');
                 if ($lastSold !== null && (float) $lastSold > 0) {
                     $price = (float) $lastSold;
+                } elseif ($endedSale = $tt->lastEndedSale()) {
+                    // Nimic vândut: tipul a fost oferit ultima dată la
+                    // prețul redus păstrat de expire-sales.
+                    $price = (int) $endedSale['sale_price_cents'] / 100;
                 }
             } catch (\Throwable $e) {
                 // rămâne prețul curent

@@ -72,15 +72,33 @@ class ExpireTicketSales extends Command
      */
     protected function expire(Builder $query, array $clearFields, string $action): int
     {
-        $rows = $query->get(['id', 'event_id', 'price_cents', 'sale_price_cents', 'sales_end_at', 'sale_stock', 'sale_stock_sold']);
+        $rows = $query->get(['id', 'event_id', 'price_cents', 'sale_price_cents', 'sales_start_at', 'sales_end_at', 'sale_stock', 'sale_stock_sold', 'meta']);
 
         $count = 0;
 
         foreach ($rows as $row) {
+            // Reducerea se golește din coloane, dar rămâne în meta.ended_sales:
+            // documentele fiscale (cerere, PV) au nevoie de prețul cu care
+            // s-a vândut tipul și după ce reducerea s-a terminat.
+            $meta = json_decode((string) ($row->meta ?? ''), true);
+            $meta = is_array($meta) ? $meta : [];
+            $endedSales = is_array($meta['ended_sales'] ?? null) ? $meta['ended_sales'] : [];
+            $endedSales[] = [
+                'sale_price_cents' => (int) $row->sale_price_cents,
+                'price_cents' => (int) $row->price_cents,
+                'sales_start_at' => $row->sales_start_at,
+                'sales_end_at' => $row->sales_end_at,
+                'sale_stock' => $row->sale_stock,
+                'sale_stock_sold' => (int) $row->sale_stock_sold,
+                'reason' => $action === AutomatedActivity::TICKET_DISCOUNT_STOCK_DEPLETED ? 'stock' : 'date',
+                'ended_at' => $clearFields['updated_at']->toDateTimeString(),
+            ];
+            $meta['ended_sales'] = $endedSales;
+
             $updated = DB::table('ticket_types')
                 ->where('id', $row->id)
                 ->whereNotNull('sale_price_cents')
-                ->update($clearFields);
+                ->update($clearFields + ['meta' => json_encode($meta, JSON_UNESCAPED_UNICODE)]);
 
             if ($updated === 0) {
                 continue;
