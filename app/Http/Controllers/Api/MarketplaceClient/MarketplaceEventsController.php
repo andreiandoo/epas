@@ -1761,6 +1761,19 @@ class MarketplaceEventsController extends BaseController
             ]);
         }
 
+        // The visitor's own browser: proxied calls carry the proxy's User-Agent ("Ambilet
+        // Marketplace/1.0": every fallback view was a desktop with no browser) and the real one
+        // in X-Visitor-UA. Crawlers are counted in views_count but are not analytics visitors.
+        $visitorUa = $request->attributes->get('marketplace_client') !== null && $request->header('X-Visitor-UA')
+            ? (string) $request->header('X-Visitor-UA')
+            : (string) $request->userAgent();
+        if (\App\Support\Analytics\UserAgentInfo::isBot($visitorUa)) {
+            return $this->success([
+                'views_count' => $event->views_count,
+            ]);
+        }
+        $uaInfo = \App\Support\Analytics\UserAgentInfo::parse($visitorUa);
+
         // Create CoreCustomerEvent for analytics tracking
         // session_id is uuid; clients can send arbitrary tokens (sha256 hex,
         // legacy strings) which Postgres rejects with 22P02. Only trust UUIDs.
@@ -1810,9 +1823,12 @@ class MarketplaceEventsController extends BaseController
             'city' => $location['city'] ?? null,
             'latitude' => $location['latitude'] ?? null,
             'longitude' => $location['longitude'] ?? null,
-            'device_type' => $this->detectDeviceType($request),
-            'browser' => $this->detectBrowser($request),
-            'os' => $this->detectOS($request),
+            'device_type' => $uaInfo['device_type'],
+            'device_brand' => $uaInfo['device_brand'],
+            'browser' => $uaInfo['browser'],
+            'browser_version' => $uaInfo['browser_version'],
+            'os' => $uaInfo['os'],
+            'os_version' => $uaInfo['os_version'],
             'occurred_at' => now(),
         ]);
         } catch (\Throwable $e) {
@@ -1839,49 +1855,6 @@ class MarketplaceEventsController extends BaseController
         return $this->success([
             'views_count' => $event->views_count,
         ]);
-    }
-
-    /**
-     * Detect device type from user agent
-     */
-    protected function detectDeviceType(Request $request): string
-    {
-        $userAgent = strtolower($request->userAgent() ?? '');
-        if (str_contains($userAgent, 'mobile') || str_contains($userAgent, 'android') || str_contains($userAgent, 'iphone')) {
-            return 'mobile';
-        }
-        if (str_contains($userAgent, 'tablet') || str_contains($userAgent, 'ipad')) {
-            return 'tablet';
-        }
-        return 'desktop';
-    }
-
-    /**
-     * Detect browser from user agent
-     */
-    protected function detectBrowser(Request $request): ?string
-    {
-        $userAgent = $request->userAgent() ?? '';
-        if (str_contains($userAgent, 'Chrome')) return 'Chrome';
-        if (str_contains($userAgent, 'Firefox')) return 'Firefox';
-        if (str_contains($userAgent, 'Safari')) return 'Safari';
-        if (str_contains($userAgent, 'Edge')) return 'Edge';
-        if (str_contains($userAgent, 'MSIE') || str_contains($userAgent, 'Trident')) return 'IE';
-        return null;
-    }
-
-    /**
-     * Detect OS from user agent
-     */
-    protected function detectOS(Request $request): ?string
-    {
-        $userAgent = $request->userAgent() ?? '';
-        if (str_contains($userAgent, 'Windows')) return 'Windows';
-        if (str_contains($userAgent, 'Mac OS')) return 'macOS';
-        if (str_contains($userAgent, 'Linux')) return 'Linux';
-        if (str_contains($userAgent, 'Android')) return 'Android';
-        if (str_contains($userAgent, 'iOS') || str_contains($userAgent, 'iPhone') || str_contains($userAgent, 'iPad')) return 'iOS';
-        return null;
     }
 
     /**

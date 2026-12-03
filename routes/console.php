@@ -1359,3 +1359,9 @@ Schedule::command('privacy:prune')
     ->dailyAt('04:20')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Paid online orders the browser never reported as a purchase (ad blockers, closed tab)
+Schedule::command('analytics:backfill-purchases')
+    ->everyTenMinutes()
+    ->withoutOverlapping()
+    ->runInBackground();

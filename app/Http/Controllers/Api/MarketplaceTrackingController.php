@@ -78,6 +78,13 @@ class MarketplaceTrackingController extends Controller
 
         // Parse user agent
         $this->userAgent = $request->userAgent() ?? '';
+
+        // Crawlers, link previews and monitors are not visitors: they inflated the event-page
+        // visits (and so lowered every conversion rate). Nothing is stored or forwarded.
+        if (\App\Support\Analytics\UserAgentInfo::isBot($this->userAgent)) {
+            return response()->json(['success' => true, 'skipped' => 'bot']);
+        }
+
         $uaParsed = $this->parseUserAgent($this->userAgent);
 
         // Get location from IP (uses multi-provider fallback: ipgeolocation.io -> ip-api.com -> ipwhois.io)
@@ -102,6 +109,21 @@ class MarketplaceTrackingController extends Controller
             && ctype_digit((string) $request->input('content_id'))
         ) {
             $resolvedOrderId = (int) $request->input('content_id');
+        }
+
+        // One purchase per order: a reloaded thank-you page (or the server-side record made
+        // when the browser never sent it) must not add a second purchase or re-send it to ads.
+        if ($request->input('event_type') === 'purchase' && $resolvedOrderId) {
+            $existing = CoreCustomerEvent::where('order_id', $resolvedOrderId)->where('event_type', 'purchase')->first(['id', 'visitor_id', 'session_id']);
+            if ($existing) {
+                return response()->json([
+                    'success' => true,
+                    'event_id' => $existing->id,
+                    'visitor_id' => $existing->visitor_id,
+                    'session_id' => $existing->session_id,
+                    'duplicate' => true,
+                ]);
+            }
         }
 
         // Create the tracking event
@@ -758,47 +780,7 @@ class MarketplaceTrackingController extends Controller
      */
     protected function parseUserAgent(string $ua): array
     {
-        // Device type
-        $deviceType = 'desktop';
-        if (preg_match('/iPad|Android(?!.*Mobile)|Tablet/i', $ua)) {
-            $deviceType = 'tablet';
-        } elseif (preg_match('/Mobile|iPhone|iPod|Android.*Mobile|webOS|BlackBerry|Opera Mini|IEMobile/i', $ua)) {
-            $deviceType = 'mobile';
-        }
-
-        // Device brand
-        $deviceBrand = null;
-        if (preg_match('/iPhone|iPad|iPod|Macintosh/i', $ua)) $deviceBrand = 'Apple';
-        elseif (preg_match('/Samsung/i', $ua)) $deviceBrand = 'Samsung';
-        elseif (preg_match('/Huawei/i', $ua)) $deviceBrand = 'Huawei';
-        elseif (preg_match('/Xiaomi|Redmi|POCO/i', $ua)) $deviceBrand = 'Xiaomi';
-
-        // Browser
-        $browser = null;
-        $browserVersion = null;
-        if (preg_match('/Edg(?:e|A|iOS)?\/(\S+)/i', $ua, $m)) { $browser = 'Edge'; $browserVersion = $m[1]; }
-        elseif (preg_match('/OPR\/(\S+)/i', $ua, $m)) { $browser = 'Opera'; $browserVersion = $m[1]; }
-        elseif (preg_match('/Chrome\/(\S+)/i', $ua, $m)) { $browser = 'Chrome'; $browserVersion = $m[1]; }
-        elseif (preg_match('/Firefox\/(\S+)/i', $ua, $m)) { $browser = 'Firefox'; $browserVersion = $m[1]; }
-        elseif (preg_match('/Safari\/(\S+)/i', $ua, $m) && preg_match('/Version\/(\S+)/i', $ua, $v)) { $browser = 'Safari'; $browserVersion = $v[1]; }
-
-        // OS
-        $os = null;
-        $osVersion = null;
-        if (preg_match('/Windows NT (\d+\.\d+)/i', $ua, $m)) { $os = 'Windows'; $osVersion = $m[1]; }
-        elseif (preg_match('/Mac OS X (\d+[._]\d+[._]?\d*)/i', $ua, $m)) { $os = 'macOS'; $osVersion = str_replace('_', '.', $m[1]); }
-        elseif (preg_match('/Android (\d+[\.\d]*)/i', $ua, $m)) { $os = 'Android'; $osVersion = $m[1]; }
-        elseif (preg_match('/iPhone OS (\d+[._]\d+)/i', $ua, $m)) { $os = 'iOS'; $osVersion = str_replace('_', '.', $m[1]); }
-        elseif (preg_match('/Linux/i', $ua)) { $os = 'Linux'; }
-
-        return [
-            'device_type' => $deviceType,
-            'device_brand' => $deviceBrand,
-            'browser' => $browser,
-            'browser_version' => $browserVersion ? explode('.', $browserVersion)[0] . '.' . (explode('.', $browserVersion)[1] ?? '0') : null,
-            'os' => $os,
-            'os_version' => $osVersion,
-        ];
+        return \App\Support\Analytics\UserAgentInfo::parse($ua);
     }
 
     /**
