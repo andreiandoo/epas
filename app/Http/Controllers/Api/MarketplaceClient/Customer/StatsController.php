@@ -516,12 +516,16 @@ class StatsController extends BaseController
         $customerTypeIcon = 'sparkles';
         if (! empty($tasteProfile)) {
             $dominant = mb_strtolower($tasteProfile[0]['name'] ?? '');
+            // Children first: "Spectacole pentru copii" must not land on Cultural
             $types = [
+                [['copii', 'familie', 'kids'], 'Familist', '🎈', 'baby'],
                 [['concert', 'muzic'], 'Meloman', '🎵', 'guitar'],
                 [['sport'], 'Sportiv', '⚽', 'trophy'],
                 [['teatru', 'cultur', 'spectacol', 'oper'], 'Cultural', '🎭', 'drama'],
                 [['festival'], 'Festivalier', '🎪', 'tent'],
                 [['stand', 'comedie'], 'Comedian Fan', '😂', 'laugh'],
+                [['expozi', 'muzeu', 'workshop', 'atelier', 'conferin'], 'Curios', '🎨', 'palette'],
+                [['party', 'petrecer', 'club'], 'Party Lover', '🎉', 'party-popper'],
             ];
             foreach ($types as [$needles, $name, $emoji, $icon]) {
                 foreach ($needles as $needle) {
@@ -537,10 +541,10 @@ class StatsController extends BaseController
             $cats = array_map(fn ($t) => mb_strtolower($t['name']), array_slice($tasteProfile, 0, 2));
             $personaParts[] = 'Mergi mai ales la ' . implode(' și ', $cats);
         }
-        if ($totalEvents >= 2 && $withOthers / $totalEvents >= 0.5) {
-            $personaParts[] = 'de obicei cu prietenii';
+        if ($totalEvents >= 3 && $withOthers / $totalEvents >= 0.5) {
+            $personaParts[] = $customerType === 'Familist' ? 'de obicei cu familia' : 'de obicei cu prietenii';
         }
-        if ($totalEvents >= 2 && $weekend / $totalEvents >= 0.6) {
+        if ($totalEvents >= 3 && $weekend / $totalEvents >= 0.6) {
             $personaParts[] = 'de cele mai multe ori în weekend';
         }
         $personaDescription = $personaParts ? implode(', ', $personaParts) . '.' : null;
