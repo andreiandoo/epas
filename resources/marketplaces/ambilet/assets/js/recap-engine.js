@@ -62,11 +62,34 @@
   function countUp(node,to,ms,delay){ setTimeout(()=>{ const t0=performance.now(); (function f(n){ const k=reduce?1:Math.min(1,(n-t0)/ms); node.textContent=fmt(Math.round(to*(1-Math.pow(1-k,3)))); if(k<1) requestAnimationFrame(f); })(t0); },reduce?0:delay||0); }
 
 
+  function svgCity(){
+    const W=(la,ln,z)=>{ const n=256*Math.pow(2,z), s=Math.sin(la*Math.PI/180); return [(ln+180)/360*n, (.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]; };
+    const pl2=D.places.length?D.places:D.stops;
+    let z=15; for(; z>11; z--){ const ps=pl2.map(p=>W(p[1],p[2],z)); const xs=ps.map(p=>p[0]), ys=ps.map(p=>p[1]); if(Math.max(...xs)-Math.min(...xs)<300 && Math.max(...ys)-Math.min(...ys)<300) break; }
+    const ps=pl2.map(p=>W(p[1],p[2],z)); const cx=(Math.min(...ps.map(p=>p[0]))+Math.max(...ps.map(p=>p[0])))/2, cy=(Math.min(...ps.map(p=>p[1]))+Math.max(...ps.map(p=>p[1])))/2;
+    const V=(la,ln)=>{ const [x,y]=W(la,ln,z); return [50+(x-cx)/5.12, 50+(y-cy)/5.12]; };
+    const key=(window.AMBILET&&window.AMBILET.cartoKey)||window.AMBILET_CARTO||'';
+    const tiles=[]; const t0x=Math.floor((cx-640)/256), t1x=Math.floor((cx+640)/256), t0y=Math.floor((cy-300)/256), t1y=Math.floor((cy+300)/256), max=Math.pow(2,z);
+    for(let ty=t0y; ty<=t1y; ty++) for(let tx=t0x; tx<=t1x; tx++){ if(ty<0||ty>=max) continue; const wx=((tx%max)+max)%max;
+      const osm=`https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`;
+      tiles.push(`<img alt="" loading="eager" decoding="async" src="https://basemaps.cartocdn.com/dark_all/${z}/${wx}/${ty}@2x.png${key?'?key='+encodeURIComponent(key):''}" onerror="this.onerror=null;this.className='osm';this.src='${osm}'" style="left:${((tx*256-(cx-256))/5.12).toFixed(3)}%;top:${((ty*256-(cy-256))/5.12).toFixed(3)}%">`); }
+    const pts=D.stops.map(s=>V(s[1],s[2])), d=curve(pts,.25);
+    const pins=pl2.map(s=>{ const [x,y]=V(s[1],s[2]); const right=x>62; return `<g class="pin" style="transform-origin:${x}px ${y}px"><circle class="halo" cx="${x}" cy="${y}" r="2.6"/><circle class="dotp" cx="${x}" cy="${y}" r="1.1"/><text class="pinlb" x="${x+(right?-3:3)}" y="${y-2.4}" text-anchor="${right?'end':'start'}" font-size="3.3" style="stroke-width:.8px">${s[0]}</text></g>`; }).join('');
+    return `<div class="cmap" aria-hidden="true"><div class="cmap__sq">${tiles.join('')}</div><span class="cmap__city">${D.city||''}</span><span class="cmap__att">© OpenStreetMap © CARTO</span></div>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="${pts[0]?pts[0][0]:50}" cy="${pts[0]?pts[0][1]:50}" r="8" stroke-width=".4" stroke-dasharray="1 1.5"/>
+      <path class="trail" d="${d}" stroke-width="1.6"/><path class="route" data-rt d="${d}" stroke-width=".9"/>
+      ${pins}<circle class="car" data-car r="1.3" cx="${pts[0]?pts[0][0]:50}" cy="${pts[0]?pts[0][1]:50}"/></svg>`;
+  }
+
   /* ---------- player (fără interfața Instagram; o bară de progres a noastră) ---------- */
+  // cuvintele cu cratimă („într-o”, „ți-am”) nu se despart pe două rânduri
+  function nbh(root){ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), list=[]; const re=/[\p{L}\d]-[\p{L}\d]/u;
+    while(w.nextNode()){ const n=w.currentNode; if(re.test(n.nodeValue) && !(n.parentNode.closest&&n.parentNode.closest('svg'))) list.push(n); }
+    list.forEach(n=>{ const f=document.createDocumentFragment(); n.nodeValue.split(/(\S*[\p{L}\d]-[\p{L}\d]\S*)/u).forEach((part,i)=>{ if(!part) return; if(i%2){ const s=document.createElement('span'); s.style.whiteSpace='nowrap'; s.textContent=part; f.appendChild(s); } else f.appendChild(document.createTextNode(part)); }); n.parentNode.replaceChild(f,n); }); }
   function Player(el,build,cls){
     const p={i:0,t0:0,paused:true,el2:0,raf:0};
     function mount(){ p.slides=build(); p.total=p.slides.reduce((a,x)=>a+x.dur,0); el.innerHTML=`<div class="st ${cls}">${p.slides.map(s=>`<div class="slide ${s.cls||''}">${s.html}</div>`).join('')}<div class="grain"></div><div class="pbar"><i></i></div></div>`;
-      p.els=[...el.querySelectorAll('.slide')]; p.bar=el.querySelector('.pbar i'); show(0); }
+      nbh(el); p.els=[...el.querySelectorAll('.slide')]; p.bar=el.querySelector('.pbar i'); show(0); }
     function show(k){ p.i=k; p.t0=performance.now(); p.els.forEach((s,j)=>s.classList.toggle('on',j===k)); p.before=p.slides.slice(0,k).reduce((a,x)=>a+x.dur,0);
       const s=p.els[k]; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); p.slides[k].enter&&p.slides[k].enter(s); }
     function tick(n){ if(!p.paused){ const e2=Math.min(p.slides[p.i].dur,n-p.t0); if(p.bar) p.bar.style.width=((p.before+e2)/p.total*100)+'%';
@@ -87,7 +110,7 @@
     const few=n<=3, boardH=few?18+n*20:84;
     const stubs=D.stubs.map((s,k)=>{ if(few) return `<div class="stub big ${stubCls[(k*3)%4]}" style="left:18cqw;top:${6+k*20}cqw;--r:${k%2?3:-3}deg;z-index:${k}"><i></i><b>${s[0]}</b><small>${s[1]}</small></div>`;
       const c=k%cols, r=Math.floor(k/cols), rows=Math.ceil(n/cols); const gap=(84-14)/Math.max(1,rows-1); return `<div class="stub ${stubCls[(k*3)%4]}" style="left:${4+c*46+((k*7)%4)}cqw;top:${2+r*Math.min(gap,13.4)}cqw;--r:${((k*37)%14)-7}deg;z-index:${k}"><i></i><b>${s[0]}</b><small>${s[1]}</small></div>`; }).join('');
-    const top=D.top[0]||['',0];
+    const top=D.top[0]||['',0]; const tm=top[5]!==undefined?!!top[5]:D.music;
     const rows=[['A',14],['B',16],['C',18],['D',18],['E',18],['F',16]];
     const seatRows=!D.seat?'':rows.map((r,ri)=>`<div><i class="rl">${ri+1}</i>${Array.from({length:r[1]},(_,si)=>{ const me = D.seat && (ri+1===Math.min(D.seat.row,rows.length) && si+1===Math.min(D.seat.num,r[1])); return `<i class="${me?'me':((ri*7+si*3)%5? 'tk':'')}"></i>`; }).join('')}</div>`).join('');
     return [
@@ -108,14 +131,14 @@
         ${D.early?`<div class="ntf" style="top:89cqw;z-index:2"><img src="${LOGO_C}" alt=""><div class="tx"><div><span>AmBilet</span><span>acum ${D.early.days} de zile</span></div><b>Biletele pentru ${D.early.artist} sunt la tine</b><span>Le-am luat ${D.early.when}. Cine se trezește devreme…</span></div></div>`:''}
         ${D.spont?`<div class="ntf" style="top:116cqw;z-index:2"><img src="${LOGO_C}" alt=""><div class="tx"><div><span>AmBilet</span><span>acum</span></div><b>${D.spont.artist}, în seara asta</b><span>Hotărât cu ${D.spont.hours} ore înainte. Cea mai bună idee a săptămânii.</span></div></div>`:''}`,
         enter(s){ [...s.querySelectorAll('.ntf')].forEach((x,k)=>{ x.classList.remove('in'); setTimeout(()=>x.classList.add('in'), reduce?0:1500+k*900); }); } },
-      D.top.length>0 && { cls:'a5', dur:5200, html:`<div class="safe"><div class="k up d1">Capitolul 4: Pe repeat</div><div class="h up d2" style="margin-top:2cqw;font-size:7cqw">Artistul meu al anului: <em>${top[0]}</em>.</div><div class="sub up d3" style="margin-top:1.4cqw">${top[1]===1?`Am fost la concertul lor din ${D.first.m}.`:`I-am văzut live de ${top[1]} ori.`}</div></div>
-        <div class="deck pop d2"><div class="vinyl"></div><div class="label"><b>${top[0]}</b><small>live ${D.year}</small></div><div class="arm"><b></b><i></i><u></u></div></div>
+      D.top.length>0 && { cls:'a5', dur:5200, html:`<div class="safe"><div class="k up d1">Capitolul 4: Pe repeat</div><div class="h up d2" style="margin-top:2cqw;font-size:7cqw">Artistul meu al anului: <em>${top[0]}</em>.</div><div class="sub up d3" style="margin-top:1.4cqw">${top[1]===1?`Am fost la ${tm?'concertul':'spectacolul'} din ${top[6]||D.first.m}.`:`I-am văzut live de ${top[1]} ori.`}</div></div>
+        ${tm?`<div class="deck pop d2"><div class="vinyl"></div><div class="label"><b>${top[0]}</b><small>live ${D.year}</small></div><div class="arm"><b></b><i></i><u></u></div></div>`:`<div class="mq pop d2"><div class="mq__in"><small>Pe afiș</small><b>${top[0]}</b><span>live ${D.year}</span></div></div>`}
         ${top[2]?`<div class="song up d4"><small>Piesa serii</small><b>„${top[2]}”</b><span>cea pe care a cântat-o toată sala</span></div>`:`<div class="song up d4"><small>Pe scenă, în fața mea</small><b>${top[1]===1?'O seară':top[1]+' seri'}</b><span>${top[1]===1?'și mi-a fost de ajuns ca să-i țin minte':'și de fiecare dată altfel'}</span></div>`}
         ${D.rank?`<div class="fan up d5"><i>${STAR}</i><div><b>Top ${D.rank}</b><span>dintre fanii ${top[0]} de pe AmBilet</span></div></div>`:''}
         <div class="rest up d6">${D.top.slice(1).map(t=>`<span class="pl"><b>${t[0]}</b><span>de ${t[1]} ${t[1]===1?'dată':'ori'}</span></span>`).join('')}</div>` },
-      D.stops.length>0 && { cls:'a6', dur:5600, html:`<div class="safe"><div class="k up d1">Capitolul 5: Drumuri</div><div class="h up d2" style="margin-top:2cqw;font-size:7cqw">${D.mode==='ro'?`Am bătut ${D.cities.length} orașe pentru muzică.`:(D.places.length===1?`O seară, o sală: <em>${D.places[0][0]}</em>.`:`N-am ieșit din București. <em>L-am bătut tot.</em>`)}</div>
-          ${D.km>0?`<div class="kmb up d3"><b data-km>0</b><span>${D.mode==='ro'?'km pe drum, în ordinea serilor':`km prin oraș, prin ${D.places.length} săli`}</span></div>`:`<div class="sub up d3" style="margin-top:1.4cqw">Bucureștiul meu, într-un singur punct pe hartă. Cel mai important.</div>`}</div>
-        <div class="mapbox">${D.mode==='ro'?svgRO():svgBuc()}</div>`,
+      D.stops.length>0 && { cls:'a6', dur:5600, html:`<div class="safe"><div class="k up d1">Capitolul 5: Drumuri</div><div class="h up d2" style="margin-top:2cqw;font-size:7cqw">${D.mode==='ro'?`Am bătut ${D.cities.length} orașe pentru ${D.music?'muzică':'spectacole'}.`:(D.places.length===1?`O seară, o sală: <em>${D.places[0][0]}</em>.`:`N-am ieșit din ${D.city||'oraș'}. <em>L-am bătut tot.</em>`)}</div>
+          ${D.km>0?`<div class="kmb up d3"><b data-km>0</b><span>${D.mode==='ro'?'km pe drum, în ordinea serilor':`km prin oraș, prin ${D.places.length} săli`}</span></div>`:`<div class="sub up d3" style="margin-top:1.4cqw">${D.city||'Orașul meu'}, într-un singur punct pe hartă. Cel mai important.</div>`}</div>
+        <div class="mapbox">${D.mode==='ro'?svgRO():(D.buc?svgBuc():svgCity())}</div>`,
         enter(s){ runMap(s); } },
       D.seat && { cls:'a7', dur:4600, html:`<div class="safe"><div class="k up d1">Capitolul 6: Locul meu</div><div class="h up d2" style="margin-top:2cqw;font-size:7cqw">${D.events===1?`Locul meu: rândul ${D.seat.row}, la <em>${D.seat.artist}</em>.`:`Cel mai aproape de scenă: rândul ${D.seat.row}, la <em>${D.seat.artist}</em>.`}</div><div class="sub up d3" style="margin-top:1.4cqw">${D.seat.venue}. Am auzit tot. Am văzut tot.</div></div>
         <div class="hall up d3"><div class="beam"></div><div class="stg">scena</div><div class="seats">${seatRows}</div></div>`,
@@ -134,7 +157,7 @@
           <div class="grp"><small>Locații</small><b>${D.venues.join('<br>')}</b></div>
           ${top[2]?`<div class="grp"><small>Coloana sonoră</small><b>„${top[2]}”<br><i>${top[0]}</i></b></div>`:''}
           ${D.seat?`<div class="grp"><small>${D.events===1?'Locul meu':'Cel mai bun loc'}</small><b>Rândul ${D.seat.row}, locul ${D.seat.num}<br><i>${D.seat.artist}</i></b></div>`:''}
-          <div class="grp"><small>Durata</small><b>${pl(D.hours,'o oră','ore')} de muzică live<br>${pl(D.events,'o seară','seri')}, ${pl(D.tickets,'un bilet','bilete')}</b></div>
+          <div class="grp"><small>Durata</small><b>${pl(D.hours,'o oră','ore')} de ${D.music?'muzică':'spectacol'} live<br>${pl(D.events,'o seară','seri')}, ${pl(D.tickets,'un bilet','bilete')}</b></div>
           ${D.events>1?`<div class="grp"><small>Ultima scenă, deocamdată</small><b>${D.last.artist}<br><i>${D.last.when}</i></b></div>`:`<div class="grp"><small>Data</small><b>${D.first.d} ${D.first.m}<br><i>${D.first.venue}</i></b></div>`}
           <div class="end"><span>o producție</span><img src="${LOGO_C}" alt="AmBilet" style="filter:drop-shadow(0 0 2.4cqw rgba(255,255,255,.28))"><span>ambilet.ro/recap</span></div>
         </div></div>`,
@@ -155,7 +178,7 @@
         <div class="paper paper2"><div class="roll2">
           <div class="hd"><img src="${LOGO_C}" alt="AmBilet"><b>BON FISCAL DE EMOȚII</b><small>${D.name}, ${D.year}, casa nr. 1</small></div>
           ${D.receipt.map(r=>`<div class="ln"><span>${r[0]}</span><b>${r[1]}</b><em>${r[2]}</em></div>`).join('')}
-          <div class="sum"><div><span>${D.events===1?'Seară':'Seri'}</span><span>${D.events}</span></div><div><span>Bilete</span><span>${D.tickets}</span></div><div><span>Ore de muzică live</span><span>${D.hours}</span></div>${D.km>0?`<div><span>Km făcuți</span><span>${fmt(D.km)}</span></div>`:''}<div class="tot"><span>REGRETE</span><span>0</span></div><div class="note"><span>Rest de primit: amintiri</span></div><div class="stamp2">Achitat<br>în aplauze</div></div>
+          <div class="sum"><div><span>${D.events===1?'Seară':'Seri'}</span><span>${D.events}</span></div><div><span>Bilete</span><span>${D.tickets}</span></div><div><span>Ore de ${D.music?'muzică':'spectacol'} live</span><span>${D.hours}</span></div>${D.km>0?`<div><span>Km făcuți</span><span>${fmt(D.km)}</span></div>`:''}<div class="tot"><span>REGRETE</span><span>0</span></div><div class="note"><span>Rest de primit: amintiri</span></div><div class="stamp2">Achitat<br>în aplauze</div></div>
           <div class="barc"></div>
         </div></div>
         <div class="printer"><div class="top"><div class="slot"></div></div><div class="face"><img src="${LOGO_C}" alt="AmBilet"><span class="led"></span></div></div>
@@ -208,8 +231,8 @@
       { cls:'d3', dur:6200, html:`<div class="safe"><div class="k up d1">Vize</div><div class="h up d2" style="margin-top:2cqw;font-size:7cqw">${stamps.length===1?`Am prima ștampilă în pașaport. <em>${stamps[0].v}</em>.`:`Am strâns ${stamps.length} ștampile în ${pl(n,'o sală','săli')}${nc>1?` și ${nc} orașe`:''}.`}</div></div>
         <div class="spread up d2"><div class="pgl"></div><div class="pgr"></div>${st}</div>`,
         enter(s){ [...s.querySelectorAll('.stp')].forEach((x,k)=>{ x.classList.remove('in'); setTimeout(()=>x.classList.add('in'), reduce?0:700+k*330); }); } },
-      D.twin && D.twin.shared>=3 && { cls:'d4', dur:5200, html:`<div class="safe"><div class="k up d1">Viză specială</div><div class="h up d2" style="margin-top:2cqw;font-size:7.4cqw">Am un <em>geamăn de concert</em>.</div><div class="sub up d3" style="margin-top:1.4cqw">Cineva de pe AmBilet a fost la ${D.twin.shared} din cele ${D.events} seri ale mele. Încă nu știu cine e.</div></div>
-        <div class="visa pop d3"><div class="vh"><b>VIZĂ: GEAMĂN DE CONCERT</b><img src="${LOGO_C}" alt="AmBilet"></div>
+      D.twin && D.twin.shared>=3 && { cls:'d4', dur:5200, html:`<div class="safe"><div class="k up d1">Viză specială</div><div class="h up d2" style="margin-top:2cqw;font-size:7.4cqw">Am un <em>geamăn de ${D.music?'concert':'spectacol'}</em>.</div><div class="sub up d3" style="margin-top:1.4cqw">Cineva de pe AmBilet a fost la ${D.twin.shared} din cele ${D.events} seri ale mele. Încă nu știu cine e.</div></div>
+        <div class="visa pop d3"><div class="vh"><b>VIZĂ: GEAMĂN DE ${D.music?'CONCERT':'SPECTACOL'}</b><img src="${LOGO_C}" alt="AmBilet"></div>
           <div class="pair2"><i class="me2">${D.ini}</i><div class="ln2"><span>${D.twin.shared} seri împreună</span></div><i class="tw">?</i></div>
           <div class="vf"><span>Probabil am stat la câțiva metri unul de altul.</span><b>Valabilă: ${D.year}</b></div></div>` },
       { cls:'d5', dur:3800, html:`<div class="safe"><div class="h up d1" style="text-align:center">Am paginile pregătite<br>pentru <em>${D.year+1}</em>.</div><div class="durl up d3"><img src="${LOGO_C}" alt="AmBilet"><span>ambilet.ro<u>/recap</u></span></div></div>
@@ -221,7 +244,7 @@
   function buildC(){
     return [{ dur:10000, html:`<div class="wall"></div><div class="old o1"></div><div class="old o2"></div>
       <div class="poster">
-        <div class="head"><div class="kick">AmBilet prezintă</div><div class="title">Festivalul meu<em>ediția ${D.name}, ${D.year}</em></div><div class="dates">${D.events===1?`${D.first.d} ${D.first.m}, o singură seară`:`ianuarie – decembrie, ${D.events} seri`}</div></div>
+        <div class="head"><div class="kick">AmBilet prezintă</div><div class="title">${D.music?'Festivalul meu':'Stagiunea mea'}<em>ediția ${D.name}, ${D.year}</em></div><div class="dates">${D.events===1?`${D.first.d} ${D.first.m}, o singură seară`:`ianuarie – decembrie, ${D.events} seri`}</div></div>
         <div class="lineup">${D.lineup.map((r,k)=>`<div class="row r${k+1}">${r.map((n,j)=>`${j?'<span class="dot">/</span>':''}<span>${n}</span>`).join('')}</div>`).join('')}</div>
         <div class="info">
           <div class="stg"><small>Scenele mele</small><div>${D.venues.map(v=>`<span>${v}</span>`).join('')}</div></div>
@@ -231,7 +254,7 @@
       </div>
       <div class="tape t1"></div><div class="tape t2"></div><div class="tape t3"></div><div class="tape t4"></div>`,
       enter(s){ const sp=[...s.querySelectorAll('.row span')]; sp.forEach(x=>x.classList.remove('in')); let k=0; [...s.querySelectorAll('.row')].reverse().forEach(row=>[...row.querySelectorAll('span')].forEach(x=>{ setTimeout(()=>x.classList.add('in'), reduce?0:400+k*220); k++; })); } },
-      { dur:4200, html:`<div class="wall"></div><div class="cend"><div class="stk pop d1"><img src="${LOGO_C}" alt="AmBilet"><div class="k" style="color:var(--mut);opacity:1">Afișul anului meu</div><div class="u">ambilet.ro<u>/recap</u></div></div><div class="h up d3" style="text-align:center;text-shadow:0 1cqw 3cqw rgba(0,0,0,.6)">${D.events===1?'O seară, un festival întreg.':D.events+' seri, un singur festival.'}<br><em>Al meu.</em></div></div>` }];
+      { dur:4200, html:`<div class="wall"></div><div class="cend"><div class="stk pop d1"><img src="${LOGO_C}" alt="AmBilet"><div class="k" style="color:var(--mut);opacity:1">Afișul anului meu</div><div class="u">ambilet.ro<u>/recap</u></div></div><div class="h up d3" style="text-align:center;text-shadow:0 1cqw 3cqw rgba(0,0,0,.6)">${D.music?(D.events===1?'O seară, un festival întreg.':D.events+' seri, un singur festival.'):(D.events===1?'O seară, o stagiune întreagă.':D.events+' seri, o singură stagiune.')}<br><em>Al meu.</em></div></div>` }];
   }
 
 
@@ -243,6 +266,11 @@
     d.ini=r.initials||'★'; d.name=r.name||'Spectator'; d.handle='';
     d.mode=r.mode==='city'?'buc':'ro';
     d.stops=r.stops||[]; d.places=r.places||[]; d.cities=r.cities||[]; d.venues=r.venues||[]; d.top=r.top||[];
+    d.music=r.music===true; d.city=r.city||((r.cities||[]).length===1?r.cities[0]:'');
+    if((r.cities||[]).length<=1 && (r.stops||[]).length) d.mode='buc';
+    d.buc=/^bucure[sș]ti$/i.test((d.city||'').trim());
+    // linkurile vechi nu știu tipul serilor: fără muzică, trăsătura și persona rămân neutre
+    if(!d.music){ d.traits=(r.traits||[]).map(t=>t==='eu și muzica'?'eu și scena':t); if(r.persona_key==='drumuri') d.persona=['Pe drumuri','după spectacole']; }
     d.receipt=r.receipt||[]; d.stubs=r.stubs||[]; d.lineup=r.lineup||[[],[],[],[]];
     if(r.early) d.early=Object.assign({},r.early,{when:`cu ${pl(r.early.days,'o zi','zile')} înainte`});
     return d;

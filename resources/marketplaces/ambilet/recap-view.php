@@ -26,36 +26,53 @@ $pageTitle = $recap ? ($name !== '' ? "{$name}: anul pe scenă, recap AmBilet {$
 $pageDescription = $recap ? ($events === 1 ? 'O seară pe scenă, în recap-ul AmBilet.' : "{$events} seri pe scenă, în recap-ul AmBilet. Tu câte ai avut?") : 'Recap-ul anului pe AmBilet.';
 $noIndex = true;
 $cssBundle = 'static';
-$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/recap.css') . '"><link rel="stylesheet" href="' . asset('assets/css/recap-page.css') . '">';
+$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/recap.css') . '"><link rel="stylesheet" href="' . asset('assets/css/recap-page.css') . '">'
+    . '<link rel="stylesheet" href="' . asset('assets/css/recap-me.css') . '">';
+$bodyClass = 'rv';
+// head.php scrie singur <html>, <head> și <body class="$bodyClass">
+include 'includes/head.php';
 ?>
-<!DOCTYPE html>
-<html lang="ro">
-<head>
-    <?php include 'includes/head.php'; ?>
-</head>
-<body class="rv">
 <?php if (!$recap): ?>
     <div class="rv-miss">
-        <img src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet" height="48">
+        <img src="/assets/brand/ambilet-logo.svg" alt="AmBilet" height="48">
         <b>Recap-ul acesta nu mai există.</b>
         <a href="/cont/recap">Vezi-l pe al tău</a>
     </div>
 <?php else: ?>
+    <div class="rx-amb" aria-hidden="true"><i></i><i></i><i></i></div>
+    <main class="rv-main">
+    <div class="rv-col">
     <div class="rv-stage">
         <div class="rcp"><div class="screen" id="rv-screen" aria-label="Recap animat; atinge pentru capitolul următor"></div></div>
         <button type="button" class="rv-tap" id="rv-tap">
-            <img src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet">
+            <img src="/assets/brand/ambilet-logo.svg" alt="AmBilet">
             <b><?= $name !== '' ? $h($name) . ': anul pe scenă, ' . $year : 'Anul pe scenă, ' . $year ?></b>
             <span>Atinge ca să-l vezi<?= $spotify ? ', cu sunet' : '' ?></span>
             <i aria-hidden="true"></i>
         </button>
     </div>
     <?php if ($spotify): ?><div class="rv-spot" id="rv-spot"></div><?php endif; ?>
-    <div class="rv-cta">
-        <a href="/cont/recap">Vreau și eu recap-ul meu</a>
-        <small>Îl facem din biletele tale de pe AmBilet, în câteva secunde.</small>
     </div>
 
+    <aside class="rv-inv" aria-labelledby="rv-inv-title">
+        <img class="rv-inv__logo" src="/assets/brand/ambilet-logo.svg" alt="AmBilet">
+        <p class="rv-inv__k">Recap <?= $year ?></p>
+        <h2 class="rv-inv__h" id="rv-inv-title">Și tu ai avut un an pe scenă.</h2>
+        <p class="rv-inv__p">Îți facem povestea lui din biletele tale de pe AmBilet: serile, sălile, artiștii, animate și cu muzică. Durează câteva secunde.</p>
+        <ul class="rv-inv__models" aria-label="Patru modele din care alegi">
+            <li><i class="t1"></i><span>Povestea anului</span></li>
+            <li><i class="t2"></i><span>Bonul anului</span></li>
+            <li><i class="t3"></i><span>Afișul meu</span></li>
+            <li><i class="t4"></i><span>Pașaportul meu</span></li>
+        </ul>
+        <a class="rx-btn rx-btn--primary rv-inv__go" href="/cont/recap">Vreau recap-ul meu
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        <p class="rv-inv__small">Intri în contul tău AmBilet și e gata. Nu ai cont? <a href="/inregistrare?redirect=/cont/recap">Îți faci unul într-un minut.</a></p>
+        <a class="rv-inv__more" href="/evenimente">Vezi ce urmează în <?= $year + 1 ?></a>
+    </aside>
+    </main>
+
+    <script>window.AMBILET_CARTO = <?= json_encode(defined('CARTO_API_KEY') ? CARTO_API_KEY : '') ?>;</script>
     <script>window.RV = <?= json_encode(['model' => $model, 'recap' => $recap, 'spotify' => $spotify], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
     <script src="<?= asset('assets/js/recap-engine.js') ?>"></script>
     <script>

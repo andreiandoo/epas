@@ -8,6 +8,7 @@
 
     const $ = (id) => document.getElementById(id);
     const body = document.body;
+    body.dataset.model = 'A';
     const screen = $('rx-screen');
     const panel = $('rx-panel');
     const audio = new Audio();
@@ -57,7 +58,6 @@
         player.onEnd = end;
         player.play();
         music();
-        screen.focus({ preventScroll: true });
     }
 
     function end() {

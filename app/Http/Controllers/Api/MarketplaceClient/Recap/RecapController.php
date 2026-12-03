@@ -135,6 +135,7 @@ class RecapController extends BaseController
                 $d[$k] = [];
             }
             $d['km'] = 0;
+            $d['city'] = '';
             $d['seat'] = null;
             $d['first']['venue'] = '';
             $d['last']['venue'] = '';

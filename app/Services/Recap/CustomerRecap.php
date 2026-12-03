@@ -78,6 +78,7 @@ class CustomerRecap
                     'lat' => $venue?->lat !== null ? (float) $venue->lat : null,
                     'lng' => $venue?->lng !== null ? (float) $venue->lng : null,
                     'category' => $this->label($event->marketplaceEventCategory),
+                    'music' => $this->isMusic($this->label($event->marketplaceEventCategory)),
                     'tickets' => 0,
                     'seats' => [],
                     'bought' => null,
@@ -129,8 +130,9 @@ class CustomerRecap
         }
         arsort($venueCount);
         $venues = array_keys($venueCount);
-        $isBucharest = count($cities) === 1 && $this->fold($cities[0]) === 'bucuresti';
-        $mode = count($cities) > 1 ? 'ro' : ($isBucharest ? 'city' : 'ro');
+        // un singur oraș (oricare): harta orașului, nu a țării
+        $mode = count($cities) > 1 ? 'ro' : 'city';
+        $music = count(array_filter($list, fn ($e) => $e['music'])) * 2 >= $n;
 
         $stops = [];
         $places = [];
@@ -181,17 +183,22 @@ class CustomerRecap
         // Top artiști (după câte seri)
         $artistCount = [];
         $artistInfo = [];
+        $artistMusic = [];
+        $artistMonth = [];
         foreach ($list as $e) {
             foreach ($e['artists'] as $a) {
                 $artistCount[$a['id']] = ($artistCount[$a['id']] ?? 0) + 1;
                 $artistInfo[$a['id']] = $a;
+                $artistMusic[$a['id']] = ($artistMusic[$a['id']] ?? 0) + ($e['music'] ? 1 : 0);
+                $artistMonth[$a['id']] ??= self::MONTHS[$e['start']->month - 1];
             }
         }
         arsort($artistCount);
         $top = [];
         foreach (array_slice($artistCount, 0, 3, true) as $id => $cnt) {
             $a = $artistInfo[$id];
-            $top[] = [$a['name'], $cnt, null, $a['spotify_id'] ?: $this->spotifyId($a['spotify_url']), $a['slug']];
+            // [nume, seri, piesă, spotify, slug, e muzică?, luna primei seri]
+            $top[] = [$a['name'], $cnt, null, $a['spotify_id'] ?: $this->spotifyId($a['spotify_url']), $a['slug'], $artistMusic[$id] * 2 >= $cnt, $artistMonth[$id]];
         }
 
         // Clasamentul printre fanii artistului de pe locul 1 (doar dacă e sub 10% și sunt măcar 20 de fani)
@@ -217,7 +224,11 @@ class CustomerRecap
 
         // Tipul de spectator
         $personaKey = $this->persona($list, $cities, $artistCount, $seat);
-        $traits = $this->traits($list);
+        $traits = $this->traits($list, $music);
+        $persona = self::PERSONAS[$personaKey];
+        if ($personaKey === 'drumuri' && ! $music) {
+            $persona = ['Pe drumuri', 'după spectacole'];
+        }
 
         // Pentru bon, bilete, afiș
         $receipt = array_map(function ($e) {
@@ -240,6 +251,8 @@ class CustomerRecap
             'hours' => max(1, $hours),
             'months' => $months,
             'mode' => $mode,
+            'city' => $cities[0] ?? '',
+            'music' => $music,
             'km' => (int) round($km),
             'stops' => $stops,
             'places' => array_values($places),
@@ -254,7 +267,7 @@ class CustomerRecap
             'rank' => $rank,
             'seat' => $seat,
             'persona_key' => $personaKey,
-            'persona' => self::PERSONAS[$personaKey],
+            'persona' => $persona,
             'traits' => $traits,
             'receipt' => $receipt,
             'stubs' => $stubs,
@@ -460,7 +473,13 @@ class CustomerRecap
         return 'club';
     }
 
-    private function traits(array $list): array
+    // Concert, festival, club: doar acolo vorbim de muzică și piese. Teatru, stand-up, copii etc. rămân „spectacol”.
+    private function isMusic(string $category): bool
+    {
+        return (bool) preg_match('/concert|muzic|festival|club|party|petrec|rock|jazz|hip.?hop|\brap\b|metal|electron|techno|\bdj\b|folk|simfon|recital|music/', $this->fold($category));
+    }
+
+    private function traits(array $list, bool $music = true): array
     {
         $out = [];
         $cats = array_count_values(array_filter(array_map(fn ($e) => mb_strtolower($e['category']), $list)));
@@ -469,7 +488,7 @@ class CustomerRecap
             $out[] = (string) array_key_first($cats);
         }
         $avg = array_sum(array_column($list, 'tickets')) / max(1, count($list));
-        $out[] = $avg >= 1.6 ? 'mereu cu cineva drag' : 'eu și muzica';
+        $out[] = $avg >= 1.6 ? 'mereu cu cineva drag' : ($music ? 'eu și muzica' : 'eu și scena');
         $days = array_count_values(array_map(fn ($e) => $e['start']->dayOfWeek, $list));
         arsort($days);
         $d = array_key_first($days);

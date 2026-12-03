@@ -381,3 +381,22 @@
 .rcp .visa .vf b{font-size:2.8cqw;font-weight:800;white-space:nowrap;color:var(--ink)}
 
 
+
+/* harta reală a orașului (un singur oraș, altul decât Bucureștiul desenat) */
+.rcp .cmap{position:absolute;inset:-4cqw -3cqw;overflow:hidden;-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(70% 70% at 50% 50%,#000 55%,transparent 100%)}
+.rcp .cmap__sq{position:absolute;top:4cqw;bottom:4cqw;left:50%;aspect-ratio:1;transform:translateX(-50%)}
+.rcp .cmap__sq img{position:absolute;width:50%;height:50%;max-width:none;display:block;filter:saturate(1.2) brightness(1.7) contrast(1.05);opacity:0;animation:rcp-cmapin 1.2s ease .2s forwards}
+.rcp .cmap__sq img.osm{filter:invert(1) hue-rotate(180deg) brightness(.75) contrast(.9) saturate(.4)}
+.rcp .cmap__city{position:absolute;right:8cqw;bottom:6cqw;font:800 9cqw/1 var(--font);letter-spacing:-.03em;color:rgba(255,255,255,.14);text-transform:uppercase}
+.rcp .cmap__att{position:absolute;left:6cqw;bottom:4.6cqw;font:600 1.9cqw/1 var(--font);color:rgba(255,255,255,.35)}
+@keyframes rcp-cmapin{to{opacity:1}}
+/* afișul luminat, în locul discului, când artistul anului nu e de muzică */
+.rcp .mq{position:absolute;left:5cqw;top:62cqw;width:54cqw;height:48cqw;padding:3cqw;border-radius:3cqw;background:#14060A;box-shadow:0 0 0 1cqw #8B1728,0 3cqw 8cqw rgba(0,0,0,.6),0 0 10cqw rgba(230,126,34,.25)}
+.rcp .mq::before,.rcp .mq::after{content:"";position:absolute;inset:1.2cqw;border-radius:2cqw;border:1.5cqw dotted #FFD27A;filter:drop-shadow(0 0 1cqw rgba(255,210,122,.9))}
+.rcp .mq::after{inset:1.2cqw;border-color:#E67E22;opacity:0;animation:rcp-mqblink 1s steps(1) infinite;transform:rotate(180deg)}
+.rcp .mq__in{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;text-align:center;padding:0 3cqw}
+.rcp .mq__in small{font:700 2.6cqw/1 var(--font);letter-spacing:.3em;text-transform:uppercase;color:#FFD27A}
+.rcp .mq__in b{font:800 7.4cqw/1.02 var(--font);letter-spacing:-.02em;color:#fff;text-shadow:0 0 3cqw rgba(255,210,122,.55);overflow-wrap:anywhere}
+.rcp .mq__in span{font:600 2.8cqw/1 var(--font);color:rgba(255,255,255,.7)}
+@keyframes rcp-mqblink{50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.rcp .mq::after{animation:none}.rcp .cmap__sq img{animation:none;opacity:1}}

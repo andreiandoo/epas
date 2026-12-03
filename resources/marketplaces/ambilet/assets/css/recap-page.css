@@ -53,3 +53,37 @@
 .rm-unsub b { font-size: 16px; font-weight: 800; color: #1E293B; }
 .rm-unsub p { margin: 0; color: #64748B; font-size: 14px; }
 @media (max-width: 768px) { .rm { padding: 84px 14px 32px; } }
+
+/* pagina publică, refăcută: story-ul alături de invitație (desktop) sau deasupra ei (mobil) */
+body.rv { --g1: #C41E3A; --g2: #8B1728; --ease: cubic-bezier(.22, 1, .36, 1); display: block; padding: 0; margin: 0; background: #07080B !important; color: #fff; overflow-x: hidden; }
+.rv-main { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 56px; padding: 28px 20px; }
+.rv-col { display: flex; flex-direction: column; gap: 12px; width: min(440px, 100%, calc((100dvh - 56px) * 9 / 16)); flex: none; }
+.rv-stage { width: 100%; }
+.rv-stage .screen { box-shadow: 0 40px 90px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.08); }
+.rv-spot { width: 100%; }
+.rv-tap img { height: 52px; width: auto; }
+.rv-inv { width: 400px; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 32px; border-radius: 28px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.rv-inv__logo { height: 44px; width: auto; margin-bottom: 6px; }
+.rv-inv__k { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #F8C9D1; }
+.rv-inv__h { margin: -6px 0 0; font-size: 34px; font-weight: 800; line-height: 1.05; letter-spacing: -.025em; color: #fff; text-wrap: balance; }
+.rv-inv__p { margin: 0; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,.75); }
+.rv-inv__models { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.rv-inv__models li { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 700; line-height: 1.25; color: rgba(255,255,255,.7); text-align: center; }
+.rv-inv__models i { display: block; aspect-ratio: 9 / 16; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+.rv-inv__models .t1 { background: radial-gradient(70% 40% at 50% 0%, rgba(255,255,255,.3), transparent), linear-gradient(170deg, #C41E3A, #8B1728 55%, #0B0D14); }
+.rv-inv__models .t2 { background: linear-gradient(transparent 18%, #FFFDF8 18% 86%, transparent 86%) center/64% 100% no-repeat, linear-gradient(#334155, #0B0D14); }
+.rv-inv__models .t3 { background: linear-gradient(#A51C30 0 34%, #FFFDF8 34%) center/72% 78% no-repeat, linear-gradient(160deg, #475569, #1E293B); }
+.rv-inv__models .t4 { background: linear-gradient(135deg, #C41E3A, #8B1728) center/58% 62% no-repeat, radial-gradient(80% 60% at 50% 50%, #334155, #0F172A); }
+.rv-inv__go { width: 100%; margin-top: 6px; }
+.rv-inv__go svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.rv-inv__go:hover svg { transform: translateX(3px); }
+.rv-inv__small { margin: 0; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.6); }
+.rv-inv__small a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.rv-inv__more { font-size: 14px; font-weight: 700; color: #fff; opacity: .85; text-decoration: none; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); width: 100%; }
+.rv-inv__more:hover { opacity: 1; }
+@media (max-width: 899px) {
+  .rv-main { flex-direction: column; justify-content: flex-start; gap: 20px; padding: 12px 12px 28px; }
+  .rv-col { width: min(100%, calc((100dvh - 24px) * 9 / 16)); }
+  .rv-inv { width: 100%; max-width: 520px; padding: 24px 20px; }
+  .rv-inv__h { font-size: 28px; }
+}
