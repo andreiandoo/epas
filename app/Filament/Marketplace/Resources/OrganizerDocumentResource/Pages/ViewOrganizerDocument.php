@@ -10,7 +10,7 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Storage;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\OrganizerDocuments\TaxDocumentRenderer;
 
 class ViewOrganizerDocument extends ViewRecord
 {
@@ -63,10 +63,18 @@ class ViewOrganizerDocument extends ViewRecord
                 ->openUrlInNewTab()
                 ->visible(fn () => $this->record->file_path),
 
+            // Deconturile se refac din pagina decontului, cu datele plății
+            Actions\Action::make('open_payout')
+                ->label(__('Deschide decontul'))
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->url(fn () => \App\Filament\Marketplace\Resources\PayoutResource::getUrl('view', ['record' => $this->record->marketplace_payout_id]))
+                ->visible(fn () => in_array($this->record->document_type, TaxDocumentRenderer::DECONT_TYPES, true) && $this->record->marketplace_payout_id),
+
             Actions\Action::make('regenerate')
                 ->label(__('Regenerate'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('warning')
+                ->visible(fn () => ! in_array($this->record->document_type, TaxDocumentRenderer::DECONT_TYPES, true))
                 ->requiresConfirmation()
                 ->modalHeading(__('Regenerate Document'))
                 ->modalDescription(__('This will regenerate the document with current data and replace the existing file. Are you sure?'))
@@ -75,9 +83,18 @@ class ViewOrganizerDocument extends ViewRecord
                     $document = $this->record;
                     $organizer = $document->organizer;
                     $marketplace = $document->marketplaceClient;
-                    $event = $document->event;
 
-                    if (!$event || !$marketplace) {
+                    // Every event the document was made for, not just the first one
+                    $eventIds = array_values(array_filter((array) ($document->document_data['event_ids'] ?? [])));
+                    if (! $eventIds && $document->event_id) {
+                        $eventIds = [$document->event_id];
+                    }
+                    $events = $eventIds
+                        ? \App\Models\Event::with(['ticketTypes', 'venue'])->whereIn('id', $eventIds)->get()
+                            ->sortBy(fn ($e) => array_search($e->id, $eventIds))->values()
+                        : collect();
+
+                    if ($events->isEmpty() || ! $marketplace || ! $organizer) {
                         Notification::make()
                             ->title(__('Error'))
                             ->body(__('Event not found'))
@@ -86,16 +103,16 @@ class ViewOrganizerDocument extends ViewRecord
                         return;
                     }
 
-                    // Load event relationships
-                    $event->load(['ticketTypes', 'venue']);
-
-                    // Get template
-                    $template = MarketplaceTaxTemplate::where('marketplace_client_id', $marketplace->id)
+                    // The document's own template when it still exists, otherwise the active one of the same type
+                    $template = $document->tax_template_id
+                        ? MarketplaceTaxTemplate::where('marketplace_client_id', $marketplace->id)->find($document->tax_template_id)
+                        : null;
+                    $template ??= MarketplaceTaxTemplate::where('marketplace_client_id', $marketplace->id)
                         ->where('type', $document->document_type)
                         ->where('is_active', true)
                         ->first();
 
-                    if (!$template) {
+                    if (! $template) {
                         Notification::make()
                             ->title(__('Error'))
                             ->body(__('No active template found for this document type'))
@@ -104,146 +121,27 @@ class ViewOrganizerDocument extends ViewRecord
                         return;
                     }
 
-                    // Get tax registry
-                    // Prefer event-specific tax registry
-                    $taxRegistry = null;
-                    if ($event && $event->marketplace_tax_registry_id) {
-                        $taxRegistry = MarketplaceTaxRegistry::find($event->marketplace_tax_registry_id);
-                    }
-                    if (!$taxRegistry) {
-                        $taxRegistry = MarketplaceTaxRegistry::where('marketplace_client_id', $marketplace->id)
-                            ->where('is_active', true)
-                            ->first();
-                    }
+                    // Same builder as "Generează"; the contract number is not incremented again
+                    $renderer = app(TaxDocumentRenderer::class);
+                    $variables = $renderer->variables($template, $marketplace, $organizer, $events, false);
+                    $htmlContent = $renderer->html($template, $variables);
+                    $pdfContent = $renderer->pdf($template, $htmlContent);
 
-                    // Get template variables
-                    $variables = MarketplaceTaxTemplate::getVariablesForContext(
-                        $taxRegistry,
-                        $marketplace,
-                        $organizer,
-                        $event,
-                        null,
-                        false,
-                        null,
-                        null,
-                        $template,
-                    );
-
-                    // Process template
-                    $htmlContent = $template->processTemplate($variables);
-
-                    // Decode HTML entities to UTF-8 characters for DomPDF
-                    $htmlContent = html_entity_decode($htmlContent, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-                    // Replace comma-below variants with cedilla variants for DomPDF
-                    $htmlContent = str_replace(
-                        ['ș', 'Ș', 'ț', 'Ț'],
-                        ['ş', 'Ş', 'ţ', 'Ţ'],
-                        $htmlContent
-                    );
-
-                    // Strip CSS properties not supported by DomPDF
-                    $htmlContent = preg_replace('/writing-mode\s*:\s*[^;"]+;?/', '', $htmlContent);
-                    $htmlContent = preg_replace('/transform\s*:\s*[^;"]+;?/', '', $htmlContent);
-                    $htmlContent = preg_replace('/font-weight\s*:\s*600\b/', 'font-weight:bold', $htmlContent);
-
-                    // Compress spacing to fit on single page
-                    $htmlContent = preg_replace('/margin-top\s*:\s*1[4-9]px/', 'margin-top:6px', $htmlContent);
-                    $htmlContent = preg_replace('/margin-top\s*:\s*[2-9]\dpx/', 'margin-top:6px', $htmlContent);
-                    $htmlContent = preg_replace('/margin-bottom\s*:\s*1[4-9]px/', 'margin-bottom:4px', $htmlContent);
-                    $htmlContent = preg_replace('/margin-bottom\s*:\s*[2-9]\dpx/', 'margin-bottom:4px', $htmlContent);
-                    $htmlContent = preg_replace('/padding\s*:\s*16px/', 'padding:8px', $htmlContent);
-                    $htmlContent = preg_replace('/padding\s*:\s*12px\s+20px/', 'padding:6px 12px', $htmlContent);
-                    $htmlContent = preg_replace('/font-size\s*:\s*15pt/', 'font-size:13pt', $htmlContent);
-                    $htmlContent = preg_replace('/font-size\s*:\s*11\.5pt/', 'font-size:10pt', $htmlContent);
-                    $htmlContent = preg_replace('/font-size\s*:\s*11pt/', 'font-size:9.5pt', $htmlContent);
-                    $htmlContent = preg_replace('/font-size\s*:\s*10pt/', 'font-size:9pt', $htmlContent);
-
-                    // Ensure proper UTF-8 encoding
-                    if (stripos($htmlContent, '<html') === false) {
-                        $htmlContent = '<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <style>
-        *, th, td, thead th, thead td { font-family: DejaVu Sans, sans-serif !important; }
-    </style>
-</head>
-<body>' . $htmlContent . '</body>
-</html>';
-                    } else {
-                        if (stripos($htmlContent, 'charset') === false) {
-                            $htmlContent = preg_replace(
-                                '/<head>/i',
-                                '<head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>',
-                                $htmlContent
-                            );
-                        }
-                        if (stripos($htmlContent, 'font-family') === false) {
-                            $htmlContent = preg_replace(
-                                '/<\/head>/i',
-                                '<style>*, th, td, thead th, thead td { font-family: DejaVu Sans, sans-serif !important; }</style></head>',
-                                $htmlContent
-                            );
-                        }
-                    }
-
-                    // Generate PDF
-                    $pdf = Pdf::loadHTML($htmlContent);
-                    if ($template->page_orientation === 'landscape') {
-                        $pdf->setPaper('A4', 'landscape');
-                    } else {
-                        $pdf->setPaper('A4', 'portrait');
-                    }
-                    $pdfContent = $pdf->output();
-
-                    // Delete old file if exists
                     if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
                         Storage::disk('public')->delete($document->file_path);
                     }
 
-                    // Generate new filename. Deconturile păstrează numele după
-                    // seria AmBilet; restul documentelor rămân ca înainte.
-                    $decontPayout = ($document->document_type === 'decont' && $document->marketplace_payout_id)
-                        ? \App\Models\MarketplacePayout::find($document->marketplace_payout_id)
-                        : null;
-                    if ($decontPayout) {
-                        $fileName = $decontPayout->decontPdfFileName();
-                        $filePath = \App\Models\MarketplacePayout::uniqueDocumentPath($organizer->id, $fileName);
-                    } else {
-                        $fileName = sprintf(
-                            '%s_%s_%s_%s.pdf',
-                            $document->document_type,
-                            $organizer->id,
-                            $event->id,
-                            now()->format('YmdHis')
-                        );
-                        $filePath = sprintf(
-                            'organizer-documents/%d/%s',
-                            $organizer->id,
-                            $fileName
-                        );
-                    }
-
-                    // Save to storage
+                    $fileName = $renderer->fileName($document->document_type, $organizer->id, $events->first()->id);
+                    $filePath = sprintf('organizer-documents/%d/%s', $organizer->id, $fileName);
                     Storage::disk('public')->put($filePath, $pdfContent);
 
-                    // Update document record
                     $document->update([
                         'file_path' => $filePath,
                         'file_name' => $fileName,
                         'file_size' => strlen($pdfContent),
                         'html_content' => $htmlContent,
                         'tax_template_id' => $template->id,
-                        'title' => $template->name,
-                        'document_data' => [
-                            'event_name' => $event->name,
-                            'event_date' => $event->starts_at?->format('Y-m-d H:i'),
-                            'organizer_name' => $organizer->company_name ?? $organizer->name,
-                            'template_name' => $template->name,
-                            'variables' => $variables,
-                        ],
+                        'document_data' => $renderer->documentData($template, $organizer, $events, $variables),
                         'issued_at' => now(),
                     ]);
 

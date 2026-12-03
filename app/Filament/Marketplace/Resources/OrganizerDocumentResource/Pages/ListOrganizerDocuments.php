@@ -5,10 +5,9 @@ namespace App\Filament\Marketplace\Resources\OrganizerDocumentResource\Pages;
 use App\Filament\Marketplace\Resources\OrganizerDocumentResource;
 use App\Models\Event;
 use App\Models\MarketplaceOrganizer;
-use App\Models\MarketplaceTaxRegistry;
 use App\Models\MarketplaceTaxTemplate;
 use App\Models\OrganizerDocument;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\OrganizerDocuments\TaxDocumentRenderer;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
@@ -198,100 +197,15 @@ class ListOrganizerDocuments extends ListRecords
                         return;
                     }
 
-                    // Get tax registry: prefer event-specific registry, fall back to default
+                    // Same builder as "Regenerează" on the document page
+                    $renderer = app(TaxDocumentRenderer::class);
                     $firstEvent = $events->first();
-                    $taxRegistry = null;
-                    if ($firstEvent && $firstEvent->marketplace_tax_registry_id) {
-                        $taxRegistry = MarketplaceTaxRegistry::find($firstEvent->marketplace_tax_registry_id);
-                    }
-                    if (!$taxRegistry) {
-                        $taxRegistry = MarketplaceTaxRegistry::where('marketplace_client_id', $marketplace->id)
-                            ->where('is_active', true)
-                            ->first();
-                    }
+                    $variables = $renderer->variables($template, $marketplace, $organizer, $events, $template->type === 'organizer_contract');
+                    $finalHtml = $renderer->html($template, $variables);
+                    $pdfContent = $renderer->pdf($template, $finalHtml);
 
-                    // Build variables using first event as base
-                    $variables = MarketplaceTaxTemplate::getVariablesForContext(
-                        $taxRegistry,
-                        $marketplace,
-                        $organizer,
-                        $firstEvent,
-                        null,
-                        $template->type === 'organizer_contract',
-                        null,
-                        null,
-                        $template,
-                    );
-
-                    // For multi-event: override event_date and ticket type variables
-                    if ($events->count() > 1) {
-                        // Aggregate event dates
-                        $eventDates = $events->map(function ($event) {
-                            if ($event->duration_mode === 'range') {
-                                $start = $event->range_start_date ? $event->range_start_date->format('d.m.Y') : '';
-                                $end = $event->range_end_date ? $event->range_end_date->format('d.m.Y') : '';
-                                return $start && $end ? "{$start} - {$end}" : ($start ?: $end);
-                            }
-                            return $event->start_date
-                                ? $event->start_date->format('d.m.Y H:i')
-                                : ($event->event_date ? $event->event_date->format('d.m.Y') : '');
-                        })->filter()->unique()->values();
-                        $variables['event_date'] = $eventDates->implode(', ');
-
-                        // Aggregate event names
-                        $eventNames = $events->map(function ($event) {
-                            $title = $event->title ?? $event->name ?? '';
-                            if (is_array($title)) {
-                                return $title['ro'] ?? $title['en'] ?? reset($title) ?: '';
-                            }
-                            return $title;
-                        })->filter()->values();
-                        $variables['event_name'] = $eventNames->implode(', ');
-
-                        // Rebuild ticket type variables from ALL events
-                        $this->aggregateTicketTypeVariables($variables, $events);
-                    }
-
-                    // Process template
-                    $htmlContent = $template->processTemplate($variables);
-
-                    // Handle page 2 if exists. Skip empty stubs (e.g. lone
-                    // <p></p>) so they don't produce a phantom blank PDF page.
-                    $htmlContentPage2 = null;
-                    if (MarketplaceTaxTemplate::hasMeaningfulContent($template->html_content_page_2)) {
-                        $tmpTemplate = new MarketplaceTaxTemplate(['html_content' => $template->html_content_page_2]);
-                        $htmlContentPage2 = $tmpTemplate->processTemplate($variables);
-                    }
-
-                    // Ensure proper UTF-8 encoding
-                    $htmlContent = $this->ensureUtf8Html($htmlContent);
-                    if ($htmlContentPage2) {
-                        $htmlContentPage2 = $this->ensureUtf8Html($htmlContentPage2);
-                    }
-
-                    // Generate PDF
-                    $finalHtml = $htmlContentPage2
-                        ? $htmlContent . '<div style="page-break-after: always;"></div>' . $htmlContentPage2
-                        : $htmlContent;
-
-                    $pdf = Pdf::loadHTML($finalHtml);
-                    $orientation = $template->page_orientation === 'landscape' ? 'landscape' : 'portrait';
-                    $pdf->setPaper('A4', $orientation);
-                    $pdfContent = $pdf->output();
-
-                    // Build filename
-                    $eventName = is_array($firstEvent->title)
-                        ? ($firstEvent->title['ro'] ?? $firstEvent->title['en'] ?? reset($firstEvent->title) ?: 'event')
-                        : ($firstEvent->title ?? 'event');
-                    $eventName = mb_substr(preg_replace('/[^\w\s\-]/u', '', $eventName), 0, 50);
-
-                    $fileName = sprintf(
-                        '%s_%s_%s_%s.pdf',
-                        $template->type,
-                        $organizer->id,
-                        $firstEvent->id,
-                        now()->format('YmdHis')
-                    );
+                    $eventName = mb_substr(preg_replace('/[^\w\s\-]/u', '', $renderer->eventTitle($firstEvent) ?: 'event'), 0, 50);
+                    $fileName = $renderer->fileName($template->type, $organizer->id, $firstEvent->id);
                     $filePath = sprintf('organizer-documents/%d/%s', $organizer->id, $fileName);
 
                     // Save PDF
@@ -309,15 +223,7 @@ class ListOrganizerDocuments extends ListRecords
                         'file_name' => $fileName,
                         'file_size' => strlen($pdfContent),
                         'html_content' => $finalHtml,
-                        'document_data' => [
-                            'event_ids' => $events->pluck('id')->toArray(),
-                            'event_names' => $events->map(fn ($e) => is_array($e->title) ? ($e->title['ro'] ?? '') : ($e->title ?? ''))->toArray(),
-                            'event_name' => $variables['event_name'] ?? '',
-                            'event_date' => $variables['event_date'] ?? '',
-                            'organizer_name' => $organizer->company_name ?? $organizer->name,
-                            'template_name' => $template->name,
-                            'variables' => $variables,
-                        ],
+                        'document_data' => $renderer->documentData($template, $organizer, $events, $variables),
                         'issued_at' => now(),
                     ]);
 
@@ -330,165 +236,5 @@ class ListOrganizerDocuments extends ListRecords
                     $this->redirect(OrganizerDocumentResource::getUrl('view', ['record' => $document]));
                 }),
         ];
-    }
-
-    /**
-     * Aggregate ticket type variables from multiple events
-     */
-    protected function aggregateTicketTypeVariables(array &$variables, $events): void
-    {
-        $totalAvailable = 0;
-        $totalSold = 0;
-        $totalSalesValue = 0;
-        $totalForSale = 0;
-        $totalValueForSale = 0;
-        $currency = 'RON';
-
-        $ticketTypesHtml = '<table style="width:100%; border-collapse: collapse;">';
-        $ticketTypesHtml .= '<thead><tr>';
-        $ticketTypesHtml .= '<th style="border:1px solid #ddd; padding:8px; text-align:left;">Ticket Type</th>';
-        $ticketTypesHtml .= '<th style="border:1px solid #ddd; padding:8px; text-align:right;">Price</th>';
-        $ticketTypesHtml .= '<th style="border:1px solid #ddd; padding:8px; text-align:right;">Available</th>';
-        $ticketTypesHtml .= '<th style="border:1px solid #ddd; padding:8px; text-align:right;">Sold</th>';
-        $ticketTypesHtml .= '</tr></thead><tbody>';
-
-        $ticketSeriesList = [];
-        $ticketRowsHtml = '';
-
-        foreach ($events as $event) {
-            if (!$event->ticketTypes) {
-                continue;
-            }
-
-            foreach ($event->ticketTypes as $ticketType) {
-                // Skip non-declarable ticket types
-                if (isset($ticketType->is_declarable) && $ticketType->is_declarable === false) {
-                    continue;
-                }
-                // Invitatiile si Test POS nu se declara, oricum ar fi bifa
-                $ttMeta = is_array($ticketType->meta ?? null) ? $ticketType->meta : [];
-                if ($ticketType->name === 'Invitatie' || ($ttMeta['is_invitation'] ?? false) || $ticketType->isTestPos()) {
-                    continue;
-                }
-                $available = (int) ($ticketType->quota_total ?? $ticketType->capacity ?? 0);
-                $sold = (int) ($ticketType->quota_sold ?? 0);
-                $price = (float) ($ticketType->display_price ?? $ticketType->price ?? 0);
-                $currency = $ticketType->currency ?? 'RON';
-                $seriesStart = $ticketType->series_start ?? '';
-                $seriesEnd = $ticketType->series_end ?? '';
-                $ticketName = htmlspecialchars($ticketType->name ?? '');
-
-                $totalAvailable += $available;
-                $totalSold += $sold;
-                $totalSalesValue += ($sold * $price);
-                $totalForSale += $available;
-                $totalValueForSale += ($available * $price);
-
-                $ticketTypesHtml .= '<tr>';
-                $ticketTypesHtml .= '<td style="border:1px solid #ddd; padding:8px;">' . $ticketName . '</td>';
-                $ticketTypesHtml .= '<td style="border:1px solid #ddd; padding:8px; text-align:right;">' . number_format($price, 2) . ' ' . $currency . '</td>';
-                $ticketTypesHtml .= '<td style="border:1px solid #ddd; padding:8px; text-align:right;">' . $available . '</td>';
-                $ticketTypesHtml .= '<td style="border:1px solid #ddd; padding:8px; text-align:right;">' . $sold . '</td>';
-                $ticketTypesHtml .= '</tr>';
-
-                if ($seriesStart || $seriesEnd) {
-                    $ticketSeriesList[] = $ticketName . ': ' . $seriesStart . ' - ' . $seriesEnd;
-                }
-
-                $seriesDisplay = ($seriesStart || $seriesEnd) ? $seriesStart . ' - ' . $seriesEnd : '-';
-                $ticketRowsHtml .= '<tr>';
-                $ticketRowsHtml .= '<td class="left-align">' . $ticketName . '</td>';
-                $ticketRowsHtml .= '<td>' . $available . '</td>';
-                $ticketRowsHtml .= '<td>' . number_format($price, 2) . '</td>';
-                $ticketRowsHtml .= '<td>' . number_format($available * $price, 2) . '</td>';
-                $ticketRowsHtml .= '<td><span class="underline-blue">' . $seriesDisplay . '</span></td>';
-                $ticketRowsHtml .= '</tr>';
-            }
-        }
-
-        $ticketTypesHtml .= '</tbody></table>';
-
-        $totalRowHtml = '<tr class="total-row">';
-        $totalRowHtml .= '<td><span class="bold">TOTAL</span></td>';
-        $totalRowHtml .= '<td>' . $totalForSale . '</td>';
-        $totalRowHtml .= '<td>X</td>';
-        $totalRowHtml .= '<td>' . number_format($totalValueForSale, 2) . '</td>';
-        $totalRowHtml .= '<td>X</td>';
-        $totalRowHtml .= '</tr>';
-
-        $variables['ticket_types_table'] = $ticketTypesHtml;
-        $variables['ticket_types_series'] = implode("\n", $ticketSeriesList);
-        $variables['ticket_types_rows'] = $ticketRowsHtml;
-        $variables['ticket_types_total_row'] = $totalRowHtml;
-        $variables['total_tickets_for_sale'] = $totalForSale;
-        $variables['total_value_for_sale'] = number_format($totalValueForSale, 2);
-        $variables['total_tickets_available'] = $totalAvailable;
-        $variables['total_tickets_sold'] = $totalSold;
-        $variables['total_sales_value'] = number_format($totalSalesValue, 2);
-        $variables['total_sales_currency'] = $currency;
-    }
-
-    /**
-     * Ensure HTML has proper UTF-8 encoding and DejaVu Sans font
-     */
-    protected function ensureUtf8Html(string $htmlContent): string
-    {
-        // Decode HTML entities to UTF-8 characters for DomPDF compatibility
-        $htmlContent = html_entity_decode($htmlContent, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-        // Replace comma-below variants with cedilla variants for DomPDF
-        $htmlContent = str_replace(
-            ['ș', 'Ș', 'ț', 'Ț'],
-            ['ş', 'Ş', 'ţ', 'Ţ'],
-            $htmlContent
-        );
-
-        // Strip CSS properties not supported by DomPDF
-        $htmlContent = preg_replace('/writing-mode\s*:\s*[^;"]+;?/', '', $htmlContent);
-        $htmlContent = preg_replace('/transform\s*:\s*[^;"]+;?/', '', $htmlContent);
-        $htmlContent = preg_replace('/font-weight\s*:\s*600\b/', 'font-weight:bold', $htmlContent);
-
-        // Compress spacing to fit on single page
-        $htmlContent = preg_replace('/margin-top\s*:\s*1[4-9]px/', 'margin-top:6px', $htmlContent);
-        $htmlContent = preg_replace('/margin-top\s*:\s*[2-9]\dpx/', 'margin-top:6px', $htmlContent);
-        $htmlContent = preg_replace('/margin-bottom\s*:\s*1[4-9]px/', 'margin-bottom:4px', $htmlContent);
-        $htmlContent = preg_replace('/margin-bottom\s*:\s*[2-9]\dpx/', 'margin-bottom:4px', $htmlContent);
-        $htmlContent = preg_replace('/padding\s*:\s*16px/', 'padding:8px', $htmlContent);
-        $htmlContent = preg_replace('/padding\s*:\s*12px\s+20px/', 'padding:6px 12px', $htmlContent);
-        $htmlContent = preg_replace('/font-size\s*:\s*15pt/', 'font-size:13pt', $htmlContent);
-        $htmlContent = preg_replace('/font-size\s*:\s*11\.5pt/', 'font-size:10pt', $htmlContent);
-        $htmlContent = preg_replace('/font-size\s*:\s*11pt/', 'font-size:9.5pt', $htmlContent);
-        $htmlContent = preg_replace('/font-size\s*:\s*10pt/', 'font-size:9pt', $htmlContent);
-
-        if (stripos($htmlContent, '<html') === false) {
-            $htmlContent = '<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <style>
-        *, th, td, thead th, thead td { font-family: DejaVu Sans, sans-serif !important; }
-    </style>
-</head>
-<body>' . $htmlContent . '</body>
-</html>';
-        } else {
-            if (stripos($htmlContent, 'charset') === false) {
-                $htmlContent = preg_replace(
-                    '/<head>/i',
-                    '<head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>',
-                    $htmlContent
-                );
-            }
-            if (stripos($htmlContent, 'font-family') === false) {
-                $htmlContent = preg_replace(
-                    '/<\/head>/i',
-                    '<style>*, th, td, thead th, thead td { font-family: DejaVu Sans, sans-serif !important; }</style></head>',
-                    $htmlContent
-                );
-            }
-        }
-
-        return $htmlContent;
     }
 }

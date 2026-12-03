@@ -189,159 +189,92 @@ class OrganizerDocumentResource extends Resource
                             }),
                     ]),
 
-                // ── Decont Details (only for decont type) ──
+                // ── Decont Details (only for decont types) ──
                 Section::make(__('Detalii Decont'))
                     ->icon('heroicon-o-banknotes')
-                    ->visible(fn ($record) => $record?->document_type === 'decont')
+                    ->visible(fn ($record) => in_array($record?->document_type, \App\Services\OrganizerDocuments\TaxDocumentRenderer::DECONT_TYPES, true))
                     ->schema([
                         Forms\Components\Placeholder::make('decont_details')
                             ->label('')
                             ->content(function ($record) {
-                                if (!$record || $record->document_type !== 'decont') return '-';
+                                if (! $record) {
+                                    return '-';
+                                }
 
                                 $payout = $record->payout;
-                                if (!$payout) {
-                                    return new HtmlString('<div style="color:#888;font-style:italic;">Niciun decont asociat acestui document.</div>');
+                                if (! $payout) {
+                                    return new HtmlString('<div class="ep-doc-empty">' . e(__('Niciun decont asociat acestui document.')) . '</div>');
                                 }
 
                                 $payout->loadMissing(['organizer', 'invoice']);
                                 $org = $payout->organizer;
-                                $event = $record->event;
 
-                                // Count deconts for this event
-                                $decontCount = MarketplacePayout::where('event_id', $payout->event_id)
+                                // Position of this payout among the event's approved ones
+                                $sameEvent = MarketplacePayout::where('event_id', $payout->event_id)
                                     ->where('marketplace_organizer_id', $payout->marketplace_organizer_id)
-                                    ->whereIn('status', ['approved', 'processing', 'completed'])
-                                    ->count();
-                                $thisDecontNr = MarketplacePayout::where('event_id', $payout->event_id)
-                                    ->where('marketplace_organizer_id', $payout->marketplace_organizer_id)
-                                    ->whereIn('status', ['approved', 'processing', 'completed'])
-                                    ->where('id', '<=', $payout->id)
-                                    ->count();
+                                    ->whereIn('status', ['approved', 'processing', 'completed']);
+                                $decontCount = (clone $sameEvent)->count();
+                                $thisDecontNr = (clone $sameEvent)->where('id', '<=', $payout->id)->count();
 
-                                // Balance info
-                                $availableBalance = number_format((float) ($org?->available_balance ?? 0), 2, '.', ',');
-                                $pendingBalance = number_format((float) ($org?->pending_balance ?? 0), 2, '.', ',');
-
-                                // Payout amounts
-                                $gross = number_format((float) $payout->gross_amount, 2, '.', ',');
-                                $commission = number_format((float) $payout->commission_amount, 2, '.', ',');
-                                $fees = number_format((float) $payout->fees_amount, 2, '.', ',');
-                                $adjustments = number_format((float) $payout->adjustments_amount, 2, '.', ',');
-                                $net = number_format((float) $payout->amount, 2, '.', ',');
+                                $money = fn ($v) => number_format((float) $v, 2, ',', '.');
                                 $currency = e($payout->currency ?? 'RON');
-                                $status = e($payout->status ?? '-');
-                                $statusColor = match ($payout->status) {
-                                    'completed' => '#059669',
-                                    'approved' => '#2563eb',
-                                    'processing' => '#d97706',
-                                    'pending' => '#6b7280',
-                                    'rejected' => '#dc2626',
-                                    'cancelled' => '#9ca3af',
-                                    default => '#6b7280',
+                                $tone = match ($payout->status) {
+                                    'completed' => 'ok',
+                                    'approved' => 'info',
+                                    'processing' => 'warn',
+                                    'rejected' => 'bad',
+                                    default => 'mute',
                                 };
-                                $reference = e($payout->reference ?? '-');
+                                $status = '<span class="ep-rec-pill ep-rec-pill--' . $tone . '" style="margin-left:0"><i></i>' . e(__(ucfirst((string) ($payout->status ?? '-')))) . '</span>';
+                                $kpi = fn (string $label, string $value, string $cls = '') => '<div class="ep-dec-kpi ' . $cls . '"><span>' . e(__($label)) . '</span><b class="num">' . $value . '</b><small>' . $currency . '</small></div>';
 
-                                // Invoice info
+                                // Invoice
                                 $invoice = $payout->invoice;
-                                $invoiceHtml = '<span style="color:#dc2626;font-weight:600;">' . e(__('Factură negenerată')) . '</span>';
+                                $invoiceHtml = '<span class="ep-dec-bad">' . e(__('Factură negenerată')) . '</span>';
                                 if ($invoice) {
                                     $invNum = e($invoice->number ?? $invoice->invoice_number ?? '-');
                                     $invDate = $invoice->issued_at?->format('d.m.Y') ?? ($invoice->created_at?->format('d.m.Y') ?? '-');
-                                    $invAmount = number_format((float) ($invoice->total ?? $invoice->amount ?? 0), 2, '.', ',');
-                                    $invoiceUrl = PayoutResource::getUrl('view', ['record' => $payout]);
-                                    $invoiceHtml = "<span style='color:#059669;font-weight:600;'>{$invNum}</span> — {$invDate} — {$invAmount} {$currency}";
+                                    $invoiceHtml = '<span class="ep-dec-ok">' . $invNum . '</span> · ' . $invDate . ' · <span class="num">' . $money($invoice->total ?? $invoice->amount ?? 0) . '</span> ' . $currency;
                                 }
 
                                 // Ticket breakdown
                                 $breakdownHtml = '';
                                 $breakdown = $payout->ticket_breakdown;
-                                if (!empty($breakdown) && is_array($breakdown)) {
+                                if (! empty($breakdown) && is_array($breakdown)) {
                                     $rows = '';
                                     foreach ($breakdown as $item) {
-                                        $ttName = e($item['name'] ?? '-');
-                                        $ttQty = (int) ($item['qty'] ?? 0);
-                                        $ttPrice = number_format((float) ($item['price'] ?? 0), 2, '.', ',');
-                                        $ttTotal = number_format((float) ($item['total'] ?? 0), 2, '.', ',');
-                                        $ttComm = number_format((float) ($item['commission'] ?? 0), 2, '.', ',');
-                                        $rows .= "<tr>
-                                            <td style='padding:6px 8px;border-bottom:1px solid #f0f0f0;font-size:12px;'>{$ttName}</td>
-                                            <td style='padding:6px 8px;border-bottom:1px solid #f0f0f0;text-align:center;font-size:12px;'>{$ttQty}</td>
-                                            <td style='padding:6px 8px;border-bottom:1px solid #f0f0f0;text-align:right;font-size:12px;'>{$ttPrice}</td>
-                                            <td style='padding:6px 8px;border-bottom:1px solid #f0f0f0;text-align:right;font-size:12px;'>{$ttTotal}</td>
-                                            <td style='padding:6px 8px;border-bottom:1px solid #f0f0f0;text-align:right;font-size:12px;'>{$ttComm}</td>
-                                        </tr>";
+                                        $rows .= '<tr><td>' . e($item['name'] ?? '-') . '</td>'
+                                            . '<td class="c num">' . (int) ($item['qty'] ?? 0) . '</td>'
+                                            . '<td class="r num">' . $money($item['price'] ?? 0) . '</td>'
+                                            . '<td class="r num">' . $money($item['total'] ?? 0) . '</td>'
+                                            . '<td class="r num">' . $money($item['commission'] ?? 0) . '</td></tr>';
                                     }
-                                    $breakdownHtml = "
-                                    <div style='margin-top:16px;'>
-                                        <div style='font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;'>Detaliu bilete</div>
-                                        <table style='width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:6px;overflow:hidden;'>
-                                            <thead>
-                                                <tr style='background:#f3f4f6;'>
-                                                    <th style='padding:6px 8px;text-align:left;font-size:11px;color:#555;font-weight:600;'>Tip bilet</th>
-                                                    <th style='padding:6px 8px;text-align:center;font-size:11px;color:#555;font-weight:600;'>Qty</th>
-                                                    <th style='padding:6px 8px;text-align:right;font-size:11px;color:#555;font-weight:600;'>Preț</th>
-                                                    <th style='padding:6px 8px;text-align:right;font-size:11px;color:#555;font-weight:600;'>Total</th>
-                                                    <th style='padding:6px 8px;text-align:right;font-size:11px;color:#555;font-weight:600;'>Comision</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>{$rows}</tbody>
-                                        </table>
-                                    </div>";
+                                    $breakdownHtml = '<div class="ep-dec-block"><div class="ep-doc-k">' . e(__('Detaliu bilete')) . '</div>'
+                                        . '<div class="ep-dec-table"><table><thead><tr>'
+                                        . '<th>' . e(__('Tip bilet')) . '</th><th class="c">' . e(__('Cant.')) . '</th><th class="r">' . e(__('Preț')) . '</th><th class="r">' . e(__('Total')) . '</th><th class="r">' . e(__('Comision')) . '</th>'
+                                        . '</tr></thead><tbody>' . $rows . '</tbody></table></div></div>';
                                 }
 
-                                return new HtmlString("
-                                <div style='display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;'>
-                                    <div style='padding:12px;border:1px solid #e5e7eb;border-radius:8px;background:#f0fdf4;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;'>Referință decont</div>
-                                        <div style='font-size:16px;font-weight:700;color:#1a1a1a;'>{$reference}</div>
-                                        <div style='margin-top:4px;'><span style='display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;color:#fff;background:{$statusColor};'>{$status}</span></div>
-                                        <div style='margin-top:8px;font-size:12px;color:#555;'>Decont <strong>{$thisDecontNr}</strong> din <strong>{$decontCount}</strong> pentru acest eveniment</div>
-                                    </div>
-                                    <div style='padding:12px;border:1px solid #e5e7eb;border-radius:8px;background:#fefce8;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;'>Balanță organizator</div>
-                                        <div style='font-size:12px;color:#555;line-height:1.8;'>
-                                            <div><strong>Disponibil:</strong> {$availableBalance} {$currency}</div>
-                                            <div><strong>În așteptare:</strong> {$pendingBalance} {$currency}</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div style='display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin-bottom:16px;'>
-                                    <div style='padding:10px;border:1px solid #e5e7eb;border-radius:8px;text-align:center;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;'>Brut</div>
-                                        <div style='font-size:15px;font-weight:700;'>{$gross}</div>
-                                        <div style='font-size:10px;color:#888;'>{$currency}</div>
-                                    </div>
-                                    <div style='padding:10px;border:1px solid #e5e7eb;border-radius:8px;text-align:center;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;'>Comision</div>
-                                        <div style='font-size:15px;font-weight:700;color:#dc2626;'>-{$commission}</div>
-                                        <div style='font-size:10px;color:#888;'>{$currency}</div>
-                                    </div>
-                                    <div style='padding:10px;border:1px solid #e5e7eb;border-radius:8px;text-align:center;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;'>Taxe</div>
-                                        <div style='font-size:15px;font-weight:700;color:#dc2626;'>-{$fees}</div>
-                                        <div style='font-size:10px;color:#888;'>{$currency}</div>
-                                    </div>
-                                    <div style='padding:10px;border:1px solid #e5e7eb;border-radius:8px;text-align:center;'>
-                                        <div style='font-size:10px;color:#888;text-transform:uppercase;'>Ajustări</div>
-                                        <div style='font-size:15px;font-weight:700;color:#d97706;'>-{$adjustments}</div>
-                                        <div style='font-size:10px;color:#888;'>{$currency}</div>
-                                    </div>
-                                    <div style='padding:10px;border:1px solid #059669;border-radius:8px;text-align:center;background:#f0fdf4;'>
-                                        <div style='font-size:10px;color:#059669;text-transform:uppercase;font-weight:600;'>Net de plată</div>
-                                        <div style='font-size:17px;font-weight:800;color:#059669;'>{$net}</div>
-                                        <div style='font-size:10px;color:#059669;'>{$currency}</div>
-                                    </div>
-                                </div>
-
-                                <div style='padding:10px;border:1px solid #e5e7eb;border-radius:8px;background:#fafbfc;'>
-                                    <div style='font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;'>Factură asociată</div>
-                                    <div style='font-size:13px;'>{$invoiceHtml}</div>
-                                </div>
-
-                                {$breakdownHtml}
-                                ");
+                                return new HtmlString(
+                                    '<div class="ep-doc-two">'
+                                    . '<div class="ep-doc-card"><h3>' . e(__('Referință decont')) . '</h3>'
+                                    . '<div class="ep-dec-ref">' . e($payout->reference ?? '-') . '</div>'
+                                    . '<div style="margin-top:6px">' . $status . '</div>'
+                                    . '<div class="ep-doc-empty" style="margin-top:8px">' . e(__('Decont :nr din :total pentru acest eveniment', ['nr' => $thisDecontNr, 'total' => $decontCount])) . '</div></div>'
+                                    . '<div class="ep-doc-card"><h3>' . e(__('Balanță organizator')) . '</h3><dl>'
+                                    . '<dt>' . e(__('Disponibil')) . '</dt><dd class="num">' . $money($org?->available_balance ?? 0) . ' ' . $currency . '</dd>'
+                                    . '<dt>' . e(__('În așteptare')) . '</dt><dd class="num">' . $money($org?->pending_balance ?? 0) . ' ' . $currency . '</dd>'
+                                    . '</dl></div></div>'
+                                    . '<div class="ep-dec-kpis">'
+                                    . $kpi('Brut', $money($payout->gross_amount))
+                                    . $kpi('Comision', '-' . $money($payout->commission_amount), 'is-minus')
+                                    . $kpi('Taxe', '-' . $money($payout->fees_amount), 'is-minus')
+                                    . $kpi('Ajustări', '-' . $money($payout->adjustments_amount), 'is-minus')
+                                    . $kpi('Net de plată', $money($payout->amount), 'is-net')
+                                    . '</div>'
+                                    . '<div class="ep-doc-card ep-dec-block"><h3>' . e(__('Factură asociată')) . '</h3><div style="font-size:13px">' . $invoiceHtml . '</div></div>'
+                                    . $breakdownHtml
+                                );
                             }),
                     ]),
 
