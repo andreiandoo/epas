@@ -1,7 +1,6 @@
 /**
  * /cont/recap: clientul își vede recap-ul, alege modelul și îl distribuie.
  * Datele: GET /customer/recap. Linkul public: POST /customer/recap/share → /recap/{cod}.
- * Aceeași pagină, fără cont, pe /recapul-meu/{token} (linkul din email): window.RECAP_ME = { code, recap }.
  */
 const UserRecap = {
     data: null,
@@ -9,14 +8,6 @@ const UserRecap = {
     player: null,
 
     async init() {
-        const me = window.RECAP_ME;
-        if (me) {
-            if (!me.recap || !me.recap.events) return;
-            this.data = me.recap;
-            this.bind();
-            this.show('A');
-            return;
-        }
         if (!AmbiletAuth.isLoggedIn()) {
             window.location.href = '/autentificare?redirect=/cont/recap';
             return;
@@ -61,12 +52,7 @@ const UserRecap = {
             hide_name: document.getElementById('recap-hide-name').checked,
             hide_places: document.getElementById('recap-hide-places').checked,
         };
-        const me = window.RECAP_ME;
-        const res = me
-            ? await fetch('/api/proxy.php?action=recap.private.share&c=' + encodeURIComponent(me.code), {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body),
-            }).then((r) => r.json())
-            : await AmbiletAPI.post('/customer/recap/share', body);
+        const res = await AmbiletAPI.post('/customer/recap/share', body);
         const token = res && res.data && res.data.token;
         if (!token) throw new Error((res && res.message) || 'Nu am putut face linkul.');
         return window.location.origin + '/recap/' + token;
@@ -116,5 +102,4 @@ const UserRecap = {
     },
 };
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => UserRecap.init());
-else UserRecap.init();
+document.addEventListener('DOMContentLoaded', () => UserRecap.init());

@@ -1,7 +1,8 @@
 <?php
 /**
  * /recapul-meu/{token} — linkul privat din emailul de final de an.
- * Omul își vede recap-ul fără să se logheze, alege modelul și decide dacă îl distribuie.
+ * Pornește direct cu Povestea anului, pe tot ecranul; la final, omul alege modelul,
+ * ce văd prietenii și unde îl trimite. Fără cont.
  * ?dezabonare=1 arată butonul de dezabonare (confirmat prin POST, ca scannerele de email să nu-l apese).
  */
 require_once 'includes/config.php';
@@ -16,104 +17,133 @@ if (strlen($code) >= 16 && strlen($code) <= 32) {
     $snap = !empty($res['success']) ? ($res['data'] ?? null) : null;
 }
 $recap = $snap['recap'] ?? null;
+$ok = $recap && !empty($recap['events']);
 $unsubscribed = !empty($snap['unsubscribed']);
 $askUnsub = !empty($_GET['dezabonare']);
 $year = (int) ($recap['year'] ?? date('Y'));
 $first = trim(explode(' ', trim((string) ($recap['name'] ?? '')))[0] ?? '');
+$events = (int) ($recap['events'] ?? 0);
+$seri = $events === 1 ? 'O seară' : $events . ($events >= 20 ? ' de' : '') . ' seri';
 
 $pageTitle = 'Recap-ul tău ' . $year;
 $noIndex = true;
 $cssBundle = 'static';
-$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/account-passes-tickets.css') . '">'
-    . '<link rel="stylesheet" href="' . asset('assets/css/recap.css') . '">'
-    . '<link rel="stylesheet" href="' . asset('assets/css/recap-page.css') . '">';
+$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/recap.css') . '">'
+    . '<link rel="stylesheet" href="' . asset('assets/css/recap-me.css') . '">';
+$models = ['A' => 'Povestea anului', 'B' => 'Bonul anului', 'C' => 'Afișul meu', 'D' => 'Pașaportul meu'];
 ?>
 <!DOCTYPE html>
 <html lang="ro">
 <head>
     <?php include 'includes/head.php'; ?>
 </head>
-<body class="min-h-screen font-body bg-surface text-secondary">
-    <?php include 'includes/header.php'; ?>
-
-    <main class="rm">
-        <div class="ab" id="recap-root">
-<?php if (!$recap || empty($recap['events'])): ?>
-            <div class="ab-card rp-empty">
-                <b>Linkul acesta nu mai merge.</b>
-                <p>Verifică dacă l-ai deschis întreg din email. Recap-ul îl găsești oricând și în contul tău.</p>
-                <a class="ab-btn primary" href="/cont/recap">Deschide recap-ul din cont</a>
-            </div>
+<body class="rx" data-model="A">
+<?php if (!$ok): ?>
+    <main class="rx-gate is-static">
+        <div class="rx-gate__in">
+            <img class="rx-logo" src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet">
+            <h1 class="rx-h1">Linkul acesta nu mai merge.</h1>
+            <p class="rx-sub">Verifică dacă l-ai deschis întreg din email. Recap-ul îl găsești și în contul tău.</p>
+            <a class="rx-btn rx-btn--light" href="/cont/recap">Deschide recap-ul din cont</a>
+        </div>
+    </main>
 <?php else: ?>
+    <div class="rx-amb" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <header class="rx-top">
+        <a href="/" class="rx-top__logo"><img src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet"></a>
+        <div class="rx-top__ctrl">
+            <button type="button" class="rx-chip" id="rx-sound" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M11 5 6 9H3v6h3l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/></svg>
+                <span>Sunet</span>
+            </button>
+            <button type="button" class="rx-chip" id="rx-skip">Sari la final</button>
+        </div>
+    </header>
+
+    <main class="rx-main">
+        <div class="rx-story">
+            <div class="rcp"><div class="screen" id="rx-screen" tabindex="0" aria-label="Recap animat; atinge pentru capitolul următor"></div></div>
+        </div>
+
+        <aside class="rx-panel" id="rx-panel" aria-hidden="true" aria-labelledby="rx-panel-title">
+            <div class="rx-panel__in">
+                <span class="rx-grab" aria-hidden="true"></span>
+                <p class="rx-k">Asta a fost <?= $year ?></p>
+                <h2 class="rx-h2" id="rx-panel-title">Alege cum îl arăți</h2>
+
+                <div class="rx-models" role="radiogroup" aria-label="Modelul recap-ului">
+                    <?php foreach ($models as $m => $label): ?>
+                    <div class="rx-m" role="radio" tabindex="<?= $m === 'A' ? '0' : '-1' ?>" aria-checked="<?= $m === 'A' ? 'true' : 'false' ?>" data-model="<?= $m ?>">
+                        <div class="rx-m__th rcp"><div class="screen" data-thumb="<?= $m ?>"></div></div>
+                        <b><?= $h($label) ?></b>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="rx-priv">
+                    <p class="rx-l">Ce văd prietenii</p>
+                    <label class="rx-sw"><input type="checkbox" id="rx-show-name" checked><i aria-hidden="true"></i><span>Numele meu</span></label>
+                    <label class="rx-sw"><input type="checkbox" id="rx-show-places" checked><i aria-hidden="true"></i><span>Sălile și orașele</span></label>
+                </div>
+
+                <div class="rx-share">
+                    <button type="button" class="rx-btn rx-btn--primary" id="rx-wa">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>Trimite pe WhatsApp
+                    </button>
+                    <div class="rx-share__row">
+                        <button type="button" class="rx-btn" id="rx-native" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12-4 4m4-4 4 4M5 13v6h14v-6"/></svg>Distribuie
+                        </button>
+                        <button type="button" class="rx-btn" id="rx-copy">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Copiază linkul</span>
+                        </button>
+                    </div>
+                </div>
+                <p class="rx-note" id="rx-note" aria-live="polite">Cine deschide linkul vede povestea animată, cu muzică.</p>
+                <p class="rx-soon">Video-ul pentru story-ul de Instagram vine în curând.</p>
+
+                <div class="rx-foot">
+                    <button type="button" class="rx-link" id="rx-again">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6M4 4v4.6h4.6"/></svg>Mai vezi o dată
+                    </button>
+                    <a class="rx-link" href="/">Mergi pe AmBilet</a>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <section class="rx-gate" id="rx-gate">
+        <div class="rx-beams" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="rx-gate__in">
+            <img class="rx-logo" src="/assets/brand/ambilet-logo-alb.svg" alt="AmBilet">
+            <p class="rx-k">Recap <?= $year ?></p>
+            <h1 class="rx-h1"><?= $first !== '' ? $h($first) . ', ți-am pregătit' : 'Ți-am pregătit' ?> <em>anul tău pe scenă.</em></h1>
+            <p class="rx-sub"><?= $h($seri) ?>, într-o poveste de un minut. Dă sunetul tare.</p>
+            <button type="button" class="rx-play" id="rx-start">
+                <span class="rx-play__ring" aria-hidden="true"></span><span class="rx-play__ring" aria-hidden="true"></span>
+                <span class="rx-play__btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+                <span class="rx-play__t">Pornește povestea</span>
+            </button>
+
             <?php if ($askUnsub || $unsubscribed): ?>
-            <div class="ab-card rm-unsub" id="recap-unsub">
+            <div class="rx-unsub" id="rx-unsub">
                 <?php if ($unsubscribed): ?>
                 <b>Nu-ți mai trimitem emailuri de felul acesta.</b>
                 <p>Recap-ul rămâne al tău, aici, cât vrei.</p>
                 <?php else: ?>
                 <b>Nu mai vrei emailuri de la noi?</b>
-                <p>Îți scoatem adresa din emailurile cu noutăți și recomandări. Cele despre comenzile și biletele tale vin în continuare.</p>
-                <div class="rp-ctrl"><button type="button" class="ab-btn primary" id="recap-unsub-btn">Da, dezabonează-mă</button><a class="ab-btn" href="/recapul-meu/<?= $h($code) ?>">Rămân abonat</a></div>
+                <p>Îți scoatem adresa din emailurile cu noutăți și recomandări. Cele despre comenzi și bilete vin în continuare.</p>
+                <div class="rx-unsub__row"><button type="button" class="rx-btn rx-btn--light" id="rx-unsub-btn">Da, dezabonează-mă</button><a class="rx-link" href="/recapul-meu/<?= $h($code) ?>">Rămân abonat</a></div>
                 <?php endif; ?>
             </div>
             <?php endif; ?>
-
-            <div class="ab-head">
-                <div>
-                    <h1><?= $first !== '' ? $h($first) . ', recap-ul tău ' . $year : 'Recap-ul tău ' . $year ?></h1>
-                    <p class="sub">Îl vezi doar tu. Alege cum arată, apoi, dacă vrei, trimite-l prietenilor.</p>
-                </div>
-            </div>
-
-            <div class="rp" id="recap-main">
-                <div class="rp-pick" role="radiogroup" aria-label="Modelul recap-ului">
-                    <button type="button" role="radio" aria-checked="true" data-model="A"><i class="th ta"></i><b>Povestea anului</b><span>Capitolele anului tău</span></button>
-                    <button type="button" role="radio" aria-checked="false" data-model="B"><i class="th tb"></i><b>Bonul anului</b><span>Toate serile, la bon</span></button>
-                    <button type="button" role="radio" aria-checked="false" data-model="C"><i class="th tc"></i><b>Afișul meu</b><span>Festivalul tău</span></button>
-                    <button type="button" role="radio" aria-checked="false" data-model="D"><i class="th td"></i><b>Pașaportul meu</b><span>Ștampilele anului</span></button>
-                </div>
-
-                <div class="rp-stage">
-                    <div class="rcp rp-preview"><div class="screen" id="recap-screen" tabindex="0" aria-label="Previzualizare recap; atinge pentru capitolul următor"></div></div>
-                    <div class="rp-side">
-                        <div class="rp-ctrl"><button type="button" class="ab-btn" id="recap-replay">De la capăt</button><button type="button" class="ab-btn" id="recap-sound" aria-pressed="false">Pornește sunetul</button></div>
-                        <audio id="recap-audio" preload="none" loop></audio>
-
-                        <div class="ab-card rp-share">
-                            <b>Distribuie</b>
-                            <label class="rp-sw"><input type="checkbox" id="recap-hide-name"><span>Ascunde numele meu</span></label>
-                            <label class="rp-sw"><input type="checkbox" id="recap-hide-places"><span>Ascunde sălile și orașele</span></label>
-                            <button type="button" class="ab-btn primary" id="recap-wa">Trimite pe WhatsApp</button>
-                            <button type="button" class="ab-btn" id="recap-copy">Copiază linkul</button>
-                            <p class="rp-note" id="recap-share-note">Cine deschide linkul vede recap-ul animat, cu piesa artistului tău. Linkul acesta din email rămâne doar al tău.</p>
-                            <div class="rp-soon"><b>Story pentru Instagram și Facebook</b><span>Video-ul vertical, gata de pus pe story, vine în curând.</span></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-<?php endif; ?>
         </div>
-    </main>
+    </section>
 
-<?php if ($recap && !empty($recap['events'])): ?>
-    <script>window.RECAP_ME = <?= json_encode(['code' => $code, 'recap' => $recap], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+    <script>window.RECAP_ME = <?= json_encode(['code' => $code, 'recap' => $recap, 'unsub' => $askUnsub && !$unsubscribed], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
     <script src="<?= asset('assets/js/recap-engine.js') ?>"></script>
-    <script src="<?= asset('assets/js/pages/user-recap.js') ?>"></script>
-    <?php if ($askUnsub && !$unsubscribed): ?>
-    <script>
-    document.getElementById('recap-unsub-btn').addEventListener('click', function () {
-        var btn = this;
-        btn.disabled = true;
-        fetch('/api/proxy.php?action=recap.private.unsubscribe&c=' + encodeURIComponent(RECAP_ME.code), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: '{}' })
-            .then(function (r) { return r.json(); })
-            .then(function (res) {
-                if (!res || !res.success) throw new Error();
-                document.getElementById('recap-unsub').innerHTML = '<b>Gata, nu-ți mai trimitem emailuri de felul acesta.</b><p>Recap-ul rămâne al tău, aici, cât vrei.</p>';
-            })
-            .catch(function () { btn.disabled = false; btn.textContent = 'Nu a mers, încearcă din nou'; });
-    });
-    </script>
-    <?php endif; ?>
+    <script src="<?= asset('assets/js/pages/recap-me.js') ?>"></script>
 <?php endif; ?>
 </body>
 </html>
