@@ -10,7 +10,9 @@ use App\Services\CustomerInsightsService;
 use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 class ViewMarketplaceCustomer extends ViewRecord
 {
@@ -21,101 +23,84 @@ class ViewMarketplaceCustomer extends ViewRecord
 
     protected string $view = 'filament.marketplace.customers.view-customer';
 
-    // ─── Data exposed to blade ────────────────────────────────────
-    public array $lifetimeStats = [];
-    public array $priceRange = [];
-    public array $orderStatusBreakdown = [];
-    public array $venueTypes = [];
-    public array $artistGenres = [];
-    public array $eventTypes = [];
-    public array $eventGenres = [];
-    public array $eventTags = [];
-    public array $preferredDays = [];
-    public array $preferredCities = [];
-    public array $preferredStartTimes = [];
-    public array $preferredMonths = [];
-    public array $preferredMonthPeriods = [];
-    public array $ordersList = [];
-    public array $ticketsList = [];
-    public array $attendees = [];
-    public array $emailLogs = [];
-    public array $monthlyOrders = [];
-    public array $monthlyChart = [];
-    public array $recentEvents = [];
-    public array $topArtists = [];
-    public array $tenantsList = [];
-    public array $gamification = [];
-    public string $profileNarrative = '';
-    public array $weightedProfileData = [];
-    public array $favoritesProfile = [];
-    public array $notificationPreferences = [];
-    public ?string $emailVerifiedDisplay = null;
-    public bool $acceptsMarketingDisplay = false;
+    /**
+     * The insights are computed once when the page opens and kept on the server under a key
+     * unique to this page view. Before, ~30 public arrays (orders, tickets, emails…) travelled
+     * in the Livewire snapshot on every click. A reload gets a new key, so fresh data.
+     */
+    public string $insightsKey = '';
+
+    protected ?array $insightsData = null;
 
     public function mount($record): void
     {
         parent::mount($record);
 
+        $this->insightsKey = 'marketplace-customer-view:' . $this->record->getKey() . ':' . Str::random(16);
+        $this->insights();
+    }
+
+    protected function insights(): array
+    {
+        if ($this->insightsData !== null) {
+            return $this->insightsData;
+        }
+
+        return $this->insightsData = Cache::remember($this->insightsKey, now()->addMinutes(30), fn () => $this->buildInsights());
+    }
+
+    protected function getViewData(): array
+    {
+        return array_merge(parent::getViewData(), $this->insights());
+    }
+
+    protected function buildInsights(): array
+    {
         /** @var MarketplaceCustomer $customer */
         $customer = $this->record;
-
-        // Bug fix: capture raw values before Filament form state hydration
-        $this->emailVerifiedDisplay = $customer->email_verified_at
-            ? 'Da (' . $customer->email_verified_at->format('d.m.Y') . ')' : 'Nu';
-        $this->acceptsMarketingDisplay = (bool) $customer->accepts_marketing;
-
-        // Notification preferences
         $prefs = $customer->settings['notification_preferences'] ?? [];
-        $this->notificationPreferences = [
-            // Same defaults as the customer-facing notification settings API.
-            'Event Reminders' => $prefs['reminders'] ?? true,
-            'Newsletter & Offers' => $prefs['newsletter'] ?? true,
-            'Favorite Updates' => $prefs['favorites'] ?? true,
-            'Browsing History' => $prefs['history'] ?? true,
-            'Marketing Cookies' => $prefs['marketing'] ?? (bool) $customer->accepts_marketing,
-        ];
-
         $service = CustomerInsightsService::forMarketplaceCustomer($customer);
 
-        // Profile narrative
-        $this->profileNarrative = $service->generateProfileNarrative();
-
-        // Lifetime stats
-        $this->lifetimeStats = $service->lifetimeStats();
-        $this->priceRange = $service->priceRange();
-        $this->orderStatusBreakdown = $service->orderStatusBreakdown();
-
-        // Insights
-        $this->venueTypes = $service->venueTypes();
-        $this->artistGenres = $service->artistGenres();
-        $this->eventTypes = $service->eventTypes();
-        $this->eventGenres = $service->eventGenres();
-        $this->eventTags = $service->eventTags();
-        $this->preferredDays = $service->preferredDays();
-        $this->preferredCities = $service->preferredCities();
-        $this->preferredStartTimes = $service->preferredStartTimes();
-        $this->preferredMonths = $service->preferredMonths();
-        $this->preferredMonthPeriods = $service->preferredMonthPeriods();
-
-        // Favorites + weighted profile
-        $this->favoritesProfile = $service->favoritesProfile();
-        $this->weightedProfileData = $service->weightedProfile();
-
-        // History
-        $this->ordersList = $service->ordersList();
-        $this->ticketsList = $service->ticketsList();
-        $this->attendees = $service->attendees();
-        $this->emailLogs = $service->emailLogs();
-
-        // Gamification
-        $this->gamification = $service->gamificationData();
-
-        // Chart + existing stats
-        $this->monthlyChart = $service->monthlyOrdersCurrentYear();
-        $this->monthlyOrders = $service->monthlyOrders();
-        $this->recentEvents = $service->recentEvents();
-        $this->topArtists = $service->topArtists();
-        $this->tenantsList = $service->tenantsList();
+        return [
+            // Raw values, before Filament form state hydration
+            'emailVerifiedDisplay' => $customer->email_verified_at
+                ? 'Da (' . $customer->email_verified_at->format('d.m.Y') . ')' : 'Nu',
+            'acceptsMarketingDisplay' => (bool) $customer->accepts_marketing,
+            // Same defaults as the customer-facing notification settings API.
+            'notificationPreferences' => [
+                'Event Reminders' => $prefs['reminders'] ?? true,
+                'Newsletter & Offers' => $prefs['newsletter'] ?? true,
+                'Favorite Updates' => $prefs['favorites'] ?? true,
+                'Browsing History' => $prefs['history'] ?? true,
+                'Marketing Cookies' => $prefs['marketing'] ?? (bool) $customer->accepts_marketing,
+            ],
+            'profileNarrative' => $service->generateProfileNarrative(),
+            'lifetimeStats' => $service->lifetimeStats(),
+            'priceRange' => $service->priceRange(),
+            'orderStatusBreakdown' => $service->orderStatusBreakdown(),
+            'venueTypes' => $service->venueTypes(),
+            'artistGenres' => $service->artistGenres(),
+            'eventTypes' => $service->eventTypes(),
+            'eventGenres' => $service->eventGenres(),
+            'eventTags' => $service->eventTags(),
+            'preferredDays' => $service->preferredDays(),
+            'preferredCities' => $service->preferredCities(),
+            'preferredStartTimes' => $service->preferredStartTimes(),
+            'preferredMonths' => $service->preferredMonths(),
+            'preferredMonthPeriods' => $service->preferredMonthPeriods(),
+            'favoritesProfile' => $service->favoritesProfile(),
+            'weightedProfileData' => $service->weightedProfile(),
+            'ordersList' => $service->ordersList(),
+            'ticketsList' => $service->ticketsList(),
+            'attendees' => $service->attendees(),
+            'emailLogs' => $service->emailLogs(),
+            'gamification' => $service->gamificationData(),
+            'monthlyChart' => $service->monthlyOrdersCurrentYear(),
+            'monthlyOrders' => $service->monthlyOrders(),
+            'recentEvents' => $service->recentEvents(),
+            'topArtists' => $service->topArtists(),
+            'tenantsList' => $service->tenantsList(),
+        ];
     }
 
     protected function recordChromeTitle(): string
@@ -125,11 +110,11 @@ class ViewMarketplaceCustomer extends ViewRecord
 
     protected function recordChromePills(): array
     {
-        $pills = [$this->customerStatusPill(str_starts_with((string) $this->emailVerifiedDisplay, 'Da'))];
+        $pills = [$this->customerStatusPill(str_starts_with((string) ($this->insights()['emailVerifiedDisplay'] ?? ''), 'Da'))];
         $pills[] = $this->record->isGuest() ? [__('Guest'), 'mute'] : [__('Înregistrat'), 'mute'];
 
-        $tier = data_get($this->gamification, 'points.current_tier');
-        $level = data_get($this->gamification, 'experience.current_level');
+        $tier = data_get($this->insights()['gamification'] ?? [], 'points.current_tier');
+        $level = data_get($this->insights()['gamification'] ?? [], 'experience.current_level');
         $gami = array_filter([$tier, $level !== null ? __('nivel') . ' ' . $level : null]);
         if ($gami) {
             $pills[] = [implode(' · ', $gami), 'info'];
@@ -141,13 +126,14 @@ class ViewMarketplaceCustomer extends ViewRecord
     protected function recordChromeMeta(): array
     {
         $r = $this->record;
-        $since = $this->lifetimeStats['customer_since'] ?? null;
+        $lifetime = $this->insights()['lifetimeStats'] ?? [];
+        $since = $lifetime['customer_since'] ?? null;
 
         return [
             $r->email,
             $r->phone,
             $r->city,
-            $since ? __('client din') . ' ' . $since . ' (' . number_format($this->lifetimeStats['lifetime_days'] ?? 0) . ' ' . __('zile') . ')' : null,
+            $since ? __('client din') . ' ' . $since . ' (' . number_format($lifetime['lifetime_days'] ?? 0) . ' ' . __('zile') . ')' : null,
             $r->last_login_at ? __('ultimul login') . ' ' . $r->last_login_at->diffForHumans() : null,
         ];
     }
