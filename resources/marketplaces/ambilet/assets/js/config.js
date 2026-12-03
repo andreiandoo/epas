@@ -41,7 +41,8 @@ const AMBILET_CONFIG = {
     DEFAULT_PAGE_SIZE: 12,
 
     // Image Placeholders
-    PLACEHOLDER_EVENT: '/assets/images/default-event.png',
+    PLACEHOLDER_EVENT: '/assets/images/default-event.jpg',
+    PLACEHOLDER_EVENT_POSTER: '/assets/images/default-event-poster.jpg',
     PLACEHOLDER_ARTIST: '/assets/images/default-artist.png',
     PLACEHOLDER_ORGANIZER: '/assets/images/placeholder-organizer.jpg',
 

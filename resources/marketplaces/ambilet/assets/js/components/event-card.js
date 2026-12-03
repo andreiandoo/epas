@@ -11,7 +11,8 @@
 
 const AmbiletEventCard = {
     // Default placeholder image
-    PLACEHOLDER: '/assets/images/default-event.png',
+    PLACEHOLDER: '/assets/images/default-event.jpg',
+    PLACEHOLDER_POSTER: '/assets/images/default-event-poster.jpg',
 
     // Romanian month abbreviations
     MONTHS: ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -207,8 +208,8 @@ const AmbiletEventCard = {
             '</div>';
         }
 
-        // Poster image only (vertical)
-        const posterSrc = getStorageUrl(event.posterImage || event.image);
+        // Poster image only (vertical); fără poză folosim varianta verticală a cortinei
+        const posterSrc = (event.posterImage || event.image) ? getStorageUrl(event.posterImage || event.image) : this.PLACEHOLDER_POSTER;
 
         // Normal image only (horizontal fallback)
         const heroSrc = getStorageUrl(event.heroImage || event.image);
@@ -239,7 +240,7 @@ const AmbiletEventCard = {
             // 2026-06); mobile reverts to natural height so the wider hero
             // image (h-52) drives the dimensions on small screens.
             '<div class="relative h-[270px] overflow-hidden mobile:h-auto">' +
-                '<img src="' + posterSrc + '" alt="' + this.escapeHtml(event.title) + '" class="mobile:hidden object-cover w-full h-full transition-transform duration-300" loading="lazy" width="300" height="450" onerror="this.src=\'' + this.PLACEHOLDER + '\'">' +
+                '<img src="' + posterSrc + '" alt="' + this.escapeHtml(event.title) + '" class="mobile:hidden object-cover w-full h-full transition-transform duration-300" loading="lazy" width="300" height="450" onerror="this.src=\'' + this.PLACEHOLDER_POSTER + '\'">' +
                 '<img src="' + heroSrc + '" alt="' + this.escapeHtml(event.title) + '" class="hidden mobile:block object-cover w-full h-52 transition-transform duration-300 relative" loading="lazy" width="400" height="208" onerror="this.src=\'' + this.PLACEHOLDER + '\'">' +
                 '<div class="opacity-0 z-10 bg-gradient-to-b from-transparent via-gray-900/70 to-gray-900 w-full h-full bottom-0 absolute transition-opacity duration-250 ease-in-out group-hover:opacity-100 "></div>' +
                 '<div class="absolute z-20 bottom-0 flex items-end gap-x-2 p-2">' +

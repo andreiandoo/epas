@@ -389,7 +389,7 @@ const OrgDashboard = {
                 <tr class="event-row">
                     <td class="px-6 py-4">
                         <div class="flex items-center gap-3">
-                            <img src="${getStorageUrl(e.image)}" class="object-cover w-12 h-12 rounded-xl" alt="" onerror="this.src='/assets/images/default-event.png'" loading="lazy">
+                            <img src="${getStorageUrl(e.image)}" class="object-cover w-12 h-12 rounded-xl" alt="" onerror="this.src='/assets/images/default-event.jpg'" loading="lazy">
                             <div>
                                 <p class="font-semibold text-secondary">${eventName}</p>
                                 <p class="text-xs text-muted">${venueName}${venueCity}</p>
@@ -454,7 +454,7 @@ const OrgDashboard = {
             return `
                 <div class="overflow-hidden bg-white border rounded-2xl border-border">
                     <div class="relative h-32">
-                        <img src="${getStorageUrl(e.image)}" class="object-cover w-full h-full" alt="" onerror="this.src='/assets/images/default-event.png'" loading="lazy">
+                        <img src="${getStorageUrl(e.image)}" class="object-cover w-full h-full" alt="" onerror="this.src='/assets/images/default-event.jpg'" loading="lazy">
                         ${daysLabel ? `<div class="absolute px-2.5 py-1 text-xs font-bold text-white rounded-lg top-3 left-3 bg-primary">${daysLabel}</div>` : ''}
                         <span class="absolute px-2 py-1 text-[10px] font-semibold rounded-full top-3 right-3 ${e.status === 'published' ? 'bg-success/90 text-white' : 'bg-white/90 text-muted'}">${e.status === 'published' ? 'Activ' : 'Draft'}</span>
                     </div>
@@ -502,7 +502,7 @@ const OrgDashboard = {
 
         container.innerHTML = `
             <div class="relative mb-4">
-                <img src="${getStorageUrl(event.image)}" class="object-cover w-full h-32 rounded-xl" alt="" onerror="this.src='/assets/images/default-event.png'" loading="lazy">
+                <img src="${getStorageUrl(event.image)}" class="object-cover w-full h-32 rounded-xl" alt="" onerror="this.src='/assets/images/default-event.jpg'" loading="lazy">
                 ${diffDays >= 0 ? `<div class="absolute px-3 py-1 text-xs font-bold text-white rounded-lg top-3 left-3 bg-primary">${daysLabel}</div>` : ''}
             </div>
             <h3 class="mb-1 font-bold text-secondary">${eventName}</h3>

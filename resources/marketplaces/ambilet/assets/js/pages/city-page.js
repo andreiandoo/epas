@@ -327,7 +327,7 @@ const CityPage = {
         const month = months[date.getMonth()];
         const weekday = days[date.getDay()];
 
-        const image = event.featured_image || event.image || '/assets/images/default-event.png';
+        const image = event.featured_image || event.image || '/assets/images/default-event.jpg';
         const title = event.name || event.title || 'Eveniment';
         const venue = event.venue_name || (event.venue ? event.venue.name : '');
         const city = event.venue_city || (event.venue ? event.venue.city : '');

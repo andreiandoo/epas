@@ -754,7 +754,7 @@ const CheckoutPage = {
         this.items.forEach(item => {
             const eventId = item.eventId || item.event?.id || 'unknown';
             const eventTitle = item.event?.title || item.event?.name || item.event_title || 'Eveniment';
-            const eventImage = item.event?.image || item.event_image || '/assets/images/default-event.png';
+            const eventImage = item.event?.image || item.event_image || '/assets/images/default-event.jpg';
             const eventDate = item.event?.date || item.event_date || '';
             const venueName = item.event?.venue?.name || (typeof item.event?.venue === 'string' ? item.event.venue : '') || item.venue_name || '';
 

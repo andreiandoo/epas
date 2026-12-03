@@ -946,6 +946,95 @@ const EventPage = {
     },
 
     /**
+     * Countdown deasupra biletelor: zile (calendaristic, ora României),
+     * sub 24 h ore + minute. Ascuns la anulat / amânat / încheiat.
+     */
+    countdownState() {
+        const e = this.event;
+        if (!e || e.is_cancelled || e.is_postponed || this.eventEnded) return null;
+        const now = new Date();
+        const mk = (d, t) => {
+            if (!d) return null;
+            d = String(d);
+            const x = new Date(d.length > 10 ? d.replace(' ', 'T') : d + 'T' + (t || '00:00'));
+            return isNaN(x.getTime()) ? null : x;
+        };
+        let start = null, hasTime = true, canBeLive = false;
+        const pickNext = (list) => list.filter(Boolean).sort((a, b) => a - b).find(d => d > now) || null;
+
+        if (e.performances && e.performances.length) {
+            const sel = e.performances.find(p => p.id === e.selectedPerformanceId);
+            const selStart = sel ? mk(sel.date, sel.start_time) : null;
+            start = (selStart && selStart > now) ? selStart : pickNext(e.performances.map(p => mk(p.date, p.start_time)));
+            hasTime = !!(sel ? sel.start_time : true);
+        } else if (e.duration_mode === 'multi_day' && e.multi_slots && e.multi_slots.length) {
+            start = pickNext(e.multi_slots.map(s => mk(s.date, s.start_time)));
+        } else if (e.duration_mode === 'range') {
+            start = mk(e.range_start_date, e.range_start_time);
+            hasTime = !!e.range_start_time;
+        } else {
+            start = mk(e.start_date || e.date);
+            hasTime = !!e.start_time;
+            canBeLive = !!e.end_time; // fără oră de final, după start e deja „încheiat”
+        }
+        if (!start) return null;
+        if (start <= now) return canBeLive ? { mode: 'live' } : null;
+
+        const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        const days = Math.round((Date.parse(ymd(start)) - Date.parse(ymd(now))) / 86400000);
+        const ms = start - now;
+        const time = hasTime ? start.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' }) : '';
+        const dateTxt = start.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', timeZone: 'Europe/Bucharest' });
+        if (hasTime && ms < 86400000) {
+            const mins = Math.max(1, Math.ceil(ms / 60000));
+            return { mode: 'hours', h: Math.floor(mins / 60), m: mins % 60, days, time };
+        }
+        return { mode: 'days', n: days, time, dateTxt };
+    },
+
+    renderCountdown() {
+        const st = this.countdownState();
+        const boxes = document.querySelectorAll('[data-event-countdown]');
+        const bar = document.getElementById('mobileCountdown');
+        if (!st) {
+            boxes.forEach(b => { b.hidden = true; b.innerHTML = ''; });
+            if (bar) bar.hidden = true;
+            return;
+        }
+        const pad = (n) => (n < 10 ? '0' : '') + n;
+        let lbl, digits, short;
+        if (st.mode === 'live') {
+            lbl = '<b>A început</b>Evenimentul e în desfășurare';
+            digits = '<div class="ev-cd__d ev-cd__d--hot"><b class="ev-cd__live"><i></i>Live</b><span>acum</span></div>';
+            short = 'A început';
+        } else if (st.mode === 'hours') {
+            lbl = '<b>' + (st.days === 0 ? 'Începe azi' : 'Începe mâine') + '</b>' + (st.time ? 'la ora ' + st.time : '');
+            digits = '<div class="ev-cd__d ev-cd__d--hot"><b>' + pad(st.h) + '</b><span>ore</span></div>'
+                + '<div class="ev-cd__d ev-cd__d--hot"><b>' + pad(st.m) + '</b><span>min</span></div>';
+            short = 'Începe în ' + (st.h ? st.h + ' h ' : '') + st.m + ' min';
+        } else if (st.n <= 0) {
+            lbl = '<b>Astăzi</b>' + (st.time ? 'la ora ' + st.time : st.dateTxt);
+            digits = '<div class="ev-cd__d ev-cd__d--hot"><b>Azi</b><span>&nbsp;</span></div>';
+            short = 'Astăzi';
+        } else {
+            lbl = st.n === 1 ? '<b>Mâine</b>' + (st.time ? 'la ora ' + st.time : st.dateTxt)
+                : '<b>Până la eveniment</b>' + st.dateTxt + (st.time ? ', ' + st.time : '');
+            digits = '<div class="ev-cd__d"><b>' + st.n + '</b><span>' + (st.n === 1 ? 'zi' : 'zile') + '</span></div>';
+            short = st.n === 1 ? 'Mâine' : 'Mai sunt ' + st.n + ' zile';
+        }
+        const html = '<div class="ev-cd__lbl">' + lbl + '</div><div class="ev-cd__digits">' + digits + '</div>';
+        boxes.forEach(b => { b.innerHTML = html; b.hidden = false; });
+        if (bar) { bar.querySelector('span').textContent = short; bar.hidden = false; }
+
+        if (!this._cdTimer) {
+            this._cdTimer = setInterval(() => {
+                this.eventEnded = this.isEventEnded();
+                this.renderCountdown();
+            }, 30000);
+        }
+    },
+
+    /**
      * Check if event has ended based on its dates
      * - Single day: ended when starts_at has passed
      * - Range: ended when range_end_date + range_end_time has passed
@@ -1198,8 +1287,11 @@ const EventPage = {
 
         // Main image - responsive: poster (vertical) on mobile, hero (horizontal) on desktop
         const isMobile = window.innerWidth < 768;
-        const usePoster = isMobile && e.posterImage;
-        const mainImg = (usePoster ? e.posterImage : (e.heroImage || e.posterImage)) || e.images?.[0] || '/assets/images/default-event.png';
+        const hasImage = !!(e.heroImage || e.posterImage || e.images?.[0]);
+        const usePoster = isMobile && (e.posterImage || !hasImage);
+        const mainImg = !hasImage
+            ? (isMobile ? '/assets/images/default-event-poster.jpg' : '/assets/images/default-event.jpg')
+            : (usePoster ? e.posterImage : (e.heroImage || e.posterImage)) || e.images?.[0];
         document.getElementById(this.elements.mainImage).src = mainImg;
         document.getElementById(this.elements.mainImage).alt = e.title;
 
@@ -1257,6 +1349,7 @@ const EventPage = {
 
         // Date
         this.renderDate(e);
+        this.renderCountdown();
 
         // Time — for multi-day, use selected performance's times
         var displayStartTime = e.start_time;
@@ -2363,6 +2456,7 @@ const EventPage = {
         section.querySelectorAll('.perf-list-btn').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 self.event.selectedPerformanceId = parseInt(btn.dataset.perfId);
+                self.renderCountdown();
 
                 // Update header date + Start/Acces to show selected performance
                 const perf = self.getSelectedPerformance();
@@ -2514,6 +2608,7 @@ const EventPage = {
         modal.querySelectorAll('[data-perf-modal-id]').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 self.event.selectedPerformanceId = parseInt(btn.dataset.perfModalId);
+                self.renderCountdown();
                 self.renderTicketTypes();
                 // Also update perf-list-section if exists
                 var perfSection = document.getElementById('perf-list-section');
@@ -2904,6 +2999,7 @@ const EventPage = {
         container.querySelectorAll('.perf-pill').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 self.event.selectedPerformanceId = parseInt(btn.dataset.perfId);
+                self.renderCountdown();
                 self.renderTicketTypes(); // Re-render with new prices
             });
         });
@@ -3479,7 +3575,7 @@ const EventPage = {
         var weekday = weekdays[date.getDay()];
         var year = date.getFullYear();
 
-        var image = event.image || event.image_url || '/assets/images/default-event.png';
+        var image = event.image || event.image_url || '/assets/images/default-event.jpg';
         var title = event.name || event.title || 'Eveniment';
         var slug = event.slug || '';
         var venue = event.venue_name || (event.venue ? event.venue.name : '');
@@ -3642,7 +3738,7 @@ const EventPage = {
             var city = te.city || '';
             var venueName = te.venue_name || '';
             var location = city ? (venueName ? venueName : city) : venueName;
-            var imgSrc = te.image_url || '/assets/images/default-event.png';
+            var imgSrc = te.image_url || '/assets/images/default-event.jpg';
             var eventUrl = '/bilete/' + (te.slug || te.id);
 
             if (isPast) {

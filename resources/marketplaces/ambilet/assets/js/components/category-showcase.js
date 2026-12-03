@@ -69,7 +69,7 @@ const CxShowcase = {
     },
 
     image(event) {
-        return event.featured_image || event.hero_image_url || event.image || '/assets/images/default-event.png';
+        return event.featured_image || event.hero_image_url || event.image || '/assets/images/default-event.jpg';
     },
 
     setBackdrop(event) {

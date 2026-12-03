@@ -127,3 +127,21 @@
         margin-right: 1rem;
     }
 }
+
+/* Countdown deasupra biletelor */
+.ev-cd{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;padding:16px 18px;background:#fff;border:1px solid #E2E8F0;border-radius:18px}
+.ev-cd[hidden],.ev-cd-bar[hidden]{display:none}
+.ev-cd--drawer{margin:16px 16px 0}
+.ev-cd__lbl{font-size:13px;font-weight:600;color:#64748B;line-height:1.35;min-width:0}
+.ev-cd__lbl b{display:block;font-size:15px;font-weight:800;color:#1E293B}
+.ev-cd__digits{display:flex;gap:6px;flex:0 0 auto}
+.ev-cd__d{min-width:56px;padding:9px 8px 7px;border-radius:12px;background:#1E293B;color:#fff;text-align:center;line-height:1}
+.ev-cd__d b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ev-cd__d span{display:block;margin-top:5px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+.ev-cd__d--hot{background:#A51C30}
+.ev-cd__live{font-size:16px!important;padding:4px 2px}
+.ev-cd__live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:evCdPulse 1.6s infinite}
+@keyframes evCdPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.ev-cd__live i{animation:none}}
+.ev-cd-bar{display:flex;align-items:center;justify-content:center;gap:6px;margin:-4px 0 10px;font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.ev-cd-bar svg{width:15px;height:15px;flex:0 0 auto}

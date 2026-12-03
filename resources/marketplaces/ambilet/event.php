@@ -135,6 +135,11 @@ if (!empty($ev)) {
 $lcpImageUrl = $lcpHeroUrl ?: $lcpPosterUrl;
 if (!$lcpPosterUrl) $lcpPosterUrl = $lcpHeroUrl;
 if (!$lcpHeroUrl) $lcpHeroUrl = $lcpPosterUrl;
+// Eveniment fără nicio poză: cortina AmBilet
+if (!empty($ev) && !$lcpHeroUrl) {
+    $lcpHeroUrl = $lcpImageUrl = '/assets/images/default-event.jpg';
+    $lcpPosterUrl = '/assets/images/default-event-poster.jpg';
+}
 
 // Extra head tags: responsive preload (poster on mobile, hero on desktop)
 $extraHead = '';
@@ -227,7 +232,7 @@ if (!empty($ev)) {
     )));
 
     $pageType = 'event';
-    $pageImage = $ev['hero_image_url'] ?? $ev['image_url'] ?? $ev['image'] ?? $pageImage;
+    $pageImage = ($ev['hero_image_url'] ?? null) ?: ($ev['image_url'] ?? null) ?: ($ev['image'] ?? null) ?: SITE_URL . '/assets/images/default-event.jpg';
     $pageData = [
         'name' => $ev['name'] ?? $pageTitle,
         'description' => $pageDescription,
@@ -432,6 +437,7 @@ require_once __DIR__ . '/includes/head.php';
                             <p class="text-sm text-muted">Alege tipul de bilet și cantitatea</p>
                         </div>
 
+                        <div class="ev-cd" data-event-countdown hidden></div>
                         <!-- Ticket Types -->
                         <div class="space-y-3" id="ticket-types"></div>
 
@@ -565,6 +571,7 @@ require_once __DIR__ . '/includes/head.php';
 
         <!-- Bottom button + slide-up drawer — visible on anything below lg (1024px) -->
         <div id="mobileTicketBtn" class="sticky bottom-0 left-0 right-0 z-[105] p-4 bg-primary border-none lg:hidden safe-area-bottom">
+            <p id="mobileCountdown" class="ev-cd-bar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span></span></p>
             <button onclick="openTicketDrawer()" class="flex items-center justify-center w-full gap-3 py-4 text-lg font-bold bg-white text-primary rounded-xl" aria-label="Cumpără bilete pentru acest eveniment">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
                 <span>Cumpără bilete</span>
@@ -631,6 +638,7 @@ require_once __DIR__ . '/includes/head.php';
         <!-- Scrollable area: ticket types + collapsible terms -->
         <div class="flex-1 overflow-y-auto">
             <!-- Drawer Content (will be populated by JS) -->
+            <div class="ev-cd ev-cd--drawer" data-event-countdown hidden></div>
             <div id="drawerTicketTypes" class="p-4 space-y-2"></div>
             <div class="px-4 pb-4 space-y-3 empty:hidden" data-pass-mine></div>
             <div class="px-4 pb-4 space-y-3 empty:hidden" data-pass-offers></div>
