@@ -5,6 +5,11 @@
  * Dependencies: AmbiletAPI, AmbiletCart, AmbiletEventCard, AmbiletDataTransformer
  */
 
+// „19:30:00” -> „19:30”
+function hmTime(t) {
+    return t ? String(t).replace(/^(\d{1,2}:\d{2}):\d{2}$/, '$1') : t;
+}
+
 const EventPage = {
     // State
     slug: '',
@@ -1366,6 +1371,8 @@ const EventPage = {
             if (e.postponed_start_time) displayStartTime = e.postponed_start_time;
             if (e.postponed_door_time) displayDoorsTime = e.postponed_door_time;
         }
+        displayStartTime = hmTime(displayStartTime);
+        displayDoorsTime = hmTime(displayDoorsTime);
         document.getElementById(this.elements.eventTime).innerHTML = displayStartTime
             ? '<span class="text-muted">Start:</span> ' + displayStartTime : '';
         document.getElementById(this.elements.eventDoors).innerHTML = displayDoorsTime
@@ -1817,101 +1824,71 @@ const EventPage = {
      * Render event date based on duration_mode
      */
     renderDate(e) {
+        // Data apare o singură dată, în caseta roșie (zi + lună).
+        // Lângă ea: ziua săptămânii (sau intervalul de zile) și ora.
         const months = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const weekdays = ['Duminica', 'Luni', 'Marti', 'Miercuri', 'Joi', 'Vineri', 'Sambata'];
+        const weekdays = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
         const durationMode = e.duration_mode || 'single_day';
+        const el = (k) => document.getElementById(this.elements[k]);
+        const thisYear = new Date().getFullYear();
+        const withYear = (txt, d) => d.getFullYear() !== thisYear ? txt + ', ' + d.getFullYear() : txt;
+        const single = (d, extra) => {
+            el('eventDay').textContent = d.getDate();
+            el('eventMonth').textContent = months[d.getMonth()];
+            el('eventWeekday').textContent = withYear(weekdays[d.getDay()], d) + (extra || '');
+            el('eventDateFull').textContent = '';
+        };
 
-        // Postponed events: display the new date in the subtitle slot.
-        // The status banner above the title already shows the postponement
-        // notice with original-date context, so the date pills here just
-        // need to reflect the current/effective event date.
         if (e.is_postponed && e.postponed_date) {
             const newDate = new Date(e.postponed_date);
-            if (!isNaN(newDate.getTime())) {
-                document.getElementById(this.elements.eventDay).textContent = newDate.getDate();
-                document.getElementById(this.elements.eventMonth).textContent = months[newDate.getMonth()];
-                document.getElementById(this.elements.eventWeekday).textContent = weekdays[newDate.getDay()];
-                document.getElementById(this.elements.eventDateFull).textContent =
-                    newDate.getDate() + ' ' + months[newDate.getMonth()] + ' ' + newDate.getFullYear();
-                return;
-            }
+            if (!isNaN(newDate.getTime())) { single(newDate); return; }
         }
 
         if (durationMode === 'range' && e.range_start_date && e.range_end_date) {
-            // Festival/Range mode - show start and end dates
-            const startDate = new Date(e.range_start_date);
-            const endDate = new Date(e.range_end_date);
-
-            document.getElementById(this.elements.eventDay).textContent = startDate.getDate() + '-' + endDate.getDate();
-            document.getElementById(this.elements.eventMonth).textContent = months[startDate.getMonth()];
-            document.getElementById(this.elements.eventWeekday).textContent = '';
-
-            // Full date range text
-            let dateFullText = startDate.getDate() + ' ' + months[startDate.getMonth()];
-            if (startDate.getMonth() !== endDate.getMonth()) {
-                dateFullText += ' - ' + endDate.getDate() + ' ' + months[endDate.getMonth()] + ' ' + endDate.getFullYear();
-            } else {
-                dateFullText += ' - ' + endDate.getDate() + ' ' + months[endDate.getMonth()] + ' ' + endDate.getFullYear();
-            }
-            document.getElementById(this.elements.eventDateFull).textContent = dateFullText;
+            const sd = new Date(e.range_start_date);
+            const ed = new Date(e.range_end_date);
+            const span = Math.round((Date.UTC(ed.getFullYear(), ed.getMonth(), ed.getDate()) - Date.UTC(sd.getFullYear(), sd.getMonth(), sd.getDate())) / 86400000) + 1;
+            if (span <= 1) { single(sd); return; }
+            const sameMonth = sd.getMonth() === ed.getMonth();
+            el('eventDay').textContent = sd.getDate() + '-' + ed.getDate();
+            el('eventMonth').textContent = sameMonth ? months[sd.getMonth()] : months[sd.getMonth()] + '-' + months[ed.getMonth()];
+            const label = span <= 7
+                ? weekdays[sd.getDay()] + ' - ' + weekdays[ed.getDay()]
+                : span + (span >= 20 ? ' de zile' : ' zile');
+            el('eventWeekday').textContent = withYear(label, ed);
+            el('eventDateFull').textContent = '';
 
         } else if (durationMode === 'multi_day' && e.multi_slots && e.multi_slots.length > 0) {
-            // Multi-day mode - show dates from slots
-            // Filter out slots that have no active performance (or are in the past with no performance)
+            // Doar sloturile cu reprezentație activă (sau, fără reprezentații, cele viitoare)
             const now = new Date();
             const activeSlots = e.multi_slots.filter(function(s) {
-                // If we have performances, only keep slots that match an active performance
                 if (e.performances && e.performances.length > 0) {
                     return e.performances.some(function(p) {
-                        return p.date === s.date && p.start_time === s.start_time;
+                        return p.date === s.date && hmTime(p.start_time) === hmTime(s.start_time);
                     });
                 }
-                // Fallback: keep only slots in the future
-                return new Date(s.date + 'T' + (s.start_time || '00:00')) >= now;
+                return new Date(s.date + 'T' + (hmTime(s.start_time) || '00:00')) >= now;
             });
-
-            // If all slots are filtered out, fall back to all multi_slots
             const slotsToShow = activeSlots.length > 0 ? activeSlots : e.multi_slots;
-            const firstSlot = slotsToShow[0];
 
-            // Show the selected performance's date, or nearest upcoming active slot
+            // Data reprezentației alese sau următoarea care urmează
             let headerSlot = null;
             if (e.selectedPerformanceId && e.performances) {
                 const selPerf = e.performances.find(p => p.id === e.selectedPerformanceId);
                 if (selPerf) {
-                    headerSlot = slotsToShow.find(s => s.date === selPerf.date && s.start_time === selPerf.start_time);
+                    headerSlot = slotsToShow.find(s => s.date === selPerf.date && hmTime(s.start_time) === hmTime(selPerf.start_time));
                 }
             }
             if (!headerSlot) {
                 headerSlot = slotsToShow.find(function(s) {
-                    return new Date(s.date + 'T' + (s.start_time || '00:00')) >= now;
-                }) || firstSlot;
+                    return new Date(s.date + 'T' + (hmTime(s.start_time) || '00:00')) >= now;
+                }) || slotsToShow[0];
             }
-            const headerDate = new Date(headerSlot.date);
-
-            document.getElementById(this.elements.eventDay).textContent = headerDate.getDate();
-            document.getElementById(this.elements.eventMonth).textContent = months[headerDate.getMonth()];
-            document.getElementById(this.elements.eventWeekday).textContent = weekdays[headerDate.getDay()];
-
-            const remainingCount = slotsToShow.length - 1;
-
-            if (remainingCount <= 0) {
-                document.getElementById(this.elements.eventDateFull).textContent =
-                    headerDate.getDate() + ' ' + months[headerDate.getMonth()] + ' ' + headerDate.getFullYear();
-            } else {
-                document.getElementById(this.elements.eventDateFull).textContent =
-                    headerDate.getDate() + ' ' + months[headerDate.getMonth()] + ' ' + headerDate.getFullYear() +
-                    ' (+' + remainingCount + ' ' + (remainingCount === 1 ? 'altă dată' : 'alte date') + ')';
-            }
+            const remaining = slotsToShow.length - 1;
+            single(new Date(headerSlot.date), remaining > 0 ? ' · +' + remaining + ' ' + (remaining === 1 ? 'altă dată' : 'alte date') : '');
 
         } else {
-            // Single day mode (default)
-            const eventDate = new Date(e.start_date || e.date);
-            document.getElementById(this.elements.eventDay).textContent = eventDate.getDate();
-            document.getElementById(this.elements.eventMonth).textContent = months[eventDate.getMonth()];
-            document.getElementById(this.elements.eventWeekday).textContent = weekdays[eventDate.getDay()];
-            document.getElementById(this.elements.eventDateFull).textContent =
-                eventDate.getDate() + ' ' + months[eventDate.getMonth()] + ' ' + eventDate.getFullYear();
+            single(new Date(e.start_date || e.date));
         }
     },
 

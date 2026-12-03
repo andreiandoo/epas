@@ -80,6 +80,10 @@ function api_request(string $method, string $url, ?array $data = null, array $ex
     }
 
     $response = curl_exec($ch);
+    // Orele vin din API ca HH:MM:SS; pe site afișăm doar HH:MM
+    if (is_string($response)) {
+        $response = preg_replace('/"([A-Za-z_]*time)":"(\d{2}:\d{2}):\d{2}"/', '"$1":"$2"', $response);
+    }
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
     curl_close($ch);
