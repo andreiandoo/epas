@@ -5429,5 +5429,9 @@
     "Taxe": "Fees",
     "Ajustări": "Adjustments",
     "Net de plată": "Net payable",
-    "Factură asociată": "Linked invoice"
+    "Factură asociată": "Linked invoice",
+    "Comenzi neterminate": "Unfinished orders",
+    "Un singur email pentru clientul a cărui comandă a expirat la plată sau a fost refuzată de bancă, trimis la 20 de minute – 6 ore după, cu motivul și un link înapoi la eveniment.": "One email to the buyer whose order expired at payment or was refused by the bank, sent 20 minutes to 6 hours later, with the reason and a link back to the event.",
+    "Trimite emailul „Comanda nu s-a finalizat”": "Send the “Your order was not completed” email",
+    "Nu pleacă dacă între timp a cumpărat, dacă evenimentul a trecut, e anulat sau sold out, dacă banca a semnalat fraudă sau dacă a primit deja unul pentru același eveniment în ultimele 7 zile. Comenzile recuperate apar în Analytics la sursa Email (campania checkout_recovery).": "Not sent if they bought in the meantime, if the event is past, cancelled or sold out, if the bank flagged fraud, or if they already got one for the same event in the last 7 days. Recovered orders show in Analytics under the Email source (checkout_recovery campaign)."
 }

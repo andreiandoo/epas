@@ -8784,5 +8784,9 @@
     "Net de plată": "Fizetendő nettó",
     "Factură asociată": "Kapcsolódó számla",
     "On Sale": "Értékesítés alatt",
-    "Door Sales": "Csak a helyszínen"
+    "Door Sales": "Csak a helyszínen",
+    "Comenzi neterminate": "Befejezetlen rendelések",
+    "Un singur email pentru clientul a cărui comandă a expirat la plată sau a fost refuzată de bancă, trimis la 20 de minute – 6 ore după, cu motivul și un link înapoi la eveniment.": "Egyetlen e-mail annak a vásárlónak, akinek a rendelése a fizetésnél lejárt vagy a bank elutasította, 20 perc és 6 óra között, az okkal és egy linkkel vissza az eseményhez.",
+    "Trimite emailul „Comanda nu s-a finalizat”": "„A rendelés nem fejeződött be” e-mail küldése",
+    "Nu pleacă dacă între timp a cumpărat, dacă evenimentul a trecut, e anulat sau sold out, dacă banca a semnalat fraudă sau dacă a primit deja unul pentru același eveniment în ultimele 7 zile. Comenzile recuperate apar în Analytics la sursa Email (campania checkout_recovery).": "Nem megy ki, ha közben vásárolt, ha az esemény elmúlt, törölték vagy elfogyott, ha a bank csalást jelzett, vagy ha az elmúlt 7 napban már kapott egyet ugyanarra az eseményre. A visszaszerzett rendelések az Analytics-ben az Email forrás alatt jelennek meg (checkout_recovery kampány)."
 }

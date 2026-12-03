@@ -1365,3 +1365,9 @@ Schedule::command('analytics:backfill-purchases')
     ->everyTenMinutes()
     ->withoutOverlapping()
     ->runInBackground();
+
+// "Comanda nu s-a finalizat" (expired at payment / refused by the bank); off until enabled in Settings
+Schedule::command('orders:checkout-recovery')
+    ->everyTenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();

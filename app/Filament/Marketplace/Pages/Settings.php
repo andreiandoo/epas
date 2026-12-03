@@ -63,6 +63,7 @@ class Settings extends Page
                 'company_invoicing_enabled' => (bool) data_get($settings, 'company_invoicing.enabled', false),
                 'service_order_invoicing_enabled' => (bool) data_get($settings, 'service_order_invoicing.enabled', false),
                 'bulk_offers_enabled' => (bool) data_get($settings, 'bulk_offers.enabled', false),
+                'checkout_recovery_enabled' => (bool) data_get($settings, 'checkout_recovery.enabled', false),
                 'tax_display_mode' => $marketplace->tax_display_mode ?? 'included',
                 'fixed_commission' => $marketplace->fixed_commission,
                 'address' => $marketplace->address,
@@ -1154,6 +1155,17 @@ class Settings extends Page
                                             ->placeholder(__('admin@exemplu.ro'))
                                             ->helperText(__('Primește notificare la fiecare comandă de servicii noi (featuring, email, tracking, campaign).')),
                                     ])->columns(2),
+
+                                SC\Section::make(__('Comenzi neterminate'))
+                                    ->description(__('Un singur email pentru clientul a cărui comandă a expirat la plată sau a fost refuzată de bancă, trimis la 20 de minute – 6 ore după, cu motivul și un link înapoi la eveniment.'))
+                                    ->icon('heroicon-o-arrow-uturn-left')
+                                    ->schema([
+                                        Forms\Components\Toggle::make('checkout_recovery_enabled')
+                                            ->label(__('Trimite emailul „Comanda nu s-a finalizat”'))
+                                            ->helperText(__('Nu pleacă dacă între timp a cumpărat, dacă evenimentul a trecut, e anulat sau sold out, dacă banca a semnalat fraudă sau dacă a primit deja unul pentru același eveniment în ultimele 7 zile. Comenzile recuperate apar în Analytics la sursa Email (campania checkout_recovery).'))
+                                            ->onColor('success')
+                                            ->offColor('gray'),
+                                    ]),
                             ]),
 
                         SC\Tabs\Tab::make('Tracking și pixeli')
@@ -1456,6 +1468,9 @@ class Settings extends Page
             $settings['company_invoicing'] = array_merge($settings['company_invoicing'] ?? [], [
                 'enabled' => (bool) $data['company_invoicing_enabled'],
             ]);
+        }
+        if (array_key_exists('checkout_recovery_enabled', $data)) {
+            $settings['checkout_recovery'] = ['enabled' => (bool) $data['checkout_recovery_enabled']];
         }
         if (array_key_exists('bulk_offers_enabled', $data)) {
             $settings['bulk_offers'] = ['enabled' => (bool) $data['bulk_offers_enabled']];
