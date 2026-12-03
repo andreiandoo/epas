@@ -26,14 +26,8 @@ require_once dirname(__DIR__) . '/includes/header.php';
         </div>
 
         <div id="tab-events" role="tabpanel" aria-labelledby="tab-btn-events" class="ab" style="gap:16px">
-            <div class="ab-banner notif" id="notif-banner" hidden>
-                <?= amb_icon('bell', 'i') ?>
-                <div>
-                    Notificări active pentru <span id="notification-count" class="num">0</span> evenimente
-                    <p>Vei fi notificat când biletele devin disponibile sau se apropie de sold out.</p>
-                </div>
-                <a href="/cont/setari#notificari">Gestionează</a>
-            </div>
+            <!-- Întâi favoritul care se termină: ultimele bilete -->
+            <div class="ab-hot" id="fav-hot" hidden></div>
             <div class="ab-toolbar" id="events-toolbar" hidden>
                 <div class="ab-filters" role="group" aria-label="Ordonează">
                     <button type="button" aria-pressed="true" data-sort="soon">Cele mai apropiate</button>
@@ -53,7 +47,8 @@ require_once dirname(__DIR__) . '/includes/header.php';
             <div class="ab-favgrid" id="venues-grid"></div>
         </div>
 
-        <p class="ab-note">Scoți ceva din favorite cu inima de pe card. Ai câteva secunde să anulezi.</p>
+        <p class="ab-quiet-note"><span id="notif-banner" hidden><?= amb_icon('bell', 'i') ?>Primești notificări pentru <span id="notification-count" class="num">0</span> favorite când apar bilete sau se apropie sold out-ul. <a href="/cont/setari#notificari">Gestionează</a></span>
+            <span>Scoți ceva din favorite cu inima de pe card; ai câteva secunde să anulezi.</span></p>
     </div>
     <div id="ab-toast-slot" aria-live="polite"></div>
 <?php

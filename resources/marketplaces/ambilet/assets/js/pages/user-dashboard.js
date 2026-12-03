@@ -46,14 +46,14 @@ const UserDashboard = {
             this.loadBadges(),
             this.loadArtists(),
             this.loadTodo(),
+            this.loadYear(),
         ]);
     },
 
     renderUser() {
         if (!this.user) return;
-        const fullName = `${this.user.first_name || ''} ${this.user.last_name || ''}`.trim() || this.user.name || 'Utilizator';
-        document.getElementById('welcome-initials').textContent = this.initials(fullName);
-        document.getElementById('welcome-name').textContent = fullName;
+        const first = (this.user.first_name || String(this.user.name || '').trim().split(/\s+/)[0] || '').trim();
+        document.getElementById('welcome-name').textContent = first ? `Bună, ${first}` : 'Bună';
     },
 
     // ───────────────── nivel + cifre
@@ -85,17 +85,13 @@ const UserDashboard = {
             console.warn('Failed to load stats:', e.message);
         }
 
-        document.getElementById('stat-events').textContent = this.formatNumber(s.events);
-        document.getElementById('stat-points').textContent = this.formatNumber(s.points);
         document.getElementById('stat-badges').textContent = this.formatNumber(s.badges);
-        document.getElementById('stat-favorites').textContent = this.formatNumber(s.favorites);
+        document.getElementById('tile-points').textContent = `${this.formatNumber(s.points)} disponibile`;
 
         const pct = Math.max(0, Math.min(100, s.xpNext ? (s.xp / s.xpNext) * 100 : 0));
         document.getElementById('user-level').textContent = s.level;
         document.getElementById('user-badge').textContent = s.levelName;
-        document.getElementById('user-level-chip').textContent = 'Nivel ' + s.level;
-        document.getElementById('level-title').textContent = `Nivel ${s.level} · ${s.levelName}`;
-        document.getElementById('level-xp').textContent = `${this.formatNumber(s.xp)} / ${this.formatNumber(s.xpNext)} XP`;
+        document.getElementById('level-pill').setAttribute('aria-label', `Nivel ${s.level} · ${s.levelName}, ${this.formatNumber(s.xp)} din ${this.formatNumber(s.xpNext)} XP`);
         document.getElementById('level-progress').style.width = pct + '%';
         document.getElementById('level-bar').setAttribute('aria-valuenow', String(Math.round(pct)));
         document.getElementById('level-remaining').textContent = `${this.formatNumber(Math.max(0, s.xpNext - s.xp))} XP până la nivelul ${s.level + 1}`;
@@ -122,8 +118,10 @@ const UserDashboard = {
                 if (Array.isArray(list)) events = list.map((x) => ({ event: x.event || x, n: x.tickets_count || x.ticket_count || 0 }));
             } catch (e2) { /* listă goală */ }
         }
+        this.renderSummary(events);
         this.renderNext(events[0]);
-        this.renderUpcomingList(events.slice(0, 5));
+        // primul e deja în blocul mare; aici rămân celelalte
+        this.renderUpcomingList(events.slice(1, 6), events.length);
     },
 
     startsAt(ev) {
@@ -190,10 +188,27 @@ const UserDashboard = {
         box.hidden = false;
     },
 
-    renderUpcomingList(items) {
+    renderSummary(events) {
+        const tickets = events.reduce((a, x) => a + (x.n || 0), 0);
+        const sub = document.getElementById('welcome-sub');
+        if (!events.length) {
+            sub.textContent = 'Nu ai bilete la evenimente care urmează.';
+        } else {
+            const ev = events.length === 1 ? 'un eveniment' : `${events.length} evenimente`;
+            sub.innerHTML = tickets
+                ? `Ai <b class="num">${tickets} ${tickets === 1 ? 'bilet' : 'bilete'}</b> la ${ev} care ${events.length === 1 ? 'urmează' : 'urmează'}.`
+                : `Ai bilete la ${ev} care urmează.`;
+        }
+        document.getElementById('tile-tickets').textContent = tickets ? `${tickets} ${tickets === 1 ? 'bilet' : 'bilete'}, PDF` : 'PDF';
+    },
+
+    renderUpcomingList(items, total) {
         const box = document.getElementById('upcoming-events');
         if (!items.length) {
+            // cu un singur eveniment, blocul mare spune tot; fără niciunul, îndemnăm spre evenimente
+            if (total) { document.getElementById('upcoming-card').hidden = true; return; }
             box.innerHTML = '<div class="ab-empty" style="padding:20px"><p style="color:#64748B">Nu ai evenimente programate</p><a href="/evenimente" class="ab-btn primary sm">Descoperă evenimente</a></div>';
+            document.getElementById('up-title').textContent = 'Evenimentele tale';
             return;
         }
         box.innerHTML = items.map(({ event: ev, n }) => {
@@ -242,6 +257,27 @@ const UserDashboard = {
             return `<a href="${this.esc(url)}"><div class="ab-poster">${src ? `<img src="${this.esc(src)}" alt="" loading="lazy">` : `<span>${this.esc(e.title)}</span>`}</div>` +
                 `<div><b>${this.esc(e.title)}</b><small class="num">${this.esc(meta)}</small></div></a>`;
         }).join('');
+    },
+
+    // ───────────────── anul în cifre (aceleași date ca pagina de profil)
+    async loadYear() {
+        let d = null;
+        try {
+            const res = await AmbiletAPI.customer.getProfileData();
+            d = res?.data || null;
+        } catch (e) { /* rămâne cu zero */ }
+        const y = d?.year_summary || {};
+        const year = y.year || d?.activity_year || new Date().getFullYear();
+        const months = Array.from({ length: 12 }, (_, i) => Number((d?.activity_data || [])[i]?.count) || 0);
+        const events = Number(y.events) || months.reduce((a, b) => a + b, 0);
+        const max = Math.max(...months);
+        document.getElementById('year-label').textContent = year;
+        document.getElementById('year-events').textContent = this.formatNumber(events);
+        document.getElementById('year-events-label').textContent = `${events === 1 ? 'eveniment' : 'evenimente'} în ${year}`;
+        document.getElementById('year-cities').textContent = y.cities != null ? this.formatNumber(y.cities) : '–';
+        document.getElementById('year-month').textContent = y.top_month || (max ? this.MONTHS[months.indexOf(max)] : '–');
+        document.getElementById('year-spark').innerHTML = months.map((v) =>
+            `<i class="${v && v === max ? 'mx' : v ? '' : 'z'}" style="height:${v ? Math.round(8 + (v / (max || 1)) * 30) : 4}px"></i>`).join('');
     },
 
     // ───────────────── badge-uri
@@ -313,10 +349,10 @@ const UserDashboard = {
         const list = document.getElementById('todo-list');
         const items = (this.todo || []).filter((x) => !this.dismissed(x.key));
         if (!items.length) { section.hidden = true; return; }
-        list.innerHTML = items.map((x) => `<div class="ab-card t">
-            <div class="ic">${this.icon(x.icon)}</div>
-            <div style="min-width:0"><b>${this.esc(x.title)}</b><p>${this.esc(x.text)}</p>
-                <div class="go">${x.href ? `<a class="ab-btn sm" href="${x.href}">${this.esc(x.btn)}</a>` : `<button type="button" class="ab-btn sm" data-todo-go="${x.key}">${this.esc(x.btn)}</button>`}</div></div>
+        list.innerHTML = items.map((x) => `<div class="ab-alert">
+            ${this.icon(x.icon)}
+            <div class="tx"><b>${this.esc(x.title)}</b> <span>${this.esc(x.text)}</span></div>
+            ${x.href ? `<a class="ab-btn sm" href="${x.href}">${this.esc(x.btn)}</a>` : `<button type="button" class="ab-btn sm" data-todo-go="${x.key}">${this.esc(x.btn)}</button>`}
             <button type="button" class="x" data-todo-x="${x.key}" aria-label="Ascunde: ${this.esc(x.title)}">${this.icon('x')}</button>
         </div>`).join('');
         section.hidden = false;

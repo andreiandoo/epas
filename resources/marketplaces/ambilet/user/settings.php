@@ -47,9 +47,17 @@ $sections = [
         <div class="ab-head">
             <div>
                 <h1>Setări cont</h1>
-                <p class="sub">Gestionează datele personale și preferințele contului tău</p>
+                <p class="sub">Ce vrei să schimbi?</p>
             </div>
         </div>
+
+        <!-- Scurtături spre ce caută lumea cel mai des -->
+        <nav class="ab-jumpers" aria-label="Cele mai folosite setări">
+            <a href="#securitate" data-sec="securitate"><?= amb_icon('lock', 'i') ?>Schimbă parola</a>
+            <a href="#notificari" data-sec="notificari"><?= amb_icon('bell', 'i') ?>Emailuri primite</a>
+            <a href="#facturare" data-sec="facturare"><?= amb_icon('file-text', 'i') ?>Adresa de facturare</a>
+            <a href="#date" data-sec="date"><?= amb_icon('user', 'i') ?>Nume și telefon</a>
+        </nav>
 
         <div class="ab-set">
             <nav class="ab-set__nav" aria-label="Secțiunile setărilor">

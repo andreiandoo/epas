@@ -120,6 +120,7 @@ const FavoritesPage = {
         document.getElementById('notification-count').textContent = notifying;
         document.getElementById('notif-banner').hidden = notifying === 0;
         document.getElementById('events-toolbar').hidden = this.events.length === 0;
+        this.renderHot();
         document.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === this.ui.sort)));
         const only = document.querySelector('[data-only-available]');
         only.setAttribute('aria-pressed', String(this.ui.onlyAvailable));
@@ -128,6 +129,22 @@ const FavoritesPage = {
         this.renderEvents();
         this.renderArtists();
         this.renderVenues();
+    },
+
+    // Primul favorit viitor cu ultimele bilete, pus în față cu „Cumpără”
+    renderHot() {
+        const box = document.getElementById('fav-hot');
+        const e = this.events.filter((x) => x.lowStock && x.upcoming && !x.soldOut && x.price)
+            .sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999')))[0];
+        if (!e) { box.hidden = true; box.innerHTML = ''; return; }
+        const url = '/bilete/' + encodeURIComponent(e.slug || e.id);
+        const d = e.date ? new Date(String(e.date).replace(' ', 'T')) : null;
+        const when = [d && !isNaN(d) ? d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }) : e.dateFormatted, [e.venue, e.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+        const src = this.img(e.image);
+        box.innerHTML = `<a href="${url}" tabindex="-1" aria-hidden="true"><div class="ab-poster">${src ? `<img src="${this.esc(src)}" alt="" loading="lazy">` : ''}</div></a>` +
+            `<div class="tx"><span class="ab-chip warn dot">Ultimele bilete</span><b><a href="${url}">${this.esc(e.title)}</a></b><span>${this.esc(when)}</span></div>` +
+            `<a class="ab-btn primary" href="${url}">Cumpără · <span class="num">${e.price}</span> lei</a>`;
+        box.hidden = false;
     },
 
     empty(what) {
