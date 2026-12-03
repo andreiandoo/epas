@@ -1052,7 +1052,7 @@ class MarketplaceTaxTemplate extends Model
                     $isSubscription = (bool) ($ticketType->is_subscription ?? false);
                     $available = (int) ($ticketType->quota_total ?? $ticketType->capacity ?? 0);
                     $sold = (int) ($ticketType->quota_sold ?? 0);
-                    $price = (float) ($ticketType->display_price ?? $ticketType->price ?? 0);
+                    $price = static::fiscalUnitPrice($ticketType);
                     $currency = $ticketType->currency ?? 'RON';
                     $seriesStart = $ticketType->series_start ?? '';
                     $seriesEnd = $ticketType->series_end ?? '';
@@ -1234,7 +1234,7 @@ class MarketplaceTaxTemplate extends Model
                     if ($pvIsInvitation) continue;
 
                     // Reduced unit price lookup. Reused from cerere avizare.
-                    $pvBasePrice = (float) ($pvTt->display_price ?? $pvTt->price ?? 0);
+                    $pvBasePrice = static::fiscalUnitPrice($pvTt);
                     $pvUnitPrice = $pvBasePrice;
                     $pvCodeLabel = '';
 
@@ -1384,27 +1384,28 @@ class MarketplaceTaxTemplate extends Model
             $grossSalesValue = (float) $totalSalesValue;
 
             if ($template && $template->type === 'declaratie_impozite' && $event) {
+                // Încasările reale = suma prețurilor efectiv plătite pe bilet
+                // (aceeași sursă ca tabelul de pe pagina 2). Vechiul calcul
+                // „nr. bilete × preț de catalog − discount comenzi” declara 120
+                // pentru biletele vândute redus după ce expire-sales ștergea
+                // sale_price_cents (ev. 4628: 15.900 în loc de 14.175).
+                // Prețul efectiv include deja codurile de reducere, deci nu se
+                // mai scade discount_amount.
+                try {
+                    $impozitSplitRows = app(\App\Services\Marketplace\SalesBreakdownService::class)
+                        ->buildPayoutSplitTable($event, null, null, excludePos: false);
+                } catch (\Throwable $e) {
+                    report($e);
+                    $impozitSplitRows = [];
+                }
                 $realSalesValue = 0.0;
-                foreach ($event->ticketTypes as $tt) {
-                    if ($tt->isTestPos()) {
-                        continue;
+                foreach ($impozitSplitRows as $splitRow) {
+                    $rowPrice = (float) ($splitRow['price'] ?? 0);
+                    if ($rowPrice > 0) {
+                        $realSalesValue += $rowPrice * (int) ($splitRow['qty'] ?? 0);
                     }
-                    $realSold = \App\Models\Ticket::where('event_id', $event->id)
-                        ->where('ticket_type_id', $tt->id)
-                        ->whereIn('status', ['valid', 'used', 'checked_in'])
-                        // Biletele din comenzi de test (test_order din preview_token,
-                        // pos_test) nu sunt bani — pagina 2 le exclude deja.
-                        ->where(fn ($q) => $q->whereNull('order_id')
-                            ->orWhereNotIn('order_id', fn ($sub) => $sub->select('id')->from('orders')
-                                ->whereIn('source', \App\Support\TestPos::ORDER_SOURCES)))
-                        ->count();
-                    $ttPrice = (float) ($tt->display_price ?? $tt->price ?? 0);
-                    $realSalesValue += $realSold * $ttPrice;
                 }
-                // Same discount adjustment as the global path above.
-                if (isset($eventDiscountSum) && $eventDiscountSum > 0) {
-                    $realSalesValue = max(0.0, $realSalesValue - $eventDiscountSum);
-                }
+                $realSalesValue = round($realSalesValue, 2);
                 $totalSalesValue = $realSalesValue;
                 $grossSalesValue = $realSalesValue;
 
@@ -1749,8 +1750,10 @@ class MarketplaceTaxTemplate extends Model
                     // etc.) keep POS excluded because their scope is
                     // pre-issued online series only.
                     $splitExcludePos = !($template && $template->type === 'declaratie_impozite');
-                    $splitRows = app(\App\Services\Marketplace\SalesBreakdownService::class)
-                        ->buildPayoutSplitTable($event, null, null, excludePos: $splitExcludePos);
+                    $splitRows = (!$splitExcludePos && !empty($impozitSplitRows))
+                        ? $impozitSplitRows
+                        : app(\App\Services\Marketplace\SalesBreakdownService::class)
+                            ->buildPayoutSplitTable($event, null, null, excludePos: $splitExcludePos);
                 } catch (\Throwable $e) {
                     $splitRows = [];
                 }
@@ -2003,7 +2006,7 @@ class MarketplaceTaxTemplate extends Model
                     $isInvitation = ($ttRow->name === 'Invitatie') || ($ttRowMeta['is_invitation'] ?? false);
                     if ($isInvitation) continue;
 
-                    $basePrice = (float) ($ttRow->display_price ?? $ttRow->price ?? 0);
+                    $basePrice = static::fiscalUnitPrice($ttRow);
                     $unitPrice = $basePrice;
                     $rowLabel = (string) ($ttRow->name ?? '');
                     $isSubscription = (bool) ($ttRow->is_subscription ?? false);
@@ -3501,6 +3504,55 @@ class MarketplaceTaxTemplate extends Model
         } catch (\Throwable $e) {
             return collect();
         }
+    }
+
+    /** @var array<int, float> */
+    private static array $fiscalPriceCache = [];
+
+    /**
+     * Prețul unitar declarat în cerere / PV distrugere pentru un tip de bilet.
+     *
+     * display_price nu e de încredere după ce o reducere s-a terminat:
+     * ticket-types:expire-sales șterge sale_price_cents, așa că un tip vândut
+     * doar la 85 apare apoi la prețul întreg (120). Regula:
+     *  - reducere activă acum → prețul redus;
+     *  - tipul încă se vinde (status active, fără active_until trecut) → prețul curent;
+     *  - tipul nu se mai vinde → prețul cu care s-a vândut ultimul bilet real
+     *    (tickets.price, înaintea codurilor de reducere); dacă nu s-a vândut
+     *    nimic, prețul curent.
+     */
+    public static function fiscalUnitPrice(TicketType $tt): float
+    {
+        $id = (int) $tt->id;
+        if (isset(self::$fiscalPriceCache[$id])) {
+            return self::$fiscalPriceCache[$id];
+        }
+
+        $catalog = (float) ($tt->display_price ?? 0);
+        $price = $catalog;
+
+        $stillOnSale = $tt->status === 'active'
+            && (empty($tt->active_until) || \Carbon\Carbon::parse($tt->active_until)->isFuture());
+
+        if (!$tt->getEffectiveSalePriceCents() && !$stillOnSale && $id > 0) {
+            try {
+                $lastSold = \App\Models\Ticket::where('ticket_type_id', $id)
+                    ->whereIn('status', ['valid', 'used'])
+                    ->where('price', '>', 0)
+                    ->whereHas('order', fn ($q) => $q
+                        ->whereIn('status', \App\Services\Marketplace\SalesBreakdownService::PAID_ORDER_STATUSES)
+                        ->whereNotIn('source', array_merge(['external_import', 'pass_redemption', 'test_order'], \App\Support\TestPos::ORDER_SOURCES)))
+                    ->orderByDesc('id')
+                    ->value('price');
+                if ($lastSold !== null && (float) $lastSold > 0) {
+                    $price = (float) $lastSold;
+                }
+            } catch (\Throwable $e) {
+                // rămâne prețul curent
+            }
+        }
+
+        return self::$fiscalPriceCache[$id] = $price;
     }
 
     /** Prețul redus al unui bilet din lot — toate codurile lotului au aceeași reducere. */
