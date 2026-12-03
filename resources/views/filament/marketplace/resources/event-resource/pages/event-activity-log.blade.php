@@ -10,6 +10,7 @@
             'submitted' => '#d97706', 'resubmitted' => '#d97706',
             'approved' => '#16a34a', 'published_directly' => '#16a34a',
             'unpublished' => '#6b7280', 'rejected' => '#dc2626',
+            'change_requested' => '#d97706', 'change_approved' => '#16a34a', 'change_rejected' => '#dc2626',
         ];
     @endphp
 
@@ -74,11 +75,11 @@
                                     " @if($log['is_automated']) style="background-color:#d97706" @elseif($log['workflow']) style="background-color:{{ $workflowColors[$log['workflow']] ?? '#2563eb' }}" @endif>
                                         @if($log['is_automated'])
                                             <x-heroicon-s-bolt class="w-3.5 h-3.5 text-white" />
-                                        @elseif(in_array($log['workflow'], ['submitted', 'resubmitted'], true))
+                                        @elseif(in_array($log['workflow'], ['submitted', 'resubmitted', 'change_requested'], true))
                                             <x-heroicon-s-paper-airplane class="w-3.5 h-3.5 text-white" />
-                                        @elseif(in_array($log['workflow'], ['approved', 'published_directly'], true))
+                                        @elseif(in_array($log['workflow'], ['approved', 'published_directly', 'change_approved'], true))
                                             <x-heroicon-s-check class="w-3.5 h-3.5 text-white" />
-                                        @elseif($log['workflow'] === 'rejected')
+                                        @elseif(in_array($log['workflow'], ['rejected', 'change_rejected'], true))
                                             <x-heroicon-s-x-mark class="w-3.5 h-3.5 text-white" />
                                         @elseif($log['workflow'] === 'unpublished')
                                             <x-heroicon-s-eye-slash class="w-3.5 h-3.5 text-white" />
@@ -136,7 +137,17 @@
                                         ">
                                             {{ $log['causer_type_label'] }}
                                         </span>
+
+                                        @if(!empty($log['badge']))
+                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium leading-none bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300">
+                                                {{ $log['badge'] }}
+                                            </span>
+                                        @endif
                                     </div>
+
+                                    @if(!empty($log['note']))
+                                        <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $log['note'] }}</div>
+                                    @endif
 
                                     {{-- Line 3+: inline change diff (events + created ticket types) --}}
                                     @if(count($log['changes']) > 0 && !($log['subject_kind'] === 'ticket_type' && $log['event'] === 'updated'))
@@ -145,11 +156,19 @@
                                                 <div class="text-xs leading-snug">
                                                     <span class="text-gray-500 dark:text-gray-400">{{ $change['field'] }}:</span>
                                                     @if($change['old'] !== '(empty)')
+                                                        @if(!empty($change['old_image']))
+                                                            <a href="{{ $change['old_image'] }}" target="_blank" rel="noopener" class="inline-block align-middle"><img src="{{ $change['old_image'] }}" alt="" loading="lazy" class="inline-block h-8 w-8 rounded object-cover opacity-60" onerror="this.parentNode.style.display='none'"></a>
+                                                        @endif
                                                         <span class="text-gray-400 dark:text-gray-500 line-through break-words">{{ $change['old'] }}</span>
                                                         <span class="text-gray-400 dark:text-gray-500">→</span>
                                                     @endif
                                                     @if($change['new'] !== '(empty)')
+                                                        @if(!empty($change['new_image']))
+                                                            <a href="{{ $change['new_image'] }}" target="_blank" rel="noopener" class="inline-block align-middle"><img src="{{ $change['new_image'] }}" alt="" loading="lazy" class="inline-block h-8 w-8 rounded object-cover" onerror="this.parentNode.style.display='none'"></a>
+                                                        @endif
                                                         <span class="text-gray-700 dark:text-gray-200 font-medium break-words">{{ $change['new'] }}</span>
+                                                    @elseif($change['old'] !== '(empty)')
+                                                        <span class="text-gray-400 dark:text-gray-500 italic">(gol)</span>
                                                     @endif
                                                 </div>
                                             @endforeach

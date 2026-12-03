@@ -28,6 +28,7 @@ class AutomatedActivity
     public const TICKET_DISCOUNT_STOCK_DEPLETED = 'ticket_discount_stock_depleted';
     public const EVENT_ENDED = 'event_ended';
     public const EVENT_FEATURING_EXPIRED = 'event_featuring_expired';
+    public const EVENT_IMAGES_OPTIMIZED = 'event_images_optimized';
 
     protected static ?string $current = null;
 

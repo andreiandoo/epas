@@ -470,6 +470,8 @@ class EditEvent extends EditRecord
             ->fillForm(fn () => [
                 'poster_url' => $this->record->poster_url,
                 'hero_image_url' => $this->record->hero_image_url,
+                'poster_original_filename' => $this->record->poster_original_filename,
+                'hero_image_original_filename' => $this->record->hero_image_original_filename,
                 'poster_mode' => 'upload',
                 'hero_mode' => 'upload',
             ])
@@ -707,6 +709,15 @@ class EditEvent extends EditRecord
                     }
                 }
 
+                // An image left as it was keeps its original filename (the
+                // upload field only reports names for files picked now).
+                if ($posterUrl && $posterUrl === $this->record->poster_url && blank($posterOriginalFilename)) {
+                    $posterOriginalFilename = $this->record->poster_original_filename;
+                }
+                if ($heroUrl && $heroUrl === $this->record->hero_image_url && blank($heroOriginalFilename)) {
+                    $heroOriginalFilename = $this->record->hero_image_original_filename;
+                }
+
                 $updateData = [
                     'poster_url' => $posterUrl,
                     'hero_image_url' => $heroUrl,
@@ -768,7 +779,11 @@ class EditEvent extends EditRecord
                 }
 
                 if (!empty($pathUpdates)) {
-                    $this->record->update($pathUpdates);
+                    // Path swap after compression / WebP: done by the system, not the operator.
+                    \App\Support\AutomatedActivity::run(
+                        \App\Support\AutomatedActivity::EVENT_IMAGES_OPTIMIZED,
+                        fn () => $this->record->update($pathUpdates)
+                    );
                 }
 
                 Notification::make()

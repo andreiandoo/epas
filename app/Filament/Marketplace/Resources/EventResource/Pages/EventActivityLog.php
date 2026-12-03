@@ -8,6 +8,7 @@ use App\Models\TicketType;
 use App\Models\MarketplaceOrganizer;
 use App\Models\Venue;
 use App\Support\AutomatedActivity;
+use App\Support\ChangeRequestActivity;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Spatie\Activitylog\Models\Activity;
@@ -162,7 +163,7 @@ class EventActivityLog extends Page
             'has_session_today', 'has_session_tomorrow', 'has_session_this_weekend',
             'next_session_at', 'cheapest_price_cents',
             'fomo_displayed_remaining', 'fomo_displayed_remaining_updated_at',
-            'pending_changes', 'pending_changes_submitted_at',
+            'pending_changes', 'pending_changes_status', 'pending_changes_submitted_at',
             'occurrence_number', 'sort_order', 'position',
         ];
     }
@@ -187,9 +188,31 @@ class EventActivityLog extends Page
         return ['title', 'subtitle', 'short_description', 'description', 'ticket_terms', 'thank_you_message', 'name'];
     }
 
+    /** Image columns and the original-filename column that goes with each. */
+    protected const IMAGE_COLUMNS = [
+        'poster_url' => 'poster_original_filename',
+        'hero_image_url' => 'hero_image_original_filename',
+    ];
+
+    /** Consecutive image edits by the same person closer than this are one entry. */
+    protected const BURST_SECONDS = 120;
+
+    /** Legacy approvals: writes by the approver this close before the status cleared belong to it. */
+    protected const DECISION_WINDOW_SECONDS = 5;
+
+    /** Activities recognised as automated after the fact (old logs), id => AutomatedActivity key. */
+    protected array $legacyAutomation = [];
+
     /**
      * Get activity logs for this event PLUS its ticket types, merged into one
      * chronological, human-readable timeline.
+     *
+     * Before rendering, the raw activities are regrouped:
+     *  - an organizer's change request shows what was asked for, not the status flag;
+     *  - everything written while an operator approved / rejected a request is
+     *    one "approved" / "rejected" entry, not edits made by the operator;
+     *  - repeated image uploads seconds apart are one entry;
+     *  - the WebP path swap after an upload is a system action.
      */
     public function getActivityLogs(): \Illuminate\Support\Collection
     {
@@ -213,57 +236,492 @@ class EventActivityLog extends Page
             // than eager ->with('causer'), because a stale/removed morph class
             // makes eager morphTo loading throw during ->get() (before we can
             // catch it). Lazy access keeps each failure isolated.
-            ->orderByDesc('created_at')
+            ->orderBy('created_at')
+            ->orderBy('id')
             ->get();
 
-        return $activities->map(function (Activity $activity) {
-            // Never let a single malformed activity (e.g. a causer whose model
-            // class no longer resolves, or odd properties) 500 the whole page.
-            try {
-                $isTicketType = $this->isTicketTypeActivity($activity);
-                $changes = $this->formatChanges($activity, $isTicketType);
-                $subjectLabel = $isTicketType ? $this->ticketTypeName($activity) : null;
-                $automation = $activity->properties->get('automation');
-                $isAutomated = is_string($automation) && $automation !== '';
-                $workflow = ($isTicketType || $isAutomated) ? null : $this->workflowStep($activity);
-
-                return [
-                    'id' => $activity->id,
-                    'event' => $activity->event,
-                    'subject_kind' => $isTicketType ? 'ticket_type' : 'event',
-                    'subject_label' => $subjectLabel,
-                    'is_automated' => $isAutomated,
-                    'workflow' => $workflow,
-                    'summary' => $isAutomated
-                        ? $this->buildAutomatedSummary($activity, $automation, $subjectLabel)
-                        : ($workflow
-                            ? $this->workflowSummary($workflow)
-                            : $this->buildSummary($activity, $isTicketType, $changes, $subjectLabel)),
-                    // Automated actions have no author, whoever's request happened to trigger them.
-                    'causer_name' => $isAutomated ? 'Acțiune automată' : $this->getCauserName($activity),
-                    'causer_type' => $isAutomated ? 'system' : $this->getCauserType($activity),
-                    'causer_type_label' => $isAutomated ? 'Sistem' : $this->getCauserTypeLabel($activity),
-                    'causer_email' => $isAutomated ? null : $this->getCauserEmail($activity),
-                    'causer_url' => $isAutomated ? null : $this->getCauserUrl($activity),
-                    'changes' => $changes,
-                    'created_at' => $activity->created_at,
-                    'formatted_date' => $activity->created_at?->timezone('Europe/Bucharest')->format('d M Y') ?? '',
-                    'formatted_time' => $activity->created_at?->timezone('Europe/Bucharest')->format('H:i') ?? '',
-                    'relative_time' => $activity->created_at?->timezone('Europe/Bucharest')->diffForHumans() ?? '',
-                ];
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('EventActivityLog: skipped a malformed activity', [
-                    'activity_id' => $activity->id ?? null,
-                    'error' => $e->getMessage(),
-                ]);
-                return null;
+        foreach ($activities as $activity) {
+            if ($this->isLegacyImageOptimization($activity)) {
+                $this->legacyAutomation[$activity->id] = AutomatedActivity::EVENT_IMAGES_OPTIMIZED;
             }
-        })
-        ->filter()
-        // Drop entries that ended up with nothing meaningful to show
-        // (e.g. an "updated" event where every changed column was noise).
-        ->filter(fn ($log) => $log['is_automated'] || $log['workflow'] || $log['event'] === 'created' || $log['event'] === 'deleted' || !empty($log['changes']))
-        ->values();
+        }
+
+        $items = $this->groupDecisions(
+            $this->dropSupersededRequests(
+                $this->mergeImageBursts($activities->all())
+            )
+        );
+
+        return collect($items)
+            ->map(function (array $item) {
+                // Never let a single malformed activity (e.g. a causer whose model
+                // class no longer resolves, or odd properties) 500 the whole page.
+                try {
+                    return $item['kind'] === 'decision'
+                        ? $this->buildDecisionEntry($item)
+                        : $this->buildEntry($item['activity']);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('EventActivityLog: skipped a malformed activity', [
+                        'activity_id' => ($item['activity'] ?? null)?->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                    return null;
+                }
+            })
+            ->filter()
+            // Drop entries that ended up with nothing meaningful to show
+            // (e.g. an "updated" event where every changed column was noise).
+            ->filter(fn ($log) => $log['is_automated'] || $log['workflow'] || $log['event'] === 'created' || $log['event'] === 'deleted' || !empty($log['changes']))
+            ->sortByDesc(fn ($log) => [$log['created_at']?->getTimestamp() ?? 0, $log['id']])
+            ->values();
+    }
+
+    /** One timeline entry for a single activity. */
+    protected function buildEntry(Activity $activity): array
+    {
+        $isTicketType = $this->isTicketTypeActivity($activity);
+        $subjectLabel = $isTicketType ? $this->ticketTypeName($activity) : null;
+        $automation = $activity->properties->get('automation') ?: ($this->legacyAutomation[$activity->id] ?? null);
+        $isAutomated = is_string($automation) && $automation !== '';
+        $note = null;
+
+        if (!$isTicketType && !$isAutomated && $this->isChangeRequest($activity)) {
+            [$changes, $note] = $this->requestedChanges($activity);
+            $workflow = 'change_requested';
+            $summary = 'A trimis modificări spre aprobare';
+        } else {
+            $changes = $this->formatChanges($activity, $isTicketType);
+            $workflow = ($isTicketType || $isAutomated) ? null : $this->workflowStep($activity);
+            $summary = $isAutomated
+                ? $this->buildAutomatedSummary($activity, $automation, $subjectLabel)
+                : ($workflow
+                    ? $this->workflowSummary($workflow)
+                    : $this->buildSummary($activity, $isTicketType, $changes, $subjectLabel));
+        }
+
+        return $this->entry($activity, [
+            'subject_kind' => $isTicketType ? 'ticket_type' : 'event',
+            'subject_label' => $subjectLabel,
+            'is_automated' => $isAutomated,
+            'workflow' => $workflow,
+            'summary' => $summary,
+            'note' => $note,
+            'badge' => null,
+            'changes' => $changes,
+        ]);
+    }
+
+    /**
+     * One entry for an operator's decision on an organizer request: what was
+     * applied comes from the organizer, the operator only approved it.
+     */
+    protected function buildDecisionEntry(array $item): array
+    {
+        /** @var Activity $anchor */
+        $anchor = end($item['members']);
+        $approved = $item['decision'] === ChangeRequestActivity::APPROVED;
+
+        // Logged at decision time: exactly what was approved / refused.
+        $stored = collect($item['members'])
+            ->map(fn (Activity $m) => $m->properties->get('decision_rows'))
+            ->first(fn ($rows) => is_array($rows));
+        $changes = is_array($stored) ? $this->withImageUrls($stored) : [];
+        foreach (is_array($stored) ? [] : $item['members'] as $member) {
+            if ($this->isTicketTypeActivity($member)) {
+                if ($member->event === 'created') {
+                    $changes[] = ['field' => 'Tip de bilet nou', 'old' => '(empty)', 'new' => $this->ticketTypeLine($member)];
+                } else {
+                    foreach ($this->formatChanges($member, true) as $c) {
+                        $changes[] = ['field' => $c['field'] . ' («' . $this->ticketTypeName($member) . '»)'] + $c;
+                    }
+                }
+                continue;
+            }
+            array_push($changes, ...$this->formatChanges($member, false));
+        }
+
+        $organizerId = $item['organizer_id'] ?: $this->record->marketplace_organizer_id;
+        $organizer = $organizerId ? $this->resolveName('organizer', $organizerId) : 'organizator';
+        $sentAt = $this->formatMoment($item['submitted_at']);
+        $sent = $sentAt ? "Cererea a fost trimisă pe {$sentAt}. " : '';
+
+        if ($approved) {
+            $summary = "A aprobat modificările cerute de {$organizer}";
+            $note = $sent . ($changes
+                ? 'Modificările de mai jos sunt ale organizatorului; operatorul doar le-a aprobat.'
+                : 'Nu mai era nimic de aplicat față de varianta live.');
+        } else {
+            $summary = "A respins modificările cerute de {$organizer}";
+            $note = $sent . ($changes
+                ? 'Evenimentul a rămas neschimbat. Modificările respinse sunt cele de mai jos.'
+                : 'Evenimentul a rămas neschimbat.');
+        }
+
+        return $this->entry($anchor, [
+            'subject_kind' => 'event',
+            'subject_label' => null,
+            'is_automated' => false,
+            'workflow' => $approved ? 'change_approved' : 'change_rejected',
+            'summary' => $summary,
+            'note' => $note,
+            'badge' => $approved ? 'Doar aprobare' : null,
+            'changes' => ($approved || is_array($stored)) ? $changes : [],
+        ]);
+    }
+
+    /** Common fields (author, dates) + the entry specifics. */
+    protected function entry(Activity $activity, array $fields): array
+    {
+        $isAutomated = $fields['is_automated'];
+        $at = $activity->created_at?->copy()->timezone('Europe/Bucharest');
+
+        return [
+            'id' => $activity->id,
+            'event' => $activity->event,
+            // Automated actions have no author, whoever's request happened to trigger them.
+            'causer_name' => $isAutomated ? 'Acțiune automată' : $this->getCauserName($activity),
+            'causer_type' => $isAutomated ? 'system' : $this->getCauserType($activity),
+            'causer_type_label' => $isAutomated ? 'Sistem' : $this->getCauserTypeLabel($activity),
+            'causer_email' => $isAutomated ? null : $this->getCauserEmail($activity),
+            'causer_url' => $isAutomated ? null : $this->getCauserUrl($activity),
+            'created_at' => $activity->created_at,
+            'formatted_date' => $at?->format('d M Y') ?? '',
+            'formatted_time' => $at?->format('H:i') ?? '',
+            'relative_time' => $at?->diffForHumans() ?? '',
+        ] + $fields;
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Change requests (organizer → approval)                            */
+    /* ---------------------------------------------------------------- */
+
+    /**
+     * Organizer request: tagged at write time, or (older logs) an update that
+     * parked a pending_changes set.
+     */
+    protected function isChangeRequest(Activity $activity): bool
+    {
+        $tag = $activity->properties->get('change_request');
+        if ($tag !== null) {
+            return $tag === ChangeRequestActivity::REQUESTED;
+        }
+        if ($this->isTicketTypeActivity($activity) || $activity->event !== 'updated') {
+            return false;
+        }
+        $new = $activity->properties->get('attributes');
+
+        return is_array($new) && is_array($new['pending_changes'] ?? null) && !empty($new['pending_changes']);
+    }
+
+    /** @return array{0: array, 1: ?string} rows asked for + an optional note */
+    protected function requestedChanges(Activity $activity): array
+    {
+        $stored = $activity->properties->get('requested_rows');
+        if (is_array($stored)) {
+            $rows = $this->withImageUrls($stored);
+
+            return [$rows, $rows ? null : 'Nicio diferență față de varianta live.'];
+        }
+
+        $pending = $activity->properties->get('attributes')['pending_changes'] ?? [];
+        $described = app(\App\Services\Marketplace\EventLiveEditService::class)->describeRequest((array) $pending, $this->record);
+        $rows = $this->withImageUrls(
+            app(\App\Services\Marketplace\EventLiveEditService::class)->toLogRows($described['rows'])
+        );
+
+        if (!$described['has_base']) {
+            return [$rows, 'Cerere mai veche, din perioada în care nu se reținea starea evenimentului la trimitere: se văd doar biletele și imaginile noi, nu și câmpurile modificate.'];
+        }
+
+        return [$rows, $rows ? null : 'Nicio diferență față de varianta de la momentul trimiterii.'];
+    }
+
+    /** Thumbnails for image rows coming from the service. */
+    protected function withImageUrls(array $rows): array
+    {
+        return array_map(function ($row) {
+            if (array_key_exists('old_path', $row) || array_key_exists('new_path', $row)) {
+                $row['old_image'] = \App\Services\Marketplace\EventLiveEditService::imageUrl($row['old_path'] ?? null);
+                $row['new_image'] = \App\Services\Marketplace\EventLiveEditService::imageUrl($row['new_path'] ?? null);
+            }
+
+            return $row;
+        }, $rows);
+    }
+
+    /**
+     * Folds everything written during an operator's approval / rejection into
+     * one decision item. Input and output are chronological.
+     *
+     * @param  Activity[] $activities
+     * @return array<int, array> items: ['kind' => 'single', 'activity'] | ['kind' => 'decision', ...]
+     */
+    protected function groupDecisions(array $activities): array
+    {
+        $items = [];
+        $tagged = []; // change_request_id => index in $items
+
+        foreach ($activities as $activity) {
+            $tag = $activity->properties->get('change_request');
+
+            if (in_array($tag, [ChangeRequestActivity::APPROVED, ChangeRequestActivity::REJECTED], true)) {
+                $key = (string) $activity->properties->get('change_request_id', 'a' . $activity->id);
+                if (isset($tagged[$key])) {
+                    $items[$tagged[$key]]['members'][] = $activity;
+                } else {
+                    $tagged[$key] = count($items);
+                    $items[] = [
+                        'kind' => 'decision',
+                        'decision' => $tag,
+                        'members' => [$activity],
+                        'organizer_id' => $activity->properties->get('requested_by_organizer_id'),
+                        'submitted_at' => $activity->properties->get('request_submitted_at'),
+                    ];
+                }
+                continue;
+            }
+
+            $decision = $tag === null ? $this->legacyDecision($activity) : null;
+            if ($decision === null) {
+                $items[] = ['kind' => 'single', 'activity' => $activity];
+                continue;
+            }
+
+            // Older logs: the writes of the same approval came from the same
+            // person a moment before the request status was cleared.
+            $members = [];
+            $limit = $activity->created_at?->copy()->subSeconds(self::DECISION_WINDOW_SECONDS);
+            while ($items) {
+                $last = end($items);
+                $prev = $last['activity'] ?? null;
+                if ($last['kind'] !== 'single' || !$limit || !$prev->created_at || $prev->created_at->lt($limit)
+                    || !$this->sameCauser($prev, $activity)
+                    || $prev->properties->get('automation') || $prev->properties->get('change_request')
+                    || $this->isChangeRequest($prev)) {
+                    break;
+                }
+                array_unshift($members, array_pop($items)['activity']);
+            }
+            $members[] = $activity;
+
+            $items[] = [
+                'kind' => 'decision',
+                'decision' => $decision,
+                'members' => $members,
+                'organizer_id' => null,
+                'submitted_at' => $activity->properties->get('old')['pending_changes_submitted_at'] ?? null,
+            ];
+        }
+
+        return $items;
+    }
+
+    /** Older logs: request status pending → cleared (approved) / rejected, by someone other than the organizer. */
+    protected function legacyDecision(Activity $activity): ?string
+    {
+        if ($this->isTicketTypeActivity($activity) || $activity->event !== 'updated') {
+            return null;
+        }
+        $old = $activity->properties->get('old');
+        $new = $activity->properties->get('attributes');
+        if (!is_array($old) || !is_array($new) || !array_key_exists('pending_changes_status', $new)
+            || ($old['pending_changes_status'] ?? null) !== 'pending'
+            || $this->getCauserType($activity) === 'organizer') {
+            return null;
+        }
+
+        return match ($new['pending_changes_status']) {
+            null, '' => ChangeRequestActivity::APPROVED,
+            'rejected' => ChangeRequestActivity::REJECTED,
+            default => null,
+        };
+    }
+
+    /**
+     * A request saved twice in a row (form save, then the image upload of the
+     * same save) — the later one holds the whole request, the earlier one goes.
+     *
+     * @param  Activity[] $activities chronological
+     * @return Activity[]
+     */
+    protected function dropSupersededRequests(array $activities): array
+    {
+        $out = [];
+        $lastRequest = null; // index in $out
+
+        foreach ($activities as $activity) {
+            if (!$this->isChangeRequest($activity)) {
+                $out[] = $activity;
+                continue;
+            }
+            if ($lastRequest !== null && $this->closeTogether($out[$lastRequest], $activity)) {
+                unset($out[$lastRequest]);
+            }
+            $out[] = $activity;
+            $lastRequest = array_key_last($out);
+        }
+
+        return array_values($out);
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Images                                                            */
+    /* ---------------------------------------------------------------- */
+
+    /** Changed columns of an event update, without the bookkeeping ones. */
+    protected function changedKeys(Activity $activity): array
+    {
+        $new = $activity->properties->get('attributes');
+        if (!is_array($new)) {
+            return [];
+        }
+
+        return array_values(array_diff(array_keys($new), $this->hiddenFields()));
+    }
+
+    /** Update that only touched poster / hero (and their filenames). */
+    protected function isImageOnlyUpdate(Activity $activity): bool
+    {
+        if ($activity->event !== 'updated' || $this->isTicketTypeActivity($activity)) {
+            return false;
+        }
+        $keys = $this->changedKeys($activity);
+        $imageKeys = array_merge(array_keys(self::IMAGE_COLUMNS), array_values(self::IMAGE_COLUMNS));
+
+        return $keys !== [] && array_diff($keys, $imageKeys) === [];
+    }
+
+    /** Older logs: the same image re-saved as .webp right after an upload. */
+    protected function isLegacyImageOptimization(Activity $activity): bool
+    {
+        if ($activity->properties->get('automation') || !$this->isImageOnlyUpdate($activity)) {
+            return false;
+        }
+        $old = (array) $activity->properties->get('old', []);
+        $new = (array) $activity->properties->get('attributes', []);
+        $urls = 0;
+
+        foreach ($this->changedKeys($activity) as $key) {
+            if (!array_key_exists($key, self::IMAGE_COLUMNS)) {
+                return false; // a filename changed too = a real upload
+            }
+            $from = (string) ($old[$key] ?? '');
+            $to = (string) ($new[$key] ?? '');
+            $stem = fn ($p) => preg_replace('/\.\w+$/', '', $p);
+            if ($from === '' || !str_ends_with(strtolower($to), '.webp') || $stem($from) !== $stem($to)) {
+                return false;
+            }
+            $urls++;
+        }
+
+        return $urls > 0;
+    }
+
+    /**
+     * Image uploads repeated by the same person within seconds become one
+     * entry: first old value → last new value.
+     *
+     * @param  Activity[] $activities chronological
+     * @return Activity[]
+     */
+    protected function mergeImageBursts(array $activities): array
+    {
+        $out = [];
+
+        foreach ($activities as $activity) {
+            $mergeable = $this->isImageOnlyUpdate($activity)
+                && !$activity->properties->get('automation')
+                && !$activity->properties->get('change_request')
+                && !isset($this->legacyAutomation[$activity->id]);
+
+            $prev = $out ? end($out) : null;
+            if ($mergeable && $prev && ($prev->ep_burst ?? false)
+                && $this->sameCauser($prev, $activity) && $this->closeTogether($prev, $activity)) {
+                $merged = clone $prev;
+                $merged->ep_burst = true;
+                $merged->created_at = $activity->created_at;
+                $merged->properties = $prev->properties->merge([
+                    'old' => (array) $prev->properties->get('old', []) + (array) $activity->properties->get('old', []),
+                    'attributes' => array_merge((array) $prev->properties->get('attributes', []), (array) $activity->properties->get('attributes', [])),
+                ]);
+                $out[array_key_last($out)] = $merged;
+                continue;
+            }
+
+            if ($mergeable) {
+                $activity = clone $activity;
+                $activity->ep_burst = true;
+            }
+            $out[] = $activity;
+        }
+
+        return array_values($out);
+    }
+
+    /** Row for an image column: file names instead of storage paths, plus thumbnails. */
+    protected function imageChange(string $key, array $old, array $new, string $label): ?array
+    {
+        $nameKey = self::IMAGE_COLUMNS[$key];
+        $from = (string) ($old[$key] ?? '');
+        $to = (string) ($new[$key] ?? '');
+        if ($from === $to) {
+            return null;
+        }
+
+        $name = fn (string $path, $original) => $path === '' ? '(empty)' : (is_string($original) && $original !== '' ? $original : basename($path));
+
+        return [
+            'field' => $label,
+            'old' => $name($from, $old[$nameKey] ?? null),
+            'new' => $name($to, $new[$nameKey] ?? null),
+            'old_image' => \App\Services\Marketplace\EventLiveEditService::imageUrl($from),
+            'new_image' => \App\Services\Marketplace\EventLiveEditService::imageUrl($to),
+        ];
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Helpers                                                           */
+    /* ---------------------------------------------------------------- */
+
+    protected function sameCauser(Activity $a, Activity $b): bool
+    {
+        return (string) $a->causer_type === (string) $b->causer_type
+            && (string) $a->causer_id === (string) $b->causer_id;
+    }
+
+    protected function closeTogether(Activity $earlier, Activity $later): bool
+    {
+        return $earlier->created_at && $later->created_at
+            && $earlier->created_at->diffInSeconds($later->created_at, true) <= self::BURST_SECONDS;
+    }
+
+    /** "Abonament presale 1 · 130 lei · stoc 50" for a created ticket type. */
+    protected function ticketTypeLine(Activity $activity): string
+    {
+        $attrs = (array) $activity->properties->get('attributes', []);
+        $parts = [$this->ticketTypeName($activity)];
+        if (isset($attrs['price_cents'])) {
+            $parts[] = $this->formatValue($attrs['price_cents'], 'price_cents');
+        }
+        if (array_key_exists('quota_total', $attrs)) {
+            $q = $attrs['quota_total'];
+            $parts[] = ($q === null || (int) $q < 0) ? 'stoc nelimitat' : 'stoc ' . (int) $q;
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    /** UTC timestamp string → "02 Dec 2026, 23:48" (Bucharest), '' when unknown. */
+    protected function formatMoment(mixed $value): string
+    {
+        if (!$value) {
+            return '';
+        }
+        try {
+            return Carbon::parse($value, 'UTC')->timezone('Europe/Bucharest')->format('d M Y, H:i');
+        } catch (\Throwable $e) {
+            return '';
+        }
     }
 
     /**
@@ -437,6 +895,7 @@ class EventActivityLog extends Page
             AutomatedActivity::TICKET_DISCOUNT_STOCK_DEPLETED => "{$discount} a fost dezactivată automat: s-a epuizat stocul la preț redus{$prices}",
             AutomatedActivity::EVENT_ENDED => 'Evenimentul s-a încheiat și a fost arhivat automat',
             AutomatedActivity::EVENT_FEATURING_EXPIRED => 'Promovarea evenimentului a expirat și a fost dezactivată automat',
+            AutomatedActivity::EVENT_IMAGES_OPTIMIZED => 'Imaginile au fost optimizate automat (convertite în WebP, aceeași imagine)',
             default => $subjectLabel !== null ? "Modificare automată la tipul de bilet {$label}" : 'Modificare automată a evenimentului',
         };
     }
@@ -608,6 +1067,17 @@ class EventActivityLog extends Page
 
             foreach ($new as $key => $newValue) {
                 if (in_array($key, $hidden, true)) {
+                    continue;
+                }
+                // Original filenames go next to their image, never on their own.
+                if (in_array($key, self::IMAGE_COLUMNS, true)) {
+                    continue;
+                }
+                if (array_key_exists($key, self::IMAGE_COLUMNS)) {
+                    $row = $this->imageChange($key, $old, $new, $labels[$key] ?? $this->formatFieldName($key));
+                    if ($row) {
+                        $changes[] = $row;
+                    }
                     continue;
                 }
                 $oldValue = $old[$key] ?? null;

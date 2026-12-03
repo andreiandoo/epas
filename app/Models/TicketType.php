@@ -794,6 +794,7 @@ class TicketType extends Model
         }
 
         \App\Support\AutomatedActivity::tag($activity);
+        \App\Support\ChangeRequestActivity::tag($activity);
     }
 
     /* ------------------------------------------------------------------ */

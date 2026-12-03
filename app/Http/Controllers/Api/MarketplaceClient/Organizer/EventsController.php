@@ -1287,6 +1287,17 @@ class EventsController extends BaseController
             return $this->error('No images provided', 400);
         }
 
+        // Live event, organizer without allow_live_edits: the images go to
+        // approval with the rest of the edits, like every other field.
+        if ($event->is_published && !$organizer->allow_live_edits) {
+            app(\App\Services\Marketplace\EventLiveEditService::class)->storePendingImages($event, $updateData);
+
+            return $this->success([
+                'event' => $this->formatEventDetailed($event->fresh()->load(['ticketTypes', 'venue'])),
+                'images_pending' => true,
+            ], 'Imaginile au fost trimise spre aprobare');
+        }
+
         $event->update($updateData);
 
         return $this->success([

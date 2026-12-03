@@ -231,14 +231,102 @@ class EventLiveEditService
         // The form sends back every field, not just the edited ones. _base keeps
         // what the event looked like at submit time, so the review can tell
         // what the organizer actually changed.
-        unset($validated[self::BASE_KEY]);
+        unset($validated[self::BASE_KEY], $validated[self::IMAGES_KEY]);
         $validated[self::BASE_KEY] = $this->snapshot($event, $validated);
 
-        $event->update([
-            'pending_changes' => $validated,
-            'pending_changes_status' => 'pending',
-            'pending_changes_submitted_at' => now(),
-        ]);
+        // Images parked by an earlier upload stay in the request.
+        $current = $this->currentPending($event);
+        if (!empty($current[self::IMAGES_KEY])) {
+            $validated[self::IMAGES_KEY] = $current[self::IMAGES_KEY];
+            foreach (array_keys(self::IMAGE_COLUMNS) as $column) {
+                if (array_key_exists($column, $current[self::BASE_KEY] ?? [])) {
+                    $validated[self::BASE_KEY][$column] = $current[self::BASE_KEY][$column];
+                }
+            }
+        }
+
+        $this->savePending($event, $validated);
+    }
+
+    /**
+     * Organizer image upload on a live event without allow_live_edits: the new
+     * poster / cover wait in the pending set, next to any other parked edits.
+     *
+     * @param array $images poster_url / hero_image_url (+ original filenames)
+     */
+    public function storePendingImages(Event $event, array $images): void
+    {
+        $pending = $this->currentPending($event);
+        $pending[self::BASE_KEY] = is_array($pending[self::BASE_KEY] ?? null) ? $pending[self::BASE_KEY] : [];
+        $parked = is_array($pending[self::IMAGES_KEY] ?? null) ? $pending[self::IMAGES_KEY] : [];
+
+        foreach (self::IMAGE_COLUMNS as $column => [, $nameColumn]) {
+            if (empty($images[$column])) {
+                continue;
+            }
+            $parked[$column] = $images[$column];
+            $parked[$nameColumn] = $images[$nameColumn] ?? null;
+            if (!array_key_exists($column, $pending[self::BASE_KEY])) {
+                $pending[self::BASE_KEY][$column] = (string) $event->getAttribute($column);
+            }
+        }
+        $pending[self::IMAGES_KEY] = $parked;
+
+        $this->savePending($event, $pending);
+    }
+
+    /** The parked set, only while a request is open. */
+    private function currentPending(Event $event): array
+    {
+        return $event->pending_changes_status === 'pending' && is_array($event->pending_changes)
+            ? $event->pending_changes
+            : [];
+    }
+
+    /**
+     * Save the parked set and log the request with exactly what the organizer
+     * asked for (the raw payload is the whole form, unreadable in the history).
+     */
+    private function savePending(Event $event, array $pending): void
+    {
+        $event->pending_changes = $pending;
+        $context = [];
+        try {
+            $context['requested_rows'] = $this->toLogRows($this->diffPending($event)['rows']);
+        } catch (\Throwable $e) {
+            // The history falls back to reading the parked set; the save itself must go through.
+            report($e);
+        }
+
+        \App\Support\ChangeRequestActivity::run(
+            \App\Support\ChangeRequestActivity::REQUESTED,
+            $context,
+            fn () => $event->update([
+                'pending_changes' => $pending,
+                'pending_changes_status' => 'pending',
+                'pending_changes_submitted_at' => now(),
+            ])
+        );
+    }
+
+    /**
+     * Context shared by every activity written while approving / rejecting,
+     * with the exact list decided on (genre / artist syncs leave no activity
+     * of their own, so the history reads it from here).
+     */
+    private function decisionContext(Event $event, ?array $diff = null): array
+    {
+        $context = [
+            'requested_by_organizer_id' => $event->marketplace_organizer_id,
+            'request_submitted_at' => $event->pending_changes_submitted_at?->toIso8601String(),
+        ];
+        try {
+            $context['decision_rows'] = $this->toLogRows(($diff ?? $this->diffPending($event))['rows']);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $context;
     }
 
     /**
@@ -250,6 +338,17 @@ class EventLiveEditService
     {
         $diff = $this->diffPending($event);
 
+        // The operator only approves: every write below is the organizer's
+        // request, logged under the operator but tagged as an approval.
+        \App\Support\ChangeRequestActivity::run(
+            \App\Support\ChangeRequestActivity::APPROVED,
+            $this->decisionContext($event, $diff),
+            fn () => $this->applyApproved($event, $diff)
+        );
+    }
+
+    private function applyApproved(Event $event, array $diff): void
+    {
         DB::transaction(function () use ($event, $diff) {
             $apply = $diff['apply'];
 
@@ -281,6 +380,13 @@ class EventLiveEditService
     }
 
     public const BASE_KEY = '_base';
+    public const IMAGES_KEY = '_images';
+
+    /** Image column => [label, original-filename column]. */
+    public const IMAGE_COLUMNS = [
+        'poster_url' => ['Imagine afiș', 'poster_original_filename'],
+        'hero_image_url' => ['Imagine hero', 'hero_image_original_filename'],
+    ];
 
     private const TRANSLATED = ['title', 'description', 'ticket_terms', 'thank_you_message', 'short_description'];
     private const LONG_TEXT = ['description', 'ticket_terms', 'thank_you_message', 'short_description'];
@@ -326,10 +432,37 @@ class EventLiveEditService
     {
         $pending = is_array($event->pending_changes) ? $event->pending_changes : [];
         $base = is_array($pending[self::BASE_KEY] ?? null) ? $pending[self::BASE_KEY] : null;
-        unset($pending[self::BASE_KEY]);
+        $images = is_array($pending[self::IMAGES_KEY] ?? null) ? $pending[self::IMAGES_KEY] : [];
+        unset($pending[self::BASE_KEY], $pending[self::IMAGES_KEY]);
 
         $rows = [];
         $apply = ['columns' => []];
+
+        // Parked poster / cover uploads.
+        foreach (self::IMAGE_COLUMNS as $column => [$label, $nameColumn]) {
+            if (empty($images[$column])) {
+                continue;
+            }
+            $new = (string) $images[$column];
+            $live = (string) $event->getAttribute($column);
+            if ($new === $live) {
+                continue;
+            }
+            $apply['columns'][$column] = $new;
+            $apply['columns'][$nameColumn] = $images[$nameColumn] ?? null;
+            $was = $base !== null && array_key_exists($column, $base) ? (string) $base[$column] : $live;
+            $rows[] = [
+                'label' => $label,
+                'type' => 'image',
+                'before' => $live === '' ? '' : (string) ($event->getAttribute($nameColumn) ?: basename($live)),
+                'after' => (string) (($images[$nameColumn] ?? null) ?: basename($new)),
+                'before_url' => self::imageUrl($live),
+                'after_url' => self::imageUrl($new),
+                'before_path' => $live,
+                'after_path' => $new,
+                'conflict' => $live !== $was,
+            ];
+        }
 
         $mapped = $pending ? $this->mapToEventData($pending, $event) : [];
         foreach ($mapped as $column => $newRaw) {
@@ -627,15 +760,154 @@ class EventLiveEditService
         return [$outA . $esc($tailTokensA), $outB . $esc($tailTokensB)];
     }
 
+    /** Public URL of a stored event image (null when empty). */
+    public static function imageUrl(?string $path): ?string
+    {
+        if ($path === null || $path === '') {
+            return null;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        return rtrim(config('app.url'), '/') . '/storage/' . preg_replace('#^/?(storage/)?#', '', $path);
+    }
+
+    /**
+     * What a parked request asked for, compared only with the event as it was
+     * at submit time (_base). Used for requests logged before the rows were
+     * stored on the activity. Sets parked before _base existed can't be told
+     * apart from the untouched form fields, so only new ticket types and
+     * images are listed for them.
+     *
+     * @return array{rows: array, has_base: bool}
+     */
+    public function describeRequest(array $pending, Event $event): array
+    {
+        $base = is_array($pending[self::BASE_KEY] ?? null) ? $pending[self::BASE_KEY] : null;
+        $images = is_array($pending[self::IMAGES_KEY] ?? null) ? $pending[self::IMAGES_KEY] : [];
+        unset($pending[self::BASE_KEY], $pending[self::IMAGES_KEY]);
+
+        $rows = [];
+
+        if ($base !== null && $pending) {
+            foreach ($this->mapToEventData($pending, $event) as $column => $newRaw) {
+                if (!array_key_exists($column, $base)) {
+                    continue;
+                }
+                $new = $this->comparable($column, $newRaw);
+                $was = (string) $base[$column];
+                if ($new !== $was && !($column === 'suggested_venue_name' && $new === '')) {
+                    $rows[] = $this->row($column, $was, $new, false);
+                }
+            }
+
+            foreach (['genre_ids' => ['Genuri', \App\Models\EventGenre::class], 'artist_ids' => ['Artiști', \App\Models\Artist::class]] as $key => [$label, $model]) {
+                if (!isset($pending[$key]) || !is_array($pending[$key]) || !array_key_exists($key, $base)) {
+                    continue;
+                }
+                $new = $this->idSet($pending[$key]);
+                $was = $this->idSet($base[$key]);
+                if ($new === $was) {
+                    continue;
+                }
+                $names = $model::whereIn('id', array_merge($new, $was))->get()
+                    ->mapWithKeys(fn ($m) => [$m->id => $this->plain($m->name)]);
+                $rows[] = [
+                    'label' => $label,
+                    'type' => 'set',
+                    'added' => array_values(array_map(fn ($id) => $names[$id] ?? "#{$id}", array_diff($new, $was))),
+                    'removed' => array_values(array_map(fn ($id) => $names[$id] ?? "#{$id}", array_diff($was, $new))),
+                    'conflict' => false,
+                ];
+            }
+        }
+
+        $tickets = array_values(array_filter((array) ($pending['ticket_types'] ?? []), fn ($t) => trim((string) ($t['name'] ?? '')) !== ''));
+        if ($tickets) {
+            $rows[] = ['label' => 'Tipuri de bilet noi', 'type' => 'tickets', 'tickets' => $tickets, 'conflict' => false];
+        }
+
+        foreach (self::IMAGE_COLUMNS as $column => [$label, $nameColumn]) {
+            if (empty($images[$column])) {
+                continue;
+            }
+            $was = (string) ($base[$column] ?? '');
+            $rows[] = [
+                'label' => $label,
+                'type' => 'image',
+                'before' => $was === '' ? '' : basename($was),
+                'after' => (string) (($images[$nameColumn] ?? null) ?: basename($images[$column])),
+                'before_path' => $was,
+                'after_path' => (string) $images[$column],
+                'conflict' => false,
+            ];
+        }
+
+        return ['rows' => $rows, 'has_base' => $base !== null];
+    }
+
+    /**
+     * Diff rows → the compact field / old / new shape the activity history
+     * shows ('(empty)' for blanks, long texts shortened).
+     */
+    public function toLogRows(array $rows): array
+    {
+        $short = fn (?string $v, int $len = 160) => ($v === null || trim($v) === '')
+            ? '(empty)'
+            : \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $v)), $len);
+
+        $out = [];
+        foreach ($rows as $row) {
+            switch ($row['type'] ?? 'value') {
+                case 'set':
+                    $parts = array_merge(
+                        array_map(fn ($n) => '+ ' . $n, $row['added'] ?? []),
+                        array_map(fn ($n) => '− ' . $n, $row['removed'] ?? [])
+                    );
+                    $out[] = ['field' => $row['label'], 'old' => '(empty)', 'new' => $short(implode(', ', $parts), 300)];
+                    break;
+                case 'tickets':
+                    foreach ($row['tickets'] ?? [] as $t) {
+                        $line = trim((string) ($t['name'] ?? ''))
+                            . ' · ' . rtrim(rtrim(number_format((float) ($t['price'] ?? 0), 2, '.', ''), '0'), '.') . ' lei'
+                            . ' · ' . (!empty($t['quantity']) ? 'stoc ' . (int) $t['quantity'] : 'stoc nelimitat');
+                        if (!empty($t['pos']['enabled'])) {
+                            $line .= ' · + variantă POS';
+                        }
+                        $out[] = ['field' => 'Tip de bilet nou', 'old' => '(empty)', 'new' => $line];
+                    }
+                    break;
+                case 'image':
+                    $out[] = [
+                        'field' => $row['label'],
+                        'old' => $short($row['before'] ?? ''),
+                        'new' => $short($row['after'] ?? ''),
+                        'old_path' => $row['before_path'] ?? null,
+                        'new_path' => $row['after_path'] ?? null,
+                    ];
+                    break;
+                default:
+                    $out[] = ['field' => $row['label'], 'old' => $short($row['before'] ?? ''), 'new' => $short($row['after'] ?? '')];
+            }
+        }
+
+        return $out;
+    }
+
     /**
      * Reject parked changes: discard them, leave the live event as-is.
      */
     public function rejectPending(Event $event): void
     {
-        $event->update([
-            'pending_changes' => null,
-            'pending_changes_status' => 'rejected',
-            'pending_changes_submitted_at' => null,
-        ]);
+        \App\Support\ChangeRequestActivity::run(
+            \App\Support\ChangeRequestActivity::REJECTED,
+            $this->decisionContext($event),
+            fn () => $event->update([
+                'pending_changes' => null,
+                'pending_changes_status' => 'rejected',
+                'pending_changes_submitted_at' => null,
+            ])
+        );
     }
 }

@@ -1157,6 +1157,7 @@ class Event extends Model
         $activity->properties = $activity->properties->put('tenant_id', $this->tenant_id);
 
         \App\Support\AutomatedActivity::tag($activity);
+        \App\Support\ChangeRequestActivity::tag($activity);
     }
 
     /* Analytics Relations */

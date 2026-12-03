@@ -45,6 +45,10 @@
     .epd-tickets { width: 100%; }
     .epd-tickets td { padding: 4px 8px 4px 0; border: 0; }
     .epd-none { padding: 24px; text-align: center; color: #6b7280; }
+    .epd-img { display: block; max-width: 100%; max-height: 180px; border-radius: 6px; border: 1px solid #e5e7eb; }
+    .epd-img--new { border: 2px solid #22c55e; }
+    .dark .epd-img { border-color: rgba(255, 255, 255, .1); }
+    .dark .epd-img--new { border-color: #22c55e; }
 </style>
 
 <div class="epd">
@@ -115,6 +119,19 @@
                                     @foreach ($row['added'] as $name)
                                         <span class="epd-chip epd-chip--add">+ {{ $name }}</span>
                                     @endforeach
+                                </td>
+                            @elseif ($row['type'] === 'image')
+                                <td>
+                                    @if (!empty($row['before_url']))
+                                        <img src="{{ $row['before_url'] }}" alt="" class="epd-img">
+                                        <span class="epd-hint">{{ $row['before'] }}</span>
+                                    @else
+                                        <span class="epd-empty">gol</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <img src="{{ $row['after_url'] }}" alt="" class="epd-img epd-img--new">
+                                    <span class="epd-hint">{{ $row['after'] }}</span>
                                 </td>
                             @elseif ($row['type'] === 'tickets')
                                 <td><span class="epd-empty">—</span></td>
