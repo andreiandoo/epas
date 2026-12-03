@@ -6,111 +6,125 @@
  * - $currentPage: Current page name for highlighting
  */
 
+// Iconițe după macheta aprobată 02.12.2026 (contur 1.8, capete rotunjite)
+$userMenuIcons = [
+    'home' => '<path d="M3 11l9-8 9 8M5 9.5V20h5v-6h4v6h5V9.5"/>',
+    'ticket' => '<path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H5a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+    'card' => '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
+    'bag' => '<path d="M6 2h12l2 4v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/><path d="M4 6h16M9 11h6"/>',
+    'file' => '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    'coin' => '<circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 00-2.5-1.5c-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2A2.5 2.5 0 019.5 15M12 6v1.5M12 16.5V18"/>',
+    'gift' => '<path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7a3 3 0 10-3-3c0 2 3 3 3 3zm0 0a3 3 0 113-3c0 2-3 3-3 3z"/>',
+    // Invită prieteni: un om și semnul plus, pe același contur ca restul
+    'invite' => '<circle cx="9.5" cy="8" r="3.5"/><path d="M3 20a6.5 6.5 0 0113 0"/><path d="M19 7.5v6M16 10.5h6"/>',
+    'heart' => '<path d="M12 20.5l-1.3-1.2C5.6 14.7 2.5 11.9 2.5 8.4A4.9 4.9 0 017.4 3.5c1.7 0 3.4.8 4.6 2.1a6.2 6.2 0 014.6-2.1 4.9 4.9 0 014.9 4.9c0 3.5-3.1 6.3-8.2 10.9z"/>',
+    'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+    'gear' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+    'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/>',
+    'out' => '<path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l-5-5 5-5M5 12h12"/>',
+    'close' => '<path d="M6 6l12 12M18 6L6 18"/>',
+];
+$userMenuIcon = function (string $name) use ($userMenuIcons): string {
+    return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . ($userMenuIcons[$name] ?? '') . '</svg>';
+};
+
 $userMenuItems = [
-    ['page' => 'dashboard', 'url' => '/cont', 'label' => 'Dashboard', 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
-    ['page' => 'tickets', 'url' => '/cont/bilete', 'label' => 'Biletele mele', 'icon' => 'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z'],
-    ['page' => 'orders', 'url' => '/cont/comenzi', 'label' => 'Comenzi', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
-    ['page' => 'invoices', 'url' => '/cont/facturi', 'label' => 'Facturi', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-    ['page' => 'rewards', 'url' => '/cont/puncte', 'label' => 'Puncte & Recompense', 'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-    // ['page' => 'gift-cards', 'url' => '/cont/carduri-cadou', 'label' => 'Carduri Cadou', 'icon' => 'M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7'],
-    ['page' => 'referrals', 'url' => '/cont/invitatii', 'label' => 'Invită prieteni', 'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
-    // ['page' => 'reviews', 'url' => '/cont/recenzii', 'label' => 'Recenziile mele', 'icon' => 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z'],
-    ['page' => 'watchlist', 'url' => '/cont/favorite', 'label' => 'Favorite', 'icon' => 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z'],
-    ['page' => 'profile', 'url' => '/cont/profil', 'label' => 'Profil', 'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
-    ['page' => 'settings', 'url' => '/cont/setari', 'label' => 'Setări', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'],
-    ['page' => 'help', 'url' => '/cont/ajutor', 'label' => 'Ajutor', 'icon' => 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+    ['page' => 'dashboard', 'url' => '/cont', 'label' => 'Dashboard', 'icon' => 'home'],
+    ['page' => 'tickets', 'url' => '/cont/bilete', 'label' => 'Biletele mele', 'icon' => 'ticket'],
+    ['page' => 'orders', 'url' => '/cont/comenzi', 'label' => 'Comenzi', 'icon' => 'bag'],
+    ['page' => 'invoices', 'url' => '/cont/facturi', 'label' => 'Facturi', 'icon' => 'file'],
+    ['page' => 'rewards', 'url' => '/cont/puncte', 'label' => 'Puncte & Recompense', 'icon' => 'coin'],
+    ['page' => 'referrals', 'url' => '/cont/invitatii', 'label' => 'Invită prieteni', 'icon' => 'invite'],
+    ['page' => 'watchlist', 'url' => '/cont/favorite', 'label' => 'Favorite', 'icon' => 'heart'],
+    ['page' => 'profile', 'url' => '/cont/profil', 'label' => 'Profil', 'icon' => 'user'],
+    ['page' => 'settings', 'url' => '/cont/setari', 'label' => 'Setări', 'icon' => 'gear'],
+    ['page' => 'help', 'url' => '/cont/ajutor', 'label' => 'Ajutor', 'icon' => 'help'],
 ];
 
 // Carduri cadou: în meniu după lansare (sau în modul test)
 if (GIFT_CARDS_PUBLIC || !empty($_COOKIE['amb_pass_test'])) {
     array_splice($userMenuItems, 5, 0, [[
-        'page' => 'gift-cards', 'url' => '/cont/carduri-cadou', 'label' => 'Carduri cadou',
-        'icon' => 'M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7',
+        'page' => 'gift-cards', 'url' => '/cont/carduri-cadou', 'label' => 'Carduri cadou', 'icon' => 'gift',
     ]]);
 }
 
 // Abonamente: în meniu doar în modul test; la lansare intră în lista de mai sus
 if (!empty($_COOKIE['amb_pass_test'])) {
     array_splice($userMenuItems, 2, 0, [[
-        'page' => 'passes', 'url' => '/cont/abonamente', 'label' => 'Abonamente',
-        'icon' => 'M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0h4',
+        'page' => 'passes', 'url' => '/cont/abonamente', 'label' => 'Abonamente', 'icon' => 'card',
     ]]);
 }
-
 $currentPage = $currentPage ?? 'dashboard';
 ?>
 
-<!-- Mobile Menu Toggle id="mobile-sidebar-toggle" -->
-<button class="mobile:hidden fixed z-40 justify-center text-white rounded-full items-center gap-x-2 shadow-lg lg:hidden bottom-4 right-0 left-0 mx-auto w-[90%] h-14 bg-primary">
-    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-    <span class="">Meniul meu</span>
-</button>
+<style>
+.amb-side { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; color: #1E293B; background: #fff; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.amb-side svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.amb-side .who { display: flex; gap: 10px; align-items: center; padding: 6px 6px 2px; min-width: 0; }
+.amb-side .ava { width: 40px; height: 40px; border-radius: 50%; background: #FBEFF1; color: #A51C30; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; overflow: hidden; }
+.amb-side .who b { display: block; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-side .who small { display: block; color: #64748B; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-side .pts { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #F8FAFC; border-radius: 12px; padding: 8px 10px; font-size: 13px; color: #64748B; }
+.amb-side .pts b { font-size: 15px; color: #1E293B; margin-left: 4px; }
+.amb-side .pts a { color: #A51C30; font-weight: 700; text-decoration: none; font-size: 13px; min-height: 32px; display: inline-flex; align-items: center; }
+.amb-side nav { display: flex; flex-direction: column; gap: 1px; }
+.amb-side nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; min-height: 40px; border-radius: 10px; text-decoration: none; color: #64748B; font-weight: 500; font-size: 14px; }
+.amb-side nav a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-side nav a[aria-current="page"] { background: #FBEFF1; color: #A51C30; font-weight: 700; }
+.amb-side .out { border-top: 1px solid #E2E8F0; padding-top: 6px; }
+.amb-side .out button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; min-height: 40px; border: 0; background: none; border-radius: 10px; color: #64748B; font: 500 14px 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; cursor: pointer; text-align: left; }
+.amb-side :focus-visible { outline: 2px solid #A51C30; outline-offset: 2px; }
+.amb-side .x { display: none; }
+@media (hover: hover) {
+  .amb-side nav a:not([aria-current="page"]):hover { background: #F8FAFC; color: #1E293B; }
+  .amb-side .out button:hover { background: #F8FAFC; color: #A51C30; }
+}
+@media (prefers-reduced-motion: no-preference) { .amb-side nav a, .amb-side .out button { transition: background-color .15s ease, color .15s ease; } }
+@media (min-width: 1024px) {
+  #user-sidebar { width: 250px; position: sticky; top: 88px; align-self: flex-start; overflow: visible; }
+  .amb-side { border: 1px solid #E2E8F0; border-radius: 16px; }
+}
+@media (max-width: 1023px) {
+  /* butonul „Meniul meu” apărea doar sub 769px; pe tabletă meniul nu avea nicio cale de acces */
+  #mobile-sidebar-toggle { display: flex; }
+  #mobile-toggle-sentinel { display: block; }
+  .amb-side { min-height: 100%; padding: 16px; padding-top: max(16px, env(safe-area-inset-top, 0px)); }
+  .amb-side .x { display: grid; place-items: center; position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; background: none; color: #64748B; border-radius: 10px; cursor: pointer; }
+  .amb-side .who { padding-right: 48px; }
+  .amb-side nav a { min-height: 44px; }
+}
+</style>
 
 <!-- Mobile Sidebar Overlay -->
 <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-black/50 lg:hidden"></div>
 
 <!-- Sidebar -->
-<aside id="user-sidebar" class="mobile:z-[1000] fixed lg:static inset-y-0 right-0 z-50 w-72 lg:w-64 bg-white lg:bg-transparent transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex-shrink-0 overflow-y-auto">
-    <div class="min-h-screen p-4 bg-white lg:rounded-2xl lg:border lg:border-border lg:sticky lg:top-24 lg:min-h-0 mobile:p-0">
-        <!-- Mobile Close Button -->
-        <button id="close-sidebar" class="absolute p-2 lg:hidden top-4 right-4 text-muted hover:text-secondary">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
+<aside id="user-sidebar" class="mobile:z-[1000] fixed lg:static inset-y-0 right-0 z-50 w-72 bg-white lg:bg-transparent transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex-shrink-0 overflow-y-auto" aria-label="Meniul contului">
+    <div class="amb-side">
+        <button id="close-sidebar" class="x" type="button" aria-label="Închide meniul"><?= $userMenuIcon('close') ?></button>
 
-        <!-- User Info -->
-        <div class="flex items-center gap-3 pb-4 mt-8 mb-4 border-b border-border lg:mt-0 mobile:px-4 mobile:mt-4 mobile:mb-0 mobile:pb-2">
-            <div id="sidebar-user-avatar" class="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent">
-                <span class="text-lg font-bold text-white" id="sidebar-user-initials">--</span>
-            </div>
-            <div class="flex-1 min-w-0">
-                <p class="font-semibold truncate text-secondary" id="sidebar-user-name">Utilizator</p>
-                <p class="text-sm text-muted truncate mobile:max-w-[70%]" id="sidebar-user-email">email@example.com</p>
+        <div class="who">
+            <div class="ava" id="sidebar-user-avatar" aria-hidden="true"><span id="sidebar-user-initials">--</span></div>
+            <div style="min-width:0">
+                <b id="sidebar-user-name">Contul meu</b>
+                <small id="sidebar-user-email"></small>
             </div>
         </div>
 
-        <!-- Points Badge -->
-        <div class="p-3 mb-4 bg-gradient-to-r from-primary/10 to-accent/10 rounded-xl mobile:rounded-none">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-accent">
-                        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-xs text-muted">Punctele tale</p>
-                        <p class="font-bold text-secondary" id="sidebar-user-points">0</p>
-                    </div>
-                </div>
-                <a href="/cont/puncte" class="text-xs font-medium text-primary">Vezi</a>
-            </div>
-        </div>
+        <div class="pts"><span>Punctele tale<b class="num" id="sidebar-user-points">0</b></span><a href="/cont/puncte">Vezi</a></div>
 
-        <!-- Navigation -->
-        <nav class="space-y-1 mobile:px-4">
+        <nav aria-label="Secțiunile contului">
             <?php foreach ($userMenuItems as $item):
-                $isActive = $currentPage === $item['page'];
-                $activeClass = $isActive ? 'bg-primary/10 text-primary font-medium' : 'text-muted hover:bg-surface hover:text-secondary';
-            ?>
-            <a href="<?= $item['url'] ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-xl <?= $activeClass ?> transition-colors">
-                <svg class="flex-shrink-0 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="<?= $item['icon'] ?>"/>
-                </svg>
-                <span class="truncate"><?= $item['label'] ?></span>
-            </a>
+                $isActive = $currentPage === $item['page']; ?>
+            <a href="<?= $item['url'] ?>"<?= $isActive ? ' aria-current="page"' : '' ?>><?= $userMenuIcon($item['icon']) ?><span><?= $item['label'] ?></span></a>
             <?php endforeach; ?>
         </nav>
 
-        <!-- Logout -->
-        <div class="pt-4 mt-4 border-t border-border mobile:px-4">
-            <button onclick="AmbiletAuth.logout();" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-error hover:bg-error/10 transition-colors w-full">
-                <svg class="flex-shrink-0 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                </svg>
-                <span>Deconectare</span>
-            </button>
+        <div class="out">
+            <button type="button" onclick="AmbiletAuth.logout();"><?= $userMenuIcon('out') ?><span>Deconectare</span></button>
         </div>
     </div>
 </aside>
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const sidebar = document.getElementById('user-sidebar');
@@ -145,9 +159,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 const pointsEl = document.getElementById('sidebar-user-points');
 
                 if (initialsEl) initialsEl.textContent = initials;
-                if (nameEl) nameEl.textContent = user.name || 'Utilizator';
+                if (nameEl) nameEl.textContent = user.name || 'Contul meu';
                 if (emailEl) emailEl.textContent = user.email || '';
-                if (pointsEl) pointsEl.textContent = (user.points || 0).toLocaleString();
+                if (pointsEl) pointsEl.textContent = (user.points || 0).toLocaleString('ro-RO');
             }
         }
     }
@@ -163,9 +177,9 @@ document.addEventListener('DOMContentLoaded', function() {
             const balance = pointsData.balance || 0;
 
             const sidebarEl = document.getElementById('sidebar-user-points');
-            if (sidebarEl) sidebarEl.textContent = balance.toLocaleString();
+            if (sidebarEl) sidebarEl.textContent = balance.toLocaleString('ro-RO');
             const headerEl = document.getElementById('header-user-points');
-            if (headerEl) headerEl.textContent = balance.toLocaleString();
+            if (headerEl) headerEl.textContent = balance.toLocaleString('ro-RO');
 
             if (AmbiletAuth.updateCustomerData) {
                 AmbiletAuth.updateCustomerData({ points: balance });

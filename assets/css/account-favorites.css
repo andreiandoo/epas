@@ -21,7 +21,7 @@
 .ab-evc .s { color: var(--ab-muted); font-size: 13px; }
 .ab-evc .foot { margin-top: auto; padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ab-price b { font-size: 18px; font-weight: 800; color: var(--ab-primary); }
-.ab-price small { color: var(--ab-muted); font-size: 12px; margin-left: 4px; }
+.ab-price small { color: var(--ab-muted); font-size: 12px; margin-right: 4px; }
 .ab-price s { color: var(--ab-muted); font-size: 14px; }
 
 .ab-heart { position: absolute; right: 10px; top: 10px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: var(--ab-primary); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(15, 23, 42, .16); cursor: pointer; }
