@@ -268,7 +268,13 @@ class EventAnalytics extends Page implements HasForms
                 ->label(__('Refresh'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('gray')
-                ->action(fn () => $this->loadDashboardData()),
+                // Refresh = fresh numbers, not the 5-minute cached payload
+                ->action(function () {
+                    if ($this->event) {
+                        $this->analyticsService->invalidateCache($this->event->id);
+                    }
+                    $this->loadDashboardData();
+                }),
 
             Action::make('back_to_edit')
                 ->label(__('Back to Edit'))

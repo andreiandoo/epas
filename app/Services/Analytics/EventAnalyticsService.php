@@ -1041,9 +1041,16 @@ class EventAnalyticsService
      */
     public function invalidateCache(int $eventId): void
     {
-        Cache::forget("event_analytics_{$eventId}_7d");
-        Cache::forget("event_analytics_{$eventId}_30d");
-        Cache::forget("event_analytics_{$eventId}_all");
+        // Same keys as getDashboardData(): {prefix}event_analytics_{id}_{period}_{channel}.
+        // The old list missed the channel suffix, so nothing was ever cleared.
+        foreach (['', 'mp_'] as $prefix) {
+            foreach (['7d', '30d', '90d', 'all'] as $period) {
+                foreach (['all', 'marketplace', 'whitelabel', 'embed_widget'] as $channel) {
+                    Cache::forget("{$prefix}event_analytics_{$eventId}_{$period}_{$channel}");
+                }
+                Cache::forget("{$prefix}event_analytics_{$eventId}_{$period}");
+            }
+        }
         Cache::forget("event_analytics_realtime_{$eventId}");
         Cache::forget("event_analytics_overview_{$eventId}");
     }
