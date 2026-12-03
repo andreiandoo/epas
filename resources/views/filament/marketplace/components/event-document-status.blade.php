@@ -12,7 +12,11 @@
         ->whereIn('status', ['paid', 'confirmed', 'completed'])
         ->where('total', '>', 0)
         ->exists();
-    $decontTypes = ['decont', 'decont_ontop', 'decont_inclus'];
+    $decontTypes = MarketplaceTaxTemplate::DECONT_TYPES;
+
+    // Un singur buton „Decont”: șablonul potrivit modului de comision al
+    // evenimentului (peste preț → decont_ontop, inclus → decont_inclus).
+    $templates = MarketplaceTaxTemplate::collapseDecontTemplates($event, collect($templates));
 
     // Trigger → can generate now? + blocked reason.
     $triggerCanGenerate = [
@@ -33,6 +37,11 @@
         $existingByTemplate[$d->marketplace_tax_template_id] = $d;
     }
     $orgDocsByType = $organizerDocs->keyBy('document_type');
+
+    // Orice decont al evenimentului (din payout sau generat aici, indiferent
+    // de varianta on top / inclus) bifează butonul Decont.
+    $hasDecont = $organizerDocs->contains(fn ($d) => in_array($d->document_type, $decontTypes, true))
+        || $generatedDocs->contains(fn ($d) => in_array($d->template?->type, $decontTypes, true));
 @endphp
 
 <div class="flex flex-wrap gap-2">
@@ -47,7 +56,9 @@
                 $blockedReason = 'Nu există vânzări pe eveniment';
             }
 
-            $hasDocument = ($existingByTemplate[$template->id] ?? null) || ($orgDocsByType[$template->type] ?? null);
+            $hasDocument = in_array($template->type, $decontTypes, true)
+                ? $hasDecont
+                : (($existingByTemplate[$template->id] ?? null) || ($orgDocsByType[$template->type] ?? null));
         @endphp
 
         @if($hasDocument)

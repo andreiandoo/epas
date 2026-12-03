@@ -3506,6 +3506,59 @@ class MarketplaceTaxTemplate extends Model
         }
     }
 
+    public const DECONT_TYPES = ['decont', 'decont_ontop', 'decont_inclus'];
+
+    /**
+     * Modul de comision al evenimentului, cum îl alege și decontul din payout
+     * (MarketplacePayoutObserver): dacă măcar un tip de bilet are comision
+     * peste preț → 'added_on_top', altfel 'included'.
+     */
+    public static function eventCommissionMode(\App\Models\Event $event): string
+    {
+        $defaultRate = (float) ($event->commission_rate
+            ?? $event->marketplaceOrganizer?->commission_rate
+            ?? $event->marketplaceClient?->commission_rate
+            ?? 5);
+        $defaultMode = $event->commission_mode
+            ?? $event->marketplaceOrganizer?->default_commission_mode
+            ?? $event->marketplaceClient?->commission_mode
+            ?? 'included';
+
+        foreach ($event->ticketTypes as $tt) {
+            if ($tt->isTestPos()) {
+                continue;
+            }
+            if (($tt->getEffectiveCommission($defaultRate, $defaultMode)['mode'] ?? null) === 'added_on_top') {
+                return 'added_on_top';
+            }
+        }
+
+        return $defaultMode === 'added_on_top' ? 'added_on_top' : 'included';
+    }
+
+    /**
+     * Din șabloanele de decont (decont / decont_ontop / decont_inclus) păstrează
+     * unul singur, cel potrivit modului de comision al evenimentului, afișat
+     * „Decont”. Restul șabloanelor rămân neatinse.
+     */
+    public static function collapseDecontTemplates(\App\Models\Event $event, \Illuminate\Support\Collection $templates): \Illuminate\Support\Collection
+    {
+        $deconts = $templates->filter(fn ($t) => in_array($t->type, self::DECONT_TYPES, true));
+        if ($deconts->isEmpty()) {
+            return $templates;
+        }
+
+        $wanted = static::eventCommissionMode($event) === 'added_on_top' ? 'decont_ontop' : 'decont_inclus';
+        $chosen = $deconts->firstWhere('type', $wanted)
+            ?? $deconts->firstWhere('type', 'decont')
+            ?? $deconts->first();
+        $chosen->name = 'Decont';
+
+        return $templates
+            ->reject(fn ($t) => in_array($t->type, self::DECONT_TYPES, true) && $t->id !== $chosen->id)
+            ->values();
+    }
+
     /** @var array<int, float> */
     private static array $fiscalPriceCache = [];
 

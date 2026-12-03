@@ -5025,6 +5025,7 @@ class EventResource extends Resource
                                             })
                                             ->where('type', '!=', 'organizer_contract')
                                             ->get();
+                                        $templates = MarketplaceTaxTemplate::collapseDecontTemplates($record, $templates);
 
                                         $generatedTemplateIds = \App\Models\EventGeneratedDocument::where('event_id', $record->id)
                                             ->pluck('marketplace_tax_template_id')
@@ -5033,8 +5034,14 @@ class EventResource extends Resource
                                             ->pluck('document_type')
                                             ->toArray();
 
+                                        $hasDecont = (bool) array_intersect($organizerDocTypes, $decontTypes)
+                                            || $templates->isNotEmpty() && \App\Models\EventGeneratedDocument::where('event_id', $record->id)
+                                                ->whereHas('template', fn ($q) => $q->whereIn('type', $decontTypes))
+                                                ->exists();
+
                                         $available = 0;
                                         foreach ($templates as $template) {
+                                            if (in_array($template->type, $decontTypes, true) && $hasDecont) continue;
                                             if (in_array($template->id, $generatedTemplateIds)) continue;
                                             if (in_array($template->type, $organizerDocTypes)) continue;
                                             // Decont templates require sales
