@@ -36,6 +36,8 @@ html.ep-motion .fi-tabs-item > .fi-icon {
     transition: color var(--ep-press) var(--ep-ease-out);
 }
 html.ep-motion .fi-tabs.ep-has-ind { position: relative; }
+/* tab-urile din formulare sunt sticky; relative + top le împingea peste conținut */
+html.ep-motion .fi-sc-tabs > nav.fi-tabs.ep-has-ind { position: sticky; }
 html.ep-motion .ep-tab-ind {
     position: absolute;
     left: 0;
