@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Order;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class ExpirePendingOrdersCommand extends Command
@@ -54,6 +55,23 @@ class ExpirePendingOrdersCommand extends Command
      * leave the order in a half-reconciled state.
      */
     protected function expireOrder(Order $order): void
+    {
+        // Same row lock as the payment callback: a confirmation that lands while we run either
+        // claimed the order first (expiry pushed out, we skip it) or finds it expired and refunds.
+        DB::transaction(function () use ($order) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->first();
+            if (!$locked
+                || $locked->status !== 'pending'
+                || in_array($locked->payment_status, ['paid', 'refunded'], true)
+                || !$locked->expires_at
+                || $locked->expires_at->gte(now())) {
+                return;
+            }
+            $this->expireLocked($locked);
+        });
+    }
+
+    protected function expireLocked(Order $order): void
     {
         // 1. Release seats first — if this throws, the order keeps status=pending
         //    and the next cron run retries instead of getting "stuck" expired.

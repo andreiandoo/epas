@@ -355,7 +355,7 @@ Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiun
 - [x] G1 Comanda cu emailul altcuiva rescria numele/telefonul contului și seta parola dacă lipsea; la fel înregistrarea pe emailul unui oaspete (seta parola și loga pe loc). Acum: datele se schimbă doar de clientul logat (altfel se completează doar câmpurile goale), parola unui cont existent se setează doar din linkul trimis pe email.
 - [ ] G2 Prețul pe dată (spectacole) nu e folosit de server: clientul plătește alt preț decât vede.
 - [ ] G3 Codul de reducere invalid la plată e scos fără mesaj; totalul nu e comparat înainte de Netopia.
-- [ ] G4 Plata confirmată după expirare: locuri vândute de două ori, sold card cadou folosit de două ori.
+- [x] G4 Plata confirmată după expirare: locuri vândute de două ori, sold card cadou folosit de două ori. Rezolvat în trei straturi: fereastră de plată 120 min pentru toate comenzile (config/payments.php), plata sosită după expirare nu mai reactivează comanda ci se rambursează automat + email client + alertă admin, iar callback-ul și orders:expire-pending lucrează sub același lock pe rând. Reparare istoric: tickets:audit-quota-sold, seating:fix-orphaned-available-seats, orders:clear-paid-stock-release (dry-run implicit). Rămas de decis: refuzul de plată eliberează imediat sau abia la final de fereastră.
 - [ ] G5 Taxa de retur și taxa cardului cultural luate din browser.
 - [ ] G6 Plata nu verifică cine deține locurile.
 - [ ] G7 Expirarea unei comenzi vechi poate șterge rezervarea nouă a altui client.

@@ -164,13 +164,15 @@ class PaymentController extends BaseController
                 'meta' => $existingMeta,
             ]);
 
-            // Customer is now being handed off to the payment processor.
-            // Extend seat holds + order expiry by 30 minutes so the seats
-            // don't get auto-released while the user is fighting with 3DS
-            // SMS, Apple Pay biometrics, or a slow bank gateway. This
-            // window only kicks in once we hand off — never for orders
-            // that were created but never proceeded to payment.
-            $paymentInProgressWindow = now()->addMinutes(45); // 15 (initial) + 30 (extension)
+            // Customer is now being handed off to the payment processor. The order, its stock and
+            // its seats stay reserved for the whole payment window (config payments.payment_window_minutes)
+            // so a payment cannot land on an order that already expired. Before it was 45 minutes
+            // and only for seated orders: 416 payments arrived after the order had expired.
+            // Only once we hand off, never for orders that were created but never sent to payment.
+            $paymentInProgressWindow = now()->addMinutes(max(15, (int) config('payments.payment_window_minutes', 120)));
+            if (!$order->expires_at || $order->expires_at->lt($paymentInProgressWindow)) {
+                $order->update(['expires_at' => $paymentInProgressWindow]);
+            }
             $seatedItems = is_array($order->meta) ? ($order->meta['seated_items'] ?? []) : [];
             if (!empty($seatedItems)) {
                 $extendedSeatCount = 0;
@@ -183,7 +185,6 @@ class PaymentController extends BaseController
                         ->whereIn('seat_uid', $seatedItem['seat_uids'])
                         ->update(['expires_at' => $paymentInProgressWindow]);
                 }
-                $order->update(['expires_at' => $paymentInProgressWindow]);
                 Log::channel('marketplace')->info('Payment initiate: extended seat holds for payment-in-progress window', [
                     'order_id' => $order->id,
                     'extended_until' => $paymentInProgressWindow->toIso8601String(),
@@ -280,7 +281,7 @@ class PaymentController extends BaseController
 
         // Clientul pleacă acum la procesator: comanda nu trebuie să expire cât
         // timp el completează datele cardului / 3DS.
-        $paymentWindow = now()->addMinutes(45);
+        $paymentWindow = now()->addMinutes(max(15, (int) config('payments.payment_window_minutes', 120)));
         $order->update([
             'expires_at' => ($order->expires_at && $order->expires_at->lt($paymentWindow)) ? $paymentWindow : $order->expires_at,
             'payment_error' => null,
@@ -429,6 +430,32 @@ class PaymentController extends BaseController
                         'order_id' => $order->id,
                         'order_number' => $order->order_number,
                     ]);
+                    return $this->netopiaResponse(0);
+                }
+
+                // The order is no longer reserved (expired / cancelled, stock and seats given back):
+                // its tickets must not come back to life on someone else's seat or on sold-out stock.
+                // The payment is refunded automatically and the customer is told; never revalidated.
+                // Checked under the same row lock orders:expire-pending takes, and the order is claimed
+                // (expiry pushed out) in that lock, so the expiry run can't release it mid-activation.
+                $late = DB::transaction(function () use ($order) {
+                    $locked = Order::whereKey($order->id)->lockForUpdate()->first();
+                    if (!$locked) {
+                        return null;
+                    }
+                    if (in_array($locked->status, ['expired', 'cancelled'], true)
+                        || !empty(($locked->meta ?? [])['stock_released_at'])) {
+                        return $locked;
+                    }
+                    $claimUntil = now()->addMinutes(30);
+                    if (!$locked->expires_at || $locked->expires_at->lt($claimUntil)) {
+                        $locked->expires_at = $claimUntil;
+                        $locked->saveQuietly();
+                    }
+                    return null;
+                });
+                if ($late) {
+                    $this->refundLatePayment($late, $processor, $result, $callbackOrderId ?? null);
                     return $this->netopiaResponse(0);
                 }
 
@@ -736,6 +763,85 @@ class PaymentController extends BaseController
     /**
      * Check payment status for an order
      */
+    /**
+     * A processor confirmed a payment for an order that had already expired (its seats and stock
+     * were given back). The tickets are not issued: the whole amount is refunded through the same
+     * processor, the customer gets an email, the marketplace gets an alert, and a failed refund is
+     * left flagged for a manual one. Runs at most once per order (meta.late_payment).
+     */
+    protected function refundLatePayment(Order $order, $processor, array $result, ?string $callbackOrderId): void
+    {
+        $meta = is_array($order->meta) ? $order->meta : [];
+        if (!empty($meta['late_payment'])) {
+            return; // processor retry of the same confirmation
+        }
+
+        $reference = $callbackOrderId ?: ($order->payment_reference ?: $order->order_number);
+        $amount = round((float) $order->total, 2);
+        $refund = ['success' => false, 'error' => 'not attempted'];
+        try {
+            $refund = $processor->refundPayment((string) $reference, $amount, 'Plata a sosit după expirarea rezervării');
+        } catch (\Throwable $e) {
+            $refund = ['success' => false, 'error' => $e->getMessage()];
+        }
+        $refunded = (bool) ($refund['success'] ?? false);
+
+        $meta['late_payment'] = [
+            'received_at' => now()->toIso8601String(),
+            'transaction_id' => $result['transaction_id'] ?? $result['payment_id'] ?? null,
+            'amount' => $amount,
+            'reference' => $reference,
+            'refunded' => $refunded,
+            'refund_id' => $refund['refund_id'] ?? null,
+            'refund_error' => $refunded ? null : ($refund['error'] ?? 'unknown'),
+            'needs_manual_refund' => ! $refunded,
+        ];
+        $order->meta = $meta;
+        if ($refunded) {
+            $order->payment_status = 'refunded';
+        }
+        // Quietly: the order stays expired; no ticket, stock, purchase-tracking or invoice side effects.
+        $order->saveQuietly();
+
+        $log = [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'status' => $order->status,
+            'amount' => $amount,
+            'refunded' => $refunded,
+            'refund_error' => $meta['late_payment']['refund_error'],
+        ];
+        if ($refunded) {
+            Log::channel('marketplace')->warning('Late payment on an expired order: refunded automatically', $log);
+        } else {
+            Log::channel('marketplace')->error('Late payment on an expired order: AUTOMATIC REFUND FAILED, refund manually', $log);
+        }
+
+        try {
+            (new \App\Services\Orders\LatePaymentRefundEmail())->send($order, $refunded);
+        } catch (\Throwable $e) {
+            Log::channel('marketplace')->warning('Late payment email failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+        }
+
+        try {
+            $client = $order->marketplaceClient;
+            if ($client) {
+                $what = $refunded ? 'a fost rambursată automat' : 'NU s-a putut rambursa automat: fă rambursarea manual din Netopia';
+                (new \App\Services\MarketplaceEmailService($client))->sendAdminNotification(
+                    slug: 'admin_late_payment',
+                    settingKey: 'orders_email',
+                    variables: ['order_number' => $order->order_number, 'amount' => $amount],
+                    fallbackSubject: 'Plată sosită după expirare: ' . $order->order_number,
+                    fallbackHtml: '<p>Plata de <b>' . number_format($amount, 2, ',', '.') . ' lei</b> pentru comanda <b>'
+                        . e($order->order_number) . '</b> a sosit după ce rezervarea expirase. Biletele nu au fost emise; plata '
+                        . $what . '.</p>',
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::channel('marketplace')->warning('Late payment admin alert failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+        }
+    }
+
     public function status(Request $request, int $orderId): JsonResponse
     {
         $client = $this->requireClient($request);
