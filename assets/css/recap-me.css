@@ -166,4 +166,6 @@
 body.rx { background: #07080B !important; color: #fff; }
 .rx .nw { white-space: nowrap; }
 .rx-gate .rx-logo { height: 56px; }
-.rx-top__logo img { height: 30px; }
+.rx-top__logo img { height: 44px; }
+@media (max-width: 899px) { .rx-top__logo img { height: 36px; } }
+.rx-note:empty, .rp-note:empty { display: none; }

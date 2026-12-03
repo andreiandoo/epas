@@ -31,7 +31,7 @@ $cssBundle = 'static';
 $headExtra = '<link rel="stylesheet" href="' . asset('assets/css/recap.css') . '">'
     . '<link rel="stylesheet" href="' . asset('assets/css/recap-me.css') . '">';
 $bodyClass = 'rx';
-$models = ['A' => 'Povestea anului', 'B' => 'Bonul anului', 'C' => 'Afișul meu', 'D' => 'Pașaportul meu'];
+$models = ['A' => 'Povestea mea', 'B' => 'Contabil eveniment', 'C' => 'Festivalul meu', 'D' => 'Oriunde, spectator'];
 
 // head.php scrie singur <html>, <head> și <body class="$bodyClass">
 include 'includes/head.php';
@@ -68,7 +68,7 @@ include 'includes/head.php';
             <div class="rx-panel__in">
                 <span class="rx-grab" aria-hidden="true"></span>
                 <p class="rx-k">Asta a fost <?= $year ?></p>
-                <h2 class="rx-h2" id="rx-panel-title">Alege cum îl arăți</h2>
+                <h2 class="rx-h2" id="rx-panel-title">Ce model te reprezintă?</h2>
 
                 <div class="rx-models" role="radiogroup" aria-label="Modelul recap-ului">
                     <?php foreach ($models as $m => $label): ?>
@@ -98,7 +98,7 @@ include 'includes/head.php';
                         </button>
                     </div>
                 </div>
-                <p class="rx-note" id="rx-note" aria-live="polite">Cine deschide linkul vede povestea animată, cu muzică.</p>
+                <p class="rx-note" id="rx-note" aria-live="polite"></p>
                 <p class="rx-soon">Video-ul pentru story-ul de Instagram vine în curând.</p>
 
                 <div class="rx-foot">

@@ -87,3 +87,4 @@ body.rv { --g1: #C41E3A; --g2: #8B1728; --ease: cubic-bezier(.22, 1, .36, 1); di
   .rv-inv { width: 100%; max-width: 520px; padding: 24px 20px; }
   .rv-inv__h { font-size: 28px; }
 }
+.rp-note:empty { display: none; }
