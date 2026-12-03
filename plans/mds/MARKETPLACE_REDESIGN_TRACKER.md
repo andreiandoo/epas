@@ -342,3 +342,10 @@ Paginile contului de client AmBilet, refăcute după macheta aprobată pe 02.12 
 - Reparat Analytics: fiecare comandă numărată o dată pe surse (evenimentul purchase se înregistra de mai multe ori), la sursa primei achiziții; încasările din prognoză erau adunate ca text (0 RON); prognoza se oprește la data evenimentului; zilele până la eveniment calendaristice; date, numere și texte în limba panoului; inițiala sursei în loc de emoji.
 - [x] Analytics: steagurile (top locații, fereastra globului, fișa cumpărătorului) înlocuite cu codul țării; top locații numără o comandă o dată (era fiecare înregistrare purchase, afișată ca „bilete”); statusul evenimentului tradus („On Sale”).
 - [x] Analytics: „Reîmprospătează” nu golea cache-ul (cheile din invalidateCache nu aveau sufixul de canal), deci arăta aceleași cifre 5 minute; acum golește toate perioadele și canalele.
+
+### Ambilet: drumul de cumpărare pe mobil (2026-12-03), găsite, nereparate
+Găsite la inventarul pentru macheta paginii de eveniment pe mobil (verificarea: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md`).
+- [ ] Bannerul „Ai locuri rezervate în coș” de pe pagina de eveniment trimite la `/checkout`, nu la `/finalizare` (`assets/js/pages/event-single.js` ~6285).
+- [ ] Beneficiari: câmpurile sunt marcate obligatorii (*), dar nu se validează; dacă rămân goale se pun în tăcere datele cumpărătorului (`assets/js/pages/checkout-page.js` 1078-1116).
+- [ ] Card cultural: textele care explică taxa de administrare de 4% și redirecționarea există (`includes/cart-locale.php` 138-140), dar nu sunt afișate în checkout; clientul vede taxa doar ca rând în sumar.
+- [ ] Codul de reducere se poate introduce doar în pagina /cos; cine merge din coșul din antet („Finalizează comanda”) direct la plată nu vede câmpul.
