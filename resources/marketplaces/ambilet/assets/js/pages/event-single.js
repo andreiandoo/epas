@@ -3208,6 +3208,10 @@ const EventPage = {
         var self = this;
 
         // Hard gate: block checkout entirely on a non-purchasable event.
+        if (this.event && this.event.door_sales_only) {
+            this.flashNotice('Biletele pentru acest eveniment se vând doar la intrare.');
+            return;
+        }
         var blocked = this.purchaseBlockedLabel();
         if (blocked) {
             this.flashNotice(blocked === 'Sold Out'
@@ -4455,6 +4459,10 @@ const EventPage = {
         // This is the authoritative block — it covers every entry point
         // (mobile sticky bar, ticket cards, checkout button) regardless of
         // how the per-ticket availability was computed.
+        if (this.event && this.event.door_sales_only) {
+            this.flashNotice('Biletele pentru acest eveniment se vând doar la intrare.');
+            return;
+        }
         var blocked = this.purchaseBlockedLabel();
         if (blocked) {
             this.flashNotice(blocked === 'Sold Out'

@@ -366,6 +366,6 @@ Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiun
   - Rezolvat: comanda trimisă la plată e ținută în localStorage (AmbiletPendingPayment, 2h); /finalizare cu coș gol oferă „Continuă plata” dacă comanda e încă pending; pagina de comandă neplătită (anulat=1) are „Continuă plata” în locul lui „Încearcă din nou”; /finalizare și /multumim se reîncarcă la revenirea din cache.
 - [ ] G10 „Folosește abonamentul” lasă în coș bilete plătibile.
 - [ ] G11 Eveniment amânat cu dată nouă nu se poate cumpăra.
-- [ ] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon.
+- [x] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon. Rezolvat: butonul mobil nu mai deschide harta, openSeatSelection/handleCheckout refuză evenimentele doar la intrare; core refuză rezervarea locurilor (cart) și comanda (checkout) pentru door_sales_only, POS-ul are endpoint separat.
 - [ ] G13 Folosirea codurilor de reducere nu se anulează la comenzi neplătite.
 - [~] G14 infirmată la a doua verificare: serverul face o singură comandă pentru tot coșul.

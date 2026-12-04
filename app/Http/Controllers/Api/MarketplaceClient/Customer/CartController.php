@@ -66,6 +66,11 @@ class CartController extends BaseController
             return $this->error('Event not found or not available', 404);
         }
 
+        // "Doar la intrare": nothing is sold or reserved online (preview/test carts excepted).
+        if (!empty($event->door_sales_only) && !$allowUnpublished) {
+            return $this->error('Biletele pentru acest eveniment se vând doar la intrare.', 409);
+        }
+
         // Validate ticket type
         $ticketType = $this->findTicketType($event->id, $validated['ticket_type_id']);
 
@@ -182,6 +187,11 @@ class CartController extends BaseController
 
         if (!$event) {
             return $this->error('Event not found or not available', 404);
+        }
+
+        // "Doar la intrare": nothing is sold or reserved online (preview/test carts excepted).
+        if (!empty($event->door_sales_only) && !$allowUnpublished) {
+            return $this->error('Biletele pentru acest eveniment se vând doar la intrare.', 409);
         }
 
         // Validate ticket type

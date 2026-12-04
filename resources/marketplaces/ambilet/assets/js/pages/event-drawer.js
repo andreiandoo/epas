@@ -198,7 +198,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const mobileBtnText = mobileBtn?.querySelector('button span:not(#mobileMinPrice)');
             if (mobileBtn) {
                 // Check if event has seating
-                const hasSeating = EventPage.seatingLayout && EventPage.ticketTypes.some(t => t.has_seating);
+                const hasSeating = EventPage.seatingLayout && EventPage.ticketTypes.some(t => t.has_seating)
+                    && !(EventPage.event && EventPage.event.door_sales_only);
 
                 // Update button text for seating events
                 if (hasSeating && mobileBtnText) {

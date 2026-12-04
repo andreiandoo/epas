@@ -2485,6 +2485,13 @@ class CheckoutController extends BaseController
                 continue;
             }
 
+            // "Doar la intrare": tickets are sold at the door only (the organizer's POS goes
+            // through its own endpoint), so the online checkout refuses them whatever the page shows.
+            if (!empty($ticketType->event->door_sales_only) && !$isTestOrder) {
+                $errors[$key] = 'Biletele pentru acest eveniment se vând doar la intrare.';
+                continue;
+            }
+
             $ownAvailable = ($ticketType->quota_total === null || $ticketType->quota_total < 0)
                 ? PHP_INT_MAX
                 : max(0, $ticketType->quota_total - ($ticketType->quota_sold ?? 0));
