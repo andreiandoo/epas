@@ -870,6 +870,19 @@ class CheckoutController extends BaseController
                 }
             }
 
+            // The seats must be this customer's: not on another live order, held for this
+            // order (re-held if the map hold ran out and nobody took them).
+            if (!empty($seatedItemsMeta)) {
+                $seatClaimError = $this->claimSeatsForOrder($seatedItemsMeta, $this->getSessionId($request), (int) $customer->id, $client->id);
+                if ($seatClaimError !== null) {
+                    DB::rollBack();
+                    return $this->error($seatClaimError, 400, [
+                        'code' => 'seats_taken',
+                        'reasons' => [$seatClaimError],
+                    ]);
+                }
+            }
+
             // Apply discount from promo code
             $discount = 0;
             $promoCode = null;
@@ -2604,6 +2617,127 @@ class CheckoutController extends BaseController
         $name = trim((string) $name);
 
         return $name !== '' ? $name : 'bilet';
+    }
+
+    /**
+     * Inside the checkout transaction: the seats go to this order only if nobody else has them.
+     * Refused when a seat is sold/blocked or on another customer's live pending order. A seat
+     * whose map hold ran out (available again, or still 'held' with no live hold) is held again
+     * for this session. A live hold of another visitor is logged, refused only in enforce mode.
+     * Returns the customer-facing message, or null when every seat is now held for this order.
+     */
+    protected function claimSeatsForOrder(array $seatedItems, string $sessionId, int $customerId, int $clientId): ?string
+    {
+        $enforceOwner = config('payments.seat_owner_check', 'log') === 'enforce';
+        $label = function ($s) {
+            $parts = array_filter([
+                $s->section_name ? (string) $s->section_name : null,
+                $s->row_label ? 'rând ' . $s->row_label : null,
+                $s->seat_label ? 'loc ' . $s->seat_label : null,
+            ]);
+            return $parts ? implode(' ', $parts) : $s->seat_uid;
+        };
+
+        foreach ($seatedItems as $item) {
+            $seatingId = (int) ($item['event_seating_id'] ?? 0);
+            $uids = array_values(array_unique(array_filter((array) ($item['seat_uids'] ?? []))));
+            if (!$seatingId || !$uids) {
+                continue;
+            }
+
+            $seats = \App\Models\Seating\EventSeat::query()
+                ->where('event_seating_id', $seatingId)
+                ->whereIn('seat_uid', $uids)
+                ->lockForUpdate()
+                ->get(['id', 'seat_uid', 'seat_label', 'row_label', 'section_name', 'status']);
+
+            if ($seats->count() < count($uids)) {
+                return 'Unele locuri alese nu mai există pe hartă. Te rugăm să alegi din nou locurile.';
+            }
+
+            $taken = $seats->whereIn('status', ['sold', 'blocked', 'disabled']);
+            if ($taken->isNotEmpty()) {
+                return 'Locurile alese (' . $taken->map($label)->implode(', ') . ') nu mai sunt disponibile, au fost ocupate între timp. Te rugăm să alegi alte locuri.';
+            }
+
+            // Another customer's order that can still be paid
+            $otherOrders = Order::query()
+                ->where('status', 'pending')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->where(fn ($q) => $q->whereNull('marketplace_customer_id')->orWhere('marketplace_customer_id', '!=', $customerId))
+                ->whereHas('tickets', fn ($q) => $q->whereIn('seat_uid', $uids)->where('status', 'pending'))
+                ->get(['id', 'order_number', 'meta']);
+            $onOtherOrder = [];
+            foreach ($otherOrders as $other) {
+                foreach ((array) ($other->meta['seated_items'] ?? []) as $si) {
+                    if ((int) ($si['event_seating_id'] ?? 0) === $seatingId) {
+                        $onOtherOrder = array_merge($onOtherOrder, array_intersect($uids, (array) ($si['seat_uids'] ?? [])));
+                    }
+                }
+            }
+            if ($onOtherOrder) {
+                Log::channel('marketplace')->warning('Checkout: seats on another pending order', [
+                    'client_id' => $clientId,
+                    'customer_id' => $customerId,
+                    'event_seating_id' => $seatingId,
+                    'seat_uids' => array_values(array_unique($onOtherOrder)),
+                    'other_orders' => $otherOrders->pluck('order_number')->all(),
+                ]);
+                $names = $seats->whereIn('seat_uid', $onOtherOrder)->map($label)->implode(', ');
+                return "Locurile alese ({$names}) sunt rezervate de altă persoană, care e în curs de plată. Te rugăm să alegi alte locuri.";
+            }
+
+            $liveHolds = \App\Models\Seating\SeatHold::query()
+                ->where('event_seating_id', $seatingId)
+                ->whereIn('seat_uid', $uids)
+                ->where('expires_at', '>', now())
+                ->get(['seat_uid', 'session_uid']);
+            $foreign = $liveHolds->where('session_uid', '!=', $sessionId)->pluck('seat_uid')->unique()->values()->all();
+            $foreign = array_values(array_diff($foreign, $liveHolds->where('session_uid', $sessionId)->pluck('seat_uid')->all()));
+            if ($foreign) {
+                Log::channel('marketplace')->warning('Checkout: seats held by another session', [
+                    'client_id' => $clientId,
+                    'customer_id' => $customerId,
+                    'event_seating_id' => $seatingId,
+                    'seat_uids' => $foreign,
+                    'enforced' => $enforceOwner,
+                ]);
+                if ($enforceOwner) {
+                    $names = $seats->whereIn('seat_uid', $foreign)->map($label)->implode(', ');
+                    return "Locurile alese ({$names}) sunt rezervate în coșul altei persoane. Te rugăm să alegi alte locuri.";
+                }
+            }
+
+            // Hold ran out: hold the seat again for this order
+            $withLiveHold = $liveHolds->pluck('seat_uid')->all();
+            $toHold = $seats->filter(fn ($s) => !in_array($s->seat_uid, $withLiveHold, true));
+            if ($toHold->isNotEmpty()) {
+                \App\Models\Seating\EventSeat::query()
+                    ->whereIn('id', $toHold->pluck('id'))
+                    ->where('status', 'available')
+                    ->update(['status' => 'held', 'version' => DB::raw('version + 1'), 'last_change_at' => now()]);
+                \App\Models\Seating\SeatHold::query()
+                    ->where('event_seating_id', $seatingId)
+                    ->whereIn('seat_uid', $toHold->pluck('seat_uid'))
+                    ->where('expires_at', '<=', now())
+                    ->delete();
+                foreach ($toHold as $s) {
+                    \App\Models\Seating\SeatHold::create([
+                        'event_seating_id' => $seatingId,
+                        'seat_uid' => $s->seat_uid,
+                        'session_uid' => $sessionId,
+                        'expires_at' => now()->addMinutes(15),
+                    ]);
+                }
+                Log::channel('marketplace')->info('Checkout: re-held seats whose hold had run out', [
+                    'client_id' => $clientId,
+                    'event_seating_id' => $seatingId,
+                    'seat_uids' => $toHold->pluck('seat_uid')->values()->all(),
+                ]);
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -14,4 +14,11 @@ return [
     | logs any difference from the server's own figure; 'enforce' charges the server's figure.
     */
     'server_fees' => env('CHECKOUT_SERVER_FEES', 'log'),
+
+    /*
+    | Seats another visitor holds in their cart (map hold, no order yet) at checkout: 'log' lets
+    | the order through and logs it, 'enforce' refuses it. Seats on someone else's pending order
+    | are always refused.
+    */
+    'seat_owner_check' => env('CHECKOUT_SEAT_OWNER', 'log'),
 ];
