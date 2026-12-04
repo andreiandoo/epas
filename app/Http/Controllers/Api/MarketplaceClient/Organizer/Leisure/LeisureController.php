@@ -5940,8 +5940,16 @@ class LeisureController extends BaseController
         // Settlement balance (compensare):
         //  AmBilet owes venue    = online net (collected online, minus its cut)
         //  Venue owes AmBilet    = POS commission (venue kept the cash/card)
+        //  plus the VAT on all the commission, paid on the organizer invoice
+        $vatWin = \App\Services\Marketplace\LeisureCommissionVat::window($eventModel, $from, $to);
+        $vatRate = (float) ($vatWin['rate'] ?? 0);
+        $taxed = \App\Services\Marketplace\LeisureCommissionVat::taxableBreakdowns($svc, $eventModel, $from, $to, $online, $pos);
+        $commVat = $taxed === null ? 0.0 : \App\Services\Marketplace\LeisureCommissionVat::vat(
+            round((float) $taxed[0]['total_commission'] + (float) $taxed[1]['total_commission'], 2),
+            $vatRate
+        );
         $ambiletOwes = $netOnline;
-        $venueOwes   = $commPos;
+        $venueOwes   = round($commPos + $commVat, 2);
         $net = round($ambiletOwes - $venueOwes, 2);
 
         // Breakdown per societate emitenta (SC1 primary / SC2 secondary).
@@ -5950,7 +5958,7 @@ class LeisureController extends BaseController
         $eventOrganizer = $eventModel->marketplace_organizer_id
             ? MarketplaceOrganizer::find($eventModel->marketplace_organizer_id)
             : $organizer;
-        $issuerBreakdown = $this->buildSettlementIssuerBreakdown($online, $pos, $eventOrganizer);
+        $issuerBreakdown = $this->buildSettlementIssuerBreakdown($online, $pos, $eventOrganizer, $taxed, $vatRate);
 
         return $this->success([
             'period'    => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
@@ -5969,6 +5977,7 @@ class LeisureController extends BaseController
             'balance'   => [
                 'ambilet_owes_venue' => $ambiletOwes,
                 'venue_owes_ambilet' => $venueOwes,
+                'commission_vat'     => $commVat,
                 'net'                => $net,
                 'direction'          => $net > 0 ? 'ambilet_to_venue' : ($net < 0 ? 'venue_to_ambilet' : 'settled'),
                 'amount'             => abs($net),
@@ -6004,7 +6013,7 @@ class LeisureController extends BaseController
         $daysCount = max(1, (int) $projectStart->diffInDays($now->copy()->startOfDay()) + 1);
 
         // Cache 10 min (recalculare completa e scumpa - agregare pe 30+ zile)
-        $cacheKey = "leisure_settlement_cumulative_v1_{$eventModel->id}_" . $now->format('Y-m-d-H');
+        $cacheKey = "leisure_settlement_cumulative_v2_{$eventModel->id}_" . $now->format('Y-m-d-H');
         $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
         if ($cached !== null) return $this->success($cached);
 
@@ -6019,7 +6028,9 @@ class LeisureController extends BaseController
         $eventOrganizer = $eventModel->marketplace_organizer_id
             ? MarketplaceOrganizer::find($eventModel->marketplace_organizer_id)
             : $organizer;
-        $issuerBreakdown = $this->buildSettlementIssuerBreakdown($online, $pos, $eventOrganizer);
+        $vatWin = \App\Services\Marketplace\LeisureCommissionVat::window($eventModel, $projectStart, $now);
+        $taxed = \App\Services\Marketplace\LeisureCommissionVat::taxableBreakdowns($svc, $eventModel, $projectStart, $now, $online, $pos);
+        $issuerBreakdown = $this->buildSettlementIssuerBreakdown($online, $pos, $eventOrganizer, $taxed, (float) ($vatWin['rate'] ?? 0));
 
         $payload = [
             'from' => $projectStart->toDateString(),
@@ -6045,14 +6056,16 @@ class LeisureController extends BaseController
      * ale SalesBreakdownService. Pentru fiecare societate calculeaza vanzari online +
      * comisioane online + vanzari POS + comisioane POS + valoare compensare.
      *
-     * Compensare = vanzari_online - (comisioane_online + comisioane_pos)
-     *   → Locatia primeste net-ul online din care se scad TOATE comisioanele.
+     * Compensare = vanzari_online - (comisioane_online + comisioane_pos) - TVA comision
+     *   → Locatia primeste net-ul online din care se scad TOATE comisioanele, plus
+     *     TVA-ul pe ele (le plateste pe factura organizator, cu TVA). $taxed = breakdown-urile
+     *     [online, pos] ale partii taxate din perioada (null = fara TVA).
      *
      * Pentru pachete Mix (issuing_company='mix'), distribuim revenue + commission
      * proportional pe issuers componenti conform meta.package_outputs. Consistent
      * cu logica din raport().
      */
-    private function buildSettlementIssuerBreakdown(array $onlineBd, array $posBd, ?MarketplaceOrganizer $eventOrganizer): array
+    private function buildSettlementIssuerBreakdown(array $onlineBd, array $posBd, ?MarketplaceOrganizer $eventOrganizer, ?array $taxed = null, float $vatRate = 0.0): array
     {
         $primaryName = $eventOrganizer?->company_name ?: 'SC1';
         $secondaryName = $eventOrganizer?->has_secondary_issuer ? ($eventOrganizer?->secondary_company_name ?: 'SC2') : null;
@@ -6101,7 +6114,7 @@ class LeisureController extends BaseController
             ],
         ];
 
-        $accumulate = function (array $perType, string $channel) use (&$out, $componentIssuerMap): void {
+        $accumulate = function (array $perType, string $channel, array &$target) use ($componentIssuerMap): void {
             foreach ($perType as $row) {
                 $gross = (float) ($row['gross'] ?? 0);
                 $comm = (float) ($row['commission_amount'] ?? 0);
@@ -6126,13 +6139,21 @@ class LeisureController extends BaseController
                     $ratio = $splitTotal > 0 ? $s['amount'] / $splitTotal : 0;
                     $portionRev = $gross * $ratio;
                     $portionCom = $comm * $ratio;
-                    $out[$s['issuer']][$channel . '_gross'] += $portionRev;
-                    $out[$s['issuer']][$channel . '_commission'] += $portionCom;
+                    $target[$s['issuer']][$channel . '_gross'] += $portionRev;
+                    $target[$s['issuer']][$channel . '_commission'] += $portionCom;
                 }
             }
         };
-        $accumulate($onlineBd['per_type'] ?? [], 'online');
-        $accumulate($posBd['per_type'] ?? [], 'pos');
+        $accumulate($onlineBd['per_type'] ?? [], 'online', $out);
+        $accumulate($posBd['per_type'] ?? [], 'pos', $out);
+
+        // Commission that carries VAT, per issuer (same split rules)
+        $zeroIssuer = ['online_gross' => 0.0, 'online_commission' => 0.0, 'pos_gross' => 0.0, 'pos_commission' => 0.0];
+        $taxOut = ['primary' => $zeroIssuer, 'secondary' => $zeroIssuer];
+        if ($taxed !== null && $vatRate > 0) {
+            $accumulate($taxed[0]['per_type'] ?? [], 'online', $taxOut);
+            $accumulate($taxed[1]['per_type'] ?? [], 'pos', $taxOut);
+        }
 
         // Compute compensation per issuer + round
         foreach (['primary', 'secondary'] as $k) {
@@ -6140,8 +6161,12 @@ class LeisureController extends BaseController
             $out[$k]['online_commission'] = round($out[$k]['online_commission'], 2);
             $out[$k]['pos_gross'] = round($out[$k]['pos_gross'], 2);
             $out[$k]['pos_commission'] = round($out[$k]['pos_commission'], 2);
-            // Compensare = vanzari_online - (comisioane_online + comisioane_pos)
-            $comp = $out[$k]['online_gross'] - $out[$k]['online_commission'] - $out[$k]['pos_commission'];
+            // Compensare = vanzari_online - (comisioane_online + comisioane_pos) - TVA comision
+            $out[$k]['commission_vat'] = \App\Services\Marketplace\LeisureCommissionVat::vat(
+                round($taxOut[$k]['online_commission'] + $taxOut[$k]['pos_commission'], 2),
+                $vatRate
+            );
+            $comp = $out[$k]['online_gross'] - $out[$k]['online_commission'] - $out[$k]['pos_commission'] - $out[$k]['commission_vat'];
             $out[$k]['compensation'] = round($comp, 2);
         }
 

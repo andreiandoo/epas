@@ -10,6 +10,7 @@ use App\Services\PerformanceSyncService;
 use App\Services\Seating\MarketplaceEventSeatingService;
 use App\Models\Seating\EventSeatingLayout;
 use App\Models\Leisure\LeisureSettlementPeriod;
+use App\Services\Marketplace\LeisureCommissionVat;
 use App\Services\Marketplace\SalesBreakdownService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -2454,9 +2455,9 @@ class EditEvent extends EditRecord
         //   net = 0  → settled by offset
         //   The venue pays all the commission (online + POS) on the organizer
         //   invoice, with VAT on top, so that VAT is part of what it owes.
-        $vatRate = $this->leisureCommissionVatRate($event, $to);
-        $taxable = $this->leisureTaxableCommission($svc, $event, $from, $to);
-        $commVat = $vatRate > 0 ? round(($taxable['primary'] + $taxable['secondary']) * $vatRate / 100, 2) : 0.0;
+        $vatRate = (float) (LeisureCommissionVat::window($event, $from, $to)['rate'] ?? 0.0);
+        $taxable = $this->leisureTaxableCommission($svc, $event, $from, $to, $online, $pos);
+        $commVat = LeisureCommissionVat::vat($taxable['primary'] + $taxable['secondary'], $vatRate);
         $ambiletOwesVenue = round($onlineRev - $onlineComm, 2);
         $venueOwesAmbilet = round($posComm + $commVat, 2);
         $compNet = round($ambiletOwesVenue - $venueOwesAmbilet, 2);
@@ -2541,7 +2542,7 @@ class EditEvent extends EditRecord
             // Same compensation formula as the event total, but scoped to
             // this issuer's slice — so operators see per-company subtotals
             // for the offset settlement.
-            $iVat = $vatRate > 0 ? round($taxable[$k] * $vatRate / 100, 2) : 0.0;
+            $iVat = LeisureCommissionVat::vat($taxable[$k], $vatRate);
             $iAmbilet = round($row['online_revenue'] - $row['online_commission'], 2);
             $iVenue = round($row['pos_commission'] + $iVat, 2);
             $row['commission_vat'] = $iVat;
@@ -2572,40 +2573,27 @@ class EditEvent extends EditRecord
         ];
     }
 
-    /** VAT rate on AmBilet's commission at the end of the period (0 before it became a VAT payer). */
-    protected function leisureCommissionVatRate(Event $event, Carbon $to): float
-    {
-        return (float) ($event->marketplaceClient?->vatRate($to) ?? 0.0);
-    }
-
     /**
      * Commission (online + POS) per issuing company that carries VAT, the same
-     * base the organizer invoice taxes: only sales made on/after the marketplace's
-     * VAT start date. Rounded per company, like each society's own invoice.
+     * base the organizer invoice taxes. Rounded per company, like each society's
+     * own invoice.
      *
      * @return array{primary: float, secondary: float}
      */
-    protected function leisureTaxableCommission(SalesBreakdownService $svc, Event $event, Carbon $from, Carbon $to): array
+    protected function leisureTaxableCommission(SalesBreakdownService $svc, Event $event, Carbon $from, Carbon $to, array $online, array $pos): array
     {
-        $zero = ['primary' => 0.0, 'secondary' => 0.0];
-        $client = $event->marketplaceClient;
-        if (!$client || $client->vatRate($to) <= 0) {
-            return $zero;
+        $out = ['primary' => 0.0, 'secondary' => 0.0];
+        $taxed = LeisureCommissionVat::taxableBreakdowns($svc, $event, $from, $to, $online, $pos);
+        if ($taxed === null) {
+            return $out;
         }
 
-        $since = $client->vatPayerSince();
-        $start = ($since && $since->greaterThan($from)) ? Carbon::instance($since->toDateTime()) : $from;
-
-        $online = $svc->build($event, $start, $to, excludePos: true, dateColumn: 'paid_at');
-        $pos = $svc->build($event, $start, $to, onlyPos: true, dateColumn: 'paid_at');
-        $rows = array_merge($online['per_type'] ?? [], $pos['per_type'] ?? []);
-
+        $rows = array_merge($taxed[0]['per_type'] ?? [], $taxed[1]['per_type'] ?? []);
         $ttIds = collect($rows)->pluck('ticket_type_id')->filter()->unique()->values()->all();
         $issuerMap = empty($ttIds)
             ? []
             : \App\Models\TicketType::whereIn('id', $ttIds)->pluck('issuing_company', 'id')->toArray();
 
-        $out = $zero;
         foreach ($rows as $row) {
             $bucket = ($issuerMap[(int) ($row['ticket_type_id'] ?? 0)] ?? null) === 'secondary' ? 'secondary' : 'primary';
             $out[$bucket] += (float) ($row['commission_amount'] ?? 0);

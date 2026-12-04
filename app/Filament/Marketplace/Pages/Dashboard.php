@@ -1830,8 +1830,15 @@ class Dashboard extends Page
                     $cash = round((float) (clone $posOrders)->whereRaw("meta->>'payment_method' = 'cash'")->sum('total'), 2);
                     $card = round((float) (clone $posOrders)->whereRaw("meta->>'payment_method' = 'card'")->sum('total'), 2);
                     // Compensare: AmBilet datoreaza net-ul online; locatia datoreaza comisionul POS
+                    // plus TVA-ul pe tot comisionul (il plateste pe factura organizator)
+                    $vatWin = \App\Services\Marketplace\LeisureCommissionVat::window($event, $sFrom, $sTo);
+                    $taxed = \App\Services\Marketplace\LeisureCommissionVat::taxableBreakdowns($svc, $event, $sFrom, $sTo, $sOnline, $sPos);
+                    $commVat = $taxed === null ? 0.0 : \App\Services\Marketplace\LeisureCommissionVat::vat(
+                        round((float) $taxed[0]['total_commission'] + (float) $taxed[1]['total_commission'], 2),
+                        (float) ($vatWin['rate'] ?? 0)
+                    );
                     $ambiletOwes = $nO;
-                    $venueOwes = $cP;
+                    $venueOwes = round($cP + $commVat, 2);
                     $net = round($ambiletOwes - $venueOwes, 2);
                     $settlement = [
                         'period_from' => $sFrom->toDateString(),
@@ -1841,6 +1848,7 @@ class Dashboard extends Page
                         'balance' => [
                             'ambilet_owes_venue' => $ambiletOwes,
                             'venue_owes_ambilet' => $venueOwes,
+                            'commission_vat' => $commVat,
                             'net' => $net,
                             'direction' => $net > 0 ? 'ambilet_to_venue' : ($net < 0 ? 'venue_to_ambilet' : 'settled'),
                             'amount' => abs($net),

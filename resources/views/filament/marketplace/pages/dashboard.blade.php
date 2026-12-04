@@ -906,7 +906,7 @@
                                 <span class="l">{{ __('Decontare (compensare) · perioada în derulare') }}</span>
                                 <span class="v">{{ $money($bal['amount']) }}</span>
                                 <span class="s">{{ $dirIcon }} {{ $dirLabel }} | {{ __('de achitat, prin compensare') }}</span>
-                                <span class="s">{{ __('AmBilet → Locație:') }} {{ $money($bal['ambilet_owes_venue']) }} | {{ __('Locație → AmBilet:') }} {{ $money($bal['venue_owes_ambilet']) }}</span>
+                                <span class="s">{{ __('AmBilet → Locație:') }} {{ $money($bal['ambilet_owes_venue']) }} | {{ __('Locație → AmBilet:') }} {{ $money($bal['venue_owes_ambilet']) }}@if(($bal['commission_vat'] ?? 0) > 0) ({{ __('incl. TVA comision') }} {{ $money($bal['commission_vat']) }})@endif</span>
                             </div>
                             @else
                             <div class="ep-mini"></div>

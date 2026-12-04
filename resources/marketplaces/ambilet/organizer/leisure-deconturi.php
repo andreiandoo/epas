@@ -589,8 +589,9 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                             <div class="flex justify-between text-xs"><span class="text-muted">Comisioane</span><strong class="text-amber-700 tabular-nums">${M(iss.pos_commission)}</strong></div>
                         </div>
                         <div class="pt-2 border-t-2 border-slate-300">
-                            <p class="text-[10px] uppercase font-bold text-slate-700">Compensare (vânzări online − comisioane totale)</p>
+                            <p class="text-[10px] uppercase font-bold text-slate-700">Compensare (vânzări online − comisioane totale − TVA comision)</p>
                             <p class="text-xl font-extrabold ${compClass} tabular-nums">${M(iss.compensation)}</p>
+                            ${(iss.commission_vat || 0) > 0 ? `<p class="text-[11px] text-muted">TVA comision scăzut: ${M(iss.commission_vat)}</p>` : ''}
                         </div>
                     </div>
                 </div>
@@ -625,7 +626,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 ${balanceBox}
             </div>
             <p class="mt-3 text-[11px] text-muted">
-                Compensare: AmBilet datorează locației netul online (<strong>${M(bal.ambilet_owes_venue)}</strong>), iar locația datorează AmBilet comisionul POS (<strong>${M(bal.venue_owes_ambilet)}</strong>).
+                Compensare: AmBilet datorează locației netul online (<strong>${M(bal.ambilet_owes_venue)}</strong>), iar locația datorează AmBilet comisionul POS${(bal.commission_vat || 0) > 0 ? ` plus TVA-ul pe toate comisioanele (${M(bal.commission_vat)})` : ''} (<strong>${M(bal.venue_owes_ambilet)}</strong>).
                 Soldul net = ${M(bal.ambilet_owes_venue)} − ${M(bal.venue_owes_ambilet)} = <strong>${M(bal.net)}</strong>.
             </p>
             ${issuerSection}`;
