@@ -2372,7 +2372,7 @@ class EditEvent extends EditRecord
             // v2 cache key bump: schema now includes `compensation` and
             // `by_issuer` blocks that the old cached rows don't have.
             $data = Cache::remember(
-                "leisure_decont_v2_{$event->id}_{$key}",
+                "leisure_decont_v3_{$event->id}_{$key}",
                 $isCurrent ? 300 : 86400,
                 fn () => $this->computeLeisureSettlementPeriod($svc, $event, $from, $to, $issuerLabels)
             );
@@ -2452,8 +2452,13 @@ class EditEvent extends EditRecord
         //   net > 0  → Ambilet transfers to venue
         //   net < 0  → venue transfers to Ambilet
         //   net = 0  → settled by offset
+        //   The venue pays all the commission (online + POS) on the organizer
+        //   invoice, with VAT on top, so that VAT is part of what it owes.
+        $vatRate = $this->leisureCommissionVatRate($event, $to);
+        $taxable = $this->leisureTaxableCommission($svc, $event, $from, $to);
+        $commVat = $vatRate > 0 ? round(($taxable['primary'] + $taxable['secondary']) * $vatRate / 100, 2) : 0.0;
         $ambiletOwesVenue = round($onlineRev - $onlineComm, 2);
-        $venueOwesAmbilet = round($posComm, 2);
+        $venueOwesAmbilet = round($posComm + $commVat, 2);
         $compNet = round($ambiletOwesVenue - $venueOwesAmbilet, 2);
         $compDirection = abs($compNet) < 0.005
             ? 'settled'
@@ -2461,6 +2466,7 @@ class EditEvent extends EditRecord
         $compensation = [
             'ambilet_owes_venue' => $ambiletOwesVenue,
             'venue_owes_ambilet' => $venueOwesAmbilet,
+            'commission_vat' => $commVat,
             'net' => $compNet,
             'direction' => $compDirection,
             'amount' => round(abs($compNet), 2),
@@ -2535,8 +2541,10 @@ class EditEvent extends EditRecord
             // Same compensation formula as the event total, but scoped to
             // this issuer's slice — so operators see per-company subtotals
             // for the offset settlement.
+            $iVat = $vatRate > 0 ? round($taxable[$k] * $vatRate / 100, 2) : 0.0;
             $iAmbilet = round($row['online_revenue'] - $row['online_commission'], 2);
-            $iVenue = round($row['pos_commission'], 2);
+            $iVenue = round($row['pos_commission'] + $iVat, 2);
+            $row['commission_vat'] = $iVat;
             $iNet = round($iAmbilet - $iVenue, 2);
             $row['ambilet_owes_venue'] = $iAmbilet;
             $row['venue_owes_ambilet'] = $iVenue;
@@ -2562,6 +2570,48 @@ class EditEvent extends EditRecord
             'by_issuer' => $byIssuer,
             'has_secondary_issuer' => $issuerLabels['secondary'] !== null,
         ];
+    }
+
+    /** VAT rate on AmBilet's commission at the end of the period (0 before it became a VAT payer). */
+    protected function leisureCommissionVatRate(Event $event, Carbon $to): float
+    {
+        return (float) ($event->marketplaceClient?->vatRate($to) ?? 0.0);
+    }
+
+    /**
+     * Commission (online + POS) per issuing company that carries VAT, the same
+     * base the organizer invoice taxes: only sales made on/after the marketplace's
+     * VAT start date. Rounded per company, like each society's own invoice.
+     *
+     * @return array{primary: float, secondary: float}
+     */
+    protected function leisureTaxableCommission(SalesBreakdownService $svc, Event $event, Carbon $from, Carbon $to): array
+    {
+        $zero = ['primary' => 0.0, 'secondary' => 0.0];
+        $client = $event->marketplaceClient;
+        if (!$client || $client->vatRate($to) <= 0) {
+            return $zero;
+        }
+
+        $since = $client->vatPayerSince();
+        $start = ($since && $since->greaterThan($from)) ? Carbon::instance($since->toDateTime()) : $from;
+
+        $online = $svc->build($event, $start, $to, excludePos: true, dateColumn: 'paid_at');
+        $pos = $svc->build($event, $start, $to, onlyPos: true, dateColumn: 'paid_at');
+        $rows = array_merge($online['per_type'] ?? [], $pos['per_type'] ?? []);
+
+        $ttIds = collect($rows)->pluck('ticket_type_id')->filter()->unique()->values()->all();
+        $issuerMap = empty($ttIds)
+            ? []
+            : \App\Models\TicketType::whereIn('id', $ttIds)->pluck('issuing_company', 'id')->toArray();
+
+        $out = $zero;
+        foreach ($rows as $row) {
+            $bucket = ($issuerMap[(int) ($row['ticket_type_id'] ?? 0)] ?? null) === 'secondary' ? 'secondary' : 'primary';
+            $out[$bucket] += (float) ($row['commission_amount'] ?? 0);
+        }
+
+        return ['primary' => round($out['primary'], 2), 'secondary' => round($out['secondary'], 2)];
     }
 
     /**

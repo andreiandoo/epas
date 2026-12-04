@@ -95,6 +95,9 @@
                                             <td class="py-2 pl-3 text-right font-medium tabular-nums {{ $rowColor }}">
                                                 {{ $fmt($amt) }}
                                                 @if ($amt > 0.005)<span class="ml-1 text-[10px] text-gray-500">{{ $rowLabel }}</span>@endif
+                                                @if (($row['commission_vat'] ?? 0) > 0.005)
+                                                    <div class="text-[10px] font-normal text-gray-400">{{ __('după TVA comision') }} {{ $fmt($row['commission_vat']) }}</div>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach
