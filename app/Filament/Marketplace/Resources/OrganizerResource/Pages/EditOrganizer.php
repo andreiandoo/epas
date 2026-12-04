@@ -12,6 +12,7 @@ class EditOrganizer extends EditRecord
 {
     use HasOrganizerChrome;
     use HasMarketplaceContext;
+    use \App\Filament\Marketplace\Concerns\DisablesBrowserAutofill;
 
     protected static string $resource = OrganizerResource::class;
 

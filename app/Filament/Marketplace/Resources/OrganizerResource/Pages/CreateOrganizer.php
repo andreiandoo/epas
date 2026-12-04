@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 class CreateOrganizer extends CreateRecord
 {
     use \App\Filament\Marketplace\Concerns\TranslatesPageLabels;
+    use \App\Filament\Marketplace\Concerns\DisablesBrowserAutofill;
 
     protected static string $resource = OrganizerResource::class;
 
