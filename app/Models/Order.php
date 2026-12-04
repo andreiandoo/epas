@@ -337,6 +337,7 @@ class Order extends Model
                     // - quota_sold). 'failed' was simply omitted here originally.
                     $order->tickets()->update(['status' => 'cancelled']);
                     $order->releaseSeatsAndRestoreStock();
+                    $order->releasePromoUsage();
                 } elseif ($newStatus === 'pending') {
                     $order->tickets()->update(['status' => 'pending']);
                 }
@@ -545,6 +546,58 @@ class Order extends Model
     }
 
     /**
+     * Give back the promo code use an unpaid order took at checkout (expired / failed / cancelled),
+     * so usage limits only count paid orders and the customer can use the code again on a retry.
+     * Once per order (meta.promo_released_at). Refunds keep the use: the discount was granted.
+     */
+    public function releasePromoUsage(): void
+    {
+        $meta = $this->meta ?? [];
+        $promo = $meta['promo_code'] ?? null;
+        if (!is_array($promo) || empty($promo['code']) || !empty($meta['promo_released_at'])) {
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($promo) {
+                $source = $promo['source'] ?? null;
+                if ($source === 'organizer' && !empty($promo['id'])) {
+                    $code = MarketplaceOrganizerPromoCode::whereKey($promo['id'])->lockForUpdate()->first();
+                    $deleted = \App\Models\MarketplacePromoCodeUsage::where('promo_code_id', $promo['id'])
+                        ->where('order_id', $this->id)->delete();
+                    if ($code && $deleted > 0 && (int) $code->usage_count > 0) {
+                        $code->usage_count = max(0, (int) $code->usage_count - $deleted);
+                        if ($code->status === 'exhausted' && (!$code->usage_limit || $code->usage_count < $code->usage_limit)) {
+                            $code->status = 'active';
+                        }
+                        $code->save();
+                    }
+                } elseif ($source === 'coupon' && !empty($promo['id'])) {
+                    $code = \App\Models\Coupon\CouponCode::whereKey($promo['id'])->lockForUpdate()->first();
+                    if ($code && (int) $code->current_uses > 0) {
+                        $code->current_uses = (int) $code->current_uses - 1;
+                        if ($code->status === 'exhausted' && (!$code->max_uses_total || $code->current_uses < $code->max_uses_total)) {
+                            $code->status = 'active';
+                        }
+                        $code->save();
+                    }
+                }
+                // Legacy marketplace promo codes (no model left) have no counter to give back.
+
+                $meta = $this->meta ?? [];
+                $meta['promo_released_at'] = now()->toIso8601String();
+                $this->meta = $meta;
+                $this->saveQuietly();
+            });
+        } catch (\Throwable $e) {
+            Log::channel('marketplace')->warning('Order: promo usage release failed', [
+                'order_id' => $this->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
      * Take back what releaseSeatsAndRestoreStock gave up, but only if all of it is still free:
      * every seat available and not on another order's ticket, and every ticket type still has
      * room. All or nothing. Used when a payment is confirmed for an order a declined card had
@@ -623,7 +676,21 @@ class Order extends Model
                 DB::table('tickets')->where('order_id', $this->id)->where('status', 'cancelled')
                     ->update(['status' => 'pending', 'updated_at' => now()]);
 
+                // The failure gave the promo code use back too: the order is paid with that discount.
+                $promo = ($this->meta ?? [])['promo_code'] ?? null;
+                if (is_array($promo) && !empty($promo['id']) && !empty(($this->meta ?? [])['promo_released_at'])) {
+                    if (($promo['source'] ?? null) === 'organizer') {
+                        $code = MarketplaceOrganizerPromoCode::find($promo['id']);
+                        if ($code) {
+                            $code->recordUsage($this, (float) ($this->discount_amount ?? $promo['discount'] ?? 0));
+                        }
+                    } elseif (($promo['source'] ?? null) === 'coupon') {
+                        \App\Models\Coupon\CouponCode::whereKey($promo['id'])->increment('current_uses');
+                    }
+                }
+
                 $meta = $this->meta ?? [];
+                unset($meta['promo_released_at']);
                 $meta['stock_reclaimed_at'] = now()->toIso8601String();
                 $meta['stock_released_was'] = $meta['stock_released_at'];
                 unset($meta['stock_released_at']);

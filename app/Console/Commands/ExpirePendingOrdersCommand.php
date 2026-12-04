@@ -76,6 +76,7 @@ class ExpirePendingOrdersCommand extends Command
         // 1. Release seats first — if this throws, the order keeps status=pending
         //    and the next cron run retries instead of getting "stuck" expired.
         $order->releaseSeatsAndRestoreStock();
+        $order->releasePromoUsage();
 
         // 2. Cancel all non-cancelled tickets for this order.
         $order->tickets()

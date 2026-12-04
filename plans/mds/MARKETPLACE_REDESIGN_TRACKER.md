@@ -367,5 +367,5 @@ Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiun
 - [ ] G10 „Folosește abonamentul” lasă în coș bilete plătibile.
 - [ ] G11 Eveniment amânat cu dată nouă nu se poate cumpăra.
 - [x] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon. Rezolvat: butonul mobil nu mai deschide harta, openSeatSelection/handleCheckout refuză evenimentele doar la intrare; core refuză rezervarea locurilor (cart) și comanda (checkout) pentru door_sales_only, POS-ul are endpoint separat.
-- [ ] G13 Folosirea codurilor de reducere nu se anulează la comenzi neplătite.
+- [x] G13 Folosirea codurilor de reducere nu se anulează la comenzi neplătite. Rezolvat: Order::releasePromoUsage (o dată per comandă) la expirare/eșec/anulare, codul organizatorului își pierde rândul de folosire și contorul, cuponul își scade current_uses, „exhausted” revine „active”; reluarea G4 refolosește codul; istoric: orders:release-unpaid-promo-usage (dry-run implicit).
 - [~] G14 infirmată la a doua verificare: serverul face o singură comandă pentru tot coșul.
