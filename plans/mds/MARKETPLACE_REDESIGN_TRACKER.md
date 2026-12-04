@@ -360,7 +360,7 @@ Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiun
 - [ ] G6 Plata nu verifică cine deține locurile.
 - [ ] G7 Expirarea unei comenzi vechi poate șterge rezervarea nouă a altui client.
 - [ ] G8 Comandă plătită fără locuri marcate vândute (doar log).
-- [ ] G9 Răspunsul „comandă duplicat” blochează clientul.
+- [x] G9 Răspunsul „comandă duplicat” blochează clientul. Rezolvat: răspunsul are acum aceeași formă ca o comandă nouă (orders[0] cu download_key, payment_required), pagina merge la plata comenzii existente; tranzacția cererii e închisă explicit.
 - [ ] G10 „Folosește abonamentul” lasă în coș bilete plătibile.
 - [ ] G11 Eveniment amânat cu dată nouă nu se poate cumpăra.
 - [ ] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon.

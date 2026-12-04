@@ -766,6 +766,10 @@ class CheckoutController extends BaseController
                                 'overlap_seat_uids' => array_values($overlap),
                                 'requested_seat_uids' => $allRequestedSeatUids,
                             ]);
+                            // Nothing of this request is kept (same as before, the transaction
+                            // was simply never committed). Same shape as a new checkout, so the
+                            // page goes on to pay the existing order instead of failing.
+                            DB::rollBack();
                             return $this->success([
                                 'order_id' => $candidate->id,
                                 'order_number' => $candidate->order_number,
@@ -773,6 +777,22 @@ class CheckoutController extends BaseController
                                 'currency' => $candidate->currency,
                                 'duplicate' => true,
                                 'message' => 'Ai deja o comandă în așteptare pentru aceste locuri. Te trimitem la plata existentă.',
+                                'orders' => [[
+                                    'id' => $candidate->id,
+                                    'order_number' => $candidate->order_number,
+                                    'total' => (float) $candidate->total,
+                                    'currency' => $candidate->currency,
+                                    'expires_at' => $candidate->expires_at?->toIso8601String(),
+                                    'download_key' => \App\Support\OrderAccessKey::make($candidate->order_number),
+                                    'duplicate' => true,
+                                ]],
+                                'customer' => [
+                                    'id' => $customer->id,
+                                    'email' => $customer->email,
+                                    'name' => $customer->first_name . ' ' . $customer->last_name,
+                                    'has_account' => $customer->password !== null,
+                                ],
+                                'payment_required' => (float) $candidate->total > 0,
                             ], 'Existing pending order returned');
                         }
 
