@@ -364,6 +364,7 @@ Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiun
   - Verificat live 04.12 (MKT-NYWMJ4CJ): al doilea click întoarce aceeași comandă și ajunge la plată; Netopia acceptă a doua inițiere pe aceeași comandă.
 - [x] G9b „Înapoi” din Netopia la /finalizare: pagina revine din cache cu butonul blocat pe „Se redirecționează către plată...” și coșul gol; clientul nu are nicio acțiune. Locul rămas pe comanda în așteptare apare ocupat pe hartă pentru el (rezervarea nu e recunoscută ca a lui).
   - Rezolvat: comanda trimisă la plată e ținută în localStorage (AmbiletPendingPayment, 2h); /finalizare cu coș gol oferă „Continuă plata” dacă comanda e încă pending; pagina de comandă neplătită (anulat=1) are „Continuă plata” în locul lui „Încearcă din nou”; /finalizare și /multumim se reîncarcă la revenirea din cache.
+  - Verificat live 04.12 (MKT-QC22FRZS): caseta „Continuă plata” pe /finalizare, ajunge la Netopia; „Înapoi” din Netopia reîncarcă pagina cu caseta activă; /multumim cu anulat=1 arată „Continuă plata”; comanda anulată nu e oferită.
 - [ ] G10 „Folosește abonamentul” lasă în coș bilete plătibile.
 - [ ] G11 Eveniment amânat cu dată nouă nu se poate cumpăra.
 - [x] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon. Rezolvat: butonul mobil nu mai deschide harta, openSeatSelection/handleCheckout refuză evenimentele doar la intrare; core refuză rezervarea locurilor (cart) și comanda (checkout) pentru door_sales_only, POS-ul are endpoint separat.
