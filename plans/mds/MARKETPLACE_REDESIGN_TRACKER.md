@@ -362,7 +362,8 @@ Detalii și ordinea propusă: `plans/mds/MOBIL_EVENIMENT_VERIFICARE.md` secțiun
 - [ ] G8 Comandă plătită fără locuri marcate vândute (doar log).
 - [x] G9 Răspunsul „comandă duplicat” blochează clientul. Rezolvat: răspunsul are acum aceeași formă ca o comandă nouă (orders[0] cu download_key, payment_required), pagina merge la plata comenzii existente; tranzacția cererii e închisă explicit.
   - Verificat live 04.12 (MKT-NYWMJ4CJ): al doilea click întoarce aceeași comandă și ajunge la plată; Netopia acceptă a doua inițiere pe aceeași comandă.
-- [ ] G9b „Înapoi” din Netopia la /finalizare: pagina revine din cache cu butonul blocat pe „Se redirecționează către plată...” și coșul gol; clientul nu are nicio acțiune. Locul rămas pe comanda în așteptare apare ocupat pe hartă pentru el (rezervarea nu e recunoscută ca a lui).
+- [x] G9b „Înapoi” din Netopia la /finalizare: pagina revine din cache cu butonul blocat pe „Se redirecționează către plată...” și coșul gol; clientul nu are nicio acțiune. Locul rămas pe comanda în așteptare apare ocupat pe hartă pentru el (rezervarea nu e recunoscută ca a lui).
+  - Rezolvat: comanda trimisă la plată e ținută în localStorage (AmbiletPendingPayment, 2h); /finalizare cu coș gol oferă „Continuă plata” dacă comanda e încă pending; pagina de comandă neplătită (anulat=1) are „Continuă plata” în locul lui „Încearcă din nou”; /finalizare și /multumim se reîncarcă la revenirea din cache.
 - [ ] G10 „Folosește abonamentul” lasă în coș bilete plătibile.
 - [ ] G11 Eveniment amânat cu dată nouă nu se poate cumpăra.
 - [ ] G12 „Doar la intrare” cu hartă: locurile se pot rezerva de pe telefon.

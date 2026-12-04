@@ -308,6 +308,8 @@ const ThankYouPage = {
                 } else if (this.isPending()) {
                     this.renderPendingPayment();
                 } else {
+                    const pp = window.AmbiletPendingPayment && AmbiletPendingPayment.get();
+                    if (pp && pp.order_number === this.order.order_number) AmbiletPendingPayment.clear();
                     this.createConfetti();
                     this.renderOrderData();
                     this.fireTrackPurchase();
@@ -464,9 +466,19 @@ const ThankYouPage = {
             backSection.style.animation = 'none';
             const eventSlug = this.order?.event?.slug;
             const retryUrl = eventSlug ? '/bilete/' + eventSlug : '/';
+            // Still pending (customer left the processor without paying): its seats stay reserved
+            // and show as taken on the map, so the way back is paying this same order.
+            const resumable = this.isPending() && this.order?.status === 'pending' && this.order?.id && window.AmbiletPendingPayment;
+            const resumeBtn = resumable ? `
+                    <button type="button" id="resumePaymentBtn" class="inline-flex items-center gap-2 px-8 py-4 text-lg font-bold text-white bg-primary btn-primary rounded-xl">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h2m4 0h4M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z"/></svg>
+                        Continuă plata
+                    </button>` : '';
             backSection.innerHTML = `
+                ${resumable ? '<p class="mb-4 text-center text-muted">Locurile sunt încă rezervate pentru tine. Poți relua plata pentru aceeași comandă.</p>' : ''}
                 <div class="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-                    <a href="${retryUrl}" class="inline-flex items-center gap-2 px-8 py-4 text-lg font-bold text-white bg-primary btn-primary rounded-xl">
+                    ${resumeBtn}
+                    <a href="${retryUrl}" class="${resumable ? 'hidden' : 'inline-flex'} items-center gap-2 px-8 py-4 text-lg font-bold text-white bg-primary btn-primary rounded-xl">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                         Încearcă din nou
                     </a>
@@ -476,6 +488,34 @@ const ThankYouPage = {
                     </a>
                 </div>
             `;
+            const btn = document.getElementById('resumePaymentBtn');
+            if (btn) {
+                btn.addEventListener('click', async () => {
+                    const base = window.location.origin + '/multumim?order=' + encodeURIComponent(this.order.order_number)
+                        + (this.orderKey ? '&k=' + encodeURIComponent(this.orderKey) : '');
+                    const saved = AmbiletPendingPayment.get();
+                    const p = (saved && saved.order_number === this.order.order_number) ? saved : {
+                        id: this.order.id,
+                        order_number: this.order.order_number,
+                        total: this.order.total,
+                        return_url: base,
+                        cancel_url: base + '&anulat=1',
+                    };
+                    btn.disabled = true;
+                    btn.lastChild.textContent = ' Se redirecționează către plată...';
+                    try {
+                        await AmbiletPendingPayment.resume(p);
+                    } catch (e) {
+                        if (typeof AmbiletNotifications !== 'undefined') {
+                            AmbiletNotifications.error('Rezervarea nu mai e activă. Alege din nou biletele.');
+                        }
+                        btn.remove();
+                        backSection.querySelector('p')?.remove();
+                        const link = backSection.querySelector('a.hidden');
+                        if (link) { link.classList.remove('hidden'); link.classList.add('inline-flex'); }
+                    }
+                });
+            }
         }
     },
 
@@ -1199,3 +1239,8 @@ const ThankYouPage = {
 };
 
 document.addEventListener('DOMContentLoaded', () => ThankYouPage.init());
+
+// Restored from the browser cache (Back from the payment page): reload so the order state is current.
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) window.location.reload();
+});

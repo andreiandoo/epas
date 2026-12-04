@@ -9,6 +9,47 @@ const CheckoutPage = {
     timerInterval: null,
     endTime: null,
 
+    /**
+     * Back from the processor without paying: the cart was emptied when the customer left and
+     * the seats are still reserved on that order (taken on the map), so offer to pay it.
+     */
+    async offerPendingPayment() {
+        const p = window.AmbiletPendingPayment && AmbiletPendingPayment.get();
+        const box = document.getElementById('empty-cart');
+        if (!p || !box) return;
+        const num = String(p.order_number || '').replace(/[^A-Za-z0-9-]/g, '');
+        // Only an order still waiting for payment can be resumed (it may have been paid meanwhile).
+        try {
+            const res = await AmbiletAPI.get('/order-confirmation/' + num);
+            const o = res && res.data && res.data.order;
+            if (!o || o.status !== 'pending') {
+                AmbiletPendingPayment.clear();
+                return;
+            }
+        } catch (e) {
+            return;
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'p-6 mb-6 text-left border rounded-2xl border-border bg-surface';
+        wrap.innerHTML = `
+            <h3 class="mb-1 text-lg font-bold text-secondary">Plata nu a fost finalizată</h3>
+            <p class="mb-4 text-muted">Comanda ${num} te așteaptă, iar locurile sunt încă rezervate pentru tine.</p>
+            <button type="button" id="resumePaymentBtn" class="inline-flex items-center gap-2 px-6 py-3 font-bold text-white btn-primary bg-primary rounded-xl">
+                Continuă plata${p.total ? ' ' + AmbiletUtils.formatCurrency(p.total) : ''}
+            </button>`;
+        box.prepend(wrap);
+        const btn = wrap.querySelector('#resumePaymentBtn');
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            btn.textContent = 'Se redirecționează către plată...';
+            try {
+                await AmbiletPendingPayment.resume(p);
+            } catch (e) {
+                wrap.innerHTML = '<p class="text-muted">Rezervarea pentru comanda ' + num + ' nu mai e activă. Alege din nou biletele.</p>';
+            }
+        });
+    },
+
     async init() {
         // A cart handed over from an in-app browser (see InAppHandoff) must
         // land in localStorage before anything reads the cart.
@@ -19,6 +60,7 @@ const CheckoutPage = {
         if (this.items.length === 0) {
             document.getElementById('checkout-loading').classList.add('hidden');
             document.getElementById('empty-cart').classList.remove('hidden');
+            this.offerPendingPayment();
             return;
         }
 
@@ -1314,6 +1356,12 @@ const CheckoutPage = {
                 });
 
                 if (payResponse.success && payResponse.data.payment_url) {
+                    if (window.AmbiletPendingPayment) {
+                        AmbiletPendingPayment.save(order, {
+                            return_url: window.location.origin + '/multumim?order=' + order.order_number + keySuffix + langSuffix,
+                            cancel_url: window.location.origin + '/multumim?order=' + order.order_number + keySuffix + langSuffix + '&anulat=1',
+                        });
+                    }
                     AmbiletCart.clear({ skipRelease: true });
                     localStorage.removeItem('cart_end_time');
 
@@ -1528,3 +1576,9 @@ const InAppHandoff = {
 };
 
 document.addEventListener('DOMContentLoaded', () => CheckoutPage.init());
+
+// Back from the payment page: the browser may restore this page from its cache with the pay
+// button still "redirecting" and the cart already emptied. Load it fresh instead.
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) window.location.reload();
+});

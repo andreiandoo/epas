@@ -2960,3 +2960,75 @@ const AmbiletVenueAPI = {
 };
 
 window.AmbiletVenueAPI = AmbiletVenueAPI;
+
+/**
+ * The order last sent to the payment processor, kept so a customer who comes back without paying
+ * (browser Back, Netopia "cancel") can resume that same order: its seats are still reserved for
+ * the payment window and are shown as taken on the map, so starting over is not possible.
+ */
+const AmbiletPendingPayment = {
+    KEY: 'ambilet_pending_payment',
+    MAX_AGE_MS: 2 * 60 * 60 * 1000,
+
+    save(order, urls) {
+        try {
+            localStorage.setItem(this.KEY, JSON.stringify({
+                id: order.id,
+                order_number: order.order_number,
+                total: order.total,
+                return_url: urls.return_url,
+                cancel_url: urls.cancel_url,
+                saved_at: Date.now(),
+            }));
+        } catch (e) { /* storage full or blocked: resuming is only a convenience */ }
+    },
+
+    get() {
+        try {
+            const p = JSON.parse(localStorage.getItem(this.KEY) || 'null');
+            if (!p || !p.id || Date.now() - (p.saved_at || 0) > this.MAX_AGE_MS) {
+                this.clear();
+                return null;
+            }
+            return p;
+        } catch (e) {
+            return null;
+        }
+    },
+
+    clear() {
+        try { localStorage.removeItem(this.KEY); } catch (e) { /* ignore */ }
+    },
+
+    /** Starts the processor again for the same order. Throws when the order can no longer be paid. */
+    async resume(p) {
+        const res = await AmbiletAPI.post('/orders/' + p.id + '/pay', {
+            return_url: p.return_url,
+            cancel_url: p.cancel_url,
+        });
+        if (!res || !res.success || !res.data || !res.data.payment_url) {
+            this.clear();
+            throw new Error((res && res.message) || 'Comanda nu mai poate fi plătită.');
+        }
+        p.saved_at = Date.now();
+        this.save(p, p);
+        if (res.data.method === 'POST' && res.data.form_data) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = res.data.payment_url;
+            for (const [key, value] of Object.entries(res.data.form_data)) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = value;
+                form.appendChild(input);
+            }
+            document.body.appendChild(form);
+            form.submit();
+        } else {
+            window.location.href = res.data.payment_url;
+        }
+    },
+};
+
+window.AmbiletPendingPayment = AmbiletPendingPayment;
