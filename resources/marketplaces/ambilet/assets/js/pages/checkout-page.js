@@ -107,6 +107,7 @@ const CheckoutPage = {
         // so the price box stays in sync without requiring a full
         // page reload.
         const refresh = () => {
+            this._awaitingTotalConfirm = null; // the cart changed: a held total no longer applies
             this.items = AmbiletCart.getItems();
             this.renderBeneficiaries();
             this.renderSummary();
@@ -1322,7 +1323,10 @@ const CheckoutPage = {
                 Object.assign(checkoutData, window.AmbiletNewsletterAttribution.getPayload());
             }
 
-            const response = await AmbiletAPI.post('/checkout', checkoutData);
+            // Second click after a total change: pay the order already created, at the total shown.
+            const reused = this._awaitingTotalConfirm || null;
+            this._awaitingTotalConfirm = null;
+            const response = reused || await AmbiletAPI.post('/checkout', checkoutData);
 
             if (!response.success) {
                 throw new Error(response.message || 'Eroare la procesarea comenzii');
@@ -1332,6 +1336,20 @@ const CheckoutPage = {
             const order = response.data.orders?.[0];
             if (!order) {
                 throw new Error('Nu s-a putut crea comanda');
+            }
+
+            // The server's total is what the processor charges. If it is higher than the total
+            // the page showed, stop before the payment page and show the real total first.
+            const shownTotal = Number(this.totals.total) || 0;
+            if (!reused && response.data.payment_required && Number(order.total) - shownTotal > 0.01) {
+                this._awaitingTotalConfirm = response;
+                const fmt = (v) => AmbiletUtils.formatCurrency(v);
+                if (typeof AmbiletNotifications !== 'undefined') {
+                    AmbiletNotifications.warning(`Totalul comenzii este ${fmt(order.total)}, nu ${fmt(shownTotal)} cât apărea pe pagină. Apasă din nou ca să plătești ${fmt(order.total)}.`);
+                }
+                payBtn.disabled = false;
+                payBtnText.textContent = `Plătește ${fmt(order.total)}`;
+                return;
             }
 
             // Step 2: Check if payment is required
@@ -1398,6 +1416,12 @@ const CheckoutPage = {
                 window.location.href = '/multumim?order=' + order.order_number + keySuffix + langSuffix;
             }
         } catch (error) {
+            // The code entered no longer applies: take it out so the page shows the real total.
+            if (error && error.errors && error.errors.code === 'promo_invalid' && typeof AmbiletCart.removePromoCode === 'function') {
+                AmbiletCart.removePromoCode();
+                this.items = AmbiletCart.getItems();
+                this.renderSummary();
+            }
             if (typeof AmbiletNotifications !== 'undefined') {
                 AmbiletNotifications.error(error.message || 'Eroare la procesare. Încearcă din nou.');
             }

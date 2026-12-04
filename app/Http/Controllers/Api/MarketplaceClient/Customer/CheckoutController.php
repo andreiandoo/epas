@@ -908,8 +908,12 @@ class CheckoutController extends BaseController
                     ->where('code', $promoCodeInput)
                     ->first();
 
+                $promoRejectReason = null;
                 if ($orgPromo) {
                     $validation = $orgPromo->validateForCart($promoCartData, $customer->email);
+                    if (!$validation['valid']) {
+                        $promoRejectReason = $validation['reason'] ?? null;
+                    }
                     if ($validation['valid']) {
                         $calculation = $orgPromo->calculateDiscount($promoCartData);
                         $discount = $calculation['discount_amount'];
@@ -1064,6 +1068,18 @@ class CheckoutController extends BaseController
                     $discount = 0;
                     $promoCode = null;
                 }
+            }
+
+            // A code the customer entered but that no longer applies is never dropped silently:
+            // the page showed the discounted total, so stop here and say why (nothing is kept).
+            if ($promoCodeInput && !$promoCode && !$isTestOrder) {
+                DB::rollBack();
+                $reason = $promoRejectReason ?? null;
+                return $this->error(
+                    'Codul de reducere ' . $promoCodeInput . ' nu se mai poate aplica' . ($reason ? ': ' . rtrim($reason, '.') : '') . '. L-am scos din coș, verifică totalul și apasă din nou Plătește.',
+                    422,
+                    ['code' => 'promo_invalid', 'promo_code' => $promoCodeInput]
+                );
             }
 
             // Allocate the order-level discount across line items.
