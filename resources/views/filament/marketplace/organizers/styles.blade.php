@@ -7,6 +7,9 @@
 .ep-org-page .ep-org-av { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin-right:12px; border-radius:10px; background:var(--org-act); color:var(--rec-soft); font-size:15px; font-weight:700; letter-spacing:0; vertical-align:middle; }
 .ep-org-page .fi-header-actions-ctn .fi-btn.ep-org-ghost { background:transparent !important; box-shadow:none !important; --tw-ring-shadow:0 0 #0000; }
 .ep-org-page .fi-header-actions-ctn .fi-btn.ep-org-ghost:hover { background:var(--org-hover) !important; }
+/* the warning button's own text color is meant for an amber fill, unreadable on a transparent one */
+.ep-org-page .fi-header-actions-ctn .fi-btn.ep-org-ghost { --text:#b45309 !important; --dark-text:#fbbf24 !important; border:1px solid rgba(217,119,6,.45) !important; }
+.dark .ep-org-page .fi-header-actions-ctn .fi-btn.ep-org-ghost { border-color:rgba(251,191,36,.4) !important; }
 .ep-org-page .fi-header-actions-ctn { gap:8px; flex-wrap:wrap; }
 
 /* KPI strip above the tabs */

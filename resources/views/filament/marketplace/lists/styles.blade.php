@@ -35,6 +35,10 @@
 .ep-qv .n{font-size:12px;color:var(--l-faint);font-variant-numeric:tabular-nums}
 .ep-qv .ep-view.on .n{color:var(--l-soft)}
 .ep-todo{position:relative}
+/* seating layouts: Stare / Sursa filters at the left of the toolbar */
+.ep-lqf{display:flex;flex-wrap:wrap;align-items:center;gap:16px;order:-1}
+.ep-lqf-grp{display:flex;align-items:center;gap:4px}
+.ep-lqf-lbl{margin-right:4px;font-size:12px;font-weight:500;color:var(--l-faint)}
 .ep-menu{position:absolute;left:0;top:38px;z-index:30;display:flex;flex-direction:column;width:220px;padding:6px;border:1px solid var(--l-ctl-bd);border-radius:10px;background:var(--l-menu);box-shadow:0 16px 36px rgba(0,0,0,.25)}
 .ep-menu button{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--l-text);font-size:13px;font-weight:500;cursor:pointer}
 .ep-menu button:hover,.ep-menu button.on{background:var(--l-menu-hover)}
