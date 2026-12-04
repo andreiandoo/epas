@@ -1123,6 +1123,29 @@ class CheckoutController extends BaseController
 
             $netAmount = $subtotal - $discount;
 
+            // Return fee: the page sends it, the server works it out from the settings too. In
+            // 'enforce' mode (config payments.server_fees) the server's figure is charged;
+            // in 'log' mode the difference is only logged, to check both agree before enforcing.
+            $serverFeesEnforced = config('payments.server_fees', 'log') === 'enforce' && !$isTestOrder;
+            if ($hasInsurance) {
+                $expectedInsuranceNet = $this->expectedInsuranceNet($client, $processedItems);
+                if ($expectedInsuranceNet === null || abs($expectedInsuranceNet - $insuranceNet) > 0.01) {
+                    Log::channel('marketplace')->warning('Checkout: insurance amount differs from settings', [
+                        'client_id' => $client->id,
+                        'client_net' => $insuranceNet,
+                        'expected_net' => $expectedInsuranceNet,
+                        'enforced' => $serverFeesEnforced,
+                    ]);
+                    if ($serverFeesEnforced) {
+                        $insuranceNet = (float) ($expectedInsuranceNet ?? 0);
+                        $hasInsurance = $insuranceNet > 0;
+                        $insuranceVat = ($marketplaceVatRate > 0 && $insuranceNet > 0) ? round($insuranceNet * $marketplaceVatRate / 100, 2) : 0;
+                        $insuranceAmount = round($insuranceNet + $insuranceVat, 2);
+                        $insurancePerTicket = ($totalTicketCount ?? 0) > 0 ? round($insuranceAmount / $totalTicketCount, 2) : 0;
+                    }
+                }
+            }
+
             // Final order total — add only the on-top portion of commission
             $orderTotal = $netAmount;
             if ($hasInsurance && $insuranceAmount > 0) {
@@ -1136,9 +1159,6 @@ class CheckoutController extends BaseController
                 $orderTotal += $totalCommissionVat;
             }
 
-            if ($hasInsurance && $insuranceNet > 0) {
-                $this->logInsuranceMismatch($client, $processedItems, $insuranceNet);
-            }
 
             // Cultural card surcharge
             // The client sends it NET; the customer pays it plus the marketplace
@@ -1147,6 +1167,21 @@ class CheckoutController extends BaseController
             $culturalCardVat = 0.0;
             if ($request->input('payment_method') === 'card_cultural' && $request->has('cultural_card_surcharge')) {
                 $culturalCardNet = round((float) $request->input('cultural_card_surcharge'), 2);
+                // Same as the page: the surcharge percent on everything before it.
+                $culturalPercent = $this->culturalCardSurchargePercent($client);
+                $expectedCulturalNet = $culturalPercent === null ? null : round(max(0, $orderTotal) * $culturalPercent / 100, 2);
+                if ($expectedCulturalNet === null || abs($expectedCulturalNet - $culturalCardNet) > 0.01) {
+                    Log::channel('marketplace')->warning('Checkout: cultural card surcharge differs from settings', [
+                        'client_id' => $client->id,
+                        'client_net' => $culturalCardNet,
+                        'expected_net' => $expectedCulturalNet,
+                        'base' => round($orderTotal, 2),
+                        'enforced' => $serverFeesEnforced,
+                    ]);
+                    if ($serverFeesEnforced && $expectedCulturalNet !== null) {
+                        $culturalCardNet = $expectedCulturalNet;
+                    }
+                }
                 $culturalCardVat = ($marketplaceVatRate > 0 && $culturalCardNet > 0) ? round($culturalCardNet * $marketplaceVatRate / 100, 2) : 0.0;
                 $culturalCardSurcharge = round($culturalCardNet + $culturalCardVat, 2);
                 $orderTotal += $culturalCardSurcharge;
@@ -2141,31 +2176,42 @@ class CheckoutController extends BaseController
      * from what the marketplace settings give for this cart, so the client value
      * can be replaced by the server one once the logs are clean.
      */
-    protected function logInsuranceMismatch($client, array $processedItems, float $clientNet): void
+    /**
+     * The NET return fee from the marketplace settings, the way the checkout page works it out:
+     * fixed price per paid ticket, or a percent of the ticket price, on every ticket or only on
+     * the refundable ones. Null when the fee is not offered.
+     */
+    protected function expectedInsuranceNet($client, array $processedItems): ?float
     {
-        try {
-            $settings = $client->getTicketInsuranceSettings();
-            if (!$settings) {
-                return;
-            }
-
-            $eligible = array_filter($processedItems, fn ($pi) => ($settings['apply_to'] ?? 'all') !== 'refundable_only' || !empty($pi['refundable']));
-            $qty = array_sum(array_map(fn ($pi) => (int) $pi['quantity'], $eligible));
-            $expected = ($settings['price_type'] ?? 'fixed') === 'percentage'
-                ? round(array_sum(array_map(fn ($pi) => (float) $pi['total'], $eligible)) * ((float) $settings['price_percentage'] / 100), 2)
-                : round((float) $settings['price'] * $qty, 2);
-
-            if (abs($expected - $clientNet) > 0.01) {
-                Log::channel('marketplace')->warning('Checkout: insurance amount differs from settings', [
-                    'client_id' => $client->id,
-                    'client_net' => $clientNet,
-                    'expected_net' => $expected,
-                    'eligible_qty' => $qty,
-                ]);
-            }
-        } catch (\Throwable $e) {
-            // Diagnostics only — never block a checkout.
+        $settings = $client->getTicketInsuranceSettings();
+        if (!$settings) {
+            return null;
         }
+
+        $eligible = array_filter($processedItems, fn ($pi) => ($settings['apply_to'] ?? 'all') !== 'refundable_only' || !empty($pi['refundable']));
+        $qty = array_sum(array_map(fn ($pi) => (int) $pi['quantity'], $eligible));
+
+        return ($settings['price_type'] ?? 'fixed') === 'percentage'
+            ? round(array_sum(array_map(fn ($pi) => (float) $pi['total'], $eligible)) * ((float) $settings['price_percentage'] / 100), 2)
+            : round((float) $settings['price'] * $qty, 2);
+    }
+
+    /** Cultural card surcharge percent from the Netopia settings, null when the option is off. */
+    protected function culturalCardSurchargePercent($client): ?float
+    {
+        $pivot = \App\Models\MarketplaceClientMicroservice::where('marketplace_client_id', $client->id)
+            ->whereHas('microservice', fn ($q) => $q->where('slug', 'payment-netopia'))
+            ->where('status', 'active')
+            ->first();
+        $settings = $pivot?->settings ?? [];
+        if (is_string($settings)) {
+            $settings = json_decode($settings, true) ?? [];
+        }
+        if (empty($settings['cultural_card_enabled'])) {
+            return null;
+        }
+
+        return (float) ($settings['cultural_card_surcharge_percent'] ?? 4);
     }
 
     /**
