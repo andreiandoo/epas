@@ -32,7 +32,7 @@ class ListGiftCards extends ListRecords
     }
 
     /** Soldul datorat clienților și mișcările lunii (cardurile plătite). */
-    public function getSubheading(): ?string
+    public function getSubheading(): string|\Illuminate\Contracts\Support\Htmlable|null
     {
         $client = GiftCardResource::getMarketplaceClient();
         if (!$client) {
@@ -46,10 +46,12 @@ class ListGiftCards extends ListRecords
             ->where('created_at', '>=', now()->startOfMonth());
         $sum = fn (string $type) => abs((float) (clone $month)->where('type', $type)->sum('amount'));
 
-        return __('Sold datorat clienților') . ': ' . $money((clone $active)->sum('balance')) . ' (' . (clone $active)->count() . ' ' . __('carduri active') . ')'
+        $text = __('Sold datorat clienților') . ': ' . $money((clone $active)->sum('balance')) . ' (' . (clone $active)->count() . ' ' . __('carduri active') . ')'
             . ' · ' . __('Luna aceasta') . ': ' . __('vândute') . ' ' . $money($sum('purchase'))
             . ', ' . __('folosite') . ' ' . $money($sum('redemption') - $sum('refund'))
             . ', ' . __('expirate') . ' ' . $money($sum('expiry'));
+
+        return new \Illuminate\Support\HtmlString('<span style="display:block;font-size:14px;line-height:20px">' . e($text) . '</span>');
     }
 
     protected function getHeaderActions(): array

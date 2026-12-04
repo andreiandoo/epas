@@ -193,7 +193,7 @@ html.ep-motion :is(.ep-pill, .ep-rec-pill) {
 }
 
 /* ── List views (.ep-qv): sliding pill behind the active view ───── */
-html.ep-motion .ep-qv.ep-has-ind { position: relative; isolation: isolate; }
+html.ep-motion .ep-qv.ep-has-ind { position: relative; isolation: isolate; z-index: 20; } /* keeps the "Alte stări" menu above the table */
 html.ep-motion .ep-qv.ep-has-ind > .ep-view.on { background: transparent; }
 html.ep-motion .ep-qv .ep-view { transition: color 150ms var(--ep-ease-out), scale var(--ep-press) var(--ep-ease-out); }
 html.ep-motion .ep-qv .ep-view:active { scale: .97; }

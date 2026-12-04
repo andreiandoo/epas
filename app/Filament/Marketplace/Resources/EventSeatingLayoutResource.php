@@ -7,7 +7,6 @@ use App\Models\Seating\EventSeatingLayout;
 use App\Models\Seating\SeatingLayout;
 use App\Models\MarketplaceEvent;
 use Filament\Actions\Action;
-use Filament\Actions\EditAction;
 use Filament\Forms;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -566,9 +565,8 @@ class EventSeatingLayoutResource extends Resource
                     ->searchable()
                     ->preload(),
             ])
-            ->actions([
-                EditAction::make(),
-            ])
+            // No edit column: clicking the row already opens the editor.
+            ->actions([])
             ->bulkActions([]);
     }
 

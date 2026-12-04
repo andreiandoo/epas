@@ -1155,7 +1155,7 @@ class MarketplacePanelProvider extends PanelProvider
                 // Pages where tabs should move into the table toolbar
                 const TABS_INSIDE_TABLE = [];
                 // Pages where header "New" button should move into the table toolbar
-                const BUTTON_INSIDE_TABLE = ['/gift-cards'];
+                const BUTTON_INSIDE_TABLE = [];
 
                 function getPath() {
                     return window.location.pathname.replace(/\/+$/, '');

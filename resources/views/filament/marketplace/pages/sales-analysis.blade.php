@@ -113,29 +113,32 @@
     </div>
 
     {{-- Tab Navigation --}}
-    <div class="overflow-x-auto border-b border-gray-200 dark:border-gray-700">
-        <nav class="flex gap-1 -mb-px">
-            @foreach([
-                'patterns' => ['Patterns', 'heroicon-o-chart-bar'],
-                'predictions' => ['Predictii', 'heroicon-o-sparkles'],
-                'optimization' => ['Optimizare', 'heroicon-o-currency-dollar'],
-                'audience' => ['Audienta', 'heroicon-o-user-group'],
-                'operational' => ['Operational', 'heroicon-o-cog-6-tooth'],
-            ] as $key => [$label, $icon])
-                <button
-                    wire:click="setTab('{{ $key }}')"
-                    @class([
-                        'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
-                        'border-indigo-500 text-indigo-600 dark:text-indigo-400' => $activeTab === $key,
-                        'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300' => $activeTab !== $key,
-                    ])
-                >
-                    <x-dynamic-component :component="$icon" class="w-4 h-4" />
-                    {{ $label }}
-                </button>
-            @endforeach
-        </nav>
-    </div>
+    <style>
+        .ep-rpt .ep-sa-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid rgba(127,127,127,.2)}
+        .ep-rpt .ep-sa-tab{display:inline-flex;align-items:center;gap:8px;margin-bottom:-1px;padding:10px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#6b7280;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s}
+        .ep-rpt .ep-sa-tab:hover{color:#374151}
+        .dark .ep-rpt .ep-sa-tab{color:#9ca3af}
+        .dark .ep-rpt .ep-sa-tab:hover{color:#e5e7eb}
+        .ep-rpt .ep-sa-tab.is-on{border-bottom-color:#6366f1;color:#4f46e5}
+        .dark .ep-rpt .ep-sa-tab.is-on{color:#a5b4fc}
+    </style>
+    <nav class="ep-sa-tabs" role="tablist">
+        @foreach([
+            'patterns' => ['Patterns', 'heroicon-o-chart-bar'],
+            'predictions' => ['Predictii', 'heroicon-o-sparkles'],
+            'optimization' => ['Optimizare', 'heroicon-o-currency-dollar'],
+            'audience' => ['Audienta', 'heroicon-o-user-group'],
+            'operational' => ['Operational', 'heroicon-o-cog-6-tooth'],
+        ] as $key => [$label, $icon])
+            <button type="button" role="tab" aria-selected="{{ $activeTab === $key ? 'true' : 'false' }}"
+                wire:click="setTab('{{ $key }}')"
+                @class(['ep-sa-tab', 'is-on' => $activeTab === $key])
+            >
+                <x-dynamic-component :component="$icon" class="w-4 h-4" />
+                {{ $label }}
+            </button>
+        @endforeach
+    </nav>
 
     {{-- AI Insights --}}
     @if(!empty($insights))

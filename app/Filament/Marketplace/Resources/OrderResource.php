@@ -438,7 +438,7 @@ class OrderResource extends Resource
                         }
 
                         return new HtmlString('<div class="ep-stare"><span class="ep-pill ep-pill--' . $tone . '"'
-                            . ($tip !== '' ? ' title="' . e($tip) . '"' : '') . '><span class="ep-dot"></span>' . e($label) . '</span></div>');
+                            . ($tip !== '' ? ' title="' . e($tip) . '"' : '') . '>' . e($label) . '</span></div>');
                     })
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('created_at')

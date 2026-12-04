@@ -15,14 +15,18 @@ class ListPassProducts extends ListRecords
 
     protected static string $resource = PassProductResource::class;
 
-    public function getSubheading(): ?string
+    public function getSubheading(): string|\Illuminate\Contracts\Support\Htmlable|null
     {
         $client = PassProductResource::getMarketplaceClient();
 
-        return $client
-            ? 'Vânzare: ' . PassMode::LABELS[PassMode::get($client)]
-                . ' · Rezervări: ' . PassMode::LABELS[PassMode::get($client, PassMode::RESERVATIONS)]
-            : null;
+        if (! $client) {
+            return null;
+        }
+
+        $text = 'Vânzare: ' . PassMode::LABELS[PassMode::get($client)]
+            . ' · Rezervări: ' . PassMode::LABELS[PassMode::get($client, PassMode::RESERVATIONS)];
+
+        return new \Illuminate\Support\HtmlString('<span style="display:block;font-size:14px;line-height:20px">' . e($text) . '</span>');
     }
 
     protected function getHeaderActions(): array
