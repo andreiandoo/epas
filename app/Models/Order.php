@@ -545,6 +545,103 @@ class Order extends Model
     }
 
     /**
+     * Take back what releaseSeatsAndRestoreStock gave up, but only if all of it is still free:
+     * every seat available and not on another order's ticket, and every ticket type still has
+     * room. All or nothing. Used when a payment is confirmed for an order a declined card had
+     * already failed (the customer paid with a second card in the same processor session).
+     * Returns false, changing nothing, when anything was taken meanwhile; the caller refunds.
+     */
+    public function reclaimReleasedStock(): bool
+    {
+        if (empty(($this->meta ?? [])['stock_released_at'])) {
+            return true;
+        }
+        // Leisure capacity and physical units are not reclaimed here.
+        if (!empty(($this->meta ?? [])['leisure_capacity'])
+            || \App\Models\LeisureResourceLock::where('order_id', $this->id)->exists()) {
+            return false;
+        }
+
+        try {
+            return DB::transaction(function () {
+                foreach ($this->extractSeatInfo() as $item) {
+                    $eventSeatingId = $item['event_seating_id'];
+                    $seatUids = array_values(array_unique((array) $item['seat_uids']));
+                    if (!$seatUids) {
+                        continue;
+                    }
+                    $onOtherOrders = \App\Models\Ticket::query()
+                        ->where('order_id', '!=', $this->id)
+                        ->whereIn('status', ['valid', 'used', 'pending'])
+                        ->where('meta->event_seating_id', (string) $eventSeatingId)
+                        ->whereIn('meta->seat_uid', $seatUids)
+                        ->exists();
+                    $free = EventSeat::where('event_seating_id', $eventSeatingId)
+                        ->whereIn('seat_uid', $seatUids)
+                        ->where('status', 'available')
+                        ->lockForUpdate()
+                        ->count();
+                    if ($onOtherOrders || $free !== count($seatUids)) {
+                        throw new \DomainException('seats_taken');
+                    }
+                    EventSeat::where('event_seating_id', $eventSeatingId)
+                        ->whereIn('seat_uid', $seatUids)
+                        ->update(['status' => 'sold', 'version' => DB::raw('version + 1'), 'last_change_at' => now()]);
+                    SeatHold::where('event_seating_id', $eventSeatingId)->whereIn('seat_uid', $seatUids)->delete();
+                }
+
+                if ($this->source !== 'test_order') {
+                    $this->load('items');
+                    foreach ($this->items->groupBy('ticket_type_id') as $typeId => $rows) {
+                        $qty = (int) $rows->sum('quantity');
+                        if ($qty <= 0) {
+                            continue;
+                        }
+                        $mtt = MarketplaceTicketType::whereKey($typeId)->lockForUpdate()->first();
+                        if ($mtt) {
+                            if ($mtt->quantity !== null && (int) $mtt->quantity_sold + $qty > (int) $mtt->quantity) {
+                                throw new \DomainException('stock_taken');
+                            }
+                            $mtt->increment('quantity_sold', $qty);
+                            continue;
+                        }
+                        $tt = TicketType::whereKey($typeId)->lockForUpdate()->first();
+                        if (!$tt) {
+                            continue;
+                        }
+                        $total = $tt->quota_total;
+                        if ($total !== null && (int) $total >= 0 && (int) $tt->quota_sold + $qty > (int) $total) {
+                            throw new \DomainException('stock_taken');
+                        }
+                        $tt->increment('quota_sold', $qty);
+                    }
+                }
+
+                // Tickets were cancelled with the failure; back to pending so the payment flow validates them.
+                DB::table('tickets')->where('order_id', $this->id)->where('status', 'cancelled')
+                    ->update(['status' => 'pending', 'updated_at' => now()]);
+
+                $meta = $this->meta ?? [];
+                $meta['stock_reclaimed_at'] = now()->toIso8601String();
+                $meta['stock_released_was'] = $meta['stock_released_at'];
+                unset($meta['stock_released_at']);
+                $this->meta = $meta;
+                $this->status = 'pending';
+                $this->payment_status = 'pending';
+                $this->saveQuietly();
+
+                return true;
+            });
+        } catch (\DomainException $e) {
+            Log::channel('marketplace')->info('Order: released stock no longer free, not reclaimed', [
+                'order_id' => $this->id,
+                'reason' => $e->getMessage(),
+            ]);
+            return false;
+        }
+    }
+
+    /**
      * Extract seat info from order meta or ticket meta
      */
     protected function extractSeatInfo(): array

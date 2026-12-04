@@ -438,10 +438,19 @@ class PaymentController extends BaseController
                 // The payment is refunded automatically and the customer is told; never revalidated.
                 // Checked under the same row lock orders:expire-pending takes, and the order is claimed
                 // (expiry pushed out) in that lock, so the expiry run can't release it mid-activation.
-                $late = DB::transaction(function () use ($order) {
+                $reclaimed = false;
+                $late = DB::transaction(function () use ($order, &$reclaimed) {
                     $locked = Order::whereKey($order->id)->lockForUpdate()->first();
                     if (!$locked) {
                         return null;
+                    }
+                    // Declined card, then paid with another card in the same processor session:
+                    // the failure gave the stock back. Taken back only if all of it is still free.
+                    if ($locked->status === 'failed' && !empty(($locked->meta ?? [])['stock_released_at'])) {
+                        if (!$locked->reclaimReleasedStock()) {
+                            return $locked;
+                        }
+                        $reclaimed = true;
                     }
                     if (in_array($locked->status, ['expired', 'cancelled'], true)
                         || !empty(($locked->meta ?? [])['stock_released_at'])) {
@@ -454,6 +463,9 @@ class PaymentController extends BaseController
                     }
                     return null;
                 });
+                if ($reclaimed) {
+                    $order->refresh();
+                }
                 if ($late) {
                     $this->refundLatePayment($late, $processor, $result, $callbackOrderId ?? null);
                     return $this->netopiaResponse(0);
@@ -489,7 +501,7 @@ class PaymentController extends BaseController
                 $order->update($paidUpdate);
 
                 // Confirm seat purchases (held → sold) now that payment is confirmed
-                $seatedItems = $order->meta['seated_items'] ?? [];
+                $seatedItems = $reclaimed ? [] : ($order->meta['seated_items'] ?? []); // reclaimed seats are already sold
                 if (!empty($seatedItems)) {
                     $seatHoldService = app(\App\Services\Seating\SeatHoldService::class);
 
