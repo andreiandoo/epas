@@ -576,10 +576,12 @@ class Order extends Model
                         ->where('meta->event_seating_id', (string) $eventSeatingId)
                         ->whereIn('meta->seat_uid', $seatUids)
                         ->exists();
+                    // Postgres refuses FOR UPDATE with count(): lock the rows, count in PHP.
                     $free = EventSeat::where('event_seating_id', $eventSeatingId)
                         ->whereIn('seat_uid', $seatUids)
-                        ->where('status', 'available')
                         ->lockForUpdate()
+                        ->get(['id', 'status'])
+                        ->where('status', 'available')
                         ->count();
                     if ($onOtherOrders || $free !== count($seatUids)) {
                         throw new \DomainException('seats_taken');
