@@ -205,6 +205,19 @@ abstract class BaseController extends Controller
                 }
             }
 
+            // The default mailer on prod is "log": it writes the message to a file and sends nothing. Record that as a
+            // failure so the email can be found and resent, instead of marking it sent (lost order confirmations, 2026-12-05).
+            if (in_array(config('mail.default'), ['log', 'array'], true)) {
+                $log->markFailed('Not sent: marketplace transports failed and the default mailer is "' . config('mail.default') . '"');
+                Log::channel('marketplace')->error('Marketplace email not sent: no working transport', [
+                    'marketplace_client_id' => $client->id,
+                    'order_id' => $logExtra['order_id'] ?? null,
+                    'template_slug' => $slug,
+                ]);
+
+                return;
+            }
+
             // Fallback to Laravel default mailer
             Mail::html($html, function ($message) use ($toEmail, $toName, $subject, $attachments) {
                 $message->to($toEmail, $toName)->subject($subject);
