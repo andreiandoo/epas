@@ -520,7 +520,8 @@ class MarketplaceGiftCard extends Model
 
     public function getDaysUntilExpiryAttribute(): int
     {
-        return max(0, now()->diffInDays($this->expires_at, false));
+        // Carbon 3 returns a float here
+        return max(0, (int) floor(now()->diffInDays($this->expires_at, false)));
     }
 
     /**

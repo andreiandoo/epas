@@ -132,7 +132,7 @@ class PromoCodeUsageAnalyzer
             ->whereNotNull('pc.usage_limit_per_customer')
             ->select('pcu.customer_id', DB::raw('COUNT(*) as uses'), 'pc.usage_limit_per_customer')
             ->groupBy('pcu.customer_id', 'pc.usage_limit_per_customer')
-            ->havingRaw('uses > pc.usage_limit_per_customer')
+            ->havingRaw('COUNT(*) > pc.usage_limit_per_customer')
             ->get();
 
         if ($customerOveruse->count() > 0) {

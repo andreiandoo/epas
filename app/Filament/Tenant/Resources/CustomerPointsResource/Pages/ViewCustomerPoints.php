@@ -107,10 +107,9 @@ class ViewCustomerPoints extends ViewRecord
             ]);
     }
 
+    // The transactions widget this page pointed to was never written; listing a missing class crashed the page.
     protected function getFooterWidgets(): array
     {
-        return [
-            CustomerPointsResource\Widgets\PointsTransactionsWidget::class,
-        ];
+        return [];
     }
 }

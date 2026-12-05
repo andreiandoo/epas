@@ -385,9 +385,10 @@ class CustomerRecap
             ->whereIn('orders.status', self::PAID)
             ->where(fn ($q) => $q->whereNull('tickets.status')->orWhereNotIn('tickets.status', ['cancelled', 'refunded']))
             ->where(fn ($q) => $q->whereIn('tickets.event_id', $eventIds)->orWhereIn('ticket_types.event_id', $eventIds))
+            // PostgreSQL does not accept a select alias in HAVING, so the null check is on the expression itself
+            ->whereRaw('COALESCE(tickets.current_owner_customer_id, tickets.marketplace_customer_id) IS NOT NULL')
             ->selectRaw('COALESCE(tickets.current_owner_customer_id, tickets.marketplace_customer_id) as owner, COUNT(DISTINCT COALESCE(tickets.event_id, ticket_types.event_id)) as cnt')
             ->groupBy('owner')
-            ->havingRaw('owner IS NOT NULL')
             ->get();
         $out = [];
         foreach ($rows as $r) {

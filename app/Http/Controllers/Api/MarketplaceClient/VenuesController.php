@@ -167,8 +167,8 @@ class VenuesController extends BaseController
                 $query->where('venue_id', $venue->id)
                     ->orWhere(function ($q) use ($venueName, $venue) {
                         $q->whereNull('venue_id')
-                          ->whereRaw('LOWER(venue_name) = ?', [strtolower($venueName)])
-                          ->whereRaw('LOWER(venue_city) = ?', [strtolower($venue->city)]);
+                          ->whereRaw('LOWER(venue_name) = ?', [strtolower((string) $venueName)])
+                          ->whereRaw('LOWER(venue_city) = ?', [strtolower((string) $venue->city)]);
                     });
             })
             ->with(['ticketTypes', 'marketplaceOrganizer:id,default_commission_mode,commission_rate', 'marketplaceEventCategory'])
@@ -479,8 +479,8 @@ class VenuesController extends BaseController
                 $query->where('venue_id', $venue->id)
                     ->orWhere(function ($q) use ($venueName, $venue) {
                         $q->whereNull('venue_id')
-                          ->whereRaw('LOWER(venue_name) = ?', [strtolower($venueName)])
-                          ->whereRaw('LOWER(venue_city) = ?', [strtolower($venue->city)]);
+                          ->whereRaw('LOWER(venue_name) = ?', [strtolower((string) $venueName)])
+                          ->whereRaw('LOWER(venue_city) = ?', [strtolower((string) $venue->city)]);
                     });
             })
             ->count();
