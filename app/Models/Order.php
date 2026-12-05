@@ -396,6 +396,47 @@ class Order extends Model
     }
 
     /**
+     * Expire this order if it is still a due, unpaid pending order. Row-locked like the payment
+     * callback, so a payment that lands meanwhile either claimed the order first or finds it
+     * expired and is refunded. Used by orders:expire-pending and marketplace:cleanup-expired-orders.
+     */
+    public function expireIfDue(): bool
+    {
+        return DB::transaction(function () {
+            $locked = static::whereKey($this->id)->lockForUpdate()->first();
+            if (!$locked
+                || $locked->status !== 'pending'
+                || in_array($locked->payment_status, ['paid', 'refunded'], true)
+                || !$locked->expires_at
+                || $locked->expires_at->gte(now())) {
+                return false;
+            }
+
+            // Seats first: if this throws the order stays pending and the next run retries.
+            $locked->releaseSeatsAndRestoreStock();
+            $locked->releasePromoUsage();
+
+            $locked->tickets()
+                ->whereNotIn('status', ['cancelled'])
+                ->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+            // Leisure: free the physical units the order was holding.
+            \App\Models\LeisureResourceLock::where('order_id', $locked->id)
+                ->where('status', 'active')
+                ->update(['status' => 'released']);
+
+            // The observer would redo the work above.
+            $locked->skipTicketSync = true;
+            $locked->update([
+                'status' => 'expired',
+                'payment_status' => $locked->payment_status === 'pending' ? 'expired' : $locked->payment_status,
+            ]);
+
+            return true;
+        });
+    }
+
+    /**
      * Release held/sold seats and restore ticket stock for this order
      */
     public function releaseSeatsAndRestoreStock(): void
@@ -441,6 +482,18 @@ class Order extends Model
                     ->unique()
                     ->values()
                     ->all();
+
+                // Nor a seat someone else held on the map after this order was made: its own
+                // hold ran out, the seat went back on sale and another visitor took it.
+                if ($this->created_at) {
+                    $heldByOthers = SeatHold::where('event_seating_id', $eventSeatingId)
+                        ->whereIn('seat_uid', $seatUids)
+                        ->where('expires_at', '>', now())
+                        ->where('created_at', '>', $this->created_at)
+                        ->pluck('seat_uid')
+                        ->all();
+                    $foreignUids = array_values(array_unique(array_merge($foreignUids, $heldByOthers)));
+                }
 
                 $releasableUids = array_values(array_diff($seatUids, $foreignUids));
 
