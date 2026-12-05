@@ -18,6 +18,9 @@
 require_once dirname(__DIR__) . '/includes/config.php';
 
 const IMG_SIZES = [160, 240, 320, 480, 640, 960];   // a fixed ladder, so the cache cannot be flooded
+// Heights the pages ask for (cropped cards). Anything else snaps to the nearest one, otherwise a crawler
+// could ask for every height from 1 to 1200 and get a new file for each.
+const IMG_HEIGHTS = [120, 160, 200, 240, 270, 280, 300, 320, 360, 400, 420, 540, 600];
 // Bytes are a poor guard — what costs memory is pixels, and GD needs about 4 bytes each. The
 // catalogue has an 18 MB JPEG in it, which is worth resizing precisely because it is 18 MB.
 const IMG_MAX_BYTES = 40 * 1024 * 1024;
@@ -52,7 +55,19 @@ if (strncmp($src, $allowed, strlen($allowed)) !== 0) {
 if (!in_array($w, IMG_SIZES, true)) {
     $w = 480;
 }
-$h = ($h > 0 && $h <= 1200) ? $h : 0;
+$h = ($h > 0 && $h <= 1200) ? img_snap_height($h) : 0;
+
+/** The nearest of IMG_HEIGHTS. */
+function img_snap_height(int $h): int
+{
+    $best = IMG_HEIGHTS[0];
+    foreach (IMG_HEIGHTS as $step) {
+        if (abs($step - $h) < abs($best - $h)) {
+            $best = $step;
+        }
+    }
+    return $best;
+}
 
 if (!function_exists('imagecreatetruecolor')) {
     img_passthrough($src);
