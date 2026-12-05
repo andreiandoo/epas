@@ -56,6 +56,33 @@ function api_note_failure(int $httpCode, string $url = ''): void
 }
 
 /**
+ * Circuit breaker. When core cannot be reached at all (timeout, DNS, refused), GET requests stop trying for a short
+ * while and fail at once. Otherwise every visitor and crawler waits on its own timeout, the FPM pool fills up and the
+ * whole site goes down with core (as on 2026-12-05).
+ */
+const API_BREAKER_SECONDS = 20;
+
+function api_breaker_file(): string
+{
+    return sys_get_temp_dir() . '/viaqui_cache/core_down.flag';
+}
+
+function api_breaker_open(): bool
+{
+    $f = api_breaker_file();
+    return is_file($f) && (int) @filemtime($f) > time() - API_BREAKER_SECONDS;
+}
+
+function api_breaker_trip(): void
+{
+    $dir = dirname(api_breaker_file());
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    @touch(api_breaker_file());
+}
+
+/**
  * Make an API request using cURL
  *
  * @param string $method HTTP method (GET, POST, etc.)
@@ -65,6 +92,16 @@ function api_note_failure(int $httpCode, string $url = ''): void
  */
 function api_request(string $method, string $url, ?array $data = null): array
 {
+    // Writes (cart, checkout, account) always try; reads give up at once while core is known to be unreachable.
+    if ($method === 'GET' && api_breaker_open()) {
+        api_note_failure(0, $url);
+        return [
+            'success' => false,
+            'error' => 'Connection error',
+            'data' => [],
+        ];
+    }
+
     $ch = curl_init();
 
     $headers = [
@@ -100,6 +137,7 @@ function api_request(string $method, string $url, ?array $data = null): array
     // Handle cURL errors
     if ($error) {
         error_log("API Request Error: {$error} for URL: {$url}");
+        api_breaker_trip();
         api_note_failure(0, $url);
         return [
             'success' => false,
@@ -174,6 +212,7 @@ function api_cached(string $key, callable $callback, int $ttl = 300)
     $bypassCache = !empty($_GET['preview']) || !empty($_GET['nocache']);
 
     // Check cache
+    $old = null; // an expired copy, kept as a fallback
     if (!$bypassCache && file_exists($cacheFile)) {
         $cached = json_decode(file_get_contents($cacheFile), true);
         if ($cached && isset($cached['expires']) && isset($cached['data'])) {
@@ -189,11 +228,32 @@ function api_cached(string $key, callable $callback, int $ttl = 300)
             if (time() < $staleLimit) {
                 return $cached['data'];
             }
+            $old = $cached['data'];
+        }
+    }
+
+    // An expired copy is refreshed by one request at a time; the others keep serving it meanwhile.
+    $lock = null;
+    if ($old !== null) {
+        $lock = @fopen($cacheFile . '.lock', 'c');
+        if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) {
+            fclose($lock);
+            return $old;
         }
     }
 
     // No cache or stale limit exceeded — fetch fresh (blocking)
+    $failedBefore = !empty($GLOBALS['v2_api_failed']);
     $data = $callback();
+    // Core unreachable or erroring (not a 404) while we still hold an older copy: show that instead of an error.
+    if ($old !== null && !$failedBefore && !empty($GLOBALS['v2_api_failed'])) {
+        if ($lock) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+        $GLOBALS['v2_api_failed'] = false;
+        return $old;
+    }
 
     // Skip caching failed API responses. Otherwise a transient upstream
     // error — or, more importantly, fetching an event while it's still a
@@ -211,6 +271,10 @@ function api_cached(string $key, callable $callback, int $ttl = 300)
             'data' => $data,
         ];
         @file_put_contents($cacheFile, json_encode($cacheData));
+    }
+    if ($lock) {
+        flock($lock, LOCK_UN);
+        fclose($lock);
     }
 
     return $data;
@@ -242,6 +306,8 @@ function api_cached_many(array $jobs): array
 
     $results = [];
     $misses  = []; // resultKey => job
+    $old     = []; // resultKey => expired copy, the fallback when core does not answer
+    $locks   = []; // resultKey => lock handle while this request refreshes that key
 
     // 1) Serve everything we can from disk (fresh or stale-within-limit).
     foreach ($jobs as $rk => $job) {
@@ -255,12 +321,45 @@ function api_cached_many(array $jobs): array
                     $results[$rk] = $cached['data'];
                     continue;
                 }
+                $old[$rk] = $cached['data'];
+                // someone else is already refreshing it: keep the old copy
+                $lock = @fopen($cacheFile . '.lock', 'c');
+                if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) {
+                    fclose($lock);
+                    $results[$rk] = $old[$rk];
+                    continue;
+                }
+                if ($lock) {
+                    $locks[$rk] = $lock;
+                }
             }
         }
         $misses[$rk] = $job;
     }
 
+    $release = function () use (&$locks): void {
+        foreach ($locks ?? [] as $l) {
+            flock($l, LOCK_UN);
+            fclose($l);
+        }
+        $locks = [];
+    };
+
     if (empty($misses)) {
+        return $results;
+    }
+
+    // Core known to be unreachable: answer from the old copies (or fail) without waiting on the network.
+    if (api_breaker_open()) {
+        foreach ($misses as $rk => $job) {
+            if (isset($old[$rk])) {
+                $results[$rk] = $old[$rk];
+            } else {
+                api_note_failure(0, API_BASE_URL . $job['endpoint']);
+                $results[$rk] = ['success' => false, 'error' => 'Connection error', 'data' => []];
+            }
+        }
+        $release();
         return $results;
     }
 
@@ -309,19 +408,33 @@ function api_cached_many(array $jobs): array
         curl_multi_remove_handle($mh, $ch);
         curl_close($ch);
 
-        if ($error) {
-            error_log("API Multi Error: {$error} for {$job['endpoint']}");
+        // curl_error() is often empty for a multi handle; HTTP code 0 means nothing came back at all
+        if ($error || (int) $httpCode === 0) {
+            error_log("API Multi Error: " . ($error ?: 'no response') . " for {$job['endpoint']}");
+            api_breaker_trip();
+            if (isset($old[$rk])) {
+                $results[$rk] = $old[$rk];
+                continue;
+            }
             api_note_failure(0, API_BASE_URL . $job['endpoint']);
             $results[$rk] = ['success' => false, 'error' => 'Connection error', 'data' => []];
             continue;
         }
         $decoded = json_decode((string) $response, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
+            if (isset($old[$rk])) {
+                $results[$rk] = $old[$rk];
+                continue;
+            }
             api_note_failure((int) $httpCode >= 400 ? (int) $httpCode : 0, API_BASE_URL . $job['endpoint']);
             $results[$rk] = ['success' => false, 'error' => 'Invalid response', 'data' => []];
             continue;
         }
         if ($httpCode >= 400) {
+            if (isset($old[$rk]) && !in_array((int) $httpCode, [404, 410, 422], true)) {
+                $results[$rk] = $old[$rk];
+                continue;
+            }
             api_note_failure((int) $httpCode, API_BASE_URL . $job['endpoint']);
             $results[$rk] = ['success' => false, 'error' => $decoded['message'] ?? 'API error', 'data' => []];
             continue;
@@ -339,6 +452,7 @@ function api_cached_many(array $jobs): array
     }
 
     curl_multi_close($mh);
+    $release();
 
     return $results;
 }
