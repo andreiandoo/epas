@@ -23,9 +23,6 @@
 require_once dirname(__DIR__) . '/includes/config.php';
 
 const IMG_SIZES = [160, 240, 320, 480, 640, 960, 1280];   // a fixed ladder, so the cache cannot be flooded
-// Heights the pages ask for (cropped cards). Anything else snaps to the nearest one, otherwise a crawler
-// could ask for every height from 1 to 1200 and get a new file for each.
-const IMG_HEIGHTS = [120, 160, 200, 240, 270, 280, 300, 320, 360, 400, 420, 540, 600];
 // Bytes are a poor guard — what costs memory is pixels, and GD needs about 4 bytes each. The
 // catalogue has an 18 MB JPEG in it, which is worth resizing precisely because it is 18 MB.
 const IMG_MAX_BYTES = 40 * 1024 * 1024;
@@ -52,74 +49,7 @@ function img_passthrough(string $url): void
 if (!in_array($w, IMG_SIZES, true)) {
     $w = 480;
 }
-$h = ($h > 0 && $h <= 1200) ? img_snap_height($h) : 0;
-
-/** The nearest of IMG_HEIGHTS. */
-function img_snap_height(int $h): int
-{
-    $best = IMG_HEIGHTS[0];
-    foreach (IMG_HEIGHTS as $step) {
-        if (abs($step - $h) < abs($best - $h)) {
-            $best = $step;
-        }
-    }
-    return $best;
-}
-
-/**
- * Whether a Commons file is one of the catalogue's photos (the map, planner and route data under
- * assets/v2/data). The list is built once into the cache folder and rebuilt when the data changes.
- */
-function img_commons_known(string $name, string $cacheDir): bool
-{
-    $dataDir = dirname(__DIR__) . '/assets/v2/data';
-    $sources = array_merge(glob($dataDir . '/*.json') ?: [], glob($dataDir . '/map/*.json') ?: []);
-    if (!$sources) {
-        return false;
-    }
-    $newest = max(array_map('filemtime', $sources));
-    $index = $cacheDir . '/commons-index.php';
-
-    if (!is_file($index) || filemtime($index) < $newest) {
-        $lock = @fopen($cacheDir . '/commons-index.lock', 'c');
-        if ($lock && flock($lock, LOCK_EX)) {
-            clearstatcache(true, $index);
-            if (!is_file($index) || filemtime($index) < $newest) {
-                $names = [];
-                $walk = function ($v) use (&$walk, &$names): void {
-                    if (is_array($v)) {
-                        foreach ($v as $x) {
-                            $walk($x);
-                        }
-                        return;
-                    }
-                    if (!is_string($v) || $v === '' || strlen($v) > 400) {
-                        return;
-                    }
-                    if (preg_match('#^https://commons\.wikimedia\.org/wiki/Special:FilePath/([^?\#]+)#', $v, $m)) {
-                        $names[str_replace('_', ' ', rawurldecode($m[1]))] = 1;
-                    } elseif (!str_contains($v, '/') && preg_match('/\.(jpe?g|png|webp|tiff?|gif)$/i', $v)) {
-                        $names[str_replace('_', ' ', $v)] = 1;
-                    }
-                };
-                foreach ($sources as $f) {
-                    $walk(json_decode((string) @file_get_contents($f), true));
-                }
-                $tmp = $index . '.' . getmypid() . '.tmp';
-                if (@file_put_contents($tmp, '<?php return ' . var_export($names, true) . ';') !== false) {
-                    @rename($tmp, $index);
-                }
-            }
-            flock($lock, LOCK_UN);
-        }
-        if ($lock) {
-            fclose($lock);
-        }
-    }
-
-    $known = is_file($index) ? (include $index) : [];
-    return is_array($known) && isset($known[$name]);
-}
+$h = ($h > 0 && $h <= 1200) ? $h : 0;
 
 // A Commons photo: by file name (?c=) or by its Special:FilePath address (?u=). It is asked for at the smallest of
 // the widths Commons keeps ready that still covers what we need, so Commons never has to render a size for us.
@@ -182,12 +112,15 @@ if (is_file($file) && filesize($file) > 0 && filemtime($file) > time() - IMG_CAC
     img_send($file, $ext);
 }
 
-// Old files are removed by an hourly server cron (a glob over hundreds of thousands of files per request was too slow).
-
-// Only the catalogue's own Commons photos are kept on our disk. Any other Commons file still shows, straight from
-// Commons, but does not add a file here.
-if ($isCommons && !img_commons_known($commons, $dir)) {
-    img_passthrough($src);
+// Housekeeping, on about one new thumbnail in three hundred: files nobody rebuilt for IMG_CACHE_DAYS go, so the
+// cache holds what the site shows now and does not grow for ever.
+if (random_int(1, 300) === 1) {
+    $limit = time() - IMG_CACHE_DAYS * 86400;
+    foreach (glob($dir . '/*.{jpg,webp,fail}', GLOB_BRACE) ?: [] as $old) {
+        if (@filemtime($old) < $limit) {
+            @unlink($old);
+        }
+    }
 }
 
 // A source that just failed is not asked again for an hour: the visitor is sent to the original at once, instead of
