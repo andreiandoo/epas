@@ -1717,11 +1717,8 @@ class CheckoutController extends BaseController
                             0
                         );
                         if (!empty($confirmResult['failed'])) {
-                            Log::channel('marketplace')->warning('Some seats could not be confirmed for free order', [
-                                'order_id' => $order->id,
-                                'event_seating_id' => $seatedItem['event_seating_id'],
-                                'failed' => $confirmResult['failed'],
-                            ]);
+                            app(\App\Http\Controllers\Api\MarketplaceClient\PaymentController::class)
+                                ->confirmSeatsOneByOne($order, (int) $seatedItem['event_seating_id'], (array) $seatedItem['seat_uids'], $this->seatHoldService);
                         }
                     } catch (\Throwable $e) {
                         Log::channel('marketplace')->error('Failed to confirm seats for free order', [

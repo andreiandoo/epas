@@ -515,12 +515,9 @@ class PaymentController extends BaseController
                             );
 
                             if (!empty($confirmResult['failed'])) {
-                                Log::channel('marketplace')->warning('Some seats could not be confirmed after payment', [
-                                    'order_id' => $order->id,
-                                    'event_seating_id' => $seatedItem['event_seating_id'],
-                                    'failed' => $confirmResult['failed'],
-                                    'confirmed' => $confirmResult['confirmed'],
-                                ]);
+                                // The batch is all-or-nothing: one seat that can't be sold left the
+                                // whole paid group 'held', back on sale once the hold ran out.
+                                $this->confirmSeatsOneByOne($order, (int) $seatedItem['event_seating_id'], (array) $seatedItem['seat_uids'], $seatHoldService);
                             } else {
                                 Log::channel('marketplace')->info('Seats confirmed after payment', [
                                     'order_id' => $order->id,
@@ -851,6 +848,83 @@ class PaymentController extends BaseController
             }
         } catch (\Throwable $e) {
             Log::channel('marketplace')->warning('Late payment admin alert failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Paid order whose seat group could not be sold in one go: sell every seat that still can be,
+     * then sort out the rest. A seat already sold with no other order's live ticket on it is
+     * already this order's. A seat another order owns (or blocked/disabled) is a real conflict:
+     * logged as an error and sent to the admins, the customer has paid for it.
+     */
+    public function confirmSeatsOneByOne(Order $order, int $eventSeatingId, array $seatUids, \App\Services\Seating\SeatHoldService $seatHoldService): void
+    {
+        $confirmed = [];
+        $conflicts = [];
+        foreach (array_values(array_unique(array_filter($seatUids))) as $uid) {
+            try {
+                $one = $seatHoldService->confirmPurchase($eventSeatingId, [$uid], 'payment-confirmed', 0);
+            } catch (\Throwable $e) {
+                $one = ['confirmed' => [], 'failed' => [['seat_uid' => $uid]]];
+            }
+            if (!empty($one['confirmed'])) {
+                $confirmed[] = $uid;
+                continue;
+            }
+
+            $seat = \App\Models\Seating\EventSeat::where('event_seating_id', $eventSeatingId)->where('seat_uid', $uid)->first(['status']);
+            $otherOrders = \App\Models\Ticket::query()
+                ->where('order_id', '!=', $order->id)
+                ->whereIn('status', ['valid', 'used'])
+                ->where('seat_uid', $uid)
+                ->where('meta->event_seating_id', (string) $eventSeatingId)
+                ->pluck('order_id')
+                ->unique()
+                ->values()
+                ->all();
+            if ($seat && $seat->status === 'sold' && !$otherOrders) {
+                continue; // already sold to this order
+            }
+            $conflicts[] = ['seat_uid' => $uid, 'status' => $seat?->status ?? 'missing', 'other_orders' => $otherOrders];
+        }
+
+        Log::channel('marketplace')->warning('Some seats could not be confirmed after payment', [
+            'order_id' => $order->id,
+            'event_seating_id' => $eventSeatingId,
+            'confirmed_one_by_one' => $confirmed,
+            'conflicts' => $conflicts,
+        ]);
+
+        if (!$conflicts) {
+            return;
+        }
+
+        $otherNumbers = Order::whereIn('id', collect($conflicts)->pluck('other_orders')->flatten()->unique())->pluck('order_number')->all();
+        Log::channel('marketplace')->error('Paid order has seats it could not get', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'event_seating_id' => $eventSeatingId,
+            'conflicts' => $conflicts,
+            'other_orders' => $otherNumbers,
+        ]);
+
+        try {
+            $client = $order->marketplaceClient;
+            if ($client) {
+                $seats = collect($conflicts)->pluck('seat_uid')->implode(', ');
+                (new \App\Services\MarketplaceEmailService($client))->sendAdminNotification(
+                    slug: 'admin_paid_seat_conflict',
+                    settingKey: 'orders_email',
+                    variables: ['order_number' => $order->order_number, 'seats' => $seats],
+                    fallbackSubject: 'Comandă plătită fără loc: ' . $order->order_number,
+                    fallbackHtml: '<p>Comanda <b>' . e($order->order_number) . '</b> a fost plătită, dar locurile <b>' . e($seats)
+                        . '</b> nu au putut fi trecute ca vândute'
+                        . ($otherNumbers ? ' (sunt pe comanda ' . e(implode(', ', $otherNumbers)) . ')' : '')
+                        . '. Verifică locurile și contactează clientul (alte locuri sau rambursare).</p>',
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::channel('marketplace')->warning('Seat conflict admin alert failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
         }
     }
 
