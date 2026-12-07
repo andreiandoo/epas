@@ -319,7 +319,11 @@
     // it's linked to.
     $eventId = $record->event_id ?? null;
     $refundRows = [];
-    $refundTotals = ['qty' => 0, 'face' => 0.0, 'commission' => 0.0, 'net' => 0.0];
+    $refundTotals = ['qty' => 0, 'face' => 0.0, 'commission' => 0.0, 'net' => 0.0, 'kept' => 0.0];
+    // Rambursări luate automat: se scad doar biletele plătite într-un decont
+    // anterior; celelalte n-au fost în vânzări, deci nu schimbă suma.
+    $autoRefunds = $record->usesAutoRefunds();
+    $deductedIds = $autoRefunds ? $record->deductedRefundItemIds() : null;
     if ($eventId) {
         $refundItems = \App\Models\MarketplaceRefundItem::query()
             ->whereHas('refundRequest', function ($q) use ($record) {
@@ -340,10 +344,14 @@
             $refunded = (float) $items->sum('refund_amount');
             $commissionReturned = $items->where('commission_refunded', true)->count();
 
-            // Net offset on organizer balance: face that was paid out is now
-            // pulled back. Commission may or may not have been returned —
-            // when commission_refunded=true we offset that too.
-            $netOffset = -$face + $items->where('commission_refunded', true)->sum('commission_amount');
+            // Ce se scade din decont: valoarea biletelor (ca refund_amount).
+            // Comisionul e al AmBilet: returnat sau păstrat, nu atinge
+            // organizatorul; cel păstrat merge pe factura AmBilet.
+            $counted = $deductedIds === null
+                ? $items
+                : $items->filter(fn ($i) => in_array((int) $i->id, $deductedIds, true));
+            $netOffset = -(float) $counted->sum('face_value');
+            $refundTotals['kept'] += (float) $items->where('commission_refunded', false)->sum('commission_amount');
 
             $refundRows[] = [
                 'ticket_type_name' => $name,
@@ -383,7 +391,7 @@
                 <th style="{{ $rth }}">Comision</th>
                 <th style="{{ $rth }}">Comision returnat</th>
                 <th style="{{ $rth }}">Rambursat</th>
-                <th style="{{ $rth }}" title="Impact pe net-ul organizatorului">Impact net</th>
+                <th style="{{ $rth }}" title="Cât se scade din suma acestui decont">Scăzut din decont</th>
             </tr>
         </thead>
         <tbody>
@@ -420,5 +428,15 @@
         </tfoot>
     </table>
     </div>
+    @if(($autoRefunds && abs($refundTotals['net'] + $refundTotals['face']) > 0.005) || $refundTotals['kept'] > 0.005)
+        <div style="padding:8px 12px 12px;font-size:12px;color:#6b7280;line-height:1.5;">
+            @if($autoRefunds && abs($refundTotals['net'] + $refundTotals['face']) > 0.005)
+                <div>Biletele rambursate înainte de decont nu au intrat în vânzările lui, deci nu se mai scad. Apar doar informativ.</div>
+            @endif
+            @if($refundTotals['kept'] > 0.005)
+                <div>Comision nereturnat clienților: {{ $rm($refundTotals['kept']) }} {{ $currency }}. Rămâne la AmBilet și nu intră în suma organizatorului.</div>
+            @endif
+        </div>
+    @endif
 </div>
 @endif
