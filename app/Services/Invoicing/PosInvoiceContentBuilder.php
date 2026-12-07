@@ -49,7 +49,12 @@ class PosInvoiceContentBuilder
         );
         $refundedRows = $payout->getRefundedCommissionRowsForPayout();
         $onlineIncludedRows = $payout->getOnlineIncludedCommissionRowsForPayout();
-        $keptRows = $payout->getKeptCommissionRowsForPayout();
+        // Comision peste preț: cel păstrat din rambursări se facturează pe
+        // factura client general, nu se scade din a organizatorului (ca în
+        // getOrganizerInvoicePreview). Altfel cele două facturi depindeau una
+        // de alta: 3786 avea 8,40 de facturat și 9,00 scăzut, deci nimic.
+        $isOnTop = ($payout->commission_mode ?? $payout->event?->getEffectiveCommissionMode() ?? 'included') === 'added_on_top';
+        $keptRows = $isOnTop ? [] : $payout->getKeptCommissionRowsForPayout();
 
         if (empty($posRows) && empty($refundedRows) && empty($onlineIncludedRows) && empty($keptRows)) {
             return ['error' => 'Nu există comisioane de facturat'];
