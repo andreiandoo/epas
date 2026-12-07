@@ -214,6 +214,8 @@ class PayoutsController extends BaseController
             return $this->error('Payout is not pending', 400);
         }
 
+        $payout->linkAutoRefundsIfMissing();
+
         $payout->update([
             'status' => 'approved',
             'approved_by' => $admin->id,

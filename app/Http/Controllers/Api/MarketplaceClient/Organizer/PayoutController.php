@@ -650,6 +650,9 @@ class PayoutController extends BaseController
             // evenimentul; o sumă parțială rămâne cu comisionul reținut).
             $payout->adoptInvoicedCommission();
 
+            // Rambursările evenimentului se leagă ca la decontul din panou.
+            $payout->linkAutoRefundsIfMissing();
+
             // Reserve the balance
             $organizer->reserveBalanceForPayout($requestedAmount);
 

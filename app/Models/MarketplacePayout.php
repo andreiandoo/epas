@@ -1736,6 +1736,26 @@ class MarketplacePayout extends Model
             . '</div>';
     }
 
+    /**
+     * Decont cerut de organizator: leagă rambursările evenimentului intrate
+     * până la cerere, ca la decontul creat din panou. Suma nu se schimbă:
+     * organizatorul a cerut din sold, iar soldul exclude deja biletele
+     * rambursate. Nu face nimic dacă decontul le are deja.
+     */
+    public function linkAutoRefundsIfMissing(): void
+    {
+        if (!$this->event_id || $this->usesAutoRefunds() || $this->isAdvance()
+            || in_array($this->status, ['completed', 'rejected', 'cancelled'], true)) {
+            return;
+        }
+
+        $this->applyAutoRefunds(static::autoRefundIdsForEvent(
+            (int) $this->event_id,
+            $this->created_at ?? now(),
+            $this->id
+        ));
+    }
+
     /** Decont cu rambursări luate automat (scăzute vs. informative). */
     public function usesAutoRefunds(): bool
     {
@@ -2939,6 +2959,10 @@ class MarketplacePayout extends Model
      */
     public function approve(int $userId): void
     {
+        // Înainte de aprobare: compensarea din avans poate finaliza decontul
+        // imediat, cu rambursările deja legate.
+        $this->linkAutoRefundsIfMissing();
+
         $this->update([
             'status' => 'approved',
             'approved_by' => $userId,
