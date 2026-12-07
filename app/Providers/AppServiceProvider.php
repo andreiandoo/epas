@@ -173,6 +173,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(max(120, $limit))->by('mp:' . sha1($key) . '|' . $request->ip());
         });
 
+        // Tracking events: a site proxy (ambilet.ro, whitelabel sites) sends every visitor's events from one
+        // server IP, so a plain per-IP limit capped the whole site at 300 a minute. Runs after marketplace.auth,
+        // so VisitorIp trusts X-Visitor-IP and each visitor gets their own bucket per API key.
+        RateLimiter::for('marketplace-tracking', function (Request $request) {
+            $client = $request->attributes->get('marketplace_client');
+            return Limit::perMinute(300)->by('mpt:' . ($client?->id ?? 'none') . '|' . \App\Support\VisitorIp::from($request));
+        });
+
         // Seating API limiters. They are also declared in bootstrap/app.php, but inside the
         // routing `then:` callback, which Laravel skips when routes are cached (route:cache is
         // part of the deploy) — every /api/public seating endpoint then failed with

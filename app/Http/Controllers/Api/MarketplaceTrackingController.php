@@ -76,8 +76,9 @@ class MarketplaceTrackingController extends Controller
         $rawSessionId = $request->input('session_id');
         $sessionId = ($rawSessionId && Str::isUuid($rawSessionId)) ? $rawSessionId : Str::uuid()->toString();
 
-        // Parse user agent
-        $this->userAgent = $request->userAgent() ?? '';
+        // The visitor's browser, not the site proxy's: whitelabel proxies call us with cURL
+        // and no User-Agent, and pass the real one in X-Visitor-UA.
+        $this->userAgent = $this->visitorUserAgent($request) ?? '';
 
         // Crawlers, link previews and monitors are not visitors: they inflated the event-page
         // visits (and so lowered every conversion rate). Nothing is stored or forwarded.
@@ -768,7 +769,7 @@ class MarketplaceTrackingController extends Controller
     {
         $fingerprint = implode('|', [
             \App\Support\VisitorIp::from($request),
-            $request->userAgent(),
+            $this->visitorUserAgent($request),
             $request->header('Accept-Language'),
         ]);
 
@@ -816,7 +817,7 @@ class MarketplaceTrackingController extends Controller
     protected function updateSession(string $sessionId, string $visitorId, Request $request, CoreCustomerEvent $event): void
     {
         $t = fn (?string $v, int $max = 255) => $v ? mb_substr($v, 0, $max) : $v;
-        $ua = $this->parseUserAgent($request->userAgent() ?? '');
+        $ua = $this->parseUserAgent($this->visitorUserAgent($request) ?? '');
 
         // The previous SELECT-then-INSERT pattern raced when the same browser
         // fired two events with the same session_id within the same tick (e.g.

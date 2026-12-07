@@ -520,7 +520,7 @@ Route::prefix('tracking')->middleware(['throttle:api', 'tenant.client.cors'])->g
 |
 */
 
-Route::prefix('marketplace-tracking')->middleware(['throttle:300,1', 'marketplace.auth'])->group(function () {
+Route::prefix('marketplace-tracking')->middleware(['marketplace.auth', 'throttle:marketplace-tracking'])->group(function () {
     // Track single event
     Route::post('/track', [MarketplaceTrackingController::class, 'track'])
         ->name('api.marketplace-tracking.track');
