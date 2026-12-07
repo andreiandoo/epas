@@ -63,7 +63,14 @@ $siteName = SITE_NAME;
 
 // Support Contact
 define('SUPPORT_EMAIL', 'contact@ambilet.ro');
-define('SUPPORT_PHONE', '+40 726 13 15 16'); // Replace with actual phone number
+define('SUPPORT_PHONE', '+40 726 13 15 16');
+
+// Date firmă (registrul comerțului)
+define('COMPANY_LEGAL_NAME', 'AMBILET.RO SRL');
+define('COMPANY_REG_NO', 'J40/7859/2017');
+define('COMPANY_VAT_ID', 'RO37653424');
+define('COMPANY_FOUNDED', '2017-05-25');
+define('COMPANY_ADDRESS', 'Str. Dimitrie Cantemir nr. 17, bl. 10, sc. 1, ap. 25, Sector 4, București, România');
 
 // ===========================================
 // BREVO (Sendinblue) Email Configuration

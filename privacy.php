@@ -403,8 +403,8 @@ require_once __DIR__ . '/includes/header.php';
             <p class="text-[15px] leading-[1.8] text-gray-600 mb-4">Pentru orice întrebări sau solicitări legate de datele tale personale, poți contacta Responsabilul nostru cu Protecția Datelor (DPO):</p>
             <ul class="my-4 pl-6 list-disc space-y-2.5">
                 <li class="text-[15px] leading-[1.8] text-gray-600"><strong>Email:</strong> <a href="mailto:dpo@ambilet.ro" class="font-medium text-primary">dpo@ambilet.ro</a></li>
-                <li class="text-[15px] leading-[1.8] text-gray-600"><strong>Telefon:</strong> <a href="tel:+40312345679" class="font-medium text-primary">+40 31 234 5679</a></li>
-                <li class="text-[15px] leading-[1.8] text-gray-600"><strong>Adresă:</strong> Str. Exemplu nr. 123, București, România</li>
+                <li class="text-[15px] leading-[1.8] text-gray-600"><strong>Telefon:</strong> <a href="tel:<?= str_replace(' ', '', SUPPORT_PHONE) ?>" class="font-medium text-primary"><?= SUPPORT_PHONE ?></a></li>
+                <li class="text-[15px] leading-[1.8] text-gray-600"><strong>Adresă:</strong> <?= COMPANY_LEGAL_NAME ?>, <?= COMPANY_ADDRESS ?></li>
             </ul>
 
             <p class="text-[15px] leading-[1.8] text-gray-600">De asemenea, ai dreptul de a depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP) la <a href="https://www.dataprotection.ro" target="_blank" class="font-medium text-primary">www.dataprotection.ro</a>.</p>

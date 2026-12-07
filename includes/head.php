@@ -16,7 +16,7 @@
 
 // Defaults
 if (!isset($pageTitle)) $pageTitle = SITE_NAME;
-if (!isset($pageDescription)) $pageDescription = 'Cumpără bilete online pentru concerte, festivaluri, teatru, sport si multe altele. Cel mai mare portal de bilete din Romania.';
+if (!isset($pageDescription)) $pageDescription = 'Cumpără bilete online pentru concerte, festivaluri, teatru, sport si multe altele. Platforma de bilete AmBilet.ro, din 2017.';
 if (!isset($canonicalUrl)) $canonicalUrl = SITE_URL . ($_SERVER['REQUEST_URI'] ?? '/');
 if (!isset($pageImage)) $pageImage = SITE_URL . '/assets/images/og-default.jpg';
 if (!isset($pageType)) $pageType = 'website';
@@ -34,15 +34,27 @@ $siteAndOrgSchema = [
             '@type' => 'Organization',
             '@id' => SITE_URL . '/#organization',
             'name' => SITE_NAME,
+            'legalName' => COMPANY_LEGAL_NAME,
             'url' => SITE_URL,
+            'foundingDate' => COMPANY_FOUNDED,
+            'vatID' => COMPANY_VAT_ID,
+            'identifier' => COMPANY_REG_NO,
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => 'Str. Dimitrie Cantemir nr. 17, bl. 10, sc. 1, ap. 25, Sector 4',
+                'addressLocality' => 'București',
+                'addressCountry' => 'RO'
+            ],
             'logo' => [
                 '@type' => 'ImageObject',
-                'url' => SITE_URL . '/assets/images/ambilet-logo.webp'
+                'url' => SITE_URL . '/assets/images/ambilet-logo-512.png',
+                'width' => 512,
+                'height' => 512
             ],
+            'image' => SITE_URL . '/assets/images/og-default.jpg',
             'sameAs' => [
-                'https://facebook.com/ambilet',
-                'https://instagram.com/ambilet',
-                'https://twitter.com/ambilet'
+                'https://www.facebook.com/AmBilet/',
+                'https://www.instagram.com/ambilet.ro/'
             ],
             'contactPoint' => [
                 '@type' => 'ContactPoint',
