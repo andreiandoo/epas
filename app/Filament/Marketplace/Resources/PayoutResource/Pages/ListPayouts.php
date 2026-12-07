@@ -1110,6 +1110,19 @@ class ListPayouts extends ListRecords
                         $pdf->setPaper('A4', $template->page_orientation ?? 'portrait');
                         $pdfContent = $pdf->output();
 
+                        // Decont acoperit integral din avans: s-a finalizat la creare și
+                        // observer-ul a generat deja un PDF, înainte de legarea
+                        // rambursărilor. Îl înlocuim, să rămână unul singur, cel corect.
+                        \App\Models\OrganizerDocument::where('marketplace_payout_id', $payout->id)
+                            ->where('document_type', 'decont')
+                            ->get()
+                            ->each(function ($old) {
+                                if ($old->file_path) {
+                                    \Illuminate\Support\Facades\Storage::disk('public')->delete($old->file_path);
+                                }
+                                $old->delete();
+                            });
+
                         $fileName = $payout->decontPdfFileName();
                         $filePath = \App\Models\MarketplacePayout::uniqueDocumentPath($organizer->id, $fileName);
                         \Illuminate\Support\Facades\Storage::disk('public')->put($filePath, $pdfContent);
