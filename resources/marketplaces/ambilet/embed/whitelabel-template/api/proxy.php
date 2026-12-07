@@ -99,6 +99,11 @@ curl_setopt_array($ch, [
     CURLOPT_SSL_VERIFYPEER => true,
     CURLOPT_FOLLOWLOCATION => true,
 ]);
+// The visitor's own User-Agent on the request too, not only in X-Visitor-UA: cURL sends none
+// by default, and core counts a request without one as a bot.
+if ($wlVisitorUa !== '') {
+    curl_setopt($ch, CURLOPT_USERAGENT, substr($wlVisitorUa, 0, 500));
+}
 
 if ($method === 'POST') {
     curl_setopt($ch, CURLOPT_POST, true);
