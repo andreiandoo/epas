@@ -23,6 +23,12 @@ class OrganizerStatsCache
         return "organizer:{$organizerId}:event-counts:v2";
     }
 
+    /** Cifrele all-time din capul panoului organizatorului (net, bilete, vizualizări). */
+    public static function dashboardKpisKey(int $organizerId): string
+    {
+        return "organizer:{$organizerId}:dashboard-kpis:v1";
+    }
+
     public static function forget(?int $organizerId): void
     {
         if (! $organizerId) {
@@ -30,6 +36,7 @@ class OrganizerStatsCache
         }
         Cache::forget(self::breakdownsKey($organizerId));
         Cache::forget(self::eventCountsKey($organizerId));
+        Cache::forget(self::dashboardKpisKey($organizerId));
     }
 
     public static function forgetForEvent(?int $eventId): void

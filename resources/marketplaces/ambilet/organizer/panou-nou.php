@@ -81,6 +81,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     </div>
                 </div>
             </section>
+            <p id="kpi-note" class="hidden text-xs text-muted"></p>
 
             <!-- ===== PERFORMANCE CHART ===== -->
             <section class="p-5 bg-white border shadow-sm rounded-2xl border-border lg:p-6">
@@ -88,6 +89,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     <div>
                         <h2 class="text-lg font-bold text-secondary">Performanță vânzări</h2>
                         <p class="text-sm text-muted" id="pn-period-label">Ultimele 30 de zile, toate evenimentele</p>
+                        <p class="hidden mt-1 text-xs text-muted" id="pn-period-note"></p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2" id="pn-period">
                         <button data-days="7"  class="pn-period-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-muted hover:bg-surface transition-colors">7 zile</button>
@@ -239,7 +241,8 @@ const OrgPanouNou = {
     // cache-uite — deci nu se potrivea niciodată cu /organizator/sold, care e pe
     // tot istoricul și pe alt calcul. total_sales vine acum din exact aceeași
     // sursă ca acolo (netul organizatorului), deci cele două pagini spun la fel.
-    async loadKpis() {
+    async loadKpis(retry = true) {
+        const note = document.getElementById('kpi-note');
         try {
             const res = await AmbiletAPI.get('/organizer/dashboard');
             const a = ((res.data || res || {}).all_time) || {};
@@ -251,8 +254,18 @@ const OrgPanouNou = {
             set('kpi-tickets', this.num(a.tickets_sold || 0));
             set('kpi-views', this.num(a.views || 0));
             if (a.ongoing_events != null) set('kpi-events', this.num(a.ongoing_events));
+            if (note) note.classList.add('hidden');
         } catch (e) {
-            console.warn('KPI all-time indisponibil, rămân cifrele din evenimentele în derulare', e);
+            // Fără cifre parțiale: rămâne liniuța. Totalurile se calculează pe server
+            // și se păstrează câteva minute, așa că a doua încercare de obicei merge.
+            console.warn('KPI all-time indisponibil', e);
+            if (note) {
+                note.textContent = retry
+                    ? 'Totalurile se calculează, revin în câteva secunde.'
+                    : 'Totalurile nu sunt disponibile momentan. Reîncarcă pagina peste un minut.';
+                note.classList.remove('hidden');
+            }
+            if (retry) setTimeout(() => this.loadKpis(false), 20000);
         }
     },
 
@@ -335,11 +348,8 @@ const OrgPanouNou = {
     },
 
     renderKpis() {
-        const sum = (fn) => this.events.reduce((a, e) => a + (Number(fn(e)) || 0), 0);
-        const paidOf = (e) => (e.tickets_paid != null ? e.tickets_paid : (e.tickets_sold || 0));
-        document.getElementById('kpi-revenue').textContent = this.money(sum(e => e.revenue));
-        document.getElementById('kpi-tickets').textContent = this.num(sum(paidOf));
-        document.getElementById('kpi-views').textContent = this.num(sum(e => e.views));
+        // Vânzările, biletele și vizualizările vin doar din totalul pe tot istoricul
+        // (loadKpis); suma evenimentelor în derulare arăta ca total și nu era.
         document.getElementById('kpi-events').textContent = this.num(this.events.length);
     },
 
@@ -444,32 +454,46 @@ const OrgPanouNou = {
             ((data.revenue || []).some(v => v > 0) || (data.tickets || []).some(v => v > 0) || (data.views || []).some(v => v > 0));
         // Fallback to the always-available sales-timeline (revenue only) when the
         // richer endpoint isn't deployed yet or returned nothing usable.
+        let partial = false;
         if (!hasSignal) {
             const fbDays = isCustom
                 ? Math.max(1, Math.round((new Date(range.to) - new Date(range.from)) / 86400000) + 1)
                 : days;
             const fb = await this.loadChartFallback(fbDays);
-            if (fb) data = fb;
+            if (fb) { data = fb; partial = true; }
         }
         this.chartData = data;
         this.renderChart();
-        this.renderPeriodTotals(data, isCustom ? range : days);
+        this.renderPeriodTotals(data, isCustom ? range : days, partial);
     },
 
     // Totalurile perioadei selectate, deasupra graficului.
-    renderPeriodTotals(data, range) {
+    renderPeriodTotals(data, range, partial = false) {
         const t = (data && data.totals) || {};
         const setText = (id, val) => {
             const el = document.getElementById(id);
             if (el) el.textContent = val;
         };
+        const note = document.getElementById('pn-period-note');
+        if (note) {
+            note.textContent = partial
+                ? 'Totalurile perioadei nu s-au putut calcula acum; graficul arată doar încasările brute.'
+                : '';
+            note.classList.toggle('hidden', !partial);
+        }
+        if (partial) {
+            // varianta de rezervă n-are totaluri, bilete sau vizualizări: liniuță, nu 0
+            ['pn-total-revenue', 'pn-avg-revenue', 'pn-total-tickets', 'pn-total-views'].forEach(id => setText(id, '—'));
+        }
         // revenue_net = netul real al organizatorului pe perioadă (aceeași formulă
         // ca la cardul de sus). t.revenue e suma seriei zilnice, care e brută și
         // ratează comenzile fără marketplace_organizer_id — doar fallback.
-        setText('pn-total-revenue', this.money(t.revenue_net != null ? t.revenue_net : (t.revenue || 0)));
-        setText('pn-avg-revenue', this.money(t.revenue_per_day || 0));
-        setText('pn-total-tickets', this.num(t.tickets || 0));
-        setText('pn-total-views', this.num(t.views || 0));
+        if (!partial) {
+            setText('pn-total-revenue', this.money(t.revenue_net != null ? t.revenue_net : (t.revenue || 0)));
+            setText('pn-avg-revenue', this.money(t.revenue_per_day || 0));
+            setText('pn-total-tickets', this.num(t.tickets || 0));
+            setText('pn-total-views', this.num(t.views || 0));
+        }
 
         const label = document.getElementById('pn-period-label');
         if (!label) return;

@@ -125,41 +125,21 @@ class DashboardController extends BaseController
         // different formula (Order::sum('total') with a flat commission %, which
         // includes commission and extras). total_sales here is the very same net
         // the sold page shows, so the two pages finally state the same number.
-        $allEventIds = (clone $eventsBaseQuery)->pluck('id');
-
-        $allTimeTickets = $allEventIds->isEmpty() ? 0 : \App\Models\Ticket::where(function ($q) use ($allEventIds) {
-                $q->whereIn('event_id', $allEventIds)
-                  ->orWhereIn('marketplace_event_id', $allEventIds);
-            })
-            ->whereIn('status', ['valid', 'used'])
-            ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
-            ->count();
-
-        $allTimeViews = 0;
-        try {
-            if ($allEventIds->isNotEmpty()) {
-                $allTimeViews = (int) \App\Models\Platform\CoreCustomerEvent::where('event_type', 'page_view')
-                    ->where(function ($q) use ($allEventIds) {
-                        $q->whereIn('event_id', $allEventIds)
-                          ->orWhereIn('marketplace_event_id', $allEventIds);
-                    })
-                    ->count();
-            }
-        } catch (\Throwable $e) {
-            // tracking table/columns missing — same fallback as analyticsTimeline
-        }
+        // Recalculat pe tot istoricul e lent la organizatorii mari (trecea de limita
+        // proxy-ului și pagina rămânea pe cifre parțiale), așa că se ține 5 minute.
+        // Cache-ul se golește la orice comandă, eveniment sau tip de bilet al lui.
+        $allTime = \Illuminate\Support\Facades\Cache::remember(
+            \App\Support\Marketplace\OrganizerStatsCache::dashboardKpisKey($organizer->id),
+            300,
+            fn () => $this->allTimeKpis($organizer, $eventsBaseQuery)
+        );
 
         return $this->success([
             'period' => [
                 'from' => $fromDate,
                 'to' => $toDate,
             ],
-            'all_time' => [
-                'total_sales' => $organizer->deriveBalances(includePos: true)['net'],
-                'tickets_sold' => $allTimeTickets,
-                'views' => $allTimeViews,
-                'ongoing_events' => $upcomingEvents,
-            ],
+            'all_time' => $allTime + ['ongoing_events' => $upcomingEvents],
             // Structured data
             'events' => [
                 'total' => $totalEvents,
@@ -197,6 +177,40 @@ class DashboardController extends BaseController
             'weekly_sales' => $weeklySales,
             'events_list' => $eventsList,
         ]);
+    }
+
+    /** @return array{total_sales: float, tickets_sold: int, views: int} */
+    protected function allTimeKpis(MarketplaceOrganizer $organizer, $eventsBaseQuery): array
+    {
+        $allEventIds = (clone $eventsBaseQuery)->pluck('id');
+
+        $allTimeTickets = $allEventIds->isEmpty() ? 0 : \App\Models\Ticket::where(function ($q) use ($allEventIds) {
+                $q->whereIn('event_id', $allEventIds)
+                  ->orWhereIn('marketplace_event_id', $allEventIds);
+            })
+            ->whereIn('status', ['valid', 'used'])
+            ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
+            ->count();
+
+        $allTimeViews = 0;
+        try {
+            if ($allEventIds->isNotEmpty()) {
+                $allTimeViews = (int) \App\Models\Platform\CoreCustomerEvent::where('event_type', 'page_view')
+                    ->where(function ($q) use ($allEventIds) {
+                        $q->whereIn('event_id', $allEventIds)
+                          ->orWhereIn('marketplace_event_id', $allEventIds);
+                    })
+                    ->count();
+            }
+        } catch (\Throwable $e) {
+            // tracking table/columns missing — same fallback as analyticsTimeline
+        }
+
+        return [
+            'total_sales' => (float) $organizer->deriveBalances(includePos: true)['net'],
+            'tickets_sold' => (int) $allTimeTickets,
+            'views' => (int) $allTimeViews,
+        ];
     }
 
     /**
@@ -365,7 +379,33 @@ class DashboardController extends BaseController
         $breakdownService = app(\App\Services\Marketplace\SalesBreakdownService::class);
         $revenueNet = 0.0;
         $netByDay = [];
-        foreach (Event::whereIn('id', $eventIds)->get() as $periodEvent) {
+        // Doar evenimentele cu bilete pe comenzi din perioadă (sau invitații emise în
+        // perioadă); celelalte dau net 0, iar a le calcula pe toate făcea cererea să
+        // cadă la organizatorii cu mult istoric. Fereastra e lărgită cu o zi pe fiecare
+        // parte, ca să nu scape nimic din cauza fusului orar.
+        $activeEventIds = collect();
+        if ($eventIds->isNotEmpty()) {
+            $winFrom = $from->copy()->subDay()->startOfDay()->utc();
+            $winTo = $to->copy()->addDay()->endOfDay()->utc();
+            $activeEventIds = DB::table('tickets as t')
+                ->leftJoin('orders as o', 'o.id', '=', 't.order_id')
+                ->where(function ($q) use ($eventIds) {
+                    $q->whereIn('t.event_id', $eventIds)
+                      ->orWhereIn('t.marketplace_event_id', $eventIds);
+                })
+                ->where(function ($q) use ($winFrom, $winTo) {
+                    $q->where(fn ($w) => $w->whereNotNull('t.order_id')->whereBetween('o.created_at', [$winFrom, $winTo]))
+                      ->orWhere(fn ($w) => $w->whereNull('t.order_id')->whereBetween('t.created_at', [$winFrom, $winTo]));
+                })
+                ->distinct()
+                ->get(['t.event_id', 't.marketplace_event_id'])
+                ->flatMap(fn ($r) => [(int) $r->event_id, (int) $r->marketplace_event_id])
+                ->filter()
+                ->unique()
+                ->intersect($eventIds->map(fn ($id) => (int) $id))
+                ->values();
+        }
+        foreach (Event::whereIn('id', $activeEventIds)->get() as $periodEvent) {
             $settled = \App\Models\MarketplacePayout::eventHasLegacySettlement($periodEvent->id);
             $periodBreakdown = $breakdownService->build(
                 $periodEvent,
