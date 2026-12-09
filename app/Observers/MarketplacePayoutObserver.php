@@ -51,6 +51,25 @@ class MarketplacePayoutObserver
                 'error' => $e->getMessage(),
             ]);
         }
+
+        // Decontul șters nu mai are de ce să-și lase PDF-ul în documentele
+        // evenimentului și ale organizatorului.
+        try {
+            OrganizerDocument::where('marketplace_payout_id', $payout->id)
+                ->where('document_type', 'decont')
+                ->get()
+                ->each(function ($doc) {
+                    if ($doc->file_path) {
+                        Storage::disk('public')->delete($doc->file_path);
+                    }
+                    $doc->delete();
+                });
+        } catch (\Throwable $e) {
+            Log::warning('Failed to remove decont PDF on payout deletion', [
+                'payout_id' => $payout->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
