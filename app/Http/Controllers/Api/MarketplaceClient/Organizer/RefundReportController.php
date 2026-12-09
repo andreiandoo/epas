@@ -18,7 +18,7 @@ class RefundReportController extends BaseController
     {
         $organizer = $this->requireOrganizer($request);
 
-        $query = MarketplaceRefundRequest::where('marketplace_organizer_id', $organizer->id)
+        $query = \App\Support\Marketplace\SharedOrders::whereRefundVisibleToOrganizer(MarketplaceRefundRequest::query(), $organizer)
             ->with(['customer:id,first_name,last_name,email', 'order:id,total,currency,created_at']);
 
         // Filter by status
@@ -76,7 +76,7 @@ class RefundReportController extends BaseController
         $year = $request->input('year', now()->year);
         $month = $request->input('month');
 
-        $query = MarketplaceRefundRequest::where('marketplace_organizer_id', $organizer->id)
+        $query = \App\Support\Marketplace\SharedOrders::whereRefundVisibleToOrganizer(MarketplaceRefundRequest::query(), $organizer)
             ->whereYear('created_at', $year);
 
         if ($month) {
@@ -140,7 +140,7 @@ class RefundReportController extends BaseController
     {
         $organizer = $this->requireOrganizer($request);
 
-        $refundRequest = MarketplaceRefundRequest::where('marketplace_organizer_id', $organizer->id)
+        $refundRequest = \App\Support\Marketplace\SharedOrders::whereRefundVisibleToOrganizer(MarketplaceRefundRequest::query(), $organizer)
             ->with(['customer', 'order.tickets.ticketType', 'order.event'])
             ->findOrFail($id);
 
@@ -201,7 +201,7 @@ class RefundReportController extends BaseController
             'to_date' => 'required|date|after_or_equal:from_date',
         ]);
 
-        $requests = MarketplaceRefundRequest::where('marketplace_organizer_id', $organizer->id)
+        $requests = \App\Support\Marketplace\SharedOrders::whereRefundVisibleToOrganizer(MarketplaceRefundRequest::query(), $organizer)
             ->whereBetween('created_at', [$validated['from_date'], $validated['to_date']])
             ->with(['customer:id,first_name,last_name,email', 'order:id,total,currency'])
             ->orderBy('created_at', 'desc')

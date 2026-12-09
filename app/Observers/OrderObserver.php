@@ -273,6 +273,23 @@ class OrderObserver
             // Track for organizer analytics (milestone attribution + real-time)
             $this->trackOrganizerAnalytics($order, $coreCustomer);
 
+            // Coș cu mai mulți organizatori: fiecare primește notificarea doar cu partea lui
+            if (\App\Support\Marketplace\SharedOrders::isShared($order)) {
+                try {
+                    foreach (\App\Support\Marketplace\SharedOrders::shares($order) as $organizerId => $share) {
+                        $shareOrganizer = \App\Models\MarketplaceOrganizer::find($organizerId);
+                        if ($shareOrganizer) {
+                            OrganizerNotificationService::notifySale($order, $shareOrganizer, $share);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Failed to send shared-order sale notifications', [
+                        'order_id' => $order->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
             // Send notification to organizer for marketplace orders
             if ($order->marketplace_organizer_id) {
                 try {

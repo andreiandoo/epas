@@ -451,21 +451,28 @@ class DashboardController extends BaseController
 
         $limit = min((int) $request->input('limit', 10), 50);
 
-        $orders = Order::where('marketplace_organizer_id', $organizer->id)
+        $orders = \App\Support\Marketplace\SharedOrders::whereVisibleToOrganizer(Order::query(), $organizer)
             ->with([
                 'event:id,title',
                 'marketplaceEvent:id,name',
                 'marketplaceCustomer:id,first_name,last_name,email',
+                'tickets:id,order_id,ticket_type_id,event_id,marketplace_event_id,price',
+                'tickets.ticketType:id,event_id',
             ])
             ->orderByDesc('created_at')
             ->limit($limit)
             ->get()
-            ->map(function ($order) {
+            ->map(function ($order) use ($organizer) {
+                // comandă comună (mai mulți organizatori): doar partea lui
+                $total = \App\Support\Marketplace\SharedOrders::isShared($order)
+                    ? \App\Support\Marketplace\SharedOrders::shareOfTotal($order, \App\Support\Marketplace\SharedOrders::ticketsFor($order, $organizer->id))
+                    : (float) $order->total;
+
                 return [
                     'id' => $order->id,
                     'order_number' => $order->order_number,
                     'status' => $order->status,
-                    'total' => (float) $order->total,
+                    'total' => $total,
                     'event' => $order->event?->name ?? $order->marketplaceEvent?->name,
                     'customer' => $order->marketplaceCustomer
                         ? $order->marketplaceCustomer->full_name
@@ -487,7 +494,8 @@ class DashboardController extends BaseController
     {
         $organizer = $this->requireOrganizer($request);
 
-        $query = Order::where('marketplace_organizer_id', $organizer->id)
+        // plus comenzile comune (coș cu mai mulți organizatori) în care are bilete
+        $query = \App\Support\Marketplace\SharedOrders::whereVisibleToOrganizer(Order::query(), $organizer)
             // Comenzile Test POS nu apar in lista de comenzi a organizatorului.
             ->tap(fn ($q) => \App\Support\TestPos::excludeOrders($q, 'orders.source'))
             ->with([
@@ -495,7 +503,7 @@ class DashboardController extends BaseController
                 'marketplaceEvent:id,name',
                 'marketplaceCustomer:id,first_name,last_name,email',
                 'tickets.marketplaceTicketType:id,name',
-                'tickets.ticketType:id,name',
+                'tickets.ticketType:id,name,event_id',
             ]);
 
         // Filters — "completed" is a user-facing bucket covering paid/confirmed/
@@ -556,6 +564,7 @@ class DashboardController extends BaseController
         $validTickets = \App\Models\Ticket::whereIn('order_id', $statsOrderIds)
             ->whereNotIn('status', ['cancelled', 'refunded', 'void'])
             ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
+            ->tap(fn ($q) => \App\Support\Marketplace\SharedOrders::whereTicketOfOrganizer($q, $organizer->id))
             ->when($filterEventId, fn ($q) => $this->whereTicketOfEvent($q, $filterEventId))
             ->count();
 
@@ -567,6 +576,7 @@ class DashboardController extends BaseController
         $netRevenue = (float) \App\Models\Ticket::whereIn('order_id', $statsOrderIds)
             ->whereIn('status', ['valid', 'used'])
             ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
+            ->tap(fn ($q) => \App\Support\Marketplace\SharedOrders::whereTicketOfOrganizer($q, $organizer->id))
             ->when($filterEventId, fn ($q) => $this->whereTicketOfEvent($q, $filterEventId))
             ->with(['order:id,discount_amount,subtotal'])
             ->get(['id', 'order_id', 'price', 'meta'])
@@ -608,10 +618,19 @@ class DashboardController extends BaseController
         $perPage = min((int) $request->input('per_page', 20), 100);
         $orders = $query->paginate($perPage);
 
-        return $this->paginated($orders, function ($order) {
+        return $this->paginated($orders, function ($order) use ($organizer) {
             // Use event name from either relationship (event or marketplaceEvent)
             $eventName = $order->event?->name ?? $order->marketplaceEvent?->name;
             $eventId = $order->event_id ?? $order->marketplace_event_id;
+
+            // Comandă comună (mai mulți organizatori): doar biletele lui și cota lui din total
+            $isShared = \App\Support\Marketplace\SharedOrders::isShared($order);
+            $orderTotal = (float) $order->total;
+            if ($isShared) {
+                $ownTickets = \App\Support\Marketplace\SharedOrders::ticketsFor($order, $organizer->id);
+                $orderTotal = \App\Support\Marketplace\SharedOrders::shareOfTotal($order, $ownTickets);
+                $order->setRelation('tickets', $ownTickets);
+            }
 
             // Pre-set the order relation on each ticket so getEffectivePrice()
             // can read order.discount_amount / subtotal for legacy fallback
@@ -663,8 +682,9 @@ class DashboardController extends BaseController
                 'order_number' => $order->order_number,
                 'status' => $order->status,
                 'payment_status' => $order->payment_status,
-                'total' => (float) $order->total,
+                'total' => $orderTotal,
                 'net_total' => (float) $ticketPriceSum,
+                'shared_order' => $isShared,
                 'event' => $eventName,
                 'event_id' => $eventId,
                 'customer' => $order->marketplaceCustomer
@@ -674,7 +694,7 @@ class DashboardController extends BaseController
                 'customer_phone' => $order->marketplaceCustomer?->phone ?? $order->customer_phone ?? '',
                 'customer_city' => $order->marketplaceCustomer?->city ?? '',
                 'source' => $order->source ?? 'marketplace',
-                'tickets_count' => $order->tickets_count ?? $order->tickets()->count(),
+                'tickets_count' => $isShared ? $order->tickets->count() : ($order->tickets_count ?? $order->tickets()->count()),
                 'ticket_types' => $order->tickets
                     ->map(fn ($t) => $t->marketplaceTicketType?->name ?? $t->ticketType?->name ?? null)
                     ->filter()
@@ -712,7 +732,7 @@ class DashboardController extends BaseController
         // resolves the mode from there. Without them the per-type override
         // (added_on_top / included) silently falls through to organizer
         // default, producing wrong Net bilet values on the CSV.
-        $query = Order::where('marketplace_organizer_id', $organizer->id)
+        $query = \App\Support\Marketplace\SharedOrders::whereVisibleToOrganizer(Order::query(), $organizer)
             ->tap(fn ($q) => \App\Support\TestPos::excludeOrders($q, 'orders.source'))
             ->with([
                 // Test POS nu intra in export
@@ -746,6 +766,13 @@ class DashboardController extends BaseController
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="export.csv"',
         ];
+
+        // comenzi comune: doar biletele organizatorului
+        $orders->each(function ($order) use ($organizer) {
+            if (\App\Support\Marketplace\SharedOrders::isShared($order)) {
+                $order->setRelation('tickets', \App\Support\Marketplace\SharedOrders::ticketsFor($order, $organizer->id));
+            }
+        });
 
         return response()->stream(function () use ($orders) {
             $handle = fopen('php://output', 'w');
@@ -863,17 +890,26 @@ class DashboardController extends BaseController
     {
         $organizer = $this->requireOrganizer($request);
 
-        $order = Order::where('id', $orderId)
-            ->where('marketplace_organizer_id', $organizer->id)
+        $order = \App\Support\Marketplace\SharedOrders::whereVisibleToOrganizer(Order::where('id', $orderId), $organizer)
             ->with([
                 'marketplaceEvent:id,name,starts_at,venue_name,venue_city',
                 'marketplaceCustomer',
                 'tickets.marketplaceTicketType:id,name,price',
+                'tickets.ticketType:id,event_id',
             ])
             ->first();
 
         if (!$order) {
             return $this->error('Order not found', 404);
+        }
+
+        // comandă comună: doar biletele lui și cota lui din total
+        $isShared = \App\Support\Marketplace\SharedOrders::isShared($order);
+        $orderTotal = (float) $order->total;
+        if ($isShared) {
+            $ownTickets = \App\Support\Marketplace\SharedOrders::ticketsFor($order, $organizer->id);
+            $orderTotal = \App\Support\Marketplace\SharedOrders::shareOfTotal($order, $ownTickets);
+            $order->setRelation('tickets', $ownTickets);
         }
 
         return $this->success([
@@ -884,7 +920,8 @@ class DashboardController extends BaseController
                 'payment_status' => $order->payment_status,
                 'subtotal' => (float) $order->subtotal,
                 'commission_amount' => (float) $order->commission_amount,
-                'total' => (float) $order->total,
+                'total' => $orderTotal,
+                'shared_order' => $isShared,
                 'currency' => $order->currency,
                 'event' => $order->marketplaceEvent ? [
                     'id' => $order->marketplaceEvent->id,

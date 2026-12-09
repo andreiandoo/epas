@@ -35,16 +35,27 @@ class SendFacebookCapiPurchaseJob implements ShouldQueue
             return;
         }
         if (!$order->marketplace_organizer_id) {
+            // Coș cu mai mulți organizatori: fiecare primește Purchase doar cu partea lui
+            if (\App\Support\Marketplace\SharedOrders::isShared($order)) {
+                foreach (\App\Support\Marketplace\SharedOrders::shares($order) as $organizerId => $share) {
+                    $this->sendFor($capi, $order, $organizerId, $share['tickets'], $share['total']);
+                }
+            }
             return;
         }
 
-        $connection = $capi->getConnectionForOrganizer($order->marketplace_organizer_id);
+        $this->sendFor($capi, $order, (int) $order->marketplace_organizer_id);
+    }
+
+    protected function sendFor(FacebookCapiService $capi, Order $order, int $organizerId, $tickets = null, ?float $value = null): void
+    {
+        $connection = $capi->getConnectionForOrganizer($organizerId);
         if (!$connection) {
             return;
         }
 
         $userData = $this->buildUserData($order);
-        $customData = $this->buildCustomData($order);
+        $customData = $this->buildCustomData($order, $tickets, $value);
         // Same id as the browser Purchase: purchase_{id}, or purchase_{id}_whitelabel
         // for orders placed on an organizer's whitelabel site.
         $eventId = WhitelabelOrder::purchaseEventId($order);
@@ -61,7 +72,7 @@ class SendFacebookCapiPurchaseJob implements ShouldQueue
         } catch (\Throwable $e) {
             Log::warning('FB CAPI Purchase send failed', [
                 'order_id' => $order->id,
-                'organizer_id' => $order->marketplace_organizer_id,
+                'organizer_id' => $organizerId,
                 'connection_id' => $connection->id,
                 'error' => $e->getMessage(),
             ]);
@@ -113,13 +124,13 @@ class SendFacebookCapiPurchaseJob implements ShouldQueue
         ], fn ($v) => $v !== null && $v !== '');
     }
 
-    protected function buildCustomData(Order $order): array
+    protected function buildCustomData(Order $order, $onlyTickets = null, ?float $valueOverride = null): array
     {
         $contentIds = [];
         $contents = [];
         $numItems = 0;
         try {
-            $tickets = $order->tickets;
+            $tickets = $onlyTickets ?? $order->tickets;
             if ($tickets) {
                 $numItems = $tickets->count();
 
@@ -155,9 +166,9 @@ class SendFacebookCapiPurchaseJob implements ShouldQueue
             // tickets relation/data unavailable — fall back to header values
         }
 
-        $value = $order->marketplace_client_id
+        $value = $valueOverride ?? ($order->marketplace_client_id
             ? (float) $order->total
-            : (($order->total_cents ?? 0) / 100);
+            : (($order->total_cents ?? 0) / 100));
 
         $data = [
             'value' => round($value, 2),

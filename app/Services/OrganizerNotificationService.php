@@ -44,9 +44,9 @@ class OrganizerNotificationService
     /**
      * Notify about a new ticket sale
      */
-    public static function notifySale(Order $order): ?MarketplaceNotification
+    public static function notifySale(Order $order, ?MarketplaceOrganizer $organizer = null, ?array $share = null): ?MarketplaceNotification
     {
-        $organizer = $order->marketplaceOrganizer;
+        $organizer ??= $order->marketplaceOrganizer;
         if (!$organizer) {
             return null;
         }
@@ -61,9 +61,14 @@ class OrganizerNotificationService
         // misnamed access returned null and threw \Error("sum() on null"),
         // which broke PaymentController right before it could mark the
         // tickets as 'valid' — left 78 paid orders with pending tickets.
-        $ticketCount = (int) ($order->items?->sum('quantity') ?? $order->tickets?->count() ?? 1);
+        $ticketCount = $share
+            ? $share['tickets']->count()
+            : (int) ($order->items?->sum('quantity') ?? $order->tickets?->count() ?? 1);
         $ticketWord = $ticketCount === 1 ? 'bilet' : 'bilete';
-        $eventName = $order->event?->title ?? $order->marketplaceEvent?->name ?? 'eveniment';
+        $eventName = $order->event?->title ?? $order->marketplaceEvent?->name
+            ?? ($share ? \App\Models\Event::find(\App\Support\Marketplace\SharedOrders::ticketEventId($share['tickets']->first()))?->title : null)
+            ?? 'eveniment';
+        $saleTotal = $share ? $share['total'] : $order->total;
         if (is_array($eventName)) {
             $eventName = $eventName['ro'] ?? $eventName['en'] ?? (reset($eventName) ?: 'eveniment');
         }
@@ -72,13 +77,13 @@ class OrganizerNotificationService
             $organizer,
             MarketplaceNotification::TYPE_TICKET_SALE,
             "Vanzare: {$ticketCount} {$ticketWord}",
-            "{$order->total} {$order->currency} - {$eventName}",
+            "{$saleTotal} {$order->currency} - {$eventName}",
             "/organizator/participanti",
             $order,
             [
                 'order_id' => $order->id,
                 'order_number' => $order->order_number,
-                'total' => $order->total,
+                'total' => $saleTotal,
                 'currency' => $order->currency,
                 'ticket_count' => $ticketCount,
                 'event_id' => $order->marketplace_event_id,
