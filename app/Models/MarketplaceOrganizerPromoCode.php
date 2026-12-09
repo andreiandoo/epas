@@ -198,6 +198,15 @@ class MarketplaceOrganizerPromoCode extends Model
             return ['valid' => false, 'reason' => 'Codul promoțional a atins limita de utilizări'];
         }
 
+        // „Toate evenimentele” = ale organizatorului codului (și ale celor asociați pe
+        // același site whitelabel); restul coșului nu contează pentru cod
+        if ($this->applies_to === 'all_events') {
+            $cart = $this->cartForOrganizers($cart);
+            if ($cart === null) {
+                return ['valid' => false, 'reason' => 'Codul promoțional nu este valid pentru evenimentele din coș'];
+            }
+        }
+
         // Check minimum purchase amount
         $cartTotal = $cart['total'] ?? 0;
         if ($this->min_purchase_amount && $cartTotal < (float) $this->min_purchase_amount) {
@@ -229,8 +238,12 @@ class MarketplaceOrganizerPromoCode extends Model
 
         // Check event applicability
         if ($this->applies_to === 'specific_event' && $this->marketplace_event_id) {
-            $eventId = $cart['event_id'] ?? null;
-            if ($eventId && $eventId != $this->marketplace_event_id) {
+            // orice eveniment din coș, nu doar primul
+            $cartEventIds = collect($cart['items'] ?? [])->pluck('event_id')->filter()->map(fn ($id) => (int) $id);
+            if ($cartEventIds->isEmpty() && ! empty($cart['event_id'])) {
+                $cartEventIds = collect([(int) $cart['event_id']]);
+            }
+            if ($cartEventIds->isNotEmpty() && ! $cartEventIds->contains((int) $this->marketplace_event_id)) {
                 return ['valid' => false, 'reason' => 'Codul promoțional nu este valid pentru acest eveniment'];
             }
         }
@@ -290,13 +303,93 @@ class MarketplaceOrganizerPromoCode extends Model
         ];
     }
 
+    /** @var array<int, int>|null */
+    protected ?array $promoOrganizerIdsCache = null;
+
+    /**
+     * Organizatorii pe ale căror evenimente merge un cod „toate evenimentele”:
+     * al codului plus cei asociați cu el pe același site whitelabel (în ambele sensuri).
+     *
+     * @return array<int, int>
+     */
+    public function promoOrganizerIds(): array
+    {
+        if ($this->promoOrganizerIdsCache !== null) {
+            return $this->promoOrganizerIdsCache;
+        }
+
+        $ids = [(int) $this->marketplace_organizer_id];
+        $organizer = $this->organizer;
+        if ($organizer) {
+            $ids = array_merge($ids, $organizer->whitelabelOrganizerIds());
+            foreach (MarketplaceOrganizer::whitelabelHostIds($organizer) as $hostId) {
+                $host = MarketplaceOrganizer::find($hostId);
+                if ($host) {
+                    $ids = array_merge($ids, $host->whitelabelOrganizerIds());
+                }
+            }
+        }
+
+        return $this->promoOrganizerIdsCache = array_values(array_unique(array_filter(array_map('intval', $ids))));
+    }
+
+    /** True dacă evenimentul (events sau marketplace_events) e al unui organizator al codului. */
+    public function coversEvent(?int $eventId): bool
+    {
+        if (! $eventId) {
+            return false;
+        }
+
+        return in_array($this->organizerOfEvent($eventId), $this->promoOrganizerIds(), true);
+    }
+
+    /** @var array<int, int|null> */
+    protected array $eventOrganizerCache = [];
+
+    protected function organizerOfEvent(int $eventId): ?int
+    {
+        $cache = &$this->eventOrganizerCache;
+        if (! array_key_exists($eventId, $cache)) {
+            $org = Event::whereKey($eventId)->value('marketplace_organizer_id')
+                ?? MarketplaceEvent::whereKey($eventId)->value('marketplace_organizer_id');
+            $cache[$eventId] = $org ? (int) $org : null;
+        }
+
+        return $cache[$eventId];
+    }
+
+    /**
+     * Coșul redus la liniile de pe evenimentele organizatorilor codului.
+     * Null dacă nu rămâne nimic. Fără linii trimise, judecăm după event_id-ul coșului.
+     */
+    protected function cartForOrganizers(array $cart): ?array
+    {
+        $items = $cart['items'] ?? [];
+        if (empty($items)) {
+            return $this->coversEvent(isset($cart['event_id']) ? (int) $cart['event_id'] : null) ? $cart : null;
+        }
+
+        $kept = array_values(array_filter($items, fn ($item) => $this->coversEvent(
+            (int) ($item['event_id'] ?? $cart['event_id'] ?? 0)
+        )));
+        if (empty($kept)) {
+            return null;
+        }
+
+        $cart['items'] = $kept;
+        $cart['total'] = round(array_sum(array_map(fn ($i) => (float) ($i['total'] ?? 0), $kept)), 2);
+        $cart['ticket_count'] = (int) array_sum(array_map(fn ($i) => (int) ($i['quantity'] ?? 1), $kept));
+
+        return $cart;
+    }
+
     /**
      * Get the amount the discount should be applied to
      */
     protected function getApplicableAmount(array $cart): float
     {
         if ($this->applies_to === 'all_events') {
-            return (float) ($cart['total'] ?? 0);
+            return (float) ($this->cartForOrganizers($cart)['total'] ?? 0);
         }
 
         if ($this->applies_to === 'specific_event' && $this->marketplace_event_id) {

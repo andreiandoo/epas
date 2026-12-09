@@ -962,8 +962,16 @@ class CheckoutController extends BaseController
                                     $eligibleItemIndices[] = $idx;
                                 }
                             }
+                        } elseif ($appliesTo === 'all_events') {
+                            // doar liniile de pe evenimentele organizatorilor codului
+                            foreach ($processedItems as $idx => $pi) {
+                                $eId = (int) ($pi['event']?->id ?? $pi['marketplace_event']?->id ?? 0);
+                                if ($orgPromo->coversEvent($eId)) {
+                                    $eligibleItemIndices[] = $idx;
+                                }
+                            }
                         } else {
-                            // all_events (or unrecognized) → whole cart
+                            // unrecognized → whole cart
                             $eligibleItemIndices = array_keys($processedItems);
                         }
                     }
