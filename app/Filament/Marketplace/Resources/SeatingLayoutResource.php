@@ -588,6 +588,40 @@ class SeatingLayoutResource extends Resource
                     ->color('primary')
                     ->url(fn (SeatingLayout $record) => static::getUrl('designer', ['record' => $record])),
                 EditAction::make(),
+                Action::make('duplicate')
+                    ->label(__('Duplică'))
+                    ->icon('heroicon-o-document-duplicate')
+                    ->color('gray')
+                    ->modalHeading(__('Duplică harta'))
+                    ->modalDescription(__('Se copiază tot: fundalul, secțiunile, rândurile și locurile. Copia pornește ca draft, e a ta și nu e legată de niciun eveniment.'))
+                    ->modalSubmitActionLabel(__('Duplică'))
+                    ->schema([
+                        Forms\Components\TextInput::make('name')
+                            ->label(__('Numele hărții noi'))
+                            ->required()
+                            ->maxLength(255)
+                            ->default(fn (SeatingLayout $record) => $record->name . ' (copie)'),
+                    ])
+                    ->action(function (SeatingLayout $record, array $data) {
+                        $marketplace = static::getMarketplaceClient();
+                        if (!$marketplace) {
+                            return;
+                        }
+
+                        // copia e mereu a marketplace-ului curent, chiar daca sursa e din biblioteca
+                        $clone = $record->cloneLayout($data['name'], [
+                            'marketplace_client_id' => $marketplace->id,
+                            'tenant_id' => null,
+                        ]);
+
+                        Notification::make()
+                            ->title(__('Hartă duplicată'))
+                            ->body('"' . $clone->name . '" ' . __('e gata de editat.'))
+                            ->success()
+                            ->send();
+
+                        return redirect(static::getUrl('edit', ['record' => $clone]));
+                    }),
             ])
             ->bulkActions([]);
     }

@@ -208,7 +208,39 @@ class SeatingLayoutResource extends Resource
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->getTranslation('name', app()->getLocale()) ?? $record->getTranslation('name', 'en') ?? 'Unnamed Venue')
                     ->searchable()
                     ->preload(),
+            ])
+            ->recordActions([
+                static::duplicateAction(),
             ]);
+    }
+
+    public static function duplicateAction(): \Filament\Actions\Action
+    {
+        return \Filament\Actions\Action::make('duplicate')
+            ->label('Duplică')
+            ->icon('heroicon-o-document-duplicate')
+            ->color('gray')
+            ->modalHeading('Duplică harta')
+            ->modalDescription('Se copiază tot: fundalul, secțiunile, rândurile și locurile. Copia pornește ca draft și nu e legată de niciun eveniment.')
+            ->modalSubmitActionLabel('Duplică')
+            ->schema([
+                Forms\Components\TextInput::make('name')
+                    ->label('Numele hărții noi')
+                    ->required()
+                    ->maxLength(255)
+                    ->default(fn (SeatingLayout $record) => $record->name . ' (copie)'),
+            ])
+            ->action(function (SeatingLayout $record, array $data) {
+                $clone = $record->cloneLayout($data['name']);
+
+                \Filament\Notifications\Notification::make()
+                    ->title('Hartă duplicată')
+                    ->body('"' . $clone->name . '" e gata de editat.')
+                    ->success()
+                    ->send();
+
+                return redirect(static::getUrl('edit', ['record' => $clone]));
+            });
     }
 
     public static function getRelations(): array

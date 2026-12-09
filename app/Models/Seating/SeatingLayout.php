@@ -180,36 +180,63 @@ class SeatingLayout extends Model
     }
 
     /**
-     * Clone the layout with all sections/rows/seats
+     * Copie exacta a hartii (fundal, sectiuni, randuri, locuri), ca draft nou.
+     * Pivoturile cu tipuri de bilete nu se copiaza: tin de evenimente, nu de harta.
      */
-    public function cloneLayout(string $newName): self
+    public function cloneLayout(string $newName, array $overrides = []): self
     {
-        $clone = $this->replicate(['version']);
-        $clone->name = $newName;
-        $clone->status = 'draft';
-        $clone->version = 1;
-        $clone->save();
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($newName, $overrides) {
+            $clone = $this->replicate();
+            $clone->fill($overrides);
+            $clone->name = $newName;
+            $clone->status = 'draft';
+            $clone->version = 1;
+            $clone->created_by = null;
+            $clone->updated_by = null;
+            $clone->save();
 
-        // Clone sections, rows, and seats
-        foreach ($this->sections as $section) {
-            $sectionClone = $section->replicate();
-            $sectionClone->layout_id = $clone->id;
-            $sectionClone->save();
+            $now = now();
+            $sections = $this->sections()->with('rows.seats')->orderBy('id')->get();
 
-            foreach ($section->rows as $row) {
-                $rowClone = $row->replicate();
-                $rowClone->section_id = $sectionClone->id;
-                $rowClone->save();
+            foreach ($sections as $section) {
+                $sectionClone = $section->replicate();
+                $sectionClone->layout_id = $clone->id;
+                $sectionClone->save();
 
-                foreach ($row->seats as $seat) {
-                    $seatClone = $seat->replicate(['seat_uid']);
-                    $seatClone->row_id = $rowClone->id;
-                    $seatClone->seat_uid = $sectionClone->name . '_' . $rowClone->label . '_' . $seat->label . '_' . uniqid();
-                    $seatClone->save();
+                $usedUids = [];
+                foreach ($section->rows as $row) {
+                    $rowClone = $row->replicate();
+                    $rowClone->section_id = $sectionClone->id;
+                    $rowClone->save();
+
+                    $batch = [];
+                    foreach ($row->seats as $seat) {
+                        $attrs = $seat->replicate()->getAttributes();
+                        unset($attrs['id']);
+
+                        // acelasi format ca in designer; cosul accepta max 32 caractere
+                        $uid = $sectionClone->generateSeatUid((string) $rowClone->label, (string) $seat->label);
+                        $base = $uid;
+                        $n = 2;
+                        while (isset($usedUids[$uid])) {
+                            $uid = $base . '-' . $n++;
+                        }
+                        $usedUids[$uid] = true;
+
+                        $attrs['row_id'] = $rowClone->id;
+                        $attrs['seat_uid'] = $uid;
+                        $attrs['created_at'] = $now;
+                        $attrs['updated_at'] = $now;
+                        $batch[] = $attrs;
+                    }
+
+                    foreach (array_chunk($batch, 500) as $chunk) {
+                        SeatingSeat::insert($chunk);
+                    }
                 }
             }
-        }
 
-        return $clone;
+            return $clone;
+        });
     }
 }
