@@ -510,13 +510,9 @@ class DashboardController extends BaseController
             }
         }
 
-        if ($request->has('event_id')) {
-            // Filter by either event_id or marketplace_event_id
-            $eventId = $request->event_id;
-            $query->where(function ($q) use ($eventId) {
-                $q->where('event_id', $eventId)
-                    ->orWhere('marketplace_event_id', $eventId);
-            });
+        $filterEventId = $request->has('event_id') ? (int) $request->event_id : null;
+        if ($filterEventId) {
+            $this->whereOrderHasEvent($query, $filterEventId);
         }
 
         if ($request->has('from_date')) {
@@ -560,6 +556,7 @@ class DashboardController extends BaseController
         $validTickets = \App\Models\Ticket::whereIn('order_id', $statsOrderIds)
             ->whereNotIn('status', ['cancelled', 'refunded', 'void'])
             ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
+            ->when($filterEventId, fn ($q) => $this->whereTicketOfEvent($q, $filterEventId))
             ->count();
 
         // Net revenue = sum of ticket base prices (without commission), with
@@ -570,6 +567,7 @@ class DashboardController extends BaseController
         $netRevenue = (float) \App\Models\Ticket::whereIn('order_id', $statsOrderIds)
             ->whereIn('status', ['valid', 'used'])
             ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
+            ->when($filterEventId, fn ($q) => $this->whereTicketOfEvent($q, $filterEventId))
             ->with(['order:id,discount_amount,subtotal'])
             ->get(['id', 'order_id', 'price', 'meta'])
             ->sum(fn ($t) => $t->getEffectivePrice());
@@ -727,11 +725,7 @@ class DashboardController extends BaseController
             ]);
 
         if ($request->has('event_id')) {
-            $eventId = $request->event_id;
-            $query->where(function ($q) use ($eventId) {
-                $q->where('event_id', $eventId)
-                    ->orWhere('marketplace_event_id', $eventId);
-            });
+            $this->whereOrderHasEvent($query, (int) $request->event_id);
         }
 
         if ($request->has('status')) {
@@ -835,6 +829,31 @@ class DashboardController extends BaseController
 
             fclose($handle);
         }, 200, $headers);
+    }
+
+    /**
+     * Comenzile unui eveniment: după evenimentul comenzii sau, pentru comenzile fără
+     * eveniment pe ele (import vechi, coș cu mai multe evenimente), după bilete.
+     */
+    protected function whereOrderHasEvent($query, int $eventId): void
+    {
+        $query->where(function ($q) use ($eventId) {
+            $q->where('event_id', $eventId)
+                ->orWhere('marketplace_event_id', $eventId)
+                ->orWhere(fn ($w) => $w->whereNull('event_id')
+                    ->whereNull('marketplace_event_id')
+                    ->whereHas('tickets', fn ($t) => $this->whereTicketOfEvent($t, $eventId)));
+        });
+    }
+
+    /** Biletele unui eveniment (evenimentul vine și prin tipul de bilet). */
+    protected function whereTicketOfEvent($query, int $eventId)
+    {
+        return $query->where(function ($t) use ($eventId) {
+            $t->where('tickets.event_id', $eventId)
+                ->orWhere('tickets.marketplace_event_id', $eventId)
+                ->orWhereIn('tickets.ticket_type_id', \App\Models\TicketType::select('id')->where('event_id', $eventId));
+        });
     }
 
     /**
