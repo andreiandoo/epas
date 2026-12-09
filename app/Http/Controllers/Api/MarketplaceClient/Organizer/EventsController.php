@@ -4923,7 +4923,10 @@ class EventsController extends BaseController
         $query = \App\Models\Venue::query()
             ->where(function ($q) use ($organizer) {
                 $q->whereNull('marketplace_client_id')
-                    ->orWhere('marketplace_client_id', $organizer->marketplace_client_id);
+                    ->orWhere('marketplace_client_id', $organizer->marketplace_client_id)
+                    // și locațiile legate de marketplace prin parteneri, ca în panoul
+                    // marketplace și pe site (ex. Aula BCU Iași avea alt marketplace_client_id)
+                    ->orWhereHas('marketplaceClients', fn ($m) => $m->where('marketplace_client_id', $organizer->marketplace_client_id));
             });
 
         if (strlen($search) >= 2) {
@@ -4936,6 +4939,7 @@ class EventsController extends BaseController
         }
 
         $venues = $query
+            ->withExists(['marketplaceClients as linked_to_marketplace' => fn ($m) => $m->where('marketplace_client_id', $organizer->marketplace_client_id)])
             ->orderByRaw('CASE WHEN marketplace_client_id IS NOT NULL THEN 0 ELSE 1 END')
             ->orderBy('name')
             ->limit(50)
@@ -4949,7 +4953,8 @@ class EventsController extends BaseController
                     'address' => $venue->address,
                     'capacity' => $venue->capacity,
                     'website_url' => $venue->website_url,
-                    'is_marketplace' => $venue->marketplace_client_id === $organizer->marketplace_client_id,
+                    'is_marketplace' => $venue->marketplace_client_id === $organizer->marketplace_client_id
+                        || (bool) $venue->linked_to_marketplace,
                 ];
             });
 
