@@ -370,6 +370,7 @@ class CheckoutController extends BaseController
             $primaryEvent = null;
             $primaryMarketplaceEvent = null;
             $primaryOrganizerId = null;
+            $cartOrganizerIds = [];
 
             foreach ($cartItems as $item) {
                 $eventId = $item['event_id'] ?? null;
@@ -394,6 +395,8 @@ class CheckoutController extends BaseController
                 if ($eventId) {
                     $eventIds[$eventId] = true;
                 }
+                // organizatorii din coș (0 = eveniment fără organizator)
+                $cartOrganizerIds[(int) ($event?->marketplace_organizer_id ?? $marketplaceEvent?->marketplace_organizer_id ?? 0)] = true;
 
                 // Resolve ticket type
                 $mktTicketType = null;
@@ -1280,6 +1283,9 @@ class CheckoutController extends BaseController
 
             $currency = isset($cart) ? $cart->currency : ($client->currency ?? 'RON');
             $isMultiEvent = count($eventIds) > 1;
+            // Mai multe evenimente, dar toate ale aceluiași organizator: comanda e a lui
+            // (altfel nu apare în panoul lui și nu pleacă CAPI / recordSale).
+            $singleCartOrganizerId = count($cartOrganizerIds) === 1 ? (array_key_first($cartOrganizerIds) ?: null) : null;
 
             // Create single order
             // Auto-confirm: test orders AND free orders (total = 0)
@@ -1305,7 +1311,7 @@ class CheckoutController extends BaseController
 
             $order = Order::create([
                 'marketplace_client_id' => $client->id,
-                'marketplace_organizer_id' => $isMultiEvent ? null : $primaryOrganizerId,
+                'marketplace_organizer_id' => $isMultiEvent ? $singleCartOrganizerId : $primaryOrganizerId,
                 'newsletter_attribution_id' => $newsletterAttributionId,
                 // Strict path: the order carries the ?nl= URL param /
                 // localStorage value. Loose 'email_match' is set later by
