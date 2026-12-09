@@ -495,7 +495,8 @@ class DashboardController extends BaseController
         $organizer = $this->requireOrganizer($request);
 
         // plus comenzile comune (coș cu mai mulți organizatori) în care are bilete
-        $query = \App\Support\Marketplace\SharedOrders::whereVisibleToOrganizer(Order::query(), $organizer)
+        $sharedIds = \App\Support\Marketplace\SharedOrders::sharedOrderIds($organizer);
+        $query = \App\Support\Marketplace\SharedOrders::whereVisibleToOrganizer(Order::query(), $organizer, $sharedIds)
             // Comenzile Test POS nu apar in lista de comenzi a organizatorului.
             ->tap(fn ($q) => \App\Support\TestPos::excludeOrders($q, 'orders.source'))
             ->with([
@@ -564,7 +565,7 @@ class DashboardController extends BaseController
         $validTickets = \App\Models\Ticket::whereIn('order_id', $statsOrderIds)
             ->whereNotIn('status', ['cancelled', 'refunded', 'void'])
             ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
-            ->tap(fn ($q) => \App\Support\Marketplace\SharedOrders::whereTicketOfOrganizer($q, $organizer->id))
+            ->tap(fn ($q) => \App\Support\Marketplace\SharedOrders::whereTicketVisibleToOrganizer($q, $organizer->id, $sharedIds))
             ->when($filterEventId, fn ($q) => $this->whereTicketOfEvent($q, $filterEventId))
             ->count();
 
@@ -576,7 +577,7 @@ class DashboardController extends BaseController
         $netRevenue = (float) \App\Models\Ticket::whereIn('order_id', $statsOrderIds)
             ->whereIn('status', ['valid', 'used'])
             ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
-            ->tap(fn ($q) => \App\Support\Marketplace\SharedOrders::whereTicketOfOrganizer($q, $organizer->id))
+            ->tap(fn ($q) => \App\Support\Marketplace\SharedOrders::whereTicketVisibleToOrganizer($q, $organizer->id, $sharedIds))
             ->when($filterEventId, fn ($q) => $this->whereTicketOfEvent($q, $filterEventId))
             ->with(['order:id,discount_amount,subtotal'])
             ->get(['id', 'order_id', 'price', 'meta'])

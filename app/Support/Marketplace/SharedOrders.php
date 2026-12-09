@@ -5,6 +5,7 @@ namespace App\Support\Marketplace;
 use App\Models\Event;
 use App\Models\MarketplaceOrganizer;
 use App\Models\Order;
+use App\Models\Ticket;
 use App\Models\TicketType;
 use Illuminate\Support\Collection;
 
@@ -26,26 +27,62 @@ class SharedOrders
         });
     }
 
-    /** Comenzile organizatorului plus comenzile comune în care are bilete. */
-    public static function whereVisibleToOrganizer($orderQuery, MarketplaceOrganizer $organizer)
+    /**
+     * Id-urile comenzilor comune în care organizatorul are bilete. Interogare separată,
+     * ca lista de comenzi să rămână pe index (un OR cu whereHas pe orders e foarte lent).
+     *
+     * @return array<int, int>
+     */
+    public static function sharedOrderIds(MarketplaceOrganizer $organizer): array
     {
-        return $orderQuery->where(function ($q) use ($organizer) {
-            $q->where('marketplace_organizer_id', $organizer->id)
-                ->orWhere(fn ($s) => $s->whereNull('marketplace_organizer_id')
-                    ->where('marketplace_client_id', $organizer->marketplace_client_id)
-                    ->where(fn ($src) => $src->whereNull('source')->orWhere('source', '!=', 'legacy_import'))
-                    ->whereHas('tickets', fn ($t) => self::whereTicketOfOrganizer($t, (int) $organizer->id)));
+        $candidates = Order::select('id')
+            ->whereNull('marketplace_organizer_id')
+            ->where('marketplace_client_id', $organizer->marketplace_client_id)
+            ->where(fn ($src) => $src->whereNull('source')->orWhere('source', '!=', 'legacy_import'));
+
+        return self::whereTicketOfOrganizer(Ticket::whereIn('order_id', $candidates), (int) $organizer->id)
+            ->distinct()
+            ->pluck('order_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /** Comenzile organizatorului plus comenzile comune în care are bilete. */
+    public static function whereVisibleToOrganizer($orderQuery, MarketplaceOrganizer $organizer, ?array $sharedIds = null)
+    {
+        $sharedIds ??= self::sharedOrderIds($organizer);
+
+        return $orderQuery->where(function ($q) use ($organizer, $sharedIds) {
+            $q->where('marketplace_organizer_id', $organizer->id);
+            if ($sharedIds) {
+                $q->orWhereIn('id', $sharedIds);
+            }
+        });
+    }
+
+    /** Biletele vizibile organizatorului: toate pe comenzile lui, doar ale lui pe comenzile comune. */
+    public static function whereTicketVisibleToOrganizer($ticketQuery, int $organizerId, array $sharedIds)
+    {
+        if (! $sharedIds) {
+            return $ticketQuery;
+        }
+
+        return $ticketQuery->where(function ($w) use ($organizerId, $sharedIds) {
+            $w->whereNotIn('tickets.order_id', $sharedIds)
+                ->orWhere(fn ($s) => self::whereTicketOfOrganizer($s->whereIn('tickets.order_id', $sharedIds), $organizerId));
         });
     }
 
     /** Cererile de ramburs ale organizatorului plus cele pe comenzi comune în care are bilete. */
     public static function whereRefundVisibleToOrganizer($refundQuery, MarketplaceOrganizer $organizer)
     {
-        return $refundQuery->where(function ($q) use ($organizer) {
-            $q->where('marketplace_organizer_id', $organizer->id)
-                ->orWhere(fn ($s) => $s->whereNull('marketplace_organizer_id')
-                    ->where('marketplace_client_id', $organizer->marketplace_client_id)
-                    ->whereHas('order', fn ($o) => self::whereVisibleToOrganizer($o, $organizer)));
+        $sharedIds = self::sharedOrderIds($organizer);
+
+        return $refundQuery->where(function ($q) use ($organizer, $sharedIds) {
+            $q->where('marketplace_organizer_id', $organizer->id);
+            if ($sharedIds) {
+                $q->orWhere(fn ($s) => $s->whereNull('marketplace_organizer_id')->whereIn('order_id', $sharedIds));
+            }
         });
     }
 
