@@ -413,7 +413,7 @@ class SeatingLayoutResource extends Resource
                                 ->label(__('Creat'))
                                 ->content(function ($record) {
                                     $date = \App\Support\MarketplaceTz::fmt($record?->created_at, 'd.m.Y H:i', fallback: '-');
-                                    $user = $record?->creator?->name ?? '-';
+                                    $user = $record?->creatorName() ?? '-';
                                     return "{$date} de {$user}";
                                 }),
 
@@ -421,7 +421,7 @@ class SeatingLayoutResource extends Resource
                                 ->label(__('Actualizat'))
                                 ->content(function ($record) {
                                     $date = \App\Support\MarketplaceTz::fmt($record?->updated_at, 'd.m.Y H:i', fallback: '-');
-                                    $user = $record?->updater?->name ?? ($record?->creator?->name ?? '-');
+                                    $user = $record?->updaterName() ?? '-';
                                     return "{$date} de {$user}";
                                 }),
                         ]),

@@ -2,6 +2,7 @@
 
 namespace App\Models\Seating;
 
+use App\Models\MarketplaceAdmin;
 use App\Models\MarketplaceClient;
 use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
@@ -74,15 +75,48 @@ class SeatingLayout extends Model
             if (!$layout->created_by && auth()->check() && auth()->user() instanceof User) {
                 $layout->created_by = auth()->id();
             }
+            $mpAdmin = static::currentMarketplaceAdmin();
+            if ($mpAdmin && static::hasMarketplaceAuthorColumns() && !$layout->created_by_marketplace_admin_id) {
+                $layout->created_by_marketplace_admin_id = $mpAdmin->id;
+            }
         });
 
         // Auto-set updated_by on update
         static::updating(function ($layout) {
             // Only set updated_by if the authenticated user is a User model (not MarketplaceAdmin)
+            // doar ultimul autor ramane completat, ca Metadate sa arate cine a editat ultimul
             if (auth()->check() && auth()->user() instanceof User) {
                 $layout->updated_by = auth()->id();
+                if (static::hasMarketplaceAuthorColumns()) {
+                    $layout->updated_by_marketplace_admin_id = null;
+                }
+            } elseif (($mpAdmin = static::currentMarketplaceAdmin()) && static::hasMarketplaceAuthorColumns()) {
+                $layout->updated_by_marketplace_admin_id = $mpAdmin->id;
+                $layout->updated_by = null;
             }
         });
+    }
+
+    protected static ?bool $marketplaceAuthorColumns = null;
+
+    // codul poate ajunge pe server inaintea migrarii
+    protected static function hasMarketplaceAuthorColumns(): bool
+    {
+        return static::$marketplaceAuthorColumns ??= \Illuminate\Support\Facades\Schema::hasColumn('seating_layouts', 'created_by_marketplace_admin_id');
+    }
+
+    protected static function currentMarketplaceAdmin(): ?MarketplaceAdmin
+    {
+        $user = auth()->user();
+        if ($user instanceof MarketplaceAdmin) {
+            return $user;
+        }
+        if ($user) {
+            return null;
+        }
+        $mp = auth('marketplace_admin')->user();
+
+        return $mp instanceof MarketplaceAdmin ? $mp : null;
     }
 
     /**
@@ -121,6 +155,26 @@ class SeatingLayout extends Model
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function marketplaceCreator(): BelongsTo
+    {
+        return $this->belongsTo(MarketplaceAdmin::class, 'created_by_marketplace_admin_id');
+    }
+
+    public function marketplaceUpdater(): BelongsTo
+    {
+        return $this->belongsTo(MarketplaceAdmin::class, 'updated_by_marketplace_admin_id');
+    }
+
+    public function creatorName(): ?string
+    {
+        return $this->creator?->name ?? $this->marketplaceCreator?->name;
+    }
+
+    public function updaterName(): ?string
+    {
+        return $this->updater?->name ?? $this->marketplaceUpdater?->name ?? $this->creatorName();
     }
 
     /**
@@ -195,6 +249,7 @@ class SeatingLayout extends Model
             $clone->version = 1;
             $clone->created_by = null;
             $clone->updated_by = null;
+            unset($clone->created_by_marketplace_admin_id, $clone->updated_by_marketplace_admin_id);
             $clone->save();
 
             $now = now();
