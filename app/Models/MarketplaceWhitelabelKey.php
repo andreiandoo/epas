@@ -192,6 +192,20 @@ class MarketplaceWhitelabelKey extends Model
         if ($method === 'GET' && preg_match('#^whitelabel/sync/events(/\d+)?$#', $path)) {
             return null;
         }
+        // Abonamentele: catalogul și cele vândute, tot doar citire și tot
+        // limitate în controller la organizatorii cheii
+        if ($method === 'GET' && preg_match('#^whitelabel/sync/(passes(/\d+)?|sold-passes(/[A-Za-z0-9-]{4,40})?)$#', $path)) {
+            return null;
+        }
+
+        // Cumpărarea unui abonament pe site: lista, comanda și starea ei.
+        // PassController le limitează la abonamentele organizatorilor cheii.
+        if ($method === 'GET' && ($path === 'passes' || preg_match('#^passes/orders/[A-Za-z0-9-]+$#', $path))) {
+            return null;
+        }
+        if ($method === 'POST' && $path === 'passes/checkout') {
+            return null;
+        }
 
         // Biletele în PDF pe pagina de mulțumire: doar comenzile organizatorului
         if ($method === 'GET' && $path === 'tickets/download-pdf') {

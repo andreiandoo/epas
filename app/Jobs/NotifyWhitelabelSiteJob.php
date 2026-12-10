@@ -23,6 +23,10 @@ use Illuminate\Support\Facades\Log;
  * Dispatched with a delay and unique per event, so ten saves in a row end up
  * as one notification. Retries after 1, 5, 15 and 60 minutes via release(),
  * a site that is down should not fill the error dashboard.
+ *
+ * Abonamentele (pass_product.changed, pass.changed) pleacă la o adresă separată,
+ * settings.site_sync_passes_url: pluginurile care primesc evenimente citesc doar
+ * id-ul și l-ar lua drept eveniment.
  */
 class NotifyWhitelabelSiteJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 {
@@ -36,28 +40,44 @@ class NotifyWhitelabelSiteJob implements ShouldQueue, ShouldBeUniqueUntilProcess
 
     public int $uniqueFor = 600;
 
-    public function __construct(public int $organizerId, public int $eventId)
+    public const EVENT_CHANGED = 'event.changed';
+    public const PASS_PRODUCT_CHANGED = 'pass_product.changed';
+    public const PASS_CHANGED = 'pass.changed';
+
+    /** Joburile din coadă de dinainte de abonamente nu au tipul: rămân event.changed. */
+    public string $type = self::EVENT_CHANGED;
+
+    /** Codul abonamentului vândut, pentru pass.changed. */
+    public ?string $code = null;
+
+    public function __construct(public int $organizerId, public int $eventId, string $type = self::EVENT_CHANGED, ?string $code = null)
     {
+        $this->type = $type;
+        $this->code = $code;
     }
 
     public function uniqueId(): string
     {
-        return $this->organizerId . ':' . $this->eventId;
+        return $this->type === self::EVENT_CHANGED
+            ? $this->organizerId . ':' . $this->eventId
+            : $this->organizerId . ':' . $this->type . ':' . $this->eventId;
     }
 
     public function handle(): void
     {
         $organizer = MarketplaceOrganizer::find($this->organizerId);
-        $url = self::siteUrl($organizer);
+        $isPass = $this->type !== self::EVENT_CHANGED;
+        $url = $isPass ? self::passesUrl($organizer) : self::siteUrl($organizer);
         if (!$url) {
             return;
         }
 
-        $body = json_encode([
-            'event' => 'event.changed',
+        $body = json_encode(array_filter([
+            'event' => $this->type,
             'id' => $this->eventId,
+            'code' => $this->code,
             'occurred_at' => now()->toIso8601String(),
-        ]);
+        ], fn ($v) => $v !== null));
         $timestamp = (string) time();
 
         try {
@@ -92,6 +112,7 @@ class NotifyWhitelabelSiteJob implements ShouldQueue, ShouldBeUniqueUntilProcess
 
         Log::warning('Whitelabel site notification gave up', [
             'organizer_id' => $this->organizerId,
+            'type' => $this->type,
             'event_id' => $this->eventId,
             'url' => $url,
             'error' => $error,
@@ -105,6 +126,17 @@ class NotifyWhitelabelSiteJob implements ShouldQueue, ShouldBeUniqueUntilProcess
             return null;
         }
         $url = trim((string) ($organizer->settings['site_sync_url'] ?? ''));
+
+        return str_starts_with($url, 'https://') ? $url : null;
+    }
+
+    /** Adresa pentru notificările despre abonamente, sau null. */
+    public static function passesUrl(?MarketplaceOrganizer $organizer): ?string
+    {
+        if (!$organizer || !($organizer->settings['widget_enabled'] ?? false)) {
+            return null;
+        }
+        $url = trim((string) ($organizer->settings['site_sync_passes_url'] ?? ''));
 
         return str_starts_with($url, 'https://') ? $url : null;
     }

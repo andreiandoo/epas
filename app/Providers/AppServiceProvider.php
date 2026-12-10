@@ -386,6 +386,10 @@ class AppServiceProvider extends ServiceProvider
         // Organizer's own site (e.g. qfeel.ro) gets told when its events change
         \App\Models\Event::observe(\App\Observers\WhitelabelSiteSyncObserver::class);
         \App\Models\Performance::observe(\App\Observers\WhitelabelSiteSyncObserver::class);
+        // ...și când se schimbă abonamentele lui (catalog, stoc, abonamente vândute)
+        \App\Models\MarketplacePassProduct::observe(\App\Observers\WhitelabelPassSyncObserver::class);
+        \App\Models\MarketplacePassVariant::observe(\App\Observers\WhitelabelPassSyncObserver::class);
+        \App\Models\MarketplacePass::observe(\App\Observers\WhitelabelPassSyncObserver::class);
         \App\Models\MarketplaceCustomer::observe(\App\Observers\MarketplaceCustomerObserver::class);
         \App\Models\MarketplaceOrganizer::observe(\App\Observers\MarketplaceOrganizerObserver::class);
         \App\Models\MediaLibrary::observe(\App\Observers\MediaLibraryObserver::class);

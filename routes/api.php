@@ -3155,6 +3155,16 @@ Route::prefix('marketplace-client/whitelabel/sync')->middleware(['throttle:60,1'
     Route::get('/events/{id}', [\App\Http\Controllers\Api\MarketplaceClient\WhitelabelSyncController::class, 'show'])
         ->whereNumber('id')
         ->name('api.marketplace-client.whitelabel-sync.event');
+    Route::get('/passes', [\App\Http\Controllers\Api\MarketplaceClient\WhitelabelSyncController::class, 'passes'])
+        ->name('api.marketplace-client.whitelabel-sync.passes');
+    Route::get('/passes/{id}', [\App\Http\Controllers\Api\MarketplaceClient\WhitelabelSyncController::class, 'pass'])
+        ->whereNumber('id')
+        ->name('api.marketplace-client.whitelabel-sync.pass');
+    Route::get('/sold-passes', [\App\Http\Controllers\Api\MarketplaceClient\WhitelabelSyncController::class, 'soldPasses'])
+        ->name('api.marketplace-client.whitelabel-sync.sold-passes');
+    Route::get('/sold-passes/{code}', [\App\Http\Controllers\Api\MarketplaceClient\WhitelabelSyncController::class, 'soldPass'])
+        ->where('code', '[A-Za-z0-9-]{4,40}')
+        ->name('api.marketplace-client.whitelabel-sync.sold-pass');
 });
 
 /*

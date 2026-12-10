@@ -33,10 +33,14 @@ class PassOrderObserver
                 }
 
                 if (in_array($status, ['paid', 'confirmed', 'completed'], true)) {
-                    PassOrders::activate($order);
+                    if (PassOrders::activate($order) > 0) {
+                        \App\Services\Whitelabel\WhitelabelPassNotifier::orderChanged($order);
+                    }
                     PassGifts::issueForOrder($order);
                 } elseif (in_array($status, ['cancelled', 'refunded'], true)) {
-                    PassOrders::cancel($order);
+                    if (PassOrders::cancel($order) > 0) {
+                        \App\Services\Whitelabel\WhitelabelPassNotifier::orderChanged($order);
+                    }
                     PassGifts::cancelForOrder($order);
                 }
             } catch (\Throwable $e) {

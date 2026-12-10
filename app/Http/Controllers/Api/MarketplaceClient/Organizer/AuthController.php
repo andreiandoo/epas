@@ -554,6 +554,8 @@ class AuthController extends BaseController
         // Organizatorii asociați se setează doar din admin: altfel oricine ar
         // putea vinde pe site-ul lui evenimentele altui organizator
         unset($validated['settings']['linked_organizer_ids']);
+        // Adresa la care pleacă notificările despre abonamentele vândute: tot doar din admin
+        unset($validated['settings']['site_sync_passes_url']);
 
         // Merge new settings into existing (don't replace)
         $existingSettings = $organizer->settings ?? [];

@@ -316,6 +316,14 @@ class OrganizerResource extends Resource
                                 ->placeholder(__('ex: https://qfeel.ro/wp-json/qfeel-manager/v1/ambilet/notify'))
                                 ->helperText(__('Opțional. La fiecare modificare a unui eveniment al organizatorului, trimitem aici un semnal semnat cu cheia whitelabel, iar site-ul își citește singur datele. Doar https.'))
                                 ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) ($get('settings.widget_enabled') ?? false)),
+                            // Abonamentele au adresa lor: pluginurile de evenimente iau orice id drept eveniment
+                            Forms\Components\TextInput::make('settings.site_sync_passes_url')
+                                ->label(__('URL notificări abonamente'))
+                                ->url()
+                                ->rule('starts_with:https://')
+                                ->placeholder(__('ex: https://qfeel.ro/wp-json/qfeel-manager/v1/ambilet/passes'))
+                                ->helperText(__('Opțional. Când se schimbă un abonament al organizatorului (catalog, stoc) sau un abonament vândut, trimitem aici un semnal semnat cu cheia whitelabel. Separat de adresa evenimentelor. Doar https.'))
+                                ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) ($get('settings.widget_enabled') ?? false)),
                             // Aceeași afacere pe mai multe firme: site-ul whitelabel vinde și evenimentele lor
                             Forms\Components\Select::make('settings.linked_organizer_ids')
                                 ->label(__('Organizatori asociați pe site-ul whitelabel'))

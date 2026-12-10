@@ -35,6 +35,8 @@ class PassController extends BaseController
         $testKey = is_string($testKey) ? $testKey : null;
         $tester = PassMode::isTester($client, $testKey);
         $empty = ['passes' => [], 'test' => $tester];
+        // Site-ul propriu al organizatorului vede doar abonamentele lui
+        $siteOrganizers = $this->siteOrganizerIds($request);
 
         if (!PassMode::isOpenFor($client, $testKey)) {
             return $this->success($empty);
@@ -68,6 +70,7 @@ class PassController extends BaseController
             ->filter(fn (MarketplacePassProduct $p) => $p->isOnSale()
                 && $p->variants->isNotEmpty()
                 && PassMode::organizerAllowed($p->organizer?->status, $tester)
+                && ($siteOrganizers === null || array_intersect($p->organizerIds(), $siteOrganizers))
                 && (!$event || $p->acceptsEvent($event)))
             ->values();
 
@@ -103,9 +106,10 @@ class PassController extends BaseController
         $tester = PassMode::isTester($client, $data['test_key'] ?? null);
         // Plata simulată există doar în modul test, cu cheia lui
         $simulate = !empty($data['simulate']) && $tester;
+        $siteOrganizers = $this->siteOrganizerIds($request);
 
         try {
-            $order = DB::transaction(function () use ($request, $client, $data, $quantity, $simulate, $tester) {
+            $order = DB::transaction(function () use ($request, $client, $data, $quantity, $simulate, $tester, $siteOrganizers) {
                 $product = MarketplacePassProduct::where('marketplace_client_id', $client->id)
                     ->whereIn('status', ['active', 'hidden'])
                     ->whereHas('variants', fn ($q) => $q->where('id', $data['variant_id']))
@@ -116,6 +120,9 @@ class PassController extends BaseController
                     : null;
 
                 if (!$product || !$organizer || !PassMode::organizerAllowed($organizer->status, $tester) || !$product->isOnSale()) {
+                    throw new \DomainException('Abonamentul nu mai este în vânzare.');
+                }
+                if ($siteOrganizers !== null && !array_intersect($product->organizerIds(), $siteOrganizers)) {
                     throw new \DomainException('Abonamentul nu mai este în vânzare.');
                 }
 
@@ -186,7 +193,7 @@ class PassController extends BaseController
                         'commission_vat_amount'   => $quote['commission_vat'],
                         'ip_address'              => $data['ip_address'] ?? $request->ip(),
                         'user_agent'              => $data['user_agent'] ?? $request->userAgent(),
-                    ],
+                    ] + \App\Support\WhitelabelOrder::checkoutMeta($request),
                 ]);
 
                 $commissionEach = round($quote['commission'] / $quantity, 2);
@@ -266,6 +273,13 @@ class PassController extends BaseController
         if (!$order || !PassOrders::isPassOrder($order)) {
             return $this->error('Order not found', 404);
         }
+        $siteOrganizers = $this->siteOrganizerIds($request);
+        if ($siteOrganizers !== null) {
+            $product = MarketplacePassProduct::find($order->meta['pass_product_id'] ?? 0);
+            if (!$product || !array_intersect($product->organizerIds(), $siteOrganizers)) {
+                return $this->error('Order not found', 404);
+            }
+        }
 
         $paid = in_array($order->status, ['paid', 'confirmed', 'completed'], true);
 
@@ -283,6 +297,20 @@ class PassController extends BaseController
                 ])->all()
                 : [],
         ]);
+    }
+
+    /**
+     * Cerere venită cu cheia whitelabel a unui organizator: organizatorul și
+     * firmele asociate lui. Null pentru site-ul marketplace-ului.
+     */
+    protected function siteOrganizerIds(Request $request): ?array
+    {
+        $id = (int) $request->attributes->get('whitelabel_organizer_id');
+        if (!$id) {
+            return null;
+        }
+
+        return MarketplaceOrganizer::find($id)?->whitelabelOrganizerIds() ?? [$id];
     }
 
     protected function imageUrl(?string $path): ?string
