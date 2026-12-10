@@ -186,7 +186,9 @@ class SeatingLayout extends Model
     public function cloneLayout(string $newName, array $overrides = []): self
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($newName, $overrides) {
-            $clone = $this->replicate();
+            // recitit din DB: modelul venit din tabel are atribute calculate (ex. sections_count)
+            $source = static::withoutGlobalScopes()->findOrFail($this->getKey());
+            $clone = $source->replicate();
             $clone->fill($overrides);
             $clone->name = $newName;
             $clone->status = 'draft';
@@ -196,7 +198,7 @@ class SeatingLayout extends Model
             $clone->save();
 
             $now = now();
-            $sections = $this->sections()->with('rows.seats')->orderBy('id')->get();
+            $sections = $source->sections()->with('rows.seats')->orderBy('id')->get();
 
             foreach ($sections as $section) {
                 $sectionClone = $section->replicate();
