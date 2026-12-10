@@ -140,7 +140,7 @@ return [
             'driver' => 'daily',
             'path' => storage_path('logs/marketplace.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            'days' => 30,
+            'days' => 14,
             'replace_placeholders' => true,
         ],
 
