@@ -84,6 +84,24 @@ class OrganizerResource extends Resource
             ->exists();
     }
 
+    /**
+     * Organizer data is typed by hand only. Every text field built inside the tab
+     * gets autocomplete="off" (the password sets its own "new-password"), and the
+     * tab is marked so no-autofill.blade.php keeps the fields read-only until the
+     * operator clicks into them: the browser never fills a read-only field, so
+     * picking a suggestion can no longer write into email, phone or password.
+     */
+    private static function withoutAutofill(\Closure $build): SC\Tabs\Tab
+    {
+        $off = fn ($component) => $component->autocomplete('off');
+
+        return Forms\Components\TextInput::configureUsing($off, during: fn () =>
+            Forms\Components\Textarea::configureUsing($off, during: fn () =>
+                $build()->extraAttributes(['data-ep-no-autofill' => '1'], merge: true)
+            )
+        );
+    }
+
     public static function form(Schema $form): Schema
     {
         return $form->schema([
@@ -103,7 +121,7 @@ class OrganizerResource extends Resource
                         ->tabs([
 
                             // ── TAB 1: Cont ──
-                            SC\Tabs\Tab::make(__('Cont'))
+                            self::withoutAutofill(fn () => SC\Tabs\Tab::make(__('Cont'))
                                 ->key('cont')
                                 ->icon('heroicon-o-user')
                                 ->schema([
@@ -163,6 +181,7 @@ class OrganizerResource extends Resource
                             Forms\Components\TextInput::make('password')
                                 ->label(__('Parolă'))
                                 ->password()
+                                ->autocomplete('new-password')
                                 ->required(fn (string $context): bool => $context === 'create')
                                 ->dehydrated(fn ($state) => filled($state))
                                 ->helperText(fn (string $context): string =>
@@ -318,10 +337,10 @@ class OrganizerResource extends Resource
                                 ->visible(fn (\Filament\Schemas\Components\Utilities\Get $get) => (bool) ($get('settings.widget_enabled') ?? false)),
                         ]),
 
-                                ]), // end Tab 1 (Cont)
+                                ])), // end Tab 1 (Cont)
 
                             // ── TAB 2: Date legale ──
-                            SC\Tabs\Tab::make(__('Date legale'))
+                            self::withoutAutofill(fn () => SC\Tabs\Tab::make(__('Date legale'))
                                 ->key('date-legale')
                                 ->icon('heroicon-o-building-office')
                                 ->schema([
@@ -615,10 +634,10 @@ class OrganizerResource extends Resource
                                 ->columnSpanFull(),
                         ]),
 
-                                ]), // end Tab 2 (Date legale)
+                                ])), // end Tab 2 (Date legale)
 
                             // ── TAB 3: Financiar ──
-                            SC\Tabs\Tab::make(__('Financiar'))
+                            self::withoutAutofill(fn () => SC\Tabs\Tab::make(__('Financiar'))
                                 ->key('financiar')
                                 ->icon('heroicon-o-banknotes')
                                 ->schema([
@@ -852,7 +871,7 @@ class OrganizerResource extends Resource
                         ])
                         ->columns(1),
 
-                                ]), // end Tab 3 (Financiar)
+                                ])), // end Tab 3 (Financiar)
 
                             // ── TAB 4: Bilete & Termeni ──
                             SC\Tabs\Tab::make(__('Bilete și termeni'))
