@@ -839,6 +839,13 @@ switch ($action) {
         $endpoint = '/marketplace-events/' . urlencode($slug) . '/date-availability?' . http_build_query($params);
         break;
 
+    case 'event.merch':
+        // Merch oficial Artee al evenimentului (doar afișare; plata se face pe Artee)
+        $slug = $_GET['slug'] ?? '';
+        if (!$slug || !preg_match('/^[a-z0-9-]+$/i', $slug)) { http_response_code(400); echo json_encode(['error' => 'Missing event slug']); exit; }
+        $endpoint = '/marketplace-events/' . urlencode($slug) . '/merch';
+        break;
+
     case 'event.slotAvailability':
         $slug = $_GET['slug'] ?? '';
         if (!$slug) { http_response_code(400); echo json_encode(['error' => 'Missing event slug']); exit; }

@@ -538,6 +538,9 @@ require_once __DIR__ . '/includes/head.php';
         </div>
 
         <div class="mt-8 space-y-8 mobile:mt-0 mobile:space-y-0">
+            <!-- Merch oficial Artee (populat de artee-merch.js; ascuns dacă evenimentul n-are merch) -->
+            <section id="artee-merch" style="display:none;" class="mobile:border-b mobile:border-border"></section>
+
             <!-- Tour Events Section -->
             <section id="tour-events-section" style="display:none;" class="mobile:border-b mobile:border-border">
                 <div class="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-2xl">
@@ -700,7 +703,8 @@ $scriptsExtra = '<script defer src="' . asset('assets/js/pages/event-drawer.js')
 <script defer src="' . asset('assets/js/pages/event-single.js') . '"></script>
 <script defer src="' . asset('assets/js/pages/passes-event.js') . '"></script>
 <script defer src="' . asset('assets/js/pages/passes-reserve.js') . '"></script>
-<script>document.addEventListener(\'DOMContentLoaded\', () => EventPage.init());</script>';
+<script defer src="' . asset('assets/js/components/artee-merch.js') . '"></script>
+<script>document.addEventListener(\'DOMContentLoaded\', () => { EventPage.init(); if (window.ArteeMerch) ArteeMerch.mount(\'artee-merch\', ' . json_encode((string) $eventSlug, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ', \'event\'); });</script>';
 
 // Tracking context — pass event id so EPASTracking.init includes
 // marketplaceEventId. This lets the backend resolve the organizer

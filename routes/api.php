@@ -839,6 +839,10 @@ Route::prefix('webhooks')->middleware(['throttle:api'])->group(function () {
         ->name('api.webhooks.brevo')
         ->withoutMiddleware(['throttle:api']);
 
+    // Artee (merch): golește cache-ul ofertei unui eveniment. Înainte de wildcard-ul /{tenantId}.
+    Route::post('/artee', \App\Http\Controllers\Api\ArteeWebhookController::class)
+        ->name('api.webhooks.artee');
+
     Route::get('/{tenantId}', [WebhookController::class, 'index'])
         ->middleware('marketplace.closed')->name('api.webhooks.index');
     
@@ -3146,6 +3150,9 @@ Route::prefix('marketplace-client/marketplace-events')->middleware(['throttle:12
         ->name('api.marketplace-client.marketplace-events.slot-availability');
     Route::get('/{identifier}/resource-availability', [\App\Http\Controllers\Api\MarketplaceClient\LeisureAvailabilityController::class, 'resourceAvailability'])
         ->name('api.marketplace-client.marketplace-events.resource-availability');
+    // Merch oficial Artee pentru eveniment (doar afișare; plata se face pe Artee)
+    Route::get('/{identifier}/merch', \App\Http\Controllers\Api\MarketplaceClient\ArteeMerchController::class)
+        ->name('api.marketplace-client.marketplace-events.merch');
 });
 
 // Organizer's own site pulls its events from here (whitelabel key only, read only)

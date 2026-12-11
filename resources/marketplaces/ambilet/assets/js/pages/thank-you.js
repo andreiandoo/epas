@@ -313,6 +313,9 @@ const ThankYouPage = {
                     this.createConfetti();
                     this.renderOrderData();
                     this.fireTrackPurchase();
+                    if (window.ArteeMerch && this.order?.event) {
+                        ArteeMerch.mount('artee-merch', this.order.event.slug || this.order.event.id, 'thankyou');
+                    }
                 }
             } else {
                 console.warn('Order data not found in response:', response);

@@ -268,6 +268,7 @@ const AmbiletAPI = {
         if (endpoint.match(/\/marketplace-events\/[a-z0-9-]+\/date-availability/i)) return 'event.dateAvailability';
         if (endpoint.match(/\/marketplace-events\/[a-z0-9-]+\/slot-availability/i)) return 'event.slotAvailability';
         if (endpoint.match(/\/marketplace-events\/[a-z0-9-]+\/resource-availability/i)) return 'event.resourceAvailability';
+        if (endpoint.match(/\/marketplace-events\/[a-z0-9-]+\/merch$/i)) return 'event.merch';
         if (endpoint.match(/\/marketplace-events\/[a-z0-9-]+\/verify-password$/i)) return 'event.verify-password';
         if (endpoint.match(/\/marketplace-events\/[a-z0-9-]+$/i)) return 'event';
         if (endpoint.includes('/marketplace-events')) return 'events';
@@ -756,6 +757,12 @@ const AmbiletAPI = {
         const availSlugMatch = endpoint.match(/\/marketplace-events\/([a-z0-9-]+)\/(date|slot|resource)-availability/i);
         if (availSlugMatch) {
             return `slug=${encodeURIComponent(availSlugMatch[1])}`;
+        }
+
+        // Merch Artee: /marketplace-events/{slug}/merch
+        const merchSlugMatch = endpoint.match(/\/marketplace-events\/([a-z0-9-]+)\/merch$/i);
+        if (merchSlugMatch) {
+            return `slug=${encodeURIComponent(merchSlugMatch[1])}`;
         }
 
         // Extract slug from endpoints like /marketplace-events/event-slug or /marketplace-events/event-slug/verify-password

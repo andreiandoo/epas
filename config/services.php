@@ -269,4 +269,13 @@ return [
         'organizer_ids' => array_values(array_filter(array_map('intval', explode(',', (string) env('SANIUS_ORGANIZER_IDS', '538'))))),
     ],
 
+    // Artee: merch cu versuri pentru artiști (produse la evenimente, citite prin API)
+    'artee' => [
+        'url' => env('ARTEE_API_URL'),                 // ex. https://x-x.ro
+        'token' => env('ARTEE_API_TOKEN'),             // din Artee → Admin → Clienți API
+        'webhook_secret' => env('ARTEE_WEBHOOK_SECRET'),
+        'source' => env('ARTEE_SOURCE', 'ambilet'),    // cum identifică Artee evenimentele noastre
+        'cache_minutes' => (int) env('ARTEE_CACHE_MINUTES', 10),
+    ],
+
 ];
