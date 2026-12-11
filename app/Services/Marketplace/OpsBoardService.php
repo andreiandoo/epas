@@ -14,6 +14,7 @@ use App\Support\MarketplaceTz;
 use App\Support\TestPos;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -243,7 +244,7 @@ class OpsBoardService
      */
     protected function loadFacts(array $eventIds): array
     {
-        $facts = ['payouts' => [], 'invoiced' => [], 'invoice_actors' => [], 'admins' => [], 'docs' => [], 'filings' => [], 'cerere_fingerprint' => [], 'sold' => []];
+        $facts = ['payouts' => [], 'invoiced' => [], 'invoice_actors' => [], 'admins' => [], 'docs' => [], 'filings' => [], 'cerere_fingerprint' => [], 'sold' => [], 'priced' => []];
         if (empty($eventIds)) {
             return $facts;
         }
@@ -338,21 +339,7 @@ class OpsBoardService
             ->all();
         if (! empty($paidOff)) {
             // Same ticket set as MarketplacePayout::buildRemainingTicketsItems().
-            $soldRows = DB::table('tickets')
-                ->join('ticket_types', 'ticket_types.id', '=', 'tickets.ticket_type_id')
-                ->leftJoin('orders', 'orders.id', '=', 'tickets.order_id')
-                ->whereIn('ticket_types.event_id', $paidOff)
-                ->whereRaw(TestPos::notTypeSql('ticket_types'))
-                ->whereIn('tickets.status', ['valid', 'used'])
-                ->where(function ($q) {
-                    $q->whereNull('tickets.order_id')
-                        ->orWhere(function ($q2) {
-                            $q2->whereIn('orders.status', SalesBreakdownService::PAID_ORDER_STATUSES)
-                                ->where('orders.source', '!=', 'external_import')
-                                ->whereNotIn('orders.source', SalesBreakdownService::POS_SOURCES)
-                                ->whereNotIn('orders.source', TestPos::ORDER_SOURCES);
-                        });
-                })
+            $soldRows = $this->decontableTickets($paidOff)
                 ->groupBy('ticket_types.event_id', 'tickets.ticket_type_id')
                 ->selectRaw('ticket_types.event_id as event_id, tickets.ticket_type_id as ticket_type_id, COUNT(*) as qty')
                 ->get();
@@ -361,7 +348,56 @@ class OpsBoardService
             }
         }
 
+        // Evenimentele cu cel puțin un bilet plătit care intră în decont. Fără
+        // niciunul, decontul iese 0 și nu mai e nevoie de calculul complet.
+        $facts['priced'] = $this->decontableTickets($eventIds)
+            ->where('tickets.price', '>', 0)
+            ->distinct()
+            ->pluck('ticket_types.event_id')
+            ->flip()
+            ->all();
+
         return $facts;
+    }
+
+    /** Biletele care intră în decont, același set ca buildRemainingTicketsItems(). */
+    protected function decontableTickets(array $eventIds): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('tickets')
+            ->join('ticket_types', 'ticket_types.id', '=', 'tickets.ticket_type_id')
+            ->leftJoin('orders', 'orders.id', '=', 'tickets.order_id')
+            ->whereIn('ticket_types.event_id', $eventIds)
+            ->whereRaw(TestPos::notTypeSql('ticket_types'))
+            ->whereIn('tickets.status', ['valid', 'used'])
+            ->where(function ($q) {
+                $q->whereNull('tickets.order_id')
+                    ->orWhere(function ($q2) {
+                        $q2->whereIn('orders.status', SalesBreakdownService::PAID_ORDER_STATUSES)
+                            ->where('orders.source', '!=', 'external_import')
+                            ->whereNotIn('orders.source', SalesBreakdownService::POS_SOURCES)
+                            ->whereNotIn('orders.source', TestPos::ORDER_SOURCES);
+                    });
+            });
+    }
+
+    /**
+     * Suma pe care ar avea-o decontul generat acum: soldul din pagina
+     * Deconturi („Sold disponibil”), deci fără POS, test și ce e deja decontat.
+     */
+    protected function decontValue(Event $event, array $facts): float
+    {
+        if (! isset($facts['priced'][$event->id])) {
+            return 0.0;
+        }
+
+        return (float) Cache::remember('ops-board:decont-value:' . $event->id, 600, function () use ($event) {
+            try {
+                return \App\Filament\Marketplace\Resources\PayoutResource\Pages\ListPayouts::calculateEventBalance($event);
+            } catch (\Throwable $e) {
+                // Dacă nu se poate calcula, rămâne restanță ca până acum.
+                return 1.0;
+            }
+        });
     }
 
     protected function buildRow(Event $event, Carbon $start, Carbon $end, array $facts): array
@@ -440,7 +476,7 @@ class OpsBoardService
         foreach (['backlog', 'period', 'upcoming'] as $zone) {
             foreach ($board[$zone] as $row) {
                 foreach ($row['cells'] as $task => $cell) {
-                    if (! $cell['open']) {
+                    if (! $cell['open'] || ! $cell['alert']) {
                         continue;
                     }
                     $items[] = [
@@ -673,6 +709,14 @@ class OpsBoardService
                 return $this->cell('waiting', 'După eveniment', __('scadent :date', ['date' => $this->day($due)]));
             }
 
+            // Decontul de 0 se generează și el, dar nu e restanță și nu intră în emailuri.
+            if ($this->decontValue($event, $facts) <= 0.01) {
+                $cell = $this->cell('todo', 'De generat', __('decont cu valoare 0'), $due, false, true, '/marketplace/payouts');
+                $cell['alert'] = false;
+
+                return $cell;
+            }
+
             return $this->todoCell($due, '/marketplace/payouts');
         }
 
@@ -693,8 +737,10 @@ class OpsBoardService
             return $this->cell('waiting', 'Parțial achitat', __('decontul final după eveniment'), null, false, false, $url);
         }
 
+        // Bilete rămase în afara deconturilor, dar fără bani de decontat
+        // (invitații, gratuite): nu se mai poate face un decont, deci e achitat.
         $left = $this->ticketsLeftOut($event, $payouts, $facts);
-        if ($left > 0) {
+        if ($left > 0 && $this->decontValue($event, $facts) > 0.01) {
             return $this->cell(
                 'warn',
                 'Achitat parțial',
@@ -844,6 +890,8 @@ class OpsBoardService
             'at' => null,
             // Document type the board's "Am depus" button files; null = none.
             'file' => null,
+            // false = rămâne de făcut pe tablă, dar nu intră în emailuri.
+            'alert' => true,
         ];
     }
 
