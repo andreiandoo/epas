@@ -151,6 +151,11 @@ Schedule::command('seating:refresh-snapshots --stale-only')
     ->withoutOverlapping()
     ->timezone('Europe/Bucharest');
 
+// Eveniment plin / eliberat: golește cache-ul paginii pe AmBilet
+Schedule::command('events:bust-full-cache')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // Release expired seat holds (every minute)
 Schedule::command('seating:release-expired-holds')
     ->everyMinute()
