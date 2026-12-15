@@ -52,8 +52,10 @@ $gcHeroBySeason = [
     'martie'    => ['De 8 Martie,', 'alege ea', 'Pui o sumă pe card, iar ea își alege spectacolul sau concertul, oricând în următorul an.'],
     'iunie'     => ['De 1 Iunie,', 'un spectacol ales de ei', 'Pui o sumă pe card și copiii își aleg singuri spectacolul, oricând în următorul an.'],
 ];
-if (isset($gcHeroBySrc[$gcSrc])) {
-    $gcHero = $gcHeroBySrc[$gcSrc];
+// de pe pagina unui artist vine ca artist-{slug}: textul e cel de artist, slug-ul rămâne pentru raport
+$gcSrcBase = str_starts_with($gcSrc, 'artist-') ? 'artist' : $gcSrc;
+if (isset($gcHeroBySrc[$gcSrcBase])) {
+    $gcHero = $gcHeroBySrc[$gcSrcBase];
 } elseif (preg_match('/-(craciun|valentine|martie|iunie)$/', $gcSrc, $gcSeasonMatch)) {
     // linkurile de sezon (ex. acasa-banda-craciun) folosesc textul de sezon doar cât ține sezonul
     $gcSeasonNow = function_exists('amb_gc_season') ? amb_gc_season() : null;
