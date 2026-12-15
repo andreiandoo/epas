@@ -357,6 +357,9 @@ class EditEvent extends EditRecord
                     // reflects its own venue's tax registry — not the original's,
                     // which stuck around even after the operator changed location.
                     'marketplace_tax_registry_id',
+                    // Mesajul de multumire pomeneste de obicei data/locul evenimentului
+                    // sursa; copiat, aparea pe pagina de multumire a altui eveniment.
+                    'thank_you_message',
                 ]);
 
                 $titleArray = $record->title ?? [];
