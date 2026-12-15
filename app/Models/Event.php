@@ -1547,6 +1547,63 @@ class Event extends Model
     }
 
     /**
+     * Pune `pool_sold` (bilete vândute din capacitatea generală) pe o listă de
+     * evenimente deja încărcate, într-o singură interogare, ca
+     * isGeneralQuotaReached() să nu ruleze câte o interogare per eveniment.
+     */
+    public static function loadPoolSold(iterable $events): void
+    {
+        $byId = [];
+        foreach ($events as $event) {
+            if ($event instanceof self && $event->general_quota !== null && !array_key_exists('pool_sold', $event->attributes)) {
+                $byId[$event->getKey()][] = $event;
+            }
+        }
+        if (!$byId) {
+            return;
+        }
+
+        $sums = TicketType::whereIn('event_id', array_keys($byId))
+            ->where('is_independent_stock', false)
+            ->groupBy('event_id')
+            ->selectRaw('event_id, COALESCE(SUM(quota_sold), 0) as pool_sold')
+            ->pluck('pool_sold', 'event_id');
+
+        foreach ($byId as $id => $list) {
+            foreach ($list as $event) {
+                // și în original, ca să nu apară „dirty” la un eventual save()
+                $event->attributes['pool_sold'] = $event->original['pool_sold'] = (int) ($sums[$id] ?? 0);
+            }
+        }
+    }
+
+    /**
+     * Capacitatea generală (general_quota) e atinsă: nu se mai poate vinde
+     * niciun bilet din pool, chiar dacă tipurile au încă stoc propriu.
+     */
+    public function isGeneralQuotaReached(): bool
+    {
+        if ($this->general_quota === null) {
+            return false;
+        }
+
+        $sold = array_key_exists('pool_sold', $this->attributes)
+            ? (int) $this->attributes['pool_sold']
+            : (int) $this->ticketTypes()->where('is_independent_stock', false)->sum('quota_sold');
+
+        return $sold >= (int) $this->general_quota;
+    }
+
+    /**
+     * Sold out pentru afișarea publică: bifat manual sau capacitatea generală atinsă.
+     * Calculat, nu salvat, ca o rambursare să repună singură evenimentul în vânzare.
+     */
+    public function isEffectivelySoldOut(): bool
+    {
+        return (bool) ($this->is_sold_out ?? false) || $this->isGeneralQuotaReached();
+    }
+
+    /**
      * Get available quantity for a specific ticket type, respecting shared pool.
      */
     public function getAvailableForTicketType(TicketType $ticketType): int

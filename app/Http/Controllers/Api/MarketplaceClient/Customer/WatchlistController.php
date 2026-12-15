@@ -58,6 +58,7 @@ class WatchlistController extends BaseController
         // "Ultimele bilete": limited ticket types with under 10% (or fewer than 20) tickets left.
         // Unlimited types (quota_total < 0) count as plenty.
         $lowStock = [];
+        $poolFull = [];
         if ($eventIds->isNotEmpty()) {
             $stock = DB::table('ticket_types')
                 ->whereIn('event_id', $eventIds)
@@ -65,6 +66,20 @@ class WatchlistController extends BaseController
                 ->groupBy('event_id')
                 ->selectRaw('event_id, SUM(CASE WHEN quota_total < 0 THEN 1 ELSE 0 END) AS unlimited, SUM(CASE WHEN quota_total > 0 THEN quota_total ELSE 0 END) AS total, SUM(CASE WHEN quota_total > 0 THEN GREATEST(quota_total - COALESCE(quota_sold, 0), 0) ELSE 0 END) AS left_qty')
                 ->get();
+            // Capacitatea generală atinsă = sold out (ca la checkout: tipurile fără stoc independent)
+            $poolSold = DB::table('ticket_types')
+                ->whereIn('event_id', $eventIds)
+                ->where('is_independent_stock', false)
+                ->groupBy('event_id')
+                ->selectRaw('event_id, COALESCE(SUM(quota_sold), 0) AS sold')
+                ->pluck('sold', 'event_id');
+            foreach ($eventsFromMain as $id => $row) {
+                if (isset($row->general_quota) && $row->general_quota !== null
+                    && (int) ($poolSold[$id] ?? 0) >= (int) $row->general_quota) {
+                    $poolFull[$id] = true;
+                }
+            }
+
             foreach ($stock as $row) {
                 $total = (int) $row->total;
                 $left = (int) $row->left_qty;
@@ -73,7 +88,7 @@ class WatchlistController extends BaseController
             }
         }
 
-        $formattedItems = collect($watchlist->items())->map(function ($item) use ($eventsFromMain, $eventsFromMarketplace, $lowStock) {
+        $formattedItems = collect($watchlist->items())->map(function ($item) use ($eventsFromMain, $eventsFromMarketplace, $lowStock, $poolFull) {
             // Try to get event from main events table first, then marketplace_events
             $event = null;
             $eventSource = null;
@@ -195,7 +210,8 @@ class WatchlistController extends BaseController
                     'currency' => $event->currency ?? 'RON',
                     'is_upcoming' => $isUpcoming,
                     'days_until' => $daysUntil,
-                    'is_sold_out' => (bool) ($event->is_sold_out ?? false),
+                    'is_sold_out' => (bool) ($event->is_sold_out ?? false)
+                        || ($eventSource === 'events' && ! empty($poolFull[$item->event_id])),
                 'is_low_stock' => ! empty($item->event_id) && ! empty($lowStock[$item->event_id]),
                     'status' => $event->status ?? 'active',
                 ],

@@ -175,6 +175,7 @@ class VenuesController extends BaseController
             ->orderBy('starts_at')
             ->limit($upcomingEventsLimit)
             ->get()
+            ->tap(fn ($events) => \App\Models\Event::loadPoolSold($events))
             ->map(function ($event) use ($language, $client) {
                 // Calculate min price from active ticket types
                 $minPrice = $event->ticketTypes
@@ -216,7 +217,7 @@ class VenuesController extends BaseController
                     'image' => $imageUrl,
                     'poster_url' => $imageUrl,
                     'hero_image_url' => $imageUrl,
-                    'is_sold_out' => $event->is_sold_out ?? false,
+                    'is_sold_out' => $event->isEffectivelySoldOut(),
                     'category' => $categoryName ? ['name' => $categoryName] : null,
                     'commission_mode' => $commissionMode,
                     'commission_rate' => $commissionRate,
@@ -243,6 +244,7 @@ class VenuesController extends BaseController
             ->orderBy('starts_at')
             ->limit($upcomingEventsLimit)
             ->get()
+            ->tap(fn ($events) => \App\Models\Event::loadPoolSold($events))
             ->map(function ($event) use ($language, $client) {
                 // Same public-ticket filter as the category cards
                 // (MarketplaceEventsController): no invitations, Test POS or
@@ -295,7 +297,7 @@ class VenuesController extends BaseController
                     'image' => $imageUrl,
                     'poster_url' => $posterUrl,
                     'hero_image_url' => $heroUrl,
-                    'is_sold_out' => $event->is_sold_out ?? false,
+                    'is_sold_out' => $event->isEffectivelySoldOut(),
                     'category' => $category,
                     'commission_mode' => $client?->commission_mode ?? 'included',
                     'commission_rate' => (float) ($client?->commission_rate ?? 5.0),

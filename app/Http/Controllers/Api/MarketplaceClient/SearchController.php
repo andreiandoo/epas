@@ -147,6 +147,7 @@ class SearchController extends BaseController
             ->orderByRaw('COALESCE(event_date, DATE(starts_at), range_start_date) ASC')
             ->limit($limit)
             ->get();
+        \App\Models\Event::loadPoolSold($events);
 
         return $events->map(function ($event) use ($language) {
             $isMarketplaceEvent = !empty($event->marketplace_client_id);
@@ -223,7 +224,7 @@ class SearchController extends BaseController
                 'duration_mode' => $event->duration_mode ?? 'single_day',
                 'range_start_date' => $event->range_start_date?->format('Y-m-d'),
                 'range_end_date' => $event->range_end_date?->format('Y-m-d'),
-                'is_sold_out' => (bool) $event->is_sold_out,
+                'is_sold_out' => $event->isEffectivelySoldOut(),
                 'is_cancelled' => (bool) $event->is_cancelled,
                 'is_postponed' => (bool) $event->is_postponed,
             ];

@@ -346,6 +346,7 @@ class ArtistsController extends BaseController
                 return $latest !== null && $latest >= $today;
             })
             ->values()
+            ->tap(fn ($events) => \App\Models\Event::loadPoolSold($events))
             ->map(function ($event) use ($language, $client) {
                 // For child events (multi-day), inherit ticket types from parent
                 $ticketTypes = $event->ticketTypes;
@@ -386,8 +387,8 @@ class ArtistsController extends BaseController
                 $minPrice = $minPriceCents ? $minPriceCents / 100 : null;
                 $currency = $ticketTypes->first()?->currency ?? 'RON';
 
-                // is_sold_out: use event flag if explicitly set, otherwise compute from ticket types
-                $isSoldOut = (bool) $event->is_sold_out;
+                // is_sold_out: flag manual sau capacitate generală atinsă, altfel din tipurile de bilete
+                $isSoldOut = $event->isEffectivelySoldOut();
                 if (!$isSoldOut && $ticketTypes->isNotEmpty()) {
                     $isSoldOut = $ticketTypes
                         ->where('status', 'active')
@@ -545,6 +546,7 @@ class ArtistsController extends BaseController
                     ->values();
 
                 if ($liveEvents->isEmpty()) return null;
+                \App\Models\Event::loadPoolSold($liveEvents);
 
                 return [
                     'id' => $tour->id,
@@ -560,7 +562,7 @@ class ArtistsController extends BaseController
                             'venue_name' => $event->venue?->getTranslation('name', $language) ?? $event->venue?->name,
                             'venue_city' => $event->venue?->city,
                             'image' => $event->poster_url,
-                            'is_sold_out' => (bool) ($event->is_sold_out ?? false),
+                            'is_sold_out' => $event->isEffectivelySoldOut(),
                         ];
                     }),
                 ];
@@ -669,6 +671,7 @@ class ArtistsController extends BaseController
         $perPage = min($request->input('per_page', 10), 50);
         $paginator = $query->paginate($perPage);
 
+        \App\Models\Event::loadPoolSold($paginator->items());
         $events = collect($paginator->items())->map(function ($event) use ($language) {
             // For child events (multi-day occurrences), inherit ticket data from parent
             $ticketTypes = $event->ticketTypes;
@@ -707,8 +710,8 @@ class ArtistsController extends BaseController
             $minPrice = $minPriceCents ? $minPriceCents / 100 : null;
             $currency = $ticketTypes->first()?->currency ?? 'RON';
 
-            // is_sold_out: use event flag if explicitly set, otherwise compute from active ticket types
-            $isSoldOut = (bool) $event->is_sold_out;
+            // is_sold_out: flag manual sau capacitate generală atinsă, altfel din tipurile active
+            $isSoldOut = $event->isEffectivelySoldOut();
             if (!$isSoldOut && $ticketTypes->isNotEmpty()) {
                 $active = $ticketTypes->where('status', 'active')->filter(fn ($tt) => $tt->quota_total >= 0);
                 $isSoldOut = $active->isNotEmpty() && $active->every(fn ($tt) => $tt->quota_total <= ($tt->quota_sold ?? 0));

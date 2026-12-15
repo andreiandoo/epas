@@ -494,6 +494,8 @@ class MarketplaceEventsController extends BaseController
             $events = $query->paginate($perPage);
         }
 
+        Event::loadPoolSold($events->items());
+
         return $this->paginated($events, function ($event) use ($language, $client) {
             return $this->formatEvent($event, $language, $client);
         });
@@ -706,8 +708,9 @@ class MarketplaceEventsController extends BaseController
             ->orderBy('event_date')
             ->orderBy('start_time')
             ->limit(min((int) $request->input('limit', 10), 50))
-            ->get()
-            ->map(fn ($event) => $this->formatEventWithFeaturedImage($event, $language, $client));
+            ->get();
+        Event::loadPoolSold($events);
+        $events = $events->map(fn ($event) => $this->formatEventWithFeaturedImage($event, $language, $client));
 
         // Homepage hero: custom banners (Content → Bannere homepage) are mixed
         // in client-side at their `position`.
@@ -912,6 +915,12 @@ class MarketplaceEventsController extends BaseController
         \Log::info('[MarketplaceEventsController] Accessor target_price: ' . var_export($event->target_price, true));
 
         $targetPrice = $event->target_price ? (float) $event->target_price : null;
+
+        // Locuri rămase din capacitatea generală (null = fără pool comun).
+        // Aceeași sumă ca la checkout: toate tipurile fără stoc independent.
+        $poolRemaining = $event->general_quota !== null
+            ? max(0, (int) $event->general_quota - (int) $event->ticketTypes->where('is_independent_stock', false)->sum('quota_sold'))
+            : null;
         \Log::info('[MarketplaceEventsController] Final targetPrice: ' . var_export($targetPrice, true));
 
         // Restrict global taxes (tenant_id IS NULL) to those that actually
@@ -1022,7 +1031,8 @@ class MarketplaceEventsController extends BaseController
                 // out of the JSON payload via the event.php strip-empty pass.
                 'facebook_url' => $event->facebook_url ?: null,
                 'event_website_url' => $event->event_website_url ?: null,
-                'is_sold_out' => (bool) ($event->is_sold_out ?? false),
+                // Bifat manual sau capacitatea generală atinsă
+                'is_sold_out' => (bool) ($event->is_sold_out ?? false) || $poolRemaining === 0,
                 'is_cancelled' => (bool) ($event->is_cancelled ?? false),
                 'cancel_reason' => $event->is_cancelled ? ($event->cancel_reason ?? null) : null,
                 // Organizer flipped "Doar la intrare" — online ticket types
@@ -1102,7 +1112,7 @@ class MarketplaceEventsController extends BaseController
             // "Bilet gratuit cu cod" — see $freeCodeTypes above.
             'has_free_code_tickets' => $freeCodeTypes->contains(fn ($tt) => $tt->isFreeCodeActive()),
             'free_code' => $freeCodeInfo,
-            'ticket_types' => $event->ticketTypes->sortBy('sort_order')->filter(fn ($tt) => $tt->status === 'active' && !$tt->is_entry_ticket && !($tt->meta['is_invitation'] ?? false) && !$tt->isTestPos() && (!$tt->isFreeWithCode() || $unlockedFreeIds->contains($tt->id)))->map(function ($tt) use ($language, $targetPrice, $commissionMode, $commissionRate, $event, $organizerFloor, $client) {
+            'ticket_types' => $event->ticketTypes->sortBy('sort_order')->filter(fn ($tt) => $tt->status === 'active' && !$tt->is_entry_ticket && !($tt->meta['is_invitation'] ?? false) && !$tt->isTestPos() && (!$tt->isFreeWithCode() || $unlockedFreeIds->contains($tt->id)))->map(function ($tt) use ($language, $targetPrice, $commissionMode, $commissionRate, $event, $organizerFloor, $client, $poolRemaining) {
                 // Debug: log ticket type color and seating row data
                 \Log::info('[MarketplaceEventsController] TicketType #' . $tt->id . ' "' . $tt->name . '"'
                     . ' | color=' . var_export($tt->color, true)
@@ -1112,6 +1122,10 @@ class MarketplaceEventsController extends BaseController
                 );
 
                 $available = ($tt->quota_total < 0 ? PHP_INT_MAX : max(0, $tt->quota_total - ($tt->quota_sold ?? 0)));
+                // Capacitatea generală a evenimentului (pool comun, ca la checkout)
+                if ($poolRemaining !== null && !$tt->is_independent_stock) {
+                    $available = min($available, $poolRemaining);
+                }
                 $basePrice = (($tt->sale_price_cents ?? $tt->price_cents) ?? 0) / 100;
 
                 // Calculate original_price:
@@ -1344,6 +1358,8 @@ class MarketplaceEventsController extends BaseController
             ->orderBy('start_time')
             ->get();
 
+        Event::loadPoolSold($relatedEvents);
+
         return $relatedEvents->map(fn ($e) => $this->formatEvent($e, $language, $client))->values()->toArray();
     }
 
@@ -1370,6 +1386,8 @@ class MarketplaceEventsController extends BaseController
                 ->value('fixed_commission_default') ?? 0)
             : 0.0;
 
+        $poolRemaining = $event->shared_pool_remaining;
+
         $ticketTypes = $event->ticketTypes()
             ->where('status', 'active')
             ->where(function ($q) {
@@ -1380,8 +1398,12 @@ class MarketplaceEventsController extends BaseController
             // live availability refresh keeps an unlocked type on the page.
             ->filter(fn ($tt) => !($tt->meta['is_invitation'] ?? false) && !$tt->isTestPos()
                 && (!$tt->isFreeWithCode() || $tt->freeCodeMatches($request->query('free_code'))))
-            ->map(function ($tt) use ($organizerFloor) {
+            ->map(function ($tt) use ($organizerFloor, $poolRemaining) {
                 $available = ($tt->quota_total < 0 ? PHP_INT_MAX : max(0, $tt->quota_total - ($tt->quota_sold ?? 0)));
+                // Capacitatea generală a evenimentului (pool comun, ca la checkout)
+                if ($poolRemaining !== null && !$tt->is_independent_stock) {
+                    $available = min($available, $poolRemaining);
+                }
                 $displayPrice = ($tt->sale_price_cents ?? $tt->price_cents) / 100;
 
                 // Per-ticket commission if set
@@ -2046,12 +2068,13 @@ class MarketplaceEventsController extends BaseController
         $this->applyUpcomingFilter($query);
 
         $events = $query->orderBy('event_date')->orderBy('range_start_date')->limit($limit)->get();
+        Event::loadPoolSold($events);
 
         $out = [];
         foreach ($events as $event) {
             $e = $this->formatEvent($event, $language, $client);
             $price = $e['price_from'];
-            if ($price === null || $price <= 0) {
+            if ($price === null || $price <= 0 || $e['is_sold_out']) {
                 continue;
             }
             if (in_array($e['commission_mode'], ['on_top', 'added_on_top', 'add_on_top'], true)) {
@@ -2185,7 +2208,8 @@ class MarketplaceEventsController extends BaseController
             'has_paid_promotion' => $this->hasActivePaidPromotion($event),
             'is_password_protected' => !empty($event->access_password),
             'redirect_url' => $event->redirect_url,
-            'is_sold_out' => (bool) ($event->is_sold_out ?? ($event->parent_id ? ($event->parent?->is_sold_out ?? false) : false)),
+            'is_sold_out' => (bool) ($event->is_sold_out ?? ($event->parent_id ? ($event->parent?->is_sold_out ?? false) : false))
+                || $event->isGeneralQuotaReached(),
             'is_cancelled' => (bool) ($event->is_cancelled ?? false),
             'is_postponed' => (bool) ($event->is_postponed ?? false),
             'postponed_date' => $event->is_postponed && $event->postponed_date ? $event->postponed_date->format('Y-m-d') : null,
@@ -2775,6 +2799,7 @@ class MarketplaceEventsController extends BaseController
             ->orderBy('start_time')
             ->limit(50)
             ->get();
+        Event::loadPoolSold($upcomingEvents);
 
         // Get past events
         $pastEventsQuery = Event::where('marketplace_client_id', $client->id)
@@ -2846,7 +2871,8 @@ class MarketplaceEventsController extends BaseController
 
             // Determine status
             $status = 'available';
-            if ($event->is_sold_out) {
+            $isSoldOut = $event->isEffectivelySoldOut();
+            if ($isSoldOut) {
                 $status = 'soldout';
             } elseif ($eventDate && $eventDate->diffInDays(now()) <= 7) {
                 $status = 'soon';
@@ -2878,7 +2904,7 @@ class MarketplaceEventsController extends BaseController
                     // ticket + on-top commission + the marketplace VAT on that commission
                     ? (int) ceil($minPrice + ($minPrice * $commissionRate / 100) * (1 + $client->vatRate() / 100))
                     : ($minPrice !== null ? (int) ceil($minPrice) : null),
-                'is_sold_out' => (bool) $event->is_sold_out,
+                'is_sold_out' => $isSoldOut,
                 'is_cancelled' => (bool) $event->is_cancelled,
                 'status' => $status,
             ];

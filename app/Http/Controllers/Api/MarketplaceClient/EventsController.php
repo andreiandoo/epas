@@ -499,7 +499,7 @@ class EventsController extends BaseController
                 'postponed_date' => $event->postponed_date?->format('Y-m-d'),
                 'postponed_start_time' => $event->postponed_start_time,
                 'postponed_end_time' => $event->postponed_end_time,
-                'is_sold_out' => (bool) ($event->is_sold_out ?? false),
+                'is_sold_out' => $event->isEffectivelySoldOut(),
             ],
             'performances' => $this->getEventPerformances($event),
             '_debug_perf_count' => $event->performances()->count(),
