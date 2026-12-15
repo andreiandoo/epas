@@ -267,15 +267,15 @@ $ambiletBackendDown = isBackendUnreachable();
                                 </a>
                             </div>
                             <div class="grid grid-cols-5 gap-3">
-                                <?php foreach ($navCities as $city): ?>
-                                <a href="/<?= $city['slug'] ?>" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 <?= $city['featured'] ? 'col-span-2 row-span-2' : '' ?>">
-                                    <img src="<?= $city['image'] ?>" alt="<?= htmlspecialchars($city['name']) ?>" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
+                                <?php foreach ($navCities as $navCity): ?>
+                                <a href="/<?= $navCity['slug'] ?>" class="relative rounded-xl overflow-hidden aspect-square group/card hover:-translate-y-1 hover:shadow-lg transition-all duration-300 <?= $navCity['featured'] ? 'col-span-2 row-span-2' : '' ?>">
+                                    <img src="<?= $navCity['image'] ?>" alt="<?= htmlspecialchars($navCity['name']) ?>" class="object-cover w-full h-full transition-transform duration-500 group-hover/card:scale-110">
                                     <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent"></div>
                                     <div class="absolute bottom-0 left-0 right-0 p-3.5">
-                                        <div class="<?= $city['featured'] ? 'text-[22px]' : 'text-[15px]' ?> font-bold text-white mb-0.5"><?= htmlspecialchars($city['name']) ?></div>
-                                        <div class="<?= $city['featured'] ? 'text-sm' : 'text-xs' ?> text-white/85 flex items-center gap-1.5 hidden">
+                                        <div class="<?= $navCity['featured'] ? 'text-[22px]' : 'text-[15px]' ?> font-bold text-white mb-0.5"><?= htmlspecialchars($navCity['name']) ?></div>
+                                        <div class="<?= $navCity['featured'] ? 'text-sm' : 'text-xs' ?> text-white/85 flex items-center gap-1.5 hidden">
                                             <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
-                                            <?= $city['count'] ?> evenimente
+                                            <?= $navCity['count'] ?> evenimente
                                         </div>
                                     </div>
                                 </a>
@@ -299,28 +299,28 @@ $ambiletBackendDown = isBackendUnreachable();
                             <!-- Categories -->
                             <div class="w-[250px] px-3 py-2 bg-gray-50 border-r border-gray-200">
                                 <?php if (!empty($navCategories)): ?>
-                                <?php foreach ($navCategories as $index => $cat): ?>
-                                <a href="/<?= $cat['slug'] ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-white hover:text-gray-900 hover:shadow-sm transition-all mb-1 group/cat <?= $index === 0 ? 'bg-white text-gray-900 shadow-sm' : '' ?>" title="<?= htmlspecialchars($cat['name']) ?>">
+                                <?php foreach ($navCategories as $index => $navCat): ?>
+                                <a href="/<?= $navCat['slug'] ?>" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-600 hover:bg-white hover:text-gray-900 hover:shadow-sm transition-all mb-1 group/cat <?= $index === 0 ? 'bg-white text-gray-900 shadow-sm' : '' ?>" title="<?= htmlspecialchars($navCat['name']) ?>">
                                     <div class="w-[38px] h-[38px] bg-white rounded-lg flex items-center justify-center shadow-sm text-gray-500 transition-all group-hover/cat:bg-gradient-to-br group-hover/cat:from-primary group-hover/cat:to-primary-light group-hover/cat:text-white <?= $index === 0 ? '!bg-gradient-to-br !from-primary !to-primary-light !text-white' : '' ?>">
                                         <?php
                                         // Check icon types: SVG path, heroicon name, or emoji
-                                        $hasSvgPath = !empty($cat['icon']) && (str_contains($cat['icon'], '<path') || str_contains($cat['icon'], '<circle') || str_contains($cat['icon'], '<rect') || str_contains($cat['icon'], '<line') || str_contains($cat['icon'], '<polygon'));
-                                        $heroiconPath = !empty($cat['icon']) && str_starts_with($cat['icon'], 'heroicon-') ? getHeroiconPath($cat['icon']) : null;
-                                        $hasEmoji = !empty($cat['icon_emoji']);
+                                        $hasSvgPath = !empty($navCat['icon']) && (str_contains($navCat['icon'], '<path') || str_contains($navCat['icon'], '<circle') || str_contains($navCat['icon'], '<rect') || str_contains($navCat['icon'], '<line') || str_contains($navCat['icon'], '<polygon'));
+                                        $heroiconPath = !empty($navCat['icon']) && str_starts_with($navCat['icon'], 'heroicon-') ? getHeroiconPath($navCat['icon']) : null;
+                                        $hasEmoji = !empty($navCat['icon_emoji']);
                                         ?>
                                         <?php if ($hasSvgPath): ?>
-                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $cat['icon'] ?></svg>
+                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $navCat['icon'] ?></svg>
                                         <?php elseif ($heroiconPath): ?>
                                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $heroiconPath ?></svg>
                                         <?php elseif ($hasEmoji): ?>
-                                        <?= amb_category_icon($cat['icon_emoji'], 'w-5 h-5') ?>
+                                        <?= amb_category_icon($navCat['icon_emoji'], 'w-5 h-5') ?>
                                         <?php else: ?>
-                                        <?= amb_icon(amb_category_fallback_icon($cat['slug'] ?? null), 'w-5 h-5') ?>
+                                        <?= amb_icon(amb_category_fallback_icon($navCat['slug'] ?? null), 'w-5 h-5') ?>
                                         <?php endif; ?>
                                     </div>
                                     <div class="flex-1">
-                                        <div class="text-sm font-semibold"><?= htmlspecialchars($cat['name']) ?></div>
-                                        <div class="hidden text-xs text-gray-400"><?= $cat['count'] ?? 0 ?> evenimente</div>
+                                        <div class="text-sm font-semibold"><?= htmlspecialchars($navCat['name']) ?></div>
+                                        <div class="hidden text-xs text-gray-400"><?= $navCat['count'] ?? 0 ?> evenimente</div>
                                     </div>
                                     <svg class="w-4 h-4 text-gray-300 transition-all group-hover/cat:text-primary group-hover/cat:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M9 18l6-6-6-6"/>
@@ -356,11 +356,11 @@ $ambiletBackendDown = isBackendUnreachable();
 
                                 <div class="flex flex-col px-3">
                                 <?php if (!empty($navFeaturedEvents)): ?>
-                                <?php foreach ($navFeaturedEvents as $event): ?>
-                                    <a href="/bilete/<?= $event['slug'] ?>" class="flex gap-3.5 p-3 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-200 transition-all mb-2 justify-between">
+                                <?php foreach ($navFeaturedEvents as $navEvent): ?>
+                                    <a href="/bilete/<?= $navEvent['slug'] ?>" class="flex gap-3.5 p-3 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-200 transition-all mb-2 justify-between">
                                         <div class="w-[72px] h-[72px] rounded-lg overflow-hidden flex-shrink-0 flex-none bg-gray-100">
-                                            <?php if (!empty($event['image'])): ?>
-                                            <img src="<?= $event['image'] ?>" alt="<?= htmlspecialchars($event['name']) ?>" class="object-cover w-full h-full">
+                                            <?php if (!empty($navEvent['image'])): ?>
+                                            <img src="<?= $navEvent['image'] ?>" alt="<?= htmlspecialchars($navEvent['name']) ?>" class="object-cover w-full h-full">
                                             <?php else: ?>
                                             <div class="flex items-center justify-center w-full h-full text-gray-300">
                                                 <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -368,17 +368,17 @@ $ambiletBackendDown = isBackendUnreachable();
                                             <?php endif; ?>
                                         </div>
                                         <div class="flex flex-col justify-center flex-1 ml-0">
-                                            <?php if (!empty($event['category'])): ?>
-                                            <div class="text-[11px] font-semibold text-primary uppercase tracking-wide mb-1"><?= htmlspecialchars($event['category']) ?></div>
+                                            <?php if (!empty($navEvent['category'])): ?>
+                                            <div class="text-[11px] font-semibold text-primary uppercase tracking-wide mb-1"><?= htmlspecialchars($navEvent['category']) ?></div>
                                             <?php endif; ?>
-                                            <div class="text-sm font-bold text-gray-900 mb-1.5 leading-tight"><?= htmlspecialchars($event['name']) ?></div>
+                                            <div class="text-sm font-bold text-gray-900 mb-1.5 leading-tight"><?= htmlspecialchars($navEvent['name']) ?></div>
                                             <div class="flex gap-3 text-xs text-gray-500">
-                                                <?php if (!empty($event['date'])): ?><span><?= htmlspecialchars($event['date']) ?></span><?php endif; ?>
-                                                <?php if (!empty($event['venue'])): ?><span><?= htmlspecialchars($event['venue']) ?></span><?php endif; ?>
+                                                <?php if (!empty($navEvent['date'])): ?><span><?= htmlspecialchars($navEvent['date']) ?></span><?php endif; ?>
+                                                <?php if (!empty($navEvent['venue'])): ?><span><?= htmlspecialchars($navEvent['venue']) ?></span><?php endif; ?>
                                             </div>
                                         </div>
-                                        <?php if (!empty($event['price']) && $event['price'] > 0): ?>
-                                        <div class="mr-0 text-sm font-bold text-emerald-500">de la <?= number_format($event['price'], 0) ?> lei</div>
+                                        <?php if (!empty($navEvent['price']) && $navEvent['price'] > 0): ?>
+                                        <div class="mr-0 text-sm font-bold text-emerald-500">de la <?= number_format($navEvent['price'], 0) ?> lei</div>
                                         <?php else: ?>
                                         <div class="mr-0 text-sm font-bold text-emerald-500">Gratuit</div>
                                         <?php endif; ?>
@@ -395,10 +395,10 @@ $ambiletBackendDown = isBackendUnreachable();
                                 </div>
 
                                 <div class="flex gap-2 px-3 pt-2 mt-4 border-t border-gray-200">
-                                    <?php foreach ($navQuickLinks as $link): ?>
-                                    <a href="/<?= $link['slug'] ?>" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-gray-50 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-primary hover:text-white transition-all">
-                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $link['icon'] ?></svg>
-                                        <?= htmlspecialchars($link['name']) ?>
+                                    <?php foreach ($navQuickLinks as $navLink): ?>
+                                    <a href="/<?= $navLink['slug'] ?>" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-gray-50 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-primary hover:text-white transition-all">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $navLink['icon'] ?></svg>
+                                        <?= htmlspecialchars($navLink['name']) ?>
                                     </a>
                                     <?php endforeach; ?>
                                 </div>
@@ -433,11 +433,11 @@ $ambiletBackendDown = isBackendUnreachable();
                             </div>
                             <?php if (!empty($navVenues)): ?>
                             <div class="grid grid-cols-3 gap-4">
-                                <?php foreach ($navVenues as $venue): ?>
-                                <a href="/locatie/<?= $venue['slug'] ?>" class="flex gap-3.5 p-4 bg-gray-50 rounded-xl border border-transparent hover:bg-white hover:border-gray-200 hover:shadow-md transition-all">
+                                <?php foreach ($navVenues as $navVenue): ?>
+                                <a href="/locatie/<?= $navVenue['slug'] ?>" class="flex gap-3.5 p-4 bg-gray-50 rounded-xl border border-transparent hover:bg-white hover:border-gray-200 hover:shadow-md transition-all">
                                     <div class="flex-shrink-0 w-16 h-16 overflow-hidden bg-gray-100 rounded-lg">
-                                        <?php if (!empty($venue['image'])): ?>
-                                        <img src="<?= $venue['image'] ?>" alt="<?= htmlspecialchars($venue['name']) ?>" class="object-cover w-full h-full">
+                                        <?php if (!empty($navVenue['image'])): ?>
+                                        <img src="<?= $navVenue['image'] ?>" alt="<?= htmlspecialchars($navVenue['name']) ?>" class="object-cover w-full h-full">
                                         <?php else: ?>
                                         <div class="flex items-center justify-center w-full h-full text-gray-300">
                                             <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -445,9 +445,9 @@ $ambiletBackendDown = isBackendUnreachable();
                                         <?php endif; ?>
                                     </div>
                                     <div class="flex flex-col justify-center flex-1">
-                                        <div class="mb-1 text-sm font-bold text-gray-900"><?= htmlspecialchars($venue['name']) ?></div>
-                                        <div class="text-xs text-gray-500 mb-1.5 leading-tight"><?= htmlspecialchars($venue['address']) ?></div>
-                                        <div class="text-[11px] font-semibold text-primary hidden"><?= $venue['count'] ?> evenimente</div>
+                                        <div class="mb-1 text-sm font-bold text-gray-900"><?= htmlspecialchars($navVenue['name']) ?></div>
+                                        <div class="text-xs text-gray-500 mb-1.5 leading-tight"><?= htmlspecialchars($navVenue['address']) ?></div>
+                                        <div class="text-[11px] font-semibold text-primary hidden"><?= $navVenue['count'] ?> evenimente</div>
                                     </div>
                                 </a>
                                 <?php endforeach; ?>
@@ -462,14 +462,14 @@ $ambiletBackendDown = isBackendUnreachable();
                             <?php endif; ?>
                             <?php if (!empty($navVenueTypes)): ?>
                             <div class="flex gap-2.5 mt-5 pt-5 border-t border-gray-200">
-                                <?php foreach ($navVenueTypes as $type): ?>
-                                <a href="/locatii?category=<?= urlencode($type['slug']) ?>" class="flex-1 flex items-center gap-2.5 px-4 py-3 bg-gray-50 rounded-lg text-gray-600 hover:bg-primary hover:text-white transition-all group/type">
+                                <?php foreach ($navVenueTypes as $navType): ?>
+                                <a href="/locatii?category=<?= urlencode($navType['slug']) ?>" class="flex-1 flex items-center gap-2.5 px-4 py-3 bg-gray-50 rounded-lg text-gray-600 hover:bg-primary hover:text-white transition-all group/type">
                                     <div class="flex items-center justify-center transition-all bg-white rounded-lg w-9 h-9 group-hover/type:bg-white/20 group-hover/type:text-white">
-                                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $type['icon'] ?></svg>
+                                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $navType['icon'] ?></svg>
                                     </div>
                                     <div class="flex-1">
-                                        <div class="text-[13px] font-semibold"><?= htmlspecialchars($type['name']) ?></div>
-                                        <div class="text-[11px] opacity-70"><?= $type['count'] ?> locații</div>
+                                        <div class="text-[13px] font-semibold"><?= htmlspecialchars($navType['name']) ?></div>
+                                        <div class="text-[11px] opacity-70"><?= $navType['count'] ?> locații</div>
                                     </div>
                                 </a>
                                 <?php endforeach; ?>
@@ -688,15 +688,15 @@ $ambiletBackendDown = isBackendUnreachable();
         </div>
         <div class="hidden pb-4 mobile-dropdown">
             <div class="grid grid-cols-2 gap-2.5 mb-3">
-                <?php foreach (array_slice($navCities, 0, 4) as $city): ?>
-                <a href="/<?= $city['slug'] ?>" class="relative overflow-hidden rounded-lg aspect-video">
-                    <img src="<?= $city['image'] ?>" alt="<?= htmlspecialchars($city['name']) ?>" class="object-cover w-full h-full">
+                <?php foreach (array_slice($navCities, 0, 4) as $navCity): ?>
+                <a href="/<?= $navCity['slug'] ?>" class="relative overflow-hidden rounded-lg aspect-video">
+                    <img src="<?= $navCity['image'] ?>" alt="<?= htmlspecialchars($navCity['name']) ?>" class="object-cover w-full h-full">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
                     <div class="absolute bottom-0 left-0 p-2.5">
-                        <div class="text-base font-bold text-white"><?= htmlspecialchars($city['name']) ?></div>
+                        <div class="text-base font-bold text-white"><?= htmlspecialchars($navCity['name']) ?></div>
                         <div class="text-sm text-white/85 flex items-center gap-1.5 hidden">
                             <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
-                            <?= $city['count'] ?> evenimente
+                            <?= $navCity['count'] ?> evenimente
                         </div>
                     </div>
                 </a>
@@ -721,24 +721,24 @@ $ambiletBackendDown = isBackendUnreachable();
             </svg>
         </div>
         <div class="hidden pb-4 mobile-dropdown">
-            <?php foreach ($navCategories as $cat):
-                $hasSvgPath = !empty($cat['icon']) && (str_contains($cat['icon'], '<path') || str_contains($cat['icon'], '<circle') || str_contains($cat['icon'], '<rect') || str_contains($cat['icon'], '<line') || str_contains($cat['icon'], '<polygon'));
-                $heroiconPath = !empty($cat['icon']) && str_starts_with($cat['icon'], 'heroicon-') ? getHeroiconPath($cat['icon']) : null;
-                $hasEmoji = !empty($cat['icon_emoji']);
+            <?php foreach ($navCategories as $navCat):
+                $hasSvgPath = !empty($navCat['icon']) && (str_contains($navCat['icon'], '<path') || str_contains($navCat['icon'], '<circle') || str_contains($navCat['icon'], '<rect') || str_contains($navCat['icon'], '<line') || str_contains($navCat['icon'], '<polygon'));
+                $heroiconPath = !empty($navCat['icon']) && str_starts_with($navCat['icon'], 'heroicon-') ? getHeroiconPath($navCat['icon']) : null;
+                $hasEmoji = !empty($navCat['icon_emoji']);
             ?>
-            <a href="/<?= $cat['slug'] ?>" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
+            <a href="/<?= $navCat['slug'] ?>" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
                 <div class="flex items-center justify-center text-gray-500 bg-white rounded-lg shadow-sm w-9 h-9">
                     <?php if ($hasSvgPath): ?>
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $cat['icon'] ?></svg>
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $navCat['icon'] ?></svg>
                     <?php elseif ($heroiconPath): ?>
                     <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $heroiconPath ?></svg>
                     <?php elseif ($hasEmoji): ?>
-                    <?= amb_category_icon($cat['icon_emoji'], 'w-[18px] h-[18px]') ?>
+                    <?= amb_category_icon($navCat['icon_emoji'], 'w-[18px] h-[18px]') ?>
                     <?php else: ?>
-                    <?= amb_icon(amb_category_fallback_icon($cat['slug'] ?? null), 'w-[18px] h-[18px]') ?>
+                    <?= amb_icon(amb_category_fallback_icon($navCat['slug'] ?? null), 'w-[18px] h-[18px]') ?>
                     <?php endif; ?>
                 </div>
-                <span class="text-base font-semibold"><?= htmlspecialchars($cat['name']) ?></span>
+                <span class="text-base font-semibold"><?= htmlspecialchars($navCat['name']) ?></span>
             </a>
             <?php endforeach; ?>
             <a href="/evenimente" class="block py-3 mt-2 text-sm font-semibold text-center text-white rounded-lg bg-primary">Toate evenimentele →</a>
@@ -763,12 +763,12 @@ $ambiletBackendDown = isBackendUnreachable();
             </svg>
         </div>
         <div class="hidden pb-4 mobile-dropdown">
-            <?php foreach ($navVenueTypes as $type): ?>
-            <a href="/locatii?category=<?= urlencode($type['slug']) ?>" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
+            <?php foreach ($navVenueTypes as $navType): ?>
+            <a href="/locatii?category=<?= urlencode($navType['slug']) ?>" class="flex items-center gap-3 p-3 mb-2 text-gray-900 rounded-lg bg-gray-50">
                 <div class="flex items-center justify-center text-gray-500 bg-white rounded-lg shadow-sm w-9 h-9">
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $type['icon'] ?></svg>
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><?= $navType['icon'] ?></svg>
                 </div>
-                <span class="text-base font-semibold"><?= htmlspecialchars($type['name']) ?></span>
+                <span class="text-base font-semibold"><?= htmlspecialchars($navType['name']) ?></span>
             </a>
             <?php endforeach; ?>
             <a href="/locatii" class="block py-3 mt-2 text-sm font-semibold text-center text-white rounded-lg bg-primary">Toate locațiile →</a>
