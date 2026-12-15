@@ -85,6 +85,33 @@ class AmbiletCacheBuster
      * Drop the cached homepage hero list (events.featured) after a hero
      * banner is added, edited or removed. Same fire-and-forget delivery.
      */
+    /**
+     * Mai multe evenimente într-un singur apel (comanda events:bust-full-cache).
+     */
+    public function bustEvents(iterable $events): void
+    {
+        if (!$this->configured()) {
+            return;
+        }
+
+        $ids = collect($events)
+            ->flatMap(fn (Event $e) => array_filter([$e->id, $e->parent_id]))
+            ->unique()
+            ->values()
+            ->all();
+        if (!$ids) {
+            return;
+        }
+
+        $slugs = Event::query()
+            ->whereIn('id', $ids)
+            ->whereNotNull('slug')
+            ->pluck('slug')
+            ->all();
+
+        $this->postSlugs($slugs, ['event_ids' => $ids]);
+    }
+
     public function bustHomepageHero(): void
     {
         if (!$this->configured()) {
