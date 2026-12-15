@@ -115,11 +115,22 @@ const ArtistPage = {
     },
 
     /**
+     * Ascunde blocurile paginii când nu avem artist de arătat (negăsit / în curând).
+     */
+    _hidePageBlocks() {
+        ['profile-section', 'apMain', 'apSimilar', 'apBuyBar'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        });
+    },
+
+    /**
      * Show not found error
      */
     showNotFound() {
         var heroSection = document.getElementById(this.elements.artistHero);
         if (heroSection) {
+            heroSection.classList.add('ap-hero--plain');
             heroSection.innerHTML =
                 '<div class="flex flex-col items-center justify-center h-full bg-gradient-to-br from-gray-100 to-gray-200">' +
                     '<svg class="w-24 h-24 mb-6 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
@@ -136,26 +147,7 @@ const ArtistPage = {
                 '</div>';
         }
 
-        // Hide profile section
-        var profileSection = document.getElementById('profile-section');
-        if (profileSection) {
-            profileSection.style.display = 'none';
-        }
-
-        // Hide Spotify section
-        var spotifySection = document.getElementById('spotifySection');
-        if (spotifySection) {
-            spotifySection.closest('.px-6')?.style && (spotifySection.closest('.px-6').style.display = 'none');
-        }
-
-        // Hide Similar Artists section
-        var similarArtists = document.getElementById('similarArtists');
-        if (similarArtists) {
-            var similarSection = similarArtists.closest('section');
-            if (similarSection && similarSection.closest('.px-6')) {
-                similarSection.closest('.px-6').style.display = 'none';
-            }
-        }
+        this._hidePageBlocks();
 
         // Update page title
         document.title = 'Artist negăsit - ' + (window.AMBILET_CONFIG?.SITE_NAME || 'Ambilet');
@@ -173,6 +165,7 @@ const ArtistPage = {
                       '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>' +
                   '</svg>';
 
+            heroSection.classList.add('ap-hero--plain');
             heroSection.innerHTML =
                 '<div class="flex flex-col items-center justify-center h-full bg-gradient-to-br from-primary/5 to-primary/10">' +
                     imageHtml +
@@ -187,26 +180,7 @@ const ArtistPage = {
                 '</div>';
         }
 
-        // Hide profile section
-        var profileSection = document.getElementById('profile-section');
-        if (profileSection) {
-            profileSection.style.display = 'none';
-        }
-
-        // Hide Spotify section
-        var spotifySection = document.getElementById('spotifySection');
-        if (spotifySection) {
-            spotifySection.closest('.px-6')?.style && (spotifySection.closest('.px-6').style.display = 'none');
-        }
-
-        // Hide Similar Artists section
-        var similarArtists = document.getElementById('similarArtists');
-        if (similarArtists) {
-            var similarSection = similarArtists.closest('section');
-            if (similarSection && similarSection.closest('.px-6')) {
-                similarSection.closest('.px-6').style.display = 'none';
-            }
-        }
+        this._hidePageBlocks();
 
         // Update page title
         document.title = data.name + ' - ' + (window.AMBILET_CONFIG?.SITE_NAME || 'Ambilet');
@@ -258,36 +232,38 @@ const ArtistPage = {
             };
         });
 
-        // Dynamic stats card: instead of hardcoded Spotify-centric metrics
-        // (which show a demoralizing "0" for artists not on Spotify — e.g.
-        // stand-up comedians), pick the artist's strongest available numbers so
-        // the card always reads positively. Zero-valued metrics are dropped;
-        // we keep the first 4 from a curated priority order.
+        // Bara de statistici: maximum 4 cifre, fiecare cu sursa ei. Cifrele
+        // zero nu apar; ordinea: Spotify, YouTube, Instagram, TikTok, Facebook.
         var s = api.stats || {};
-        var ytViews = s.youtube_total_views || 0;
         var statCandidates = [
-            { label: 'Ascultători lunari', value: s.spotify_listeners || 0 },
-            { label: 'Total Followers', value: totalFollowers },
-            { label: 'Vizualizări YouTube', value: ytViews },
-            { label: 'Followers Instagram', value: s.instagram_followers || 0 },
-            { label: 'Followers TikTok', value: s.tiktok_followers || 0 },
-            { label: 'Followers Facebook', value: s.facebook_followers || 0 },
-            // Prefer YouTube views over subscribers — don't show both.
-            { label: 'Abonați YouTube', value: ytViews > 0 ? 0 : (s.youtube_subscribers || 0) },
-            { label: 'Spotify Popularity', value: s.spotify_popularity || 0 },
+            { label: 'ascultători lunari Spotify', value: s.spotify_listeners || 0, icon: 'spotify' },
+            { label: 'abonați YouTube', value: s.youtube_subscribers || 0, icon: 'youtube' },
+            { label: 'vizualizări YouTube', value: s.youtube_total_views || 0, icon: 'views' },
+            { label: 'urmăritori Instagram', value: s.instagram_followers || 0, icon: 'instagram' },
+            { label: 'urmăritori TikTok', value: s.tiktok_followers || 0, icon: 'tiktok' },
+            { label: 'urmăritori Facebook', value: s.facebook_followers || 0, icon: 'facebook' },
         ];
         var upcomingCount = s.upcoming_events || events.length;
         var dynamicStats = statCandidates
             .filter(function(c) { return c.value > 0; })
             .slice(0, 4)
-            .map(function(c) { return { label: c.label, value: self.formatNumber(c.value) }; });
+            .map(function(c) { return { label: c.label, value: self.formatNumber(c.value), icon: c.icon }; });
         // Fallbacks so the card never renders empty: fill remaining slots (or a
         // lone stat) with the upcoming-events count when available.
         if (dynamicStats.length < 4 && upcomingCount > 0) {
-            dynamicStats.push({ label: 'Concerte viitoare', value: String(upcomingCount) });
+            dynamicStats.push({ label: 'concerte viitoare', value: String(upcomingCount), icon: 'calendar' });
         }
         if (dynamicStats.length === 0) {
-            dynamicStats.push({ label: 'Pe AmBilet', value: 'Nou' });
+            dynamicStats.push({ label: 'Pe AmBilet', value: 'Nou', icon: 'star' });
+        }
+
+        var website = api.social?.website || '';
+        var facts = [
+            { label: 'Origine', value: [api.city, api.country].filter(Boolean).join(', ') || '-' },
+            { label: 'Concerte viitoare', value: (api.stats?.upcoming_events || events.length).toString() },
+        ];
+        if (/^https?:\/\//i.test(website)) {
+            facts.push({ label: 'Site oficial', value: website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), url: website });
         }
 
         return {
@@ -297,6 +273,7 @@ const ArtistPage = {
             portrait: api.portrait_url || api.portrait || null,
             verified: api.is_verified,
             genres: (api.genres || []).map(function(g) { return g.name || g; }),
+            types: (api.types || []).map(function(t) { return t.name || t; }),
             stats: {
                 spotifyListeners: this.formatNumber(api.stats?.spotify_listeners || 0),
                 totalFollowers: this.formatNumber(totalFollowers),
@@ -308,13 +285,7 @@ const ArtistPage = {
             },
             about: api.biography ? [api.biography] : ['Informații despre acest artist vor fi adăugate în curând.'],
             aboutTranslations: api.biography_translations || {},
-            facts: [
-                { label: 'Origine', value: [api.city, api.country].filter(Boolean).join(', ') || '-' },
-                { label: 'Gen muzical', value: (api.genres || []).map(function(g) { return g.name || g; }).join(', ') || '-' },
-                { label: 'Tip', value: (api.types || []).map(function(t) { return t.name || t; }).join(', ') || '-' },
-                { label: 'Concerte viitoare', value: (api.stats?.upcoming_events || events.length).toString() },
-                //{ label: 'Concerte anterioare', value: (api.stats?.past_events || 0).toString() }
-            ],
+            facts: facts,
             spotifyId: api.external_ids?.spotify_id || api.spotify_id || null,
             events: events,
             // Store raw events for AmbiletEventCard which handles commission
@@ -380,6 +351,17 @@ const ArtistPage = {
     },
 
     /**
+     * „concerte” pentru muzică, „spectacole” pentru teatru și stand-up.
+     */
+    _noun(plural) {
+        var types = this.artistTypes || [];
+        var isShow = (typeof TheaterLayout !== 'undefined' && TheaterLayout.isTheater(types)) ||
+                     (typeof ComedyLayout !== 'undefined' && ComedyLayout.isComedy(types));
+        if (plural) return isShow ? 'spectacole' : 'concerte';
+        return isShow ? 'spectacol' : 'concert';
+    },
+
+    /**
      * Render all artist content
      */
     render(data) {
@@ -409,8 +391,13 @@ const ArtistPage = {
         var nameEl = document.getElementById(this.elements.artistName);
         if (nameEl) nameEl.textContent = data.name;
 
-        // Genre tags
-        this.renderGenreTags(data.genres);
+        var aboutTitle = document.getElementById('aboutTitle');
+        if (aboutTitle && data.name) aboutTitle.textContent = 'Despre ' + data.name;
+        var similarKicker = document.getElementById('similarKicker');
+        if (similarKicker && data.name) similarKicker.textContent = 'Dacă îți place ' + data.name;
+
+        // Genurile stau în cardul „Pe scurt”, nu în hero
+        this.renderGenreTags(data.genres, data.types);
 
         // Stats
         this.renderStats(data.stats);
@@ -421,15 +408,11 @@ const ArtistPage = {
         // Spotify embed
         this.updateSpotifyEmbed(data.spotifyId, data.social?.spotify, data.stats?.spotifyListeners);
 
+        // Turnee / serii: carduri + filtre deasupra listei
+        this.renderEventGroupings(data.eventGroupings);
+
         // Events - use rawEvents for AmbiletEventCard which handles commission
         this.renderEvents(data.rawEvents && data.rawEvents.length > 0 ? data.rawEvents : data.events);
-
-        // Event groupings (tours/series) — only rendered when URL has a hash
-        // anchor (e.g. /qfeel#bucuresti). On the plain /qfeel page they stay
-        // hidden; users navigate to /qfeel/{slug} for the dedicated view.
-        if (window.location.hash) {
-            this.renderEventGroupings(data.eventGroupings);
-        }
 
         // About
         this.renderAbout(data.about, data.aboutTranslations);
@@ -441,7 +424,7 @@ const ArtistPage = {
         this.renderBookingAgency(data.bookingAgency);
 
         // YouTube Videos
-        this.renderYoutubeVideos(data.youtubeVideos);
+        this.renderYoutubeVideos(data.youtubeVideos, data.social?.youtube);
 
         // Gallery
         this.renderGallery(data.gallery);
@@ -451,16 +434,54 @@ const ArtistPage = {
     },
 
     /**
-     * Render genre tags
+     * Render genre tags (în „Pe scurt”) + tipul artistului
      */
-    renderGenreTags(genres) {
+    renderGenreTags(genres, types) {
         var container = document.getElementById(this.elements.genreTags);
-        if (!container || !genres || genres.length === 0) return;
+        if (!container) return;
 
         var self = this;
-        container.innerHTML = genres.map(function(genre) {
-            return '<span class="px-4 py-2 bg-white/20 rounded-full text-[13px] font-medium text-white">' +
-                self.escapeHtml(genre) + '</span>';
+        var html = (genres || []).map(function(genre) {
+            return '<span class="ap-pill">' + self.escapeHtml(genre) + '</span>';
+        }).join('');
+        html += (types || []).map(function(type) {
+            return '<span class="ap-pill ap-pill--type">' + self.escapeHtml(type) + '</span>';
+        }).join('');
+        container.innerHTML = html;
+    },
+
+    statIcons: {
+        spotify: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9.5c4-1.2 8.5-.8 12 1.2M6.8 13c3.3-.9 6.8-.5 9.6 1.1M7.5 16.3c2.5-.6 5-.3 7.2.9"/></svg>',
+        youtube: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.5 15.6V8.4l6.3 3.6z"/></svg>',
+        views: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+        instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
+        tiktok: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.7 5.7 0 1 0 4.9 5.7V9a7.3 7.3 0 0 0 4.3 1.4V7.3a4.3 4.3 0 0 1-3.2-1.5z"/></svg>',
+        facebook: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></svg>',
+        calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+        history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
+        users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+        star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+    },
+
+    /**
+     * Bara de statistici: fiecare cifră cu iconița și sursa ei.
+     * Folosită și de TheaterLayout / ComedyLayout.
+     * @param {Array} items - [{label, value, icon}]
+     */
+    renderStatItems(items) {
+        var container = document.getElementById(this.elements.statsContainer);
+        if (!container) return;
+
+        var self = this;
+        var tinted = { spotify: 'spotify', youtube: 'youtube', views: 'youtube', instagram: 'instagram', tiktok: 'tiktok', facebook: 'facebook' };
+        container.innerHTML = (items || []).map(function(item) {
+            var icon = self.statIcons[item.icon] ? item.icon : 'calendar';
+            var tint = tinted[icon] ? ' ap-stat__ico--' + tinted[icon] : '';
+            return '<div class="ap-stat">' +
+                '<span class="ap-stat__ico' + tint + '">' + self.statIcons[icon] + '</span>' +
+                '<div><div class="ap-stat__val">' + self.escapeHtml(String(item.value).replace('.', ',')) + '</div>' +
+                '<div class="ap-stat__lbl">' + self.escapeHtml(item.label) + '</div></div>' +
+            '</div>';
         }).join('');
     },
 
@@ -468,13 +489,8 @@ const ArtistPage = {
      * Render stats section
      */
     renderStats(stats) {
-        var container = document.getElementById(this.elements.statsContainer);
         var spotifyListenersCount = document.getElementById(this.elements.spotifyListenersCountDiv);
-        spotifyListenersCount.innerText = stats.spotifyListenersRaw;
-
-        if (!container) return;
-
-        var divider = '<div class="hidden w-px h-12 bg-gray-200 lg:block"></div>';
+        if (spotifyListenersCount) spotifyListenersCount.innerText = stats.spotifyListenersRaw;
 
         // Render the dynamically-selected top metrics (always positive — no
         // "0 Spotify" for non-Spotify artists). Falls back to the legacy fixed
@@ -482,19 +498,11 @@ const ArtistPage = {
         var items = (stats.dynamic && stats.dynamic.length)
             ? stats.dynamic
             : [
-                { label: 'Ascultători lunari', value: stats.spotifyListeners },
-                { label: 'Total Followers', value: stats.totalFollowers },
-                { label: 'Spotify Popularity', value: stats.spotifyPopularity },
-                { label: 'YouTube Views', value: stats.youtubeViews },
+                { label: 'ascultători lunari Spotify', value: stats.spotifyListeners, icon: 'spotify' },
+                { label: 'vizualizări YouTube', value: stats.youtubeViews, icon: 'views' },
             ];
 
-        container.innerHTML = items.map(function(item, i) {
-            return (i > 0 ? divider : '') +
-                '<div class="text-center flex-1 min-w-[100px]">' +
-                    '<div class="text-[28px] font-extrabold text-gray-900">' + item.value + '</div>' +
-                    '<div class="text-[13px] text-gray-500 mt-1">' + item.label + '</div>' +
-                '</div>';
-        }).join('');
+        this.renderStatItems(items);
     },
 
     /**
@@ -506,7 +514,8 @@ const ArtistPage = {
             instagram: { id: this.elements.socialInstagram, url: social?.instagram },
             youtube: { id: this.elements.socialYoutube, url: social?.youtube },
             tiktok: { id: this.elements.socialTiktok, url: social?.tiktok },
-            spotify: { id: this.elements.socialSpotify, url: social?.spotify }
+            spotify: { id: this.elements.socialSpotify, url: social?.spotify },
+            website: { id: 'socialWebsite', url: /^https?:\/\//i.test(social?.website || '') ? social.website : '' }
         };
 
         for (var key in socialMap) {
@@ -515,10 +524,8 @@ const ArtistPage = {
                 if (socialMap[key].url) {
                     link.href = socialMap[key].url;
                     link.classList.remove('hidden');
-                    link.classList.add('flex');
                 } else {
                     link.classList.add('hidden');
-                    link.classList.remove('flex');
                 }
             }
         }
@@ -535,140 +542,446 @@ const ArtistPage = {
         var spotifyLink = spotifySection.querySelector('a[target="_blank"]');
         if (spotifyLink && spotifyUrl) {
             spotifyLink.href = spotifyUrl;
+        } else if (spotifyLink && !spotifyUrl) {
+            spotifyLink.classList.add('hidden');
         }
 
         // Update listeners text
         var listenersText = spotifySection.querySelector('p');
-        if (listenersText && listeners) {
-            listenersText.innerHTML = 'Descoperă toate albumele, single-urile și colaborările. <br/>Peste ' + listeners + ' ascultători lunari!';
+        if (listenersText && listeners && listeners !== '0') {
+            listenersText.textContent = String(listeners).replace('.', ',') + ' ascultători lunari';
         }
 
         // Add Spotify embed player if spotifyId is available
         var embedContainer = spotifySection.querySelector('.bg-gray-50.rounded-xl');
         if (embedContainer) {
             if (spotifyId) {
-                var embedHeight = window.innerWidth < 768 ? 400 : 152;
-                embedContainer.innerHTML = '<iframe style="border-radius:12px" src="https://open.spotify.com/embed/artist/' +
-                    spotifyId + '?utm_source=generator&theme=0" width="100%" height="' + embedHeight + '" frameBorder="0" ' +
-                    'allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
-                embedContainer.classList.remove('flex', 'items-center', 'justify-center', 'text-gray-400', 'text-sm');
+                embedContainer.innerHTML = '<iframe style="border-radius:12px;display:block" src="https://open.spotify.com/embed/artist/' +
+                    encodeURIComponent(spotifyId) + '?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" ' +
+                    'allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify"></iframe>';
             } else if (!spotifyUrl) {
                 // Hide entire Spotify section if no spotify data
                 spotifySection.style.display = 'none';
+            } else {
+                embedContainer.classList.add('hidden');
             }
         }
     },
 
     /**
-     * Render events list using AmbiletEventCard for commission support
+     * URL imagine prin getStorageUrl (dacă există).
+     */
+    _img(src) {
+        if (!src) return '';
+        return typeof getStorageUrl === 'function' ? getStorageUrl(src) : src;
+    },
+
+    _weekdays: ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'],
+
+    /**
+     * Normalizează un eveniment brut (prețul ține cont de comision, ca în cardurile din restul site-ului).
+     */
+    _normEvent(raw) {
+        if (!raw) return null;
+        if (raw._raw) return raw;
+        if (typeof AmbiletEventCard !== 'undefined' && AmbiletEventCard.normalizeEvent) {
+            return AmbiletEventCard.normalizeEvent(raw);
+        }
+        if (typeof AmbiletDataTransformer !== 'undefined') {
+            return AmbiletDataTransformer.normalizeEvent(raw);
+        }
+        return null;
+    },
+
+    _eventUrl(e) {
+        return e.redirectUrl ? e.redirectUrl : '/bilete/' + e.slug;
+    },
+
+    _eventWhen(e) {
+        if (e.isDateRange && e.dateRangeMain) {
+            return e.dateRangeMain + (e.dateRangeYear ? ' ' + e.dateRangeYear : '');
+        }
+        var d = (e.date instanceof Date && !isNaN(e.date)) ? e.date : null;
+        var wd = d ? this._weekdays[d.getDay()] : '';
+        return (e.day + ' ' + String(e.month || '').toUpperCase()).trim() + (wd ? ', ' + wd : '');
+    },
+
+    _eventPrice(e) {
+        if (e.isSoldOut) return { from: '', amount: 'Sold out' };
+        if (e.minPrice > 0) return { from: 'de la', amount: e.minPrice + ' lei' };
+        return { from: '', amount: 'Gratuit' };
+    },
+
+    /**
+     * Un rând de eveniment: afiș vertical în stânga, data, titlul, locul, prețul.
+     */
+    _eventRow(raw) {
+        var e = this._normEvent(raw);
+        if (!e || !e.slug) return '';
+
+        var esc = this.escapeHtml.bind(this);
+        var isRedirect = !!e.redirectUrl;
+        var target = isRedirect ? ' target="_blank" rel="noopener noreferrer"' : '';
+        var posterSrc = this._img(e.posterImage || e.image || e.heroImage);
+        var poster = posterSrc
+            ? '<img class="ap-ev__poster" src="' + esc(posterSrc) + '" alt="" loading="lazy">'
+            : '<span class="ap-ev__poster"></span>';
+
+        var dateHtml;
+        if (e.isDateRange && e.dateRangeMain) {
+            dateHtml = '<div class="ap-ev__date"><div class="ap-ev__day ap-ev__day--range">' + esc(e.dateRangeMain) + '</div>' +
+                (e.dateRangeYear ? '<div class="ap-ev__wd">' + esc(e.dateRangeYear) + '</div>' : '') + '</div>';
+        } else {
+            var d = (e.date instanceof Date && !isNaN(e.date)) ? e.date : null;
+            dateHtml = '<div class="ap-ev__date"><div class="ap-ev__day">' + esc(String(e.day)) + '</div>' +
+                '<div class="ap-ev__mon">' + esc(String(e.month || '')) + '</div>' +
+                (d ? '<div class="ap-ev__wd">' + this._weekdays[d.getDay()] + '</div>' : '') + '</div>';
+        }
+
+        var time = e.time ? String(e.time).substring(0, 5) : '';
+        var meta = [e.venueName, e.venueCity].filter(Boolean);
+        if (e.venueName && e.venueCity && String(e.venueName).indexOf(e.venueCity) !== -1) meta = [e.venueName];
+        var metaText = meta.join(', ') + (time ? (meta.length ? ', ' : '') + 'ora ' + time : '');
+
+        var flag = '';
+        if (e.isCancelled) flag = '<span class="ap-ev__flag">Anulat</span>';
+        else if (e.isPostponed) flag = '<span class="ap-ev__flag ap-ev__flag--warn">Amânat</span>';
+        else if (e.isSoldOut) flag = '<span class="ap-ev__flag">Sold out</span>';
+
+        var off = e.isSoldOut || e.isCancelled;
+        var price = this._eventPrice(e);
+        var cta = e.isCancelled ? 'Anulat' : (e.isSoldOut ? 'Indisponibil' : 'Cumpără bilete');
+        var ctaM = e.isCancelled ? 'Anulat' : (e.isSoldOut ? 'Sold out' : 'Bilete');
+
+        return '<a href="' + esc(this._eventUrl(e)) + '"' + target + ' class="ap-ev' + (off ? ' is-off' : '') + '">' +
+            poster + dateHtml +
+            '<div class="ap-ev__body">' +
+                '<div class="ap-ev__mdate">' + esc(this._eventWhen(e)) + '</div>' +
+                flag +
+                '<h3 class="ap-ev__title">' + esc(e.title) + '</h3>' +
+                '<div class="ap-ev__meta">' + esc(metaText) + '</div>' +
+                '<div class="ap-ev__mbuy"><span>' + (price.from ? price.from + ' ' : '') + '<strong>' + esc(price.amount) + '</strong></span><span class="ap-ev__cta">' + ctaM + '</span></div>' +
+            '</div>' +
+            '<div class="ap-ev__buy">' +
+                '<div class="ap-ev__price">' + (price.from ? '<div class="ap-ev__from">' + price.from + '</div>' : '') + '<div class="ap-ev__amount">' + esc(price.amount) + '</div></div>' +
+                '<span class="ap-ev__cta">' + cta + '</span>' +
+            '</div>' +
+        '</a>';
+    },
+
+    /**
+     * Render events list (modelul cu afiș vertical), cu filtre pe turnee și „Arată toate”.
      */
     renderEvents(events) {
         var container = document.getElementById(this.elements.eventsList);
         if (!container) return;
 
-        if (events && events.length > 0) {
-            // Use AmbiletEventCard for consistent rendering with commission support
-            container.innerHTML = AmbiletEventCard.renderManyHorizontal(events, {
-                urlPrefix: '/bilete/',
-                showBuyButton: true
-            });
+        this._events = Array.isArray(events) ? events : [];
+        this._evAll = !!this._evAll;
+        if (!this._evFilter) this._evFilter = 'all';
+
+        var title = document.getElementById('upcomingEventsTitle');
+        if (title && this._events.length > 0 && !title.querySelector('.ap-count')) {
+            title.insertAdjacentHTML('beforeend', ' <span class="ap-count">(' + this._events.length + ')</span>');
+        }
+
+        if (this._events.length > 0) {
+            this._drawEvents();
+            this.renderNextConcerts(this._events);
+            this.setupBuyBar(this._events);
         } else {
             container.innerHTML =
-                '<div class="py-12 text-center bg-white border border-gray-200 rounded-2xl">' +
-                    '<svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                '<div class="ap-empty">' +
+                    '<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">' +
                         '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>' +
                         '<line x1="16" y1="2" x2="16" y2="6"/>' +
                         '<line x1="8" y1="2" x2="8" y2="6"/>' +
                         '<line x1="3" y1="10" x2="21" y2="10"/>' +
                     '</svg>' +
-                    '<h3 class="mb-2 text-lg font-semibold text-gray-700">Niciun concert programat</h3>' +
-                    '<p class="text-sm text-gray-500">Urmărește artistul pentru a fi notificat când apar concerte noi.</p>' +
+                    '<h3>Niciun concert programat</h3>' +
+                    '<p>Urmărește artistul pentru a fi notificat când apar concerte noi.</p>' +
                 '</div>';
+            var filters = document.getElementById('eventFilters');
+            if (filters) filters.classList.add('hidden');
         }
     },
 
     /**
-     * Render event groupings (tours/series) with live events
+     * ID-urile evenimentelor dintr-un turneu / o serie.
      */
-    renderEventGroupings(groupings) {
-        if (!groupings || groupings.length === 0) return;
+    _groupIds(group) {
+        var ids = {};
+        (group.events || []).forEach(function(ev) { ids[String(ev.id)] = true; });
+        return ids;
+    },
 
+    _filteredEvents() {
+        var list = this._events || [];
+        var f = this._evFilter || 'all';
+        if (f === 'all' || !this._groups || this._groups.length === 0) return list;
+
+        var self = this;
+        if (f === 'other') {
+            var inAny = {};
+            this._groups.forEach(function(g) { Object.assign(inAny, self._groupIds(g)); });
+            return list.filter(function(ev) { return !inAny[String(ev.id)]; });
+        }
+        var g = this._groups[parseInt(String(f).replace('g', ''), 10)];
+        if (!g) return list;
+        var ids = this._groupIds(g);
+        return list.filter(function(ev) { return ids[String(ev.id)]; });
+    },
+
+    _drawEvents() {
         var container = document.getElementById(this.elements.eventsList);
         if (!container) return;
 
-        var MONTHS = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Noi', 'Dec'];
+        var self = this;
+        var limit = 5;
+        var list = this._filteredEvents();
+        var shown = this._evAll ? list : list.slice(0, limit);
+        container.innerHTML = shown.map(function(ev) { return self._eventRow(ev); }).join('');
 
-        var html = '';
-        for (var g = 0; g < groupings.length; g++) {
-            var group = groupings[g];
-            var typeLabel = group.type === 'turneu' ? 'Turneu' : 'Serie evenimente';
-            var groupId = group.slug || ('group-' + group.id);
-
-            html += '<div class="mt-8 mb-6" id="' + groupId + '">';
-            html += '<div class="flex items-center gap-3 mb-4">';
-            html += '<div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10">';
-            html += '<svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>';
-            html += '</div>';
-            html += '<div>';
-            html += '<h3 class="text-lg font-bold text-secondary">' + this.escapeHtml(group.name || typeLabel) + '</h3>';
-            html += '<p class="text-xs text-muted">' + typeLabel + ' &middot; ' + group.events.length + ' evenimente</p>';
-            html += '</div></div>';
-
-            html += '<div class="space-y-2">';
-            for (var i = 0; i < group.events.length; i++) {
-                var ev = group.events[i];
-                var date = ev.starts_at ? new Date(ev.starts_at) : null;
-                var dayNum = date ? date.getDate() : '';
-                var monthStr = date ? MONTHS[date.getMonth()] : '';
-                var venue = [ev.venue_name, ev.venue_city].filter(Boolean).join(', ');
-
-                html += '<a href="/bilete/' + (ev.slug || ev.id) + '" class="flex items-center gap-4 p-3 transition-colors rounded-xl hover:bg-gray-50 group">';
-                // Date badge
-                html += '<div class="flex-shrink-0 flex flex-col items-center justify-center w-12 h-12 rounded-xl text-white text-center" style="background: linear-gradient(135deg, #A51C30 0%, #8B1728 100%);">';
-                html += '<span class="text-lg font-bold leading-none">' + dayNum + '</span>';
-                html += '<span class="text-[10px] font-semibold uppercase">' + monthStr + '</span>';
-                html += '</div>';
-                // Info
-                html += '<div class="flex-1 min-w-0">';
-                html += '<p class="font-semibold text-secondary truncate group-hover:text-primary transition-colors">' + this.escapeHtml(ev.name) + '</p>';
-                if (venue) {
-                    html += '<p class="text-sm text-muted truncate">' + this.escapeHtml(venue) + '</p>';
-                }
-                html += '</div>';
-                // Sold out or arrow
-                if (ev.is_sold_out) {
-                    html += '<span class="flex-shrink-0 px-2 py-1 text-xs font-semibold text-red-600 bg-red-50 rounded-lg">Sold Out</span>';
-                } else {
-                    html += '<svg class="flex-shrink-0 w-5 h-5 text-gray-300 group-hover:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>';
-                }
-                html += '</a>';
+        var more = document.getElementById('eventsMoreBtn');
+        if (more) {
+            if (!this._evAll && list.length > limit) {
+                more.textContent = 'Arată toate cele ' + list.length + ' ' + (this._events.length === list.length ? 'evenimente' : 'date');
+                more.onclick = function() { self._evAll = true; self._drawEvents(); };
+                more.classList.remove('hidden');
+            } else {
+                more.classList.add('hidden');
             }
-            html += '</div></div>';
         }
 
-        // Append after events list
-        container.insertAdjacentHTML('afterend', html);
+        this._drawFilters();
+    },
 
-        // Scroll to hash anchor if present (e.g. /qfeel#ploiesti)
-        var hash = window.location.hash.replace('#', '');
+    _drawFilters() {
+        var wrap = document.getElementById('eventFilters');
+        if (!wrap) return;
+        if (!this._groups || this._groups.length === 0 || !this._events || this._events.length === 0) {
+            wrap.classList.add('hidden');
+            return;
+        }
+
+        var self = this;
+        var all = this._events;
+        var inAny = {};
+        var defs = [{ key: 'all', label: 'Toate (' + all.length + ')' }];
+        this._groups.forEach(function(g, i) {
+            var ids = self._groupIds(g);
+            Object.assign(inAny, ids);
+            var n = all.filter(function(ev) { return ids[String(ev.id)]; }).length;
+            if (n > 0) defs.push({ key: 'g' + i, label: (g.name || 'Turneu') + ' (' + n + ')' });
+        });
+        var other = all.filter(function(ev) { return !inAny[String(ev.id)]; }).length;
+        if (other > 0) defs.push({ key: 'other', label: 'Alte ' + this._noun(true) + ' (' + other + ')' });
+
+        if (defs.length < 2) {
+            wrap.classList.add('hidden');
+            return;
+        }
+
+        wrap.innerHTML = defs.map(function(d) {
+            return '<button type="button" role="tab" class="ap-chip" data-filter="' + d.key + '" aria-selected="' + (self._evFilter === d.key ? 'true' : 'false') + '">' + self.escapeHtml(d.label) + '</button>';
+        }).join('');
+        wrap.querySelectorAll('[data-filter]').forEach(function(btn) {
+            btn.addEventListener('click', function() { self.setEventFilter(btn.getAttribute('data-filter'), false); });
+        });
+        wrap.classList.remove('hidden');
+    },
+
+    setEventFilter(key, showAll) {
+        this._evFilter = key || 'all';
+        this._evAll = !!showAll;
+        this._drawEvents();
+    },
+
+    /**
+     * Turnee / serii: card închis cu afiș, datele turneului și filtrul pe ele.
+     * Un link cu #slug-ul turneului (ex. /qfeel#bucuresti) selectează direct turneul.
+     */
+    renderEventGroupings(groupings) {
+        var container = document.getElementById('eventGroupings');
+        var self = this;
+        this._groups = (groupings || []).filter(function(g) { return g && Array.isArray(g.events) && g.events.length > 0; });
+        if (!container || this._groups.length === 0) return;
+
+        var MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        var esc = this.escapeHtml.bind(this);
+        var upcoming = (this.artistData && this.artistData.upcoming_events) || [];
+
+        container.innerHTML = this._groups.map(function(g, i) {
+            var evs = g.events.slice().sort(function(a, b) { return new Date(a.starts_at) - new Date(b.starts_at); });
+            var first = evs[0].starts_at ? new Date(evs[0].starts_at) : null;
+            var last = evs[evs.length - 1].starts_at ? new Date(evs[evs.length - 1].starts_at) : null;
+            var fmt = function(d) { return d && !isNaN(d) ? d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() : ''; };
+            var range = first && last && fmt(first) !== fmt(last) ? fmt(first) + ' – ' + fmt(last) : fmt(first);
+
+            // prețul minim din evenimentele turneului care sunt și în lista de viitoare
+            var ids = self._groupIds(g);
+            var prices = upcoming.filter(function(ev) { return ids[String(ev.id)]; })
+                .map(function(ev) { var n = self._normEvent(ev); return n && !n.isSoldOut ? n.minPrice : 0; })
+                .filter(function(p) { return p > 0; });
+            var minPrice = prices.length ? Math.min.apply(null, prices) : 0;
+
+            var cityCount = {};
+            evs.forEach(function(ev) { if (ev.venue_city) cityCount[ev.venue_city] = true; });
+            var nCities = Object.keys(cityCount).length;
+            var sub = (nCities > 1 ? nCities + ' orașe' : evs.length + (evs.length === 1 ? ' dată' : ' date')) +
+                (range ? ', ' + range : '') + '.' + (minPrice > 0 ? ' Bilete de la ' + minPrice + ' lei.' : '');
+
+            var posterSrc = self._img(evs[0].image);
+            var dates = evs.map(function(ev) {
+                var d = ev.starts_at ? new Date(ev.starts_at) : null;
+                var when = d && !isNaN(d) ? d.getDate() + ' ' + MONTHS[d.getMonth()] : '';
+                return '<span class="ap-tour__date"><b>' + esc(when) + '</b> ' + esc(ev.venue_city || ev.venue_name || '') + '</span>';
+            }).join('');
+
+            var url = g.type === 'turneu'
+                ? '/turnee/' + encodeURIComponent(g.slug || '')
+                : '/artist/' + encodeURIComponent(self.artistSlug) + '?tour_slug=' + encodeURIComponent(g.slug || '');
+            var label = g.type === 'turneu' ? 'Turneu' : 'Serie de evenimente';
+
+            return '<div class="ap-tour" id="' + esc(g.slug || ('group-' + g.id)) + '">' +
+                (posterSrc ? '<img class="ap-tour__poster" src="' + esc(posterSrc) + '" alt="' + esc('Afiș ' + (g.name || '')) + '" loading="lazy">' : '<span class="ap-tour__poster"></span>') +
+                '<div class="ap-tour__body">' +
+                    '<div class="ap-tour__head">' +
+                        '<span class="ap-tour__tag">' + label + '</span>' +
+                        '<h3 class="ap-tour__name">' + esc(g.name || label) + '</h3>' +
+                        '<div class="ap-tour__sub">' + esc(sub) + '</div>' +
+                    '</div>' +
+                    '<div class="ap-tour__dates">' + dates + '</div>' +
+                    '<div class="ap-tour__btns">' +
+                        (g.slug ? '<a class="ap-tour__btn" href="' + esc(url) + '">Vezi ' + (g.type === 'turneu' ? 'turneul' : 'seria') + '</a>' : '') +
+                        '<button type="button" class="ap-tour__btn ap-tour__btn--ghost" data-tour="g' + i + '">Doar datele ' + (g.type === 'turneu' ? 'turneului' : 'seriei') + '</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        container.querySelectorAll('[data-tour]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                self.setEventFilter(btn.getAttribute('data-tour'), true);
+                var list = document.getElementById('eventFilters');
+                if (list && list.scrollIntoView) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        // Hash anchor (e.g. /qfeel#ploiesti): selectează turneul și duce pagina la el
+        var hash = decodeURIComponent(window.location.hash.replace('#', ''));
         if (hash) {
-            // Hide other groupings — only show the one matching the hash
-            var allGroupings = document.querySelectorAll('div.mt-8.mb-6');
-            for (var k = 0; k < allGroupings.length; k++) {
-                if (allGroupings[k].id !== hash) {
-                    allGroupings[k].style.display = 'none';
+            var idx = -1;
+            this._groups.forEach(function(g, i) { if ((g.slug || ('group-' + g.id)) === hash) idx = i; });
+            if (idx > -1) {
+                this._evFilter = 'g' + idx;
+                this._evAll = true;
+                var target = document.getElementById(hash);
+                if (target) {
+                    setTimeout(function() {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        target.classList.add('is-hit');
+                        setTimeout(function() { target.classList.remove('is-hit'); }, 3000);
+                    }, 300);
                 }
             }
-
-            var target = document.getElementById(hash);
-            if (target) {
-                setTimeout(function() {
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    target.classList.add('ring-2', 'ring-primary', 'ring-offset-4', 'rounded-2xl');
-                    setTimeout(function() { target.classList.remove('ring-2', 'ring-primary', 'ring-offset-4', 'rounded-2xl'); }, 3000);
-                }, 300);
-            }
         }
+    },
+
+    /**
+     * Cardul „Următoarele concerte” din coloana dreaptă (sticky, doar desktop).
+     */
+    renderNextConcerts(events) {
+        var card = document.getElementById('nextConcertsCard');
+        if (!card) return;
+
+        var self = this;
+        var esc = this.escapeHtml.bind(this);
+        var list = (events || []).map(function(ev) { return self._normEvent(ev); }).filter(function(e) { return e && e.slug; });
+        if (list.length === 0) return;
+
+        var top = list.slice(0, 3);
+        var rows = top.map(function(e) {
+            var src = self._img(e.posterImage || e.image || e.heroImage);
+            var price = self._eventPrice(e);
+            return '<a class="ap-next__row" href="' + esc(self._eventUrl(e)) + '"' + (e.redirectUrl ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
+                (src ? '<img class="ap-next__img" src="' + esc(src) + '" alt="" loading="lazy">' : '<span class="ap-next__img"></span>') +
+                '<div class="ap-next__info">' +
+                    '<div class="ap-next__when">' + esc(self._eventWhen(e)) + '</div>' +
+                    '<div class="ap-next__city">' + esc(e.venueCity || e.title) + '</div>' +
+                    '<div class="ap-next__venue">' + esc(e.venueName || '') + '</div>' +
+                '</div>' +
+                '<div class="ap-next__price">' + (price.from ? '<small>' + price.from + '</small>' : '') + esc(price.amount) + '</div>' +
+            '</a>';
+        }).join('');
+
+        var noun = this._noun(true);
+        card.innerHTML =
+            '<div class="ap-next__head"><h2>Următoarele ' + noun + '</h2>' +
+                (list.length > top.length ? '<span class="ap-next__n">' + top.length + ' din ' + list.length + '</span>' : '') +
+            '</div>' + rows +
+            '<a class="ap-next__all" href="#concerte">' + (list.length > top.length ? 'Toate cele ' + list.length + ' ' + noun : 'Vezi lista completă') + '</a>';
+        card.classList.remove('hidden');
+    },
+
+    /**
+     * Bara fixă de jos pe telefon: apare după ce bara cu statistici iese din ecran
+     * și se ascunde cât timp lista de evenimente e vizibilă.
+     */
+    setupBuyBar(events) {
+        var bar = document.getElementById('apBuyBar');
+        if (!bar || this._buyBarReady) return;
+
+        var self = this;
+        var esc = this.escapeHtml.bind(this);
+        var e = (events || []).map(function(ev) { return self._normEvent(ev); })
+            .filter(function(x) { return x && x.slug && !x.isSoldOut && !x.isCancelled; })[0];
+        if (!e) return;
+        this._buyBarReady = true;
+
+        var src = this._img(e.posterImage || e.image || e.heroImage);
+        var price = this._eventPrice(e);
+        var where = e.venueCity || e.venueName || '';
+        bar.href = this._eventUrl(e);
+        if (e.redirectUrl) { bar.target = '_blank'; bar.rel = 'noopener noreferrer'; }
+        bar.innerHTML =
+            (src ? '<img class="ap-buybar__img" src="' + esc(src) + '" alt="" loading="lazy">' : '') +
+            '<div class="ap-buybar__info">' +
+                '<div class="ap-buybar__kick">Următorul ' + this._noun(false) + '</div>' +
+                '<div class="ap-buybar__when">' + esc(this._eventWhen(e).replace(/, \S+$/, '')) + (where ? ', ' + esc(where) : '') + '</div>' +
+                '<div class="ap-buybar__price">' + (price.from ? price.from + ' ' : '') + esc(price.amount) + '</div>' +
+            '</div>' +
+            '<span class="ap-buybar__cta">Bilete</span>';
+
+        var mq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+        if (!mq || !('IntersectionObserver' in window)) return;
+
+        var pastBar = false;
+        var eventsVisible = false;
+        var update = function() {
+            var on = mq.matches && pastBar && !eventsVisible;
+            bar.classList.toggle('is-on', on);
+            bar.setAttribute('aria-hidden', on ? 'false' : 'true');
+            bar.setAttribute('tabindex', on ? '0' : '-1');
+            document.body.classList.toggle('ap-has-buybar', mq.matches);
+        };
+
+        var profile = document.getElementById('profile-section');
+        var section = document.getElementById('concerte');
+        if (profile) {
+            new IntersectionObserver(function(entries) {
+                entries.forEach(function(en) { pastBar = !en.isIntersecting && en.boundingClientRect.top < 0; });
+                update();
+            }).observe(profile);
+        }
+        if (section) {
+            new IntersectionObserver(function(entries) {
+                entries.forEach(function(en) { eventsVisible = en.isIntersecting; });
+                update();
+            }, { rootMargin: '0px 0px -30% 0px' }).observe(section);
+        }
+        if (mq.addEventListener) mq.addEventListener('change', update);
+        update();
     },
 
     /**
@@ -697,31 +1010,62 @@ const ArtistPage = {
             return;
         }
 
+        var tabsSlot = document.getElementById('aboutTabsSlot');
+        var moreBtn = '<button type="button" id="aboutMoreBtn" class="ap-about-more hidden" onclick="ArtistPage.toggleAboutMore()">Citește tot</button>';
+
         if (hasBoth) {
-            // Tabbed layout with RO and EN
+            // Comutator Română / English în dreapta titlului
+            if (tabsSlot) {
+                tabsSlot.innerHTML =
+                    '<div class="ap-about-tabs" id="aboutTabs" role="tablist" aria-label="Limba descrierii">' +
+                        '<button type="button" role="tab" aria-selected="true" onclick="ArtistPage.switchAboutTab(\'ro\')" class="about-tab ap-about-tab is-on" data-tab="ro">Română</button>' +
+                        '<button type="button" role="tab" aria-selected="false" onclick="ArtistPage.switchAboutTab(\'en\')" class="about-tab ap-about-tab" data-tab="en">English</button>' +
+                    '</div>';
+            }
             container.innerHTML =
-                '<div class="flex gap-1 p-1 mb-5 bg-gray-100 rounded-xl justify-center" id="aboutTabs">' +
-                    '<button onclick="ArtistPage.switchAboutTab(\'ro\')" class="about-tab px-4 py-2 text-sm font-semibold rounded-lg transition-all bg-white text-gray-900 shadow-sm" data-tab="ro" aria-label="Română">' +
-                        '<span class="inline-block w-5 h-3.5 mr-1.5 align-middle rounded-sm overflow-hidden relative" style="top:-1px">' +
-                            '<span class="absolute inset-x-0 top-0 h-1/3 bg-[#002B7F]"></span>' +
-                            '<span class="absolute inset-x-0 top-1/3 h-1/3 bg-[#FCD116]"></span>' +
-                            '<span class="absolute inset-x-0 bottom-0 h-1/3 bg-[#CE1126]"></span>' +
-                        '</span>Română' +
-                    '</button>' +
-                    '<button onclick="ArtistPage.switchAboutTab(\'en\')" class="about-tab px-4 py-2 text-sm font-semibold rounded-lg transition-all text-gray-500 hover:text-gray-700" data-tab="en" aria-label="English">' +
-                        '<span class="inline-block w-5 h-3.5 mr-1.5 align-middle rounded-sm overflow-hidden relative" style="top:-1px">' +
-                            '<svg viewBox="0 0 60 30" class="w-full h-full"><clipPath id="t"><rect width="60" height="30"/></clipPath><g clip-path="url(#t)"><rect width="60" height="30" fill="#00247D"/><path d="M0 0l60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30M60 0L0 30" clip-path="url(#t)" stroke="#CF142B" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#CF142B" stroke-width="6"/></g></svg>' +
-                        '</span>English' +
-                    '</button>' +
-                '</div>' +
-                '<div id="aboutContent-ro" class="text-base flex flex-col gap-y-2 leading-[1.8] text-gray-600 prose prose-sm max-w-none bg-white border border-gray-200 shadow-sm rounded-2xl p-4">' + bioRo + '</div>' +
-                '<div id="aboutContent-en" class="hidden text-base flex flex-col gap-y-2 leading-[1.8] text-gray-600 prose prose-sm max-w-none bg-white border border-gray-200 shadow-sm rounded-2xl p-4">' + bioEn + '</div>';
+                '<div id="aboutContent-ro" class="ap-about-text" lang="ro">' + bioRo + '</div>' +
+                '<div id="aboutContent-en" class="ap-about-text hidden" lang="en">' + bioEn + '</div>' +
+                moreBtn;
         } else {
             // Single language
-            container.innerHTML = about.map(function(text) {
-                return '<div class="text-base flex flex-col gap-y-2 leading-[1.8] text-gray-600 mb-4 last:mb-0 prose prose-sm max-w-none bg-white border border-gray-200 shadow-sm rounded-2xl p-4">' + text + '</div>';
-            }).join('');
+            var text = hasRo ? bioRo : (hasEn ? bioEn : about.join(''));
+            container.innerHTML = '<div id="aboutContent-ro" class="ap-about-text">' + text + '</div>' + moreBtn;
         }
+
+        this._aboutExpanded = false;
+        this._applyAboutClamp();
+    },
+
+    /**
+     * Textele lungi se arată scurtate, cu „Citește tot”.
+     */
+    _applyAboutClamp() {
+        var btn = document.getElementById('aboutMoreBtn');
+        var visible = Array.prototype.filter.call(document.querySelectorAll('#aboutCard .ap-about-text'), function(el) {
+            return !el.classList.contains('hidden');
+        })[0];
+        if (!visible || !btn) return;
+
+        if (this._aboutExpanded) {
+            visible.classList.remove('is-clamped');
+            btn.textContent = 'Arată mai puțin';
+            btn.classList.remove('hidden');
+            return;
+        }
+        visible.classList.add('is-clamped');
+        var overflow = visible.scrollHeight > visible.clientHeight + 8;
+        if (!overflow) visible.classList.remove('is-clamped');
+        btn.textContent = visible.getAttribute('lang') === 'en' ? 'Read more' : 'Citește tot';
+        btn.classList.toggle('hidden', !overflow);
+    },
+
+    toggleAboutMore() {
+        this._aboutExpanded = !this._aboutExpanded;
+        if (!this._aboutExpanded) {
+            var section = document.getElementById('aboutSection');
+            if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView({ block: 'start' });
+        }
+        this._applyAboutClamp();
     },
 
     /**
@@ -730,37 +1074,33 @@ const ArtistPage = {
     switchAboutTab(lang) {
         // Update tab buttons
         document.querySelectorAll('#aboutTabs .about-tab').forEach(function(btn) {
-            if (btn.dataset.tab === lang) {
-                btn.className = 'px-4 py-2 text-sm font-semibold text-gray-900 transition-all bg-white rounded-lg shadow-sm about-tab';
-            } else {
-                btn.className = 'px-4 py-2 text-sm font-semibold text-gray-500 transition-all rounded-lg about-tab hover:text-gray-700';
-            }
+            var on = btn.dataset.tab === lang;
+            btn.classList.toggle('is-on', on);
+            btn.setAttribute('aria-selected', on ? 'true' : 'false');
         });
         // Show/hide content
         var roContent = document.getElementById('aboutContent-ro');
         var enContent = document.getElementById('aboutContent-en');
         if (roContent) roContent.classList.toggle('hidden', lang !== 'ro');
         if (enContent) enContent.classList.toggle('hidden', lang !== 'en');
+        this._applyAboutClamp();
     },
 
     /**
-     * Render quick facts
+     * Render quick facts (cardul „Pe scurt”; genurile rămân deasupra)
      */
     renderFacts(facts) {
-        var container = document.getElementById(this.elements.factsCard);
+        var list = document.getElementById('factsList');
+        var container = list || document.getElementById(this.elements.factsCard);
         if (!container) return;
 
         var self = this;
-        var html = '<h3 class="flex items-center gap-2 mb-5 text-base font-bold text-gray-900">Quick Facts</h3>';
-
-        facts.forEach(function(fact) {
-            html += '<div class="flex justify-between py-3.5 border-b border-gray-100 last:border-0">' +
-                '<span class="text-sm text-gray-500">' + self.escapeHtml(fact.label) + '</span>' +
-                '<span class="text-sm font-semibold text-gray-900">' + self.escapeHtml(fact.value) + '</span>' +
-            '</div>';
-        });
-
-        container.innerHTML = html;
+        container.innerHTML = (facts || []).map(function(fact) {
+            var value = fact.url && /^https?:\/\//i.test(fact.url)
+                ? '<a href="' + self.escapeHtml(fact.url) + '" target="_blank" rel="noopener" class="ap-link">' + self.escapeHtml(fact.value) + '</a>'
+                : self.escapeHtml(fact.value);
+            return '<div class="ap-fact"><dt>' + self.escapeHtml(fact.label) + '</dt><dd>' + value + '</dd></div>';
+        }).join('');
     },
 
     /**
@@ -776,43 +1116,26 @@ const ArtistPage = {
 
         card.classList.remove('hidden');
 
+        var esc = this.escapeHtml.bind(this);
+        var row = function(href, icon, text, external) {
+            return '<a href="' + esc(href) + '" class="ap-agency__row"' + (external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
+                '<span class="ap-agency__ico">' + icon + '</span><span>' + esc(text) + '</span></a>';
+        };
         var html = '';
 
         if (agency.name) {
-            html += '<div class="flex items-start gap-3 py-3">' +
-                '<svg class="w-5 h-5 mt-0.5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>' +
-                '</svg>' +
-                '<span class="text-sm font-semibold text-gray-900">' + this.escapeHtml(agency.name) + '</span>' +
-            '</div>';
+            html += '<h2 class="ap-agency__name">' + esc(agency.name) + '</h2>';
         }
-
         if (agency.email) {
-            html += '<a href="mailto:' + this.escapeHtml(agency.email) + '" class="flex items-center gap-3 py-3 text-gray-600 transition-colors hover:text-primary">' +
-                '<svg class="flex-shrink-0 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>' +
-                '</svg>' +
-                '<span class="text-sm">' + this.escapeHtml(agency.email) + '</span>' +
-            '</a>';
+            html += row('mailto:' + agency.email, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>', agency.email, false);
         }
-
         if (agency.phone) {
-            html += '<a href="tel:' + this.escapeHtml(agency.phone) + '" class="flex items-center gap-3 py-3 text-gray-600 transition-colors hover:text-primary">' +
-                '<svg class="flex-shrink-0 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>' +
-                '</svg>' +
-                '<span class="text-sm">' + this.escapeHtml(agency.phone) + '</span>' +
-            '</a>';
+            html += row('tel:' + String(agency.phone).replace(/\s+/g, ''), '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>', agency.phone, false);
         }
-
         if (agency.website) {
-            var websiteDisplay = agency.website.replace(/^https?:\/\//, '');
-            html += '<a href="' + this.escapeHtml(agency.website) + '" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 py-3 text-gray-600 transition-colors hover:text-primary">' +
-                '<svg class="flex-shrink-0 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>' +
-                '</svg>' +
-                '<span class="text-sm">' + this.escapeHtml(websiteDisplay) + '</span>' +
-            '</a>';
+            var websiteDisplay = agency.website.replace(/^https?:\/\//, '').replace(/\/$/, '');
+            var websiteHref = /^https?:\/\//i.test(agency.website) ? agency.website : 'https://' + agency.website;
+            html += row(websiteHref, '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>', websiteDisplay, true);
         }
 
         content.innerHTML = html;
@@ -821,9 +1144,9 @@ const ArtistPage = {
     /**
      * Render YouTube videos section
      * 1-2 videos: thumbnail cards in columns
-     * 3-5 videos: player (3/4) + playlist sidebar (1/4)
+     * 3-5 videos: player + playlist sidebar
      */
-    renderYoutubeVideos(videos) {
+    renderYoutubeVideos(videos, channelUrl) {
         var section = document.getElementById(this.elements.youtubeVideosSection);
         var grid = document.getElementById(this.elements.youtubeVideosGrid);
 
@@ -839,6 +1162,14 @@ const ArtistPage = {
         if (validVideos.length === 0) return;
         section.classList.remove('hidden');
 
+        var countEl = document.getElementById('youtubeVideosCount');
+        if (countEl && validVideos.length > 1) countEl.textContent = '(' + validVideos.length + ')';
+        var channel = document.getElementById('youtubeChannelLink');
+        if (channel && /^https?:\/\//i.test(channelUrl || '')) {
+            channel.href = channelUrl;
+            channel.classList.remove('hidden');
+        }
+
         // Store for playlist switching
         this._videoList = validVideos;
         this._activeVideoIndex = 0;
@@ -846,10 +1177,10 @@ const ArtistPage = {
         var count = validVideos.length;
 
         if (count === 1) {
-            grid.className = 'max-w-4xl mx-auto';
+            grid.className = 'ap-vone';
             grid.innerHTML = self._videoCard(validVideos[0], 'large');
         } else if (count === 2) {
-            grid.className = 'grid grid-cols-1 gap-4 md:grid-cols-2';
+            grid.className = 'ap-vtwo';
             grid.innerHTML = validVideos.map(function(v) {
                 return self._videoCard(v, 'medium');
             }).join('');
@@ -867,56 +1198,34 @@ const ArtistPage = {
      */
     _renderPlayerPlaylist(grid, videos) {
         var self = this;
-        var count = videos.length;
 
-        grid.className = 'grid grid-cols-1 gap-4 lg:grid-cols-4';
+        grid.className = 'ap-vplayer';
 
-        // Main player (3/4)
-        var firstTitle = self.escapeHtml(videos[0].title) || 'Se incarca...';
-        var playerHtml = '<div class="lg:col-span-3">' +
-            '<div class="overflow-hidden bg-gray-900 rounded-2xl">' +
-                '<div class="relative aspect-video">' +
-                    '<iframe id="videoPlayer" class="w-full h-full" ' +
-                        'src="https://www.youtube.com/embed/' + videos[0].id + '?rel=0" ' +
-                        'title="' + firstTitle + '" frameborder="0" ' +
-                        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" ' +
-                        'allowfullscreen></iframe>' +
-                '</div>' +
-                '<div class="px-5 py-4">' +
-                    '<h3 id="videoPlayerTitle" class="text-lg font-semibold text-white truncate">' + firstTitle + '</h3>' +
-                '</div>' +
+        var firstTitle = self.escapeHtml(videos[0].title) || 'Se încarcă...';
+        var playerHtml = '<div class="ap-vplayer__main">' +
+            '<div class="ap-vplayer__frame">' +
+                '<iframe id="videoPlayer" ' +
+                    'src="https://www.youtube.com/embed/' + videos[0].id + '?rel=0" ' +
+                    'title="' + firstTitle + '" frameborder="0" ' +
+                    'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" ' +
+                    'allowfullscreen></iframe>' +
             '</div>' +
+            '<h3 id="videoPlayerTitle" class="ap-vplayer__title">' + firstTitle + '</h3>' +
         '</div>';
 
-        // Playlist sidebar (1/4)
-        var playlistHtml = '<div class="lg:col-span-1">' +
-            '<div class="overflow-hidden bg-white border border-gray-200 rounded-2xl h-full flex flex-col">' +
-                '<div class="px-4 py-3 border-b border-gray-100 bg-gray-50 flex-shrink-0">' +
-                    '<span class="text-sm font-semibold text-gray-700">' + count + ' videoclipuri</span>' +
-                '</div>' +
-                '<div class="overflow-y-auto divide-y divide-gray-100 flex-1" id="videoPlaylist">';
-
+        var playlistHtml = '<div class="ap-vplayer__list" id="videoPlaylist">';
         videos.forEach(function(v, i) {
             var thumbUrl = 'https://img.youtube.com/vi/' + v.id + '/mqdefault.jpg';
-            var activeClass = i === 0 ? 'bg-primary/5 border-l-[3px] border-l-primary' : 'border-l-[3px] border-l-transparent hover:bg-gray-50';
             var displayTitle = self.escapeHtml(v.title) || 'Video ' + (i + 1);
 
-            playlistHtml += '<div class="flex gap-3 p-3 transition-colors cursor-pointer playlist-item ' + activeClass + '" ' +
+            playlistHtml += '<button type="button" class="playlist-item ap-vitem' + (i === 0 ? ' is-on' : '') + '" ' +
                 'data-index="' + i + '" onclick="ArtistPage.playVideo(' + i + ')">' +
-                '<div class="relative flex-shrink-0 overflow-hidden rounded-lg w-28 group">' +
-                    '<img src="' + thumbUrl + '" alt="" class="object-cover w-full h-full aspect-video" loading="lazy">' +
-                    '<div class="absolute inset-0 flex items-center justify-center transition-colors bg-black/30 group-hover:bg-black/40">' +
-                        '<svg class="w-6 h-6 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>' +
-                    '</div>' +
-                '</div>' +
-                '<div class="flex-1 min-w-0 py-0.5">' +
-                    '<p class="text-[13px] font-medium text-gray-900 line-clamp-2 leading-snug video-title-' + i + '">' + displayTitle + '</p>' +
-                    '<span class="block mt-1 text-xs text-gray-400">YouTube</span>' +
-                '</div>' +
-            '</div>';
+                '<img src="' + thumbUrl + '" alt="" loading="lazy">' +
+                '<span class="video-title-' + i + '">' + displayTitle + '</span>' +
+            '</button>';
         });
+        playlistHtml += '</div>';
 
-        playlistHtml += '</div></div></div>';
         grid.innerHTML = playerHtml + playlistHtml;
     },
 
@@ -977,23 +1286,8 @@ const ArtistPage = {
 
         // Update active state in playlist
         this._activeVideoIndex = index;
-        var items = document.querySelectorAll('#videoPlaylist .playlist-item');
-        items.forEach(function(item, i) {
-            if (i === index) {
-                item.className = item.className
-                    .replace('border-l-transparent', 'border-l-primary')
-                    .replace('hover:bg-gray-50', '');
-                if (!item.classList.contains('bg-primary/5')) {
-                    item.classList.add('bg-primary/5');
-                }
-            } else {
-                item.className = item.className
-                    .replace('border-l-primary', 'border-l-transparent')
-                    .replace('bg-primary/5', '');
-                if (!item.classList.contains('hover:bg-gray-50')) {
-                    item.classList.add('hover:bg-gray-50');
-                }
-            }
+        document.querySelectorAll('#videoPlaylist .playlist-item').forEach(function(item, i) {
+            item.classList.toggle('is-on', i === index);
         });
     },
 
@@ -1110,6 +1404,8 @@ const ArtistPage = {
 
             var meta = response.meta || {};
             if (moreBtn) moreBtn.classList.toggle('hidden', !(meta.current_page < meta.last_page));
+            var total = document.getElementById('articlesTotal');
+            if (total && meta.total > 6) total.textContent = meta.total + ' de articole';
         } catch (e) {
             console.log('[ArtistPage] Articles not loaded');
         } finally {
@@ -1124,9 +1420,6 @@ const ArtistPage = {
         var attr = function(value) {
             return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         };
-        var clamp = function(lines) {
-            return 'display:-webkit-box;-webkit-line-clamp:' + lines + ';-webkit-box-orient:vertical;overflow:hidden';
-        };
         var url = /^https?:\/\//i.test(article.url || '') ? article.url : '#';
         var source = article.source || 'Presă';
         var date = '';
@@ -1138,18 +1431,18 @@ const ArtistPage = {
         }
 
         var image = /^https?:\/\//i.test(article.image_url || '')
-            ? '<div class="overflow-hidden bg-gray-100 aspect-video">' +
-                '<img src="' + attr(article.image_url) + '" alt="' + attr(article.title) + '" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105" loading="lazy" onerror="this.parentElement.style.display=\'none\'">' +
+            ? '<div class="ap-article__img">' +
+                '<img src="' + attr(article.image_url) + '" alt="' + attr(article.title) + '" loading="lazy" onerror="this.parentElement.style.display=\'none\'">' +
               '</div>'
             : '';
 
-        return '<a href="' + attr(url) + '" target="_blank" rel="noopener" class="flex flex-col overflow-hidden transition-all bg-white border border-gray-100 group rounded-2xl hover:shadow-lg">' +
+        return '<a href="' + attr(url) + '" target="_blank" rel="noopener" class="ap-article">' +
             image +
-            '<div class="flex flex-col flex-1 p-5">' +
-                '<p class="mb-2 text-xs font-semibold tracking-wide uppercase text-primary">' + this.escapeHtml(source) + (date ? ' · ' + this.escapeHtml(date) : '') + '</p>' +
-                '<h3 class="mb-2 text-lg font-bold leading-snug text-gray-900 group-hover:text-primary" style="' + clamp(2) + '">' + this.escapeHtml(article.title) + '</h3>' +
-                (article.excerpt ? '<p class="mb-4 text-sm text-gray-500" style="' + clamp(3) + '">' + this.escapeHtml(article.excerpt) + '</p>' : '') +
-                '<span class="mt-auto text-sm font-semibold text-gray-900 group-hover:text-primary">Citește pe ' + this.escapeHtml(source) + ' →</span>' +
+            '<div class="ap-article__body">' +
+                '<div class="ap-article__meta"><span class="ap-article__src">' + this.escapeHtml(source) + '</span>' +
+                    (date ? '<span class="ap-article__date">' + this.escapeHtml(date) + '</span>' : '') + '</div>' +
+                '<h3 class="ap-article__title">' + this.escapeHtml(article.title) + '</h3>' +
+                '<span class="ap-article__go">Citește pe ' + this.escapeHtml(source) + '</span>' +
             '</div>' +
         '</a>';
     },
@@ -1161,19 +1454,19 @@ const ArtistPage = {
         var container = document.getElementById(this.elements.similarArtists);
         if (!container) return;
 
-        if (artists.length === 0) {
-            container.parentElement.style.display = 'none';
+        if (!artists || artists.length === 0) {
+            var band = document.getElementById('apSimilar');
+            if (band) band.style.display = 'none';
+            else container.parentElement.style.display = 'none';
             return;
         }
 
         var self = this;
         container.innerHTML = artists.map(function(artist) {
-            return '<a href="/artist/' + self.escapeHtml(artist.slug) + '" class="text-center transition-transform group hover:-translate-y-1">' +
-                '<div class="w-full aspect-square rounded-full overflow-hidden mb-3 border-[3px] border-gray-200 group-hover:border-primary transition-colors">' +
-                    '<img src="' + self.escapeHtml(artist.image) + '" alt="' + self.escapeHtml(artist.name) + '" class="object-cover w-full h-full" loading="lazy">' +
-                '</div>' +
-                '<h3 class="text-[15px] font-bold text-gray-900 mb-0.5">' + self.escapeHtml(artist.name) + '</h3>' +
-                '<p class="text-[13px] text-gray-500">' + self.escapeHtml(artist.genre) + '</p>' +
+            return '<a href="/artist/' + self.escapeHtml(artist.slug) + '" class="ap-sim">' +
+                '<span class="ap-sim__img"><img src="' + self.escapeHtml(artist.image) + '" alt="' + self.escapeHtml(artist.name) + '" loading="lazy"></span>' +
+                '<span class="ap-sim__name">' + self.escapeHtml(artist.name) + '</span>' +
+                '<span class="ap-sim__genre">' + self.escapeHtml(artist.genre) + '</span>' +
             '</a>';
         }).join('');
     },
@@ -1231,15 +1524,9 @@ const ArtistPage = {
         var text = document.getElementById(this.elements.followText);
         if (!btn || !text) return;
 
-        if (this.isFollowing) {
-            btn.classList.remove('from-primary', 'to-primary-light');
-            btn.classList.add('from-gray-600', 'to-gray-700');
-            text.textContent = 'Urmărești';
-        } else {
-            btn.classList.remove('from-gray-600', 'to-gray-700');
-            btn.classList.add('from-primary', 'to-primary-light');
-            text.textContent = 'Urmărește';
-        }
+        btn.classList.toggle('is-on', !!this.isFollowing);
+        btn.setAttribute('aria-pressed', this.isFollowing ? 'true' : 'false');
+        text.textContent = this.isFollowing ? 'Urmărești' : 'Urmărește';
     }
 };
 

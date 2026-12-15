@@ -58,25 +58,13 @@ const TheaterLayout = {
                             (rawApi.stats?.youtube_subscribers || 0) +
                             (rawApi.stats?.tiktok_followers || 0);
 
-        var divider = '<div class="hidden w-px h-12 bg-gray-200 lg:block"></div>';
-
-        container.innerHTML =
-            '<div class="text-center flex-1 min-w-[100px]">' +
-                '<div class="text-[28px] font-extrabold text-gray-900">' + totalEvents + '</div>' +
-                '<div class="text-[13px] text-gray-500 mt-1">Spectacole</div>' +
-            '</div>' + divider +
-            '<div class="text-center flex-1 min-w-[100px]">' +
-                '<div class="text-[28px] font-extrabold text-gray-900">' + upcomingEvents + '</div>' +
-                '<div class="text-[13px] text-gray-500 mt-1">Viitoare</div>' +
-            '</div>' + divider +
-            '<div class="text-center flex-1 min-w-[100px]">' +
-                '<div class="text-[28px] font-extrabold text-gray-900">' + pastEvents + '</div>' +
-                '<div class="text-[13px] text-gray-500 mt-1">Anterioare</div>' +
-            '</div>' + divider +
-            '<div class="text-center flex-1 min-w-[100px]">' +
-                '<div class="text-[28px] font-extrabold text-gray-900">' + ArtistPage.formatNumber(totalFollowers) + '</div>' +
-                '<div class="text-[13px] text-gray-500 mt-1">Followers</div>' +
-            '</div>';
+        var items = [
+            { label: 'spectacole', value: String(totalEvents), icon: 'history' },
+            { label: 'spectacole viitoare', value: String(upcomingEvents), icon: 'calendar' },
+            { label: 'spectacole anterioare', value: String(pastEvents), icon: 'history' },
+            { label: 'urmăritori', value: ArtistPage.formatNumber(totalFollowers), icon: 'users' },
+        ];
+        ArtistPage.renderStatItems(items);
     },
 
     /**

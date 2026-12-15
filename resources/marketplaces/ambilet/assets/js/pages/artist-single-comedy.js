@@ -67,13 +67,13 @@ const ComedyLayout = {
         var ytViews = s.youtube_total_views || 0;
 
         var candidates = [
-            { label: 'Spectacole', value: totalShows, raw: true },
-            { label: 'Spectacole viitoare', value: upcoming, raw: true },
-            { label: 'Followers', value: followers },
-            { label: 'Vizualizări YouTube', value: ytViews },
-            { label: 'Followers Instagram', value: s.instagram_followers || 0 },
-            { label: 'Followers TikTok', value: s.tiktok_followers || 0 },
-            { label: 'Followers Facebook', value: s.facebook_followers || 0 },
+            { label: 'spectacole', value: totalShows, raw: true, icon: 'history' },
+            { label: 'spectacole viitoare', value: upcoming, raw: true, icon: 'calendar' },
+            { label: 'urmăritori', value: followers, icon: 'users' },
+            { label: 'vizualizări YouTube', value: ytViews, icon: 'views' },
+            { label: 'urmăritori Instagram', value: s.instagram_followers || 0, icon: 'instagram' },
+            { label: 'urmăritori TikTok', value: s.tiktok_followers || 0, icon: 'tiktok' },
+            { label: 'urmăritori Facebook', value: s.facebook_followers || 0, icon: 'facebook' },
         ];
 
         var items = candidates
@@ -83,21 +83,15 @@ const ComedyLayout = {
                 return {
                     label: c.label,
                     value: c.raw ? String(c.value) : ArtistPage.formatNumber(c.value),
+                    icon: c.icon,
                 };
             });
 
         if (items.length === 0) {
-            items.push({ label: 'Pe AmBilet', value: 'Nou' });
+            items.push({ label: 'Pe AmBilet', value: 'Nou', icon: 'star' });
         }
 
-        var divider = '<div class="hidden w-px h-12 bg-gray-200 lg:block"></div>';
-        container.innerHTML = items.map(function(item, i) {
-            return (i > 0 ? divider : '') +
-                '<div class="text-center flex-1 min-w-[100px]">' +
-                    '<div class="text-[28px] font-extrabold text-gray-900">' + item.value + '</div>' +
-                    '<div class="text-[13px] text-gray-500 mt-1">' + ArtistPage.escapeHtml(item.label) + '</div>' +
-                '</div>';
-        }).join('');
+        ArtistPage.renderStatItems(items);
     },
 
     /**
