@@ -136,7 +136,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
             <button type="button" id="eventsMoreBtn" class="ap-more hidden"></button>
             <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
-            <?php if ($gcArtist = amb_gc_promo('artist_feature', ['src' => 'artist', 'name' => $artistName !== 'artistului' ? $artistName : ''])): ?>
+            <?php if ($gcArtist = amb_gc_promo('artist_feature', ['src' => 'artist-' . preg_replace('/[^a-z0-9-]/', '', strtolower($artistSlug)), 'name' => $artistName !== 'artistului' ? $artistName : ''])): ?>
             <div class="ap-gift-slot"><?= $gcArtist ?></div>
             <?php endif; ?>
         </section>

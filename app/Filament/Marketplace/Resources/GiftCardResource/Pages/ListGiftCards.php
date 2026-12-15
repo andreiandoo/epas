@@ -112,7 +112,7 @@ class ListGiftCards extends ListRecords
                         ->get(['id', 'total', 'meta']);
                     $rows = $orders->groupBy(fn ($o) => (string) ($o->meta['gift_card_src'] ?? ''))
                         ->map(fn ($g, $src) => [
-                            'label' => $src === '' ? __('Direct / necunoscut') : ($labels[$src] ?? (str_starts_with($src, 'grila-') ? __('Grilă') . ': ' . substr($src, 6) : (str_contains($src, 'banda-') ? __('Banda de sezon') . ': ' . $src : $src))),
+                            'label' => $src === '' ? __('Direct / necunoscut') : ($labels[$src] ?? (str_starts_with($src, 'artist-') ? __('Pagina artistului') . ': ' . substr($src, 7) : (str_starts_with($src, 'grila-') ? __('Grilă') . ': ' . substr($src, 6) : (str_contains($src, 'banda-') ? __('Banda de sezon') . ': ' . $src : $src)))),
                             'count' => $g->count(),
                             'total' => (float) $g->sum('total'),
                         ])
