@@ -149,6 +149,9 @@ require_once __DIR__ . '/includes/header.php';
             <svg class="flex-shrink-0 w-6 h-6 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
         </div>
 
+        <!-- Merch oficial Artee pentru concert (populat de artee-merch.js) -->
+        <div id="artee-merch" style="display:none;" class="mt-8"></div>
+
         <!-- Order Details -->
         <div class="mt-8 overflow-hidden bg-white border content-section delay-1 rounded-3xl border-border" id="orderDetails">
             <div class="p-6 border-b border-border">
@@ -355,6 +358,7 @@ $scriptsExtra = <<<'STYLES'
     @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 STYLES;
+$scriptsExtra .= '<script defer src="' . asset('assets/js/components/artee-merch.js') . '"></script>';
 $scriptsExtra .= '<script defer src="' . asset('assets/js/pages/thank-you.js') . '"></script>';
 $scriptsExtra .= '<script>document.addEventListener("DOMContentLoaded", () => { if (typeof ProfileCompletionModal !== "undefined") ProfileCompletionModal.triggerAfterPurchase(); });</script>';
 
