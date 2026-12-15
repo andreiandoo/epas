@@ -227,7 +227,7 @@
 
 @media (max-width: 768px) {
     .ap-wrap { padding: 0 16px; }
-    .ap-hero { height: auto; margin-top: 64px; background: #000; }
+    .ap-hero { height: auto; margin-top: 68px; background: #000; }
     .ap-hero__img { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; }
     .ap-hero__img.hidden { display: none !important; }
     .ap-hero .skeleton-hero { position: relative !important; inset: auto; aspect-ratio: 1 / 1; }
@@ -236,7 +236,7 @@
     .ap-hero h1 { font-size: 36px; letter-spacing: -.8px; }
     .ap-hero__ph { width: 220px; height: 38px; }
     .ap-verified { width: 28px; height: 28px; box-shadow: none; }
-    .ap-hero--plain { margin-top: 64px; }
+    .ap-hero--plain { margin-top: 68px; }
 
     .ap-bar-wrap { margin-top: -40px; padding: 0 12px; }
     .ap-bar { padding: 16px; border-radius: 20px; box-shadow: 0 14px 40px rgba(15,23,42,.14); }
