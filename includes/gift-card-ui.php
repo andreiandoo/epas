@@ -285,6 +285,24 @@ if (!function_exists('amb_gc_tier')) {
                     . '<span class="gcp-box__txt"><span class="gcp-box__title">' . $h($title) . '</span><span class="gcp-box__lede">' . $h($lede) . '</span></span>'
                     . '<a class="gcp-box__go" href="' . $url . '" aria-label="Vezi cardurile cadou">' . $arrow . '</a></div>';
 
+            case 'artist_feature':
+                // bannerul mare de pe pagina de artist; stilul e în assets/css/artist-page.css
+                $name = trim((string) ($o['name'] ?? ''));
+                $title = $name !== '' ? 'Știi pe cineva care îi ascultă pe ' . $name . '?' : 'Știi pe cineva care îi ascultă?';
+                $titleM = $name !== '' ? 'Dăruiește un concert ' . $name : 'Dăruiește un concert';
+
+                return $css . '<a class="ap-gift" href="' . $url . '">'
+                    . '<span class="ap-gift__c1" aria-hidden="true"></span><span class="ap-gift__c2" aria-hidden="true"></span>'
+                    . '<span class="ap-gift__txt">'
+                    . '<span class="ap-gift__pill">' . amb_gc_svg('gift', 15) . 'Card cadou</span>'
+                    . '<span class="ap-gift__title" role="heading" aria-level="3">' . $h($title) . '</span>'
+                    . '<span class="ap-gift__title ap-gift__title--m" aria-hidden="true">' . $h($titleM) . '</span>'
+                    . '<span class="ap-gift__lede" style="display:block">Între 25 și 2.000 de lei, valabil 12 luni. Cine îl primește își alege singur concertul.</span>'
+                    . '<span class="ap-gift__btn">Alege cardul cadou ' . amb_gc_svg('arrow', 16) . '</span>'
+                    . '</span>'
+                    . '<span class="ap-gift__art" aria-hidden="true">' . amb_gc_card(null, 'concert') . '</span>'
+                    . '</a>';
+
             case 'thanks':
                 return $css . '<div class="gcp-card">'
                     . '<div class="gcp-card__art" aria-hidden="true">' . amb_gc_card(null, 'premiera') . '</div>'

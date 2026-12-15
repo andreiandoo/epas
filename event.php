@@ -55,11 +55,19 @@ if ($isPreview) {
     header('Pragma: no-cache');
 
     if ($eventSlug) {
-        // 1. Invalidate full-page HTML cache for the public (non-preview) URL
-        $publicUri = '/bilete/' . $eventSlug;
+        // 1. Invalidate full-page HTML cache for the public URL. page-cache.php
+        //    keys files by path + query params, so a plain md5 of the URI never
+        //    matched; drop every cached page that references the slug instead
+        //    (same approach as api/cache-bust.php).
         $pageCacheDir = __DIR__ . '/includes/cache/pages';
-        $publicCacheFile = $pageCacheDir . '/' . md5($publicUri) . '.html';
-        if (file_exists($publicCacheFile)) @unlink($publicCacheFile);
+        if (preg_match('/^[a-z0-9-]+$/i', $eventSlug) && is_dir($pageCacheDir)) {
+            foreach (glob($pageCacheDir . '/*.html') ?: [] as $cachedPage) {
+                $head = @file_get_contents($cachedPage, false, null, 0, 16384);
+                if ($head !== false && stripos($head, $eventSlug) !== false) {
+                    @unlink($cachedPage);
+                }
+            }
+        }
 
         // 2. Invalidate application-level api_cached() entries
         $appCacheDir = sys_get_temp_dir() . '/ambilet_cache';

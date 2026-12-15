@@ -59,6 +59,7 @@ if ($artistImage) {
     $pageImage = $artistImage;
 }
 $bodyClass = 'page-artist-single';
+$headExtra = '<link rel="stylesheet" href="' . asset('assets/css/artist-page.css') . '">';
 
 // Include head
 $cssBundle = 'single';
@@ -68,352 +69,198 @@ require_once __DIR__ . '/includes/head.php';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<!-- Hero Section -->
-<style>
-@media (max-width: 768px) {
-    #artistHero { aspect-ratio: 1 / 1; height: auto; top: 4rem; margin-bottom: 8rem; }
-    #artistHero .hero-content-wrap { padding-bottom: 2rem !important; }
-}
-</style>
-<section class="relative h-[800px] overflow-hidden mt-17 mobile:mt-0" id="artistHero">
-    <!-- Skeleton -->
+<div class="ap-root">
+<!-- Hero: doar poza, numele și bifa de profil verificat -->
+<section class="ap-hero mt-17 mobile:mt-0" id="artistHero">
     <div class="absolute inset-0 bg-gray-200 skeleton-hero animate-pulse"></div>
-    <!-- Hero Image (loaded via JS) -->
-    <img id="heroImage" src="" alt="" class="absolute inset-0 w-full h-full object-cover object-[center_30%] hidden">
-    <div class="absolute inset-0 bg-gradient-to-b from-black/20 to-black/70"></div>
-    <div class="relative z-10 flex flex-col justify-end h-full px-6 pb-20 mx-auto max-w-7xl hero-content-wrap">
-        <!-- Genre Tags -->
-        <div id="genreTags" class="flex flex-wrap gap-2 mb-4">
-            <span class="inline-block w-20 h-8 rounded-full bg-white/20 animate-pulse"></span>
-            <span class="inline-block w-24 h-8 rounded-full bg-white/20 animate-pulse"></span>
-        </div>
-        <!-- Artist Name -->
-        <div class="flex items-center gap-x-4">
-            <h1 id="artistName" class="text-[56px] font-extrabold text-white mb-4 leading-tight mobile:text-2xl">
-                <span class="inline-block rounded h-14 w-96 bg-white/20 animate-pulse"></span>
-            </h1>
-            <div id="verifiedBadge" class="hidden w-[34px] h-[34px] bg-emerald-500 rounded-full items-center justify-center cursor-help shadow-md ring-2 ring-emerald-400/40" title="Profil verificat" aria-label="Profil verificat">
-                <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                    <path d="M20 6L9 17l-5-5"/>
-                </svg>
+    <img id="heroImage" src="" alt="" class="ap-hero__img hidden">
+    <div class="ap-hero__shade"></div>
+    <div class="ap-wrap ap-hero__in hero-content-wrap">
+        <div class="ap-hero__name">
+            <h1 id="artistName"><span class="ap-hero__ph animate-pulse"></span></h1>
+            <div id="verifiedBadge" class="ap-verified hidden" title="Profil verificat" aria-label="Profil verificat">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Profile Section -->
-<div id="profile-section" class="px-6 mx-auto max-w-7xl">
-    <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 -mt-20 relative z-20">
-        <!-- Stats Card -->
-        <div class="flex flex-wrap items-center gap-8 bg-white shadow-lg rounded-2xl p-7">
-            <div id="statsContainer" class="flex flex-wrap items-center w-full gap-8">
-                <!-- Skeleton stats -->
-                <div class="text-center flex-1 min-w-[100px]">
-                    <div class="w-20 h-8 mx-auto mb-2 bg-gray-200 rounded animate-pulse"></div>
-                    <div class="w-24 h-4 mx-auto bg-gray-100 rounded animate-pulse"></div>
-                </div>
-                <div class="hidden w-px h-12 bg-gray-200 lg:block"></div>
-                <div class="text-center flex-1 min-w-[100px]">
-                    <div class="w-16 h-8 mx-auto mb-2 bg-gray-200 rounded animate-pulse"></div>
-                    <div class="w-20 h-4 mx-auto bg-gray-100 rounded animate-pulse"></div>
-                </div>
-                <div class="hidden w-px h-12 bg-gray-200 lg:block"></div>
-                <div class="text-center flex-1 min-w-[100px]">
-                    <div class="w-12 h-8 mx-auto mb-2 bg-gray-200 rounded animate-pulse"></div>
-                    <div class="w-16 h-4 mx-auto bg-gray-100 rounded animate-pulse"></div>
-                </div>
-                <div class="hidden w-px h-12 bg-gray-200 lg:block"></div>
-                <div class="text-center flex-1 min-w-[100px]">
-                    <div class="w-10 h-8 mx-auto mb-2 bg-gray-200 rounded animate-pulse"></div>
-                    <div class="h-4 mx-auto bg-gray-100 rounded w-14 animate-pulse"></div>
-                </div>
+<!-- Bara: statistici, urmărește, distribuie, rețele -->
+<div id="profile-section" class="ap-wrap ap-bar-wrap">
+    <div class="ap-bar">
+        <div class="ap-bar__top">
+            <div id="statsContainer" class="ap-stats">
+                <?php for ($i = 0; $i < 4; $i++): ?>
+                <div class="ap-stat"><div class="ap-stat__ph animate-pulse"></div></div>
+                <?php endfor; ?>
             </div>
-        </div>
-
-        <!-- Actions Card -->
-        <div class="p-6 bg-white shadow-lg rounded-2xl mobile:p-0 mobile:bg-transparent mobile:shadow-none mobile:rounded-none">
-            <div class="flex gap-3 mb-5">
-                <button id="follow-btn" onclick="ArtistPage.toggleFollow()" class="flex-1 flex items-center justify-center gap-2 px-5 py-3.5 bg-gradient-to-r from-primary to-primary-light rounded-xl text-white font-semibold transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/35"  aria-label="Urmărește artistul" aria-pressed="false">
-                    <svg id="follow-icon" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                    </svg>
+            <div class="ap-actions">
+                <button type="button" class="ap-btn-icon" aria-label="Distribuie">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </button>
+                <button id="follow-btn" type="button" onclick="ArtistPage.toggleFollow()" class="ap-follow" aria-label="Urmărește artistul" aria-pressed="false">
+                    <svg id="follow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                     <span id="follow-text">Urmărește</span>
                 </button>
-                <button class="flex items-center justify-center w-12 h-12 text-gray-500 transition-colors bg-gray-100 rounded-xl hover:bg-gray-200 hover:text-gray-900" aria-label="Distribuie">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="18" cy="5" r="3"/>
-                        <circle cx="6" cy="12" r="3"/>
-                        <circle cx="18" cy="19" r="3"/>
-                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
-                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-                    </svg>
-                </button>
-            </div>
-
-            <div id="claimCtaContainer" class="hidden mb-5"></div>
-            <div id="socialLinksContainer" class="flex flex-wrap gap-2.5">
-                <a href="#" id="socialFacebook" class="flex-1 flex items-center justify-center gap-1.5 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] transition-colors hidden" target="_blank">
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                </a>
-                <a href="#" id="socialInstagram" class="flex-1 flex items-center justify-center gap-1.5 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-gradient-to-r hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:text-white hover:border-transparent transition-colors hidden" target="_blank">
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-                </a>
-                <a href="#" id="socialYoutube" class="flex-1 flex items-center justify-center gap-1.5 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-[#FF0000] hover:text-white hover:border-[#FF0000] transition-colors hidden" target="_blank">
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                </a>
-                <a href="#" id="socialTiktok" class="flex-1 flex items-center justify-center gap-1.5 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-black hover:text-white hover:border-black transition-colors hidden" target="_blank">
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
-                </a>
-                <a href="#" id="socialSpotify" class="flex-1 flex items-center justify-center gap-1.5 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-500 text-[13px] font-medium hover:bg-[#1DB954] hover:text-white hover:border-[#1DB954] transition-colors hidden" target="_blank">
-                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
-                </a>
             </div>
         </div>
-    </div>
-
-    
-    <section class="mt-10">
-        <div class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
-            <div class="">
-                <!-- Upcoming Events Section -->
-                <section class="mb-10">
-                    <div class="flex items-center justify-between mb-5">
-                        <h2 id="upcomingEventsTitle" class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                            Evenimente viitoare
-                        </h2>
-                        <a href="#" id="viewAllEventsLink" class="flex items-center gap-1 text-sm font-semibold transition-all text-primary hover:gap-2">
-                            Vezi toate
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M5 12h14M12 5l7 7-7 7"/>
-                            </svg>
-                        </a>
-                    </div>
-
-                    <div id="eventsList" class="flex flex-col gap-4">
-                        <!-- Skeleton events -->
-                        <?php for ($i = 0; $i < 3; $i++): ?>
-                        <div class="flex flex-col overflow-hidden bg-white border border-gray-200 shadow-sm md:flex-row rounded-2xl">
-                            <div class="w-full md:w-[100px] h-16 md:h-auto bg-gray-200 animate-pulse"></div>
-                            <div class="flex-1 p-5">
-                                <div class="w-3/4 h-5 mb-3 bg-gray-200 rounded animate-pulse"></div>
-                                <div class="w-1/2 h-4 bg-gray-100 rounded animate-pulse"></div>
-                            </div>
-                            <div class="flex flex-col items-end justify-center gap-2 p-5">
-                                <div class="w-20 h-4 bg-gray-100 rounded animate-pulse"></div>
-                                <div class="h-10 bg-gray-200 rounded-lg w-28 animate-pulse"></div>
-                            </div>
-                        </div>
-                        <?php endfor; ?>
-                    </div>
-                    <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
-                    <?php if ($gcProfile = amb_gc_promo('profile', ['for' => 'artist', 'src' => 'artist'])): ?>
-                    <div class="mt-4"><?= $gcProfile ?></div>
-                    <?php endif; ?>
-                </section>
-                
-                <!-- About Card -->
-                <section class="mb-10" id="aboutSection">
-                    <div class="flex items-center mb-5">
-                        <h2 class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                            <svg class="w-6 h-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="10"/>
-                                <line x1="12" y1="16" x2="12" y2="12"/>
-                                <line x1="12" y1="8" x2="12.01" y2="8"/>
-                            </svg>
-                            Despre
-                        </h2>
-                    </div>
-                    <div id="aboutCard">
-                        <div class="w-full h-4 mb-4 bg-gray-200 rounded animate-pulse"></div>
-                        <div class="w-5/6 h-4 mb-4 bg-gray-200 rounded animate-pulse"></div>
-                        <div class="w-4/5 h-4 mb-4 bg-gray-200 rounded animate-pulse"></div>
-                        <div class="w-3/4 h-4 bg-gray-200 rounded animate-pulse"></div>
-                    </div>
-                </section>
+        <div class="ap-bar__bottom">
+            <div id="socialLinksContainer" class="ap-socials">
+                <span class="ap-socials__lbl">Pe rețele</span>
+                <a href="#" id="socialInstagram" class="ap-soc hidden" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg><span>Instagram</span></a>
+                <a href="#" id="socialFacebook" class="ap-soc hidden" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><span>Facebook</span></a>
+                <a href="#" id="socialYoutube" class="ap-soc hidden" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span>YouTube</span></a>
+                <a href="#" id="socialTiktok" class="ap-soc hidden" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span>TikTok</span></a>
+                <a href="#" id="socialSpotify" class="ap-soc hidden" target="_blank" rel="noopener" aria-label="Spotify"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg><span>Spotify</span></a>
+                <a href="#" id="socialWebsite" class="ap-soc hidden" target="_blank" rel="noopener" aria-label="Site oficial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span>Site oficial</span></a>
             </div>
-
-            <div class="sticky self-start top-24">
-                <!-- Quick Facts -->
-                <div id="factsCard" class="p-6 mb-10 bg-white border border-gray-200 shadow-sm rounded-2xl">
-                    <div class="space-y-3">
-                        <?php for ($i = 0; $i < 5; $i++): ?>
-                        <div class="flex justify-between py-3.5 border-b border-gray-100 last:border-0">
-                            <div class="w-20 h-4 bg-gray-200 rounded animate-pulse"></div>
-                            <div class="w-32 h-4 bg-gray-100 rounded animate-pulse"></div>
-                        </div>
-                        <?php endfor; ?>
-                    </div>
-                </div>
-                <!-- Booking Agency (hidden by default, shown if data exists) -->
-                <div id="bookingAgencyCard" class="hidden mt-10">
-                    <div class="flex items-center justify-between mb-5">
-                        <h2 class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                            Agenția de Booking
-                        </h2>
-                    </div>
-                    <div id="bookingAgencyContent" class="flex flex-col items-start">
-                        <!-- Content will be loaded dynamically -->
-                    </div>
-                </div>
-
-                <div id="bookingCtaContainer" class="hidden mt-10">
-                    <div class="flex items-center justify-between mb-5">
-                        <h2 class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                            </svg>
-                            Cere booking
-                        </h2>
-                    </div>
-
-                    <div class="p-6 border border-emerald-200 rounded-2xl bg-white shadow-sm">
-                        <p id="bookingDescriptionEl" class="hidden mb-4 text-sm leading-relaxed text-gray-700 whitespace-pre-line"></p>
-
-                        <div id="bookingEventTypesRow" class="hidden mb-4">
-                            <p class="mb-1.5 text-[10px] font-bold tracking-wider uppercase text-gray-500">Tipuri evenimente acceptate</p>
-                            <div id="bookingEventTypesList" class="flex flex-wrap gap-1.5"></div>
-                        </div>
-
-                        <dl id="bookingFactsList" class="space-y-1.5 text-xs mb-4"></dl>
-
-                        <div id="bookingConditionsRow" class="hidden mb-5 pt-3 border-t border-gray-100">
-                            <p class="mb-1.5 text-[10px] font-bold tracking-wider uppercase text-gray-500">Condiții oferite</p>
-                            <ul id="bookingConditionsList" class="space-y-1 text-xs text-gray-700"></ul>
-                        </div>
-
-                        <button id="bookingCtaBtn" type="button" class="flex items-center justify-center gap-2 w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold text-sm transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-500/30">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10H3M21 6H3M21 14H3M21 18H3"/><path d="M16 12l4 4-4 4"/></svg>
-                            <span>Trimite cerere de booking</span>
-                        </button>
-                        <p id="bookingCtaSubtitle" class="mt-2 text-xs text-center text-gray-500"></p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-</div>
-
-<div class="px-6 mx-auto max-w-7xl">
-    <!-- YouTube Videos Section -->
-    <section id="youtubeVideosSection" class="hidden mt-10">
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                <svg class="w-7 h-7 text-[#FF0000]" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                </svg>
-                Videoclipuri
-            </h2>
-        </div>
-
-        <div id="youtubeVideosGrid">
-            <!-- Videos will be loaded dynamically -->
-        </div>
-    </section>
-
-    <!-- Video Modal -->
-    <div id="videoModal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/90 backdrop-blur-sm" onclick="ArtistPage.closeVideoModal(event)">
-        <button onclick="ArtistPage.closeVideoModal()" class="absolute z-10 flex items-center justify-center w-10 h-10 text-white transition-colors rounded-full top-4 right-4 bg-white/10 hover:bg-white/20" aria-label="Închide videoul" name="closeVideoModal">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-        <div class="w-full max-w-5xl px-4 mx-auto" onclick="event.stopPropagation()">
-            <div class="relative overflow-hidden shadow-2xl aspect-video rounded-2xl">
-                <iframe id="videoModalIframe" class="w-full h-full" src="" title="Video" frameborder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowfullscreen></iframe>
-            </div>
-            <p id="videoModalTitle" class="mt-4 text-lg font-semibold text-center text-white"></p>
+            <div id="claimCtaContainer" class="ap-claim hidden"></div>
         </div>
     </div>
 </div>
 
-<div class="px-6 mx-auto max-w-7xl">
-    <!-- Gallery Section -->
-    <section class="hidden mt-10">
-        <div class="flex items-center justify-between mb-5">
-            <h2 class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                <svg class="w-6 h-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                Galerie
-            </h2>
+<div id="apMain" class="ap-wrap ap-main">
+    <div class="ap-col">
+        <!-- Evenimente: turnee, filtre, rânduri cu afiș vertical -->
+        <section id="concerte" class="ap-o1" data-section="events">
+            <div class="ap-head">
+                <h2 id="upcomingEventsTitle" class="ap-h2">Evenimente viitoare</h2>
+                <a href="#" id="viewAllEventsLink" class="ap-link">Vezi toate</a>
+            </div>
+            <div id="eventGroupings"></div>
+            <div id="eventFilters" class="ap-filters hidden" role="tablist" aria-label="Filtrează evenimentele"></div>
+            <div id="eventsList" class="ap-events">
+                <?php for ($i = 0; $i < 3; $i++): ?>
+                <div class="ap-ev__ph animate-pulse"></div>
+                <?php endfor; ?>
+            </div>
+            <button type="button" id="eventsMoreBtn" class="ap-more hidden"></button>
+            <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+            <?php if ($gcArtist = amb_gc_promo('artist_feature', ['src' => 'artist', 'name' => $artistName !== 'artistului' ? $artistName : ''])): ?>
+            <div class="ap-gift-slot"><?= $gcArtist ?></div>
+            <?php endif; ?>
+        </section>
+
+        <!-- Despre -->
+        <section id="aboutSection" class="ap-o3">
+            <div class="ap-head">
+                <h2 id="aboutTitle" class="ap-h2">Despre</h2>
+                <div id="aboutTabsSlot"></div>
+            </div>
+            <div id="aboutCard">
+                <div class="ap-about-text">
+                    <div class="ap-fact__ph animate-pulse"></div>
+                    <div class="ap-fact__ph animate-pulse"></div>
+                    <div class="ap-fact__ph animate-pulse" style="width:70%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Videoclipuri -->
+        <section id="youtubeVideosSection" class="ap-o7 hidden">
+            <div class="ap-head">
+                <h2 class="ap-h2">Videoclipuri <span id="youtubeVideosCount" class="ap-count"></span></h2>
+                <a href="#" id="youtubeChannelLink" class="ap-link hidden" target="_blank" rel="noopener">Canalul YouTube</a>
+            </div>
+            <div id="youtubeVideosGrid"></div>
+        </section>
+
+        <!-- Galerie (ascunsă, ca până acum) -->
+        <section class="hidden">
+            <div id="galleryGrid"></div>
+        </section>
+
+        <!-- În presă: câte 6 articole, apoi „Vezi mai multe” -->
+        <section id="articlesSection" class="ap-o8 hidden">
+            <div class="ap-head">
+                <h2 class="ap-h2">În presă</h2>
+                <span id="articlesTotal" class="ap-count" style="font-size:14px"></span>
+            </div>
+            <div id="articlesGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ap-press-grid"></div>
+            <button type="button" id="articlesMoreBtn" class="ap-press-more hidden" onclick="ArtistPage.loadArticles(ArtistPage.articlesPage + 1)">Vezi mai multe articole</button>
+        </section>
+    </div>
+
+    <aside class="ap-aside">
+        <!-- Pe scurt: genurile stau aici, nu în hero -->
+        <div id="factsCard" class="ap-card ap-o4">
+            <h2 class="ap-card__title">Pe scurt</h2>
+            <div id="genreTags" class="ap-pills"></div>
+            <dl id="factsList" class="ap-facts">
+                <?php for ($i = 0; $i < 4; $i++): ?>
+                <div class="ap-fact__ph animate-pulse"></div>
+                <?php endfor; ?>
+            </dl>
         </div>
 
-        <div id="galleryGrid" class="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <!-- First item spans 2x2 -->
-            <div class="col-span-2 row-span-2 bg-gray-200 aspect-square rounded-xl animate-pulse"></div>
-            <div class="bg-gray-200 aspect-square rounded-xl animate-pulse"></div>
-            <div class="bg-gray-200 aspect-square rounded-xl animate-pulse"></div>
-            <div class="bg-gray-200 aspect-square rounded-xl animate-pulse"></div>
-            <div class="bg-gray-200 aspect-square rounded-xl animate-pulse"></div>
-        </div>
-    </section>
-</div>
-<div class="px-6 mx-auto max-w-7xl mobile:p-4">
-    <!-- Spotify Section -->
-    <section id="spotifySection" class="mt-10">
-        <div class="grid items-center grid-cols-1 gap-10 p-8 bg-white lg:grid-cols-2 mobile:p-0">
-            <div class="mobile:text-center">
-                <h3 class="text-[22px] font-bold text-gray-900 mb-3 flex items-center gap-2.5 mobile:justify-center">
-                    <svg class="w-7 h-7 text-[#1DB954]" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
-                    </svg>
-                    Ascultă pe Spotify
-                </h3>
-                <p class="text-gray-500 text-[15px] leading-relaxed mb-5">Descoperă toate albumele, single-urile și colaborările. Peste <span id="spotifyListenersCount"></span> de ascultători lunari!</p>
-                <a href="#" target="_blank" class="inline-flex items-center gap-2 px-7 py-3.5 bg-[#1DB954] rounded-full text-white font-semibold text-sm hover:bg-[#1ed760] hover:scale-[1.02] transition-all">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
-                    </svg>
-                    Deschide în Spotify
-                </a>
-            </div>
-            <div class="bg-gray-50 rounded-xl h-[200px] mobile:h-[400px] flex items-center justify-center text-gray-400 text-sm">
-                <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Spotify Player Embed
-            </div>
-        </div>
-    </section>
-</div>
-<div class="px-6 mx-auto max-w-7xl mobile:px-4">
-    <!-- Press Section: media-partner articles, filled by ArtistPage.loadArticles() -->
-    <section id="articlesSection" class="hidden mt-10">
-        <div class="flex items-center justify-between mb-5">
-            <h2 class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                <svg class="w-6 h-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>
-                În presă
-            </h2>
-        </div>
-        <div id="articlesGrid" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"></div>
-        <div class="mt-8 text-center">
-            <button type="button" id="articlesMoreBtn" class="hidden px-6 py-2.5 text-sm font-semibold text-gray-900 bg-white border border-gray-200 rounded-full hover:border-primary hover:text-primary transition-all" onclick="ArtistPage.loadArticles(ArtistPage.articlesPage + 1)">
-                Vezi mai multe articole
-            </button>
-        </div>
-    </section>
-</div>
-<div class="px-6 mx-auto max-w-7xl">
-    <!-- Similar Artists Section -->
-    <section class="mt-10 mb-16">
-        <div class="flex items-center justify-between mb-5">
-            <h2 class="text-[22px] font-bold text-gray-900 flex items-center gap-2.5">
-                <svg class="w-6 h-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                Artiști similari
-            </h2>
+        <!-- Agenția de booking (apare doar cu date) -->
+        <div id="bookingAgencyCard" class="ap-card ap-o5 hidden">
+            <div class="ap-card__kicker">Agenția de booking</div>
+            <div id="bookingAgencyContent"></div>
         </div>
 
-        <div id="similarArtists" class="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 mobile:grid-cols-3">
-            <!-- Skeleton artists -->
+        <!-- Cere booking (apare doar cu listare activă) -->
+        <div id="bookingCtaContainer" class="ap-card ap-o6 hidden">
+            <div class="ap-card__kicker">Booking</div>
+            <h2 class="ap-agency__name">Cere booking</h2>
+            <p id="bookingDescriptionEl" class="hidden mb-4 text-sm leading-relaxed text-gray-700 whitespace-pre-line"></p>
+            <div id="bookingEventTypesRow" class="hidden mb-4">
+                <p class="mb-1.5 text-[10px] font-bold tracking-wider uppercase text-gray-500">Tipuri evenimente acceptate</p>
+                <div id="bookingEventTypesList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <dl id="bookingFactsList" class="space-y-1.5 text-xs mb-4"></dl>
+            <div id="bookingConditionsRow" class="hidden mb-5 pt-3 border-t border-gray-100">
+                <p class="mb-1.5 text-[10px] font-bold tracking-wider uppercase text-gray-500">Condiții oferite</p>
+                <ul id="bookingConditionsList" class="space-y-1 text-xs text-gray-700"></ul>
+            </div>
+            <button id="bookingCtaBtn" type="button" class="ap-booking-btn">Trimite cerere de booking</button>
+            <p id="bookingCtaSubtitle" class="mt-2 text-xs text-center text-gray-500"></p>
+        </div>
+
+        <!-- Spotify -->
+        <section id="spotifySection" class="ap-spotify ap-o9">
+            <h3><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Ascultă pe Spotify</h3>
+            <p>Descoperă toate albumele, single-urile și colaborările.</p>
+            <span id="spotifyListenersCount" class="hidden"></span>
+            <div class="bg-gray-50 rounded-xl ap-spotify__embed"></div>
+            <a href="#" target="_blank" rel="noopener" class="ap-spotify__btn">Deschide în Spotify</a>
+        </section>
+
+        <!-- Următoarele concerte: rămâne sus la scroll (doar desktop) -->
+        <div id="nextConcertsCard" class="ap-next hidden"></div>
+    </aside>
+</div>
+
+<!-- Artiști similari: bandă separată de pagina artistului -->
+<section id="apSimilar" class="ap-similar">
+    <div class="ap-wrap ap-similar__in">
+        <div id="similarKicker" class="ap-similar__kick">Artiști asemănători</div>
+        <h2>Artiști similari</h2>
+        <div id="similarArtists" class="ap-similar__grid">
             <?php for ($i = 0; $i < 6; $i++): ?>
-            <div class="text-center">
-                <div class="w-full aspect-square rounded-full bg-gray-200 animate-pulse mb-3 border-[3px] border-gray-200"></div>
-                <div class="w-20 h-4 mx-auto mb-1 bg-gray-200 rounded animate-pulse"></div>
-                <div class="w-16 h-3 mx-auto bg-gray-100 rounded animate-pulse"></div>
-            </div>
+            <div class="ap-sim"><span class="ap-sim__img animate-pulse"></span></div>
             <?php endfor; ?>
         </div>
-    </section>
+    </div>
+</section>
+
+<!-- Video modal -->
+<div id="videoModal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/90 backdrop-blur-sm" onclick="ArtistPage.closeVideoModal(event)">
+    <button onclick="ArtistPage.closeVideoModal()" class="absolute z-10 flex items-center justify-center w-10 h-10 text-white transition-colors rounded-full top-4 right-4 bg-white/10 hover:bg-white/20" aria-label="Închide videoul" name="closeVideoModal">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+    <div class="w-full max-w-5xl px-4 mx-auto" onclick="event.stopPropagation()">
+        <div class="relative overflow-hidden shadow-2xl aspect-video rounded-2xl">
+            <iframe id="videoModalIframe" class="w-full h-full" src="" title="Video" frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+        </div>
+        <p id="videoModalTitle" class="mt-4 text-lg font-semibold text-center text-white"></p>
+    </div>
+</div>
+
+<!-- Bara fixă de jos pe telefon: următorul concert -->
+<a id="apBuyBar" class="ap-buybar" href="#" aria-hidden="true" tabindex="-1"></a>
 </div>
 
 <div id="bookingRequestModal" class="fixed inset-0 z-[9998] hidden items-center justify-center px-4 py-6 bg-black/60 backdrop-blur-sm overflow-y-auto">
