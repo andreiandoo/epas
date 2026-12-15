@@ -40,7 +40,7 @@ class EventsClearCopiedThankYou extends Command
             ->when($this->option('client'), fn ($q, $c) => $q->where('marketplace_client_id', (int) $c))
             ->orderBy('id')
             ->get(['id', 'marketplace_client_id', 'marketplace_organizer_id', 'title', 'thank_you_message',
-                'start_date', 'range_end_date', 'multi_slots']);
+                'event_date', 'range_end_date', 'multi_slots']);
 
         $groups = [];
         foreach ($rows as $row) {
@@ -134,7 +134,7 @@ class EventsClearCopiedThankYou extends Command
     /** Ultima zi a evenimentului (Y-m-d) sau null dacă nu are dată. */
     private function lastDate(object $e): ?string
     {
-        $dates = array_filter([$e->start_date, $e->range_end_date]);
+        $dates = array_filter([$e->event_date, $e->range_end_date]);
         $slots = json_decode((string) $e->multi_slots, true);
         if (is_array($slots)) {
             foreach ($slots as $s) {
