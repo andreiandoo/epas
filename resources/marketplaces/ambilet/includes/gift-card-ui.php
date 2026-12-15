@@ -289,7 +289,7 @@ if (!function_exists('amb_gc_tier')) {
                 // bannerul mare de pe pagina de artist; stilul e în assets/css/artist-page.css
                 $name = trim((string) ($o['name'] ?? ''));
                 $title = $name !== '' ? 'Știi pe cineva care ar vrea să vadă un spectacol ' . $name . '?' : 'Știi pe cineva care ar vrea să vadă un spectacol?';
-                $titleM = $name !== '' ? 'Dăruiește un concert ' . $name : 'Dăruiește un concert';
+                $titleM = $name !== '' ? 'Dăruiește un spectacol ' . $name : 'Dăruiește un spectacol';
 
                 return $css . '<a class="ap-gift" href="' . $url . '">'
                     . '<span class="ap-gift__c1" aria-hidden="true"></span><span class="ap-gift__c2" aria-hidden="true"></span>'
