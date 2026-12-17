@@ -312,4 +312,46 @@ class SaniusCyclesFlowTest extends TestCase
         $this->assertSame('active', $rental->status);
         $this->assertTrue($c->tabSummary($tab->fresh())['contract']['signed']);
     }
+
+    public function test_purge_removes_only_test_data(): void
+    {
+        $this->at('2026-11-18 10:00');
+        $c = $this->circuit();
+
+        $live = $this->tab($c, '261118095012341');
+        $c->recordPrepaid($live, $c->prepayQuote(1, 1), null, 'cash', false, null);
+        $liveRental = $c->startRental($live, $this->sled(1), null);
+        $this->tows($liveRental, 1);
+
+        $test = $this->tab($c, '261118095099991');
+        $c->recordPrepaid($test, $c->prepayQuote(1, 1), null, 'cash', true, null);
+        $testRental = $c->startRental($test, $this->sled(2), null);
+        $this->tows($testRental, 2);
+
+        // a doua cont devine „de test”, cu tot ce tine de el
+        DB::table('sanius_tabs')->where('id', $test->id)->update(['is_test' => true]);
+        DB::table('sanius_rentals')->where('id', $testRental->id)->update(['is_test' => true]);
+        DB::table('sanius_sleds')->where('id', $testRental->sled_id)->update(['is_test' => true]);
+        DB::table('sanius_prepaids')->where('tab_id', $test->id)->update(['is_test' => true]);
+        $testShift = SaniusTow::where('rental_id', $testRental->id)->value('shift_id');
+        DB::table('sanius_tow_shifts')->where('id', $testShift)->update(['is_test' => true]);
+        DB::table('sanius_tows')->where('shift_id', $testShift)->update(['is_test' => true]);
+
+        $this->artisan('sanius:purge-test', ['event' => self::EVENT_ID])->assertSuccessful();
+        $this->assertSame(1, SaniusTab::where('id', $test->id)->count(), 'fara --force nu se sterge nimic');
+
+        $this->artisan('sanius:purge-test', ['event' => self::EVENT_ID, '--force' => true])->assertSuccessful();
+
+        $this->assertSame(0, SaniusTab::where('id', $test->id)->count());
+        $this->assertSame(0, SaniusRental::where('id', $testRental->id)->count());
+        $this->assertSame(0, SaniusSled::where('id', $testRental->sled_id)->count());
+        $this->assertSame(0, SaniusTowShift::where('id', $testShift)->count());
+        $this->assertSame(0, DB::table('sanius_tab_tickets')->where('tab_id', $test->id)->count());
+        $this->assertSame(0, DB::table('sanius_prepaids')->where('tab_id', $test->id)->count());
+
+        $this->assertSame(1, SaniusTab::where('id', $live->id)->count());
+        $this->assertSame(1, SaniusRental::where('id', $liveRental->id)->count());
+        $this->assertSame(1, SaniusTow::where('rental_id', $liveRental->id)->count());
+        $this->assertSame(1, DB::table('sanius_prepaids')->where('tab_id', $live->id)->count());
+    }
 }
