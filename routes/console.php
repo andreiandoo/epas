@@ -102,6 +102,7 @@ Schedule::command('tickets:cancel-test-orders')
 // Expire pending orders that have passed their expires_at time (every 2 minutes)
 Schedule::command('orders:expire-pending')
     ->everyTwoMinutes()
+    ->withoutOverlapping()
     ->timezone('Europe/Bucharest');
 
 // Marketplace loyalty points: credit the points of orders whose activity has taken place, birthday bonuses, expiry.
@@ -156,13 +157,7 @@ Schedule::command('events:bust-full-cache')
     ->everyMinute()
     ->withoutOverlapping();
 
-// Release expired seat holds (every minute)
-Schedule::command('seating:release-expired-holds')
-    ->everyMinute()
-    ->withoutOverlapping()
-    ->onSuccess(function () {
-        // Silent success - only log if seats were released (handled in command)
-    });
+// seating:release-expired-holds is scheduled once, in the Seating Module section below.
 
 // Release expired activity slot holds (every minute)
 // Frees pending_payment activity bookings whose held_until has passed so
@@ -928,17 +923,8 @@ Schedule::command('seating:release-expired-holds')
         \Log::error('Failed to release expired seat holds');
     });
 
-// Cleanup expired pending marketplace orders (every 5 minutes)
-// Releases held seats, cancels pending tickets, restores quota, marks orders as expired
-Schedule::command('marketplace:cleanup-expired-orders')
-    ->everyFiveMinutes()
-    ->withoutOverlapping()
-    ->onSuccess(function () {
-        \Log::debug('Expired marketplace orders cleaned up');
-    })
-    ->onFailure(function () {
-        \Log::error('Failed to clean up expired marketplace orders');
-    });
+// marketplace:cleanup-expired-orders already runs every 2 minutes (scheduled above); a second 5-minute entry
+// only repeated the same pass.
 
 // Deactivate expired event featuring service orders (daily at midnight)
 Schedule::command('marketplace:deactivate-expired-featuring')

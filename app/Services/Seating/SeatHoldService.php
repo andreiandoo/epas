@@ -306,34 +306,40 @@ class SeatHoldService
     {
         $released = 0;
 
-        $expiredHolds = SeatHold::where('expires_at', '<', now())->get();
-
-        foreach ($expiredHolds as $hold) {
-            DB::transaction(function () use ($hold, &$released) {
-                $updated = EventSeat::where('event_seating_id', $hold->event_seating_id)
-                    ->where('seat_uid', $hold->seat_uid)
-                    ->where('status', 'held')
-                    ->update([
-                        'status' => 'available',
-                        'version' => DB::raw('version + 1'),
-                        'last_change_at' => now(),
-                    ]);
-
-                if ($updated > 0) {
-                    $released++;
-
-                    Log::info("SeatHold: Released expired hold", [
-                        'event_seating_id' => $hold->event_seating_id,
-                        'seat_uid' => $hold->seat_uid,
-                        'expired_at' => $hold->expires_at,
-                    ]);
-                }
-
-                $hold->delete();
-            });
-        }
+        // In chunks: after an outage the backlog can be large, and it should not be loaded in one go.
+        SeatHold::where('expires_at', '<', now())->chunkById(500, function ($holds) use (&$released) {
+            foreach ($holds as $hold) {
+                $this->releaseOneExpiredHold($hold, $released);
+            }
+        });
 
         return $released;
+    }
+
+    private function releaseOneExpiredHold(SeatHold $hold, int &$released): void
+    {
+        DB::transaction(function () use ($hold, &$released) {
+            $updated = EventSeat::where('event_seating_id', $hold->event_seating_id)
+                ->where('seat_uid', $hold->seat_uid)
+                ->where('status', 'held')
+                ->update([
+                    'status' => 'available',
+                    'version' => DB::raw('version + 1'),
+                    'last_change_at' => now(),
+                ]);
+
+            if ($updated > 0) {
+                $released++;
+
+                Log::info("SeatHold: Released expired hold", [
+                    'event_seating_id' => $hold->event_seating_id,
+                    'seat_uid' => $hold->seat_uid,
+                    'expired_at' => $hold->expires_at,
+                ]);
+            }
+
+            $hold->delete();
+        });
     }
 
     /**

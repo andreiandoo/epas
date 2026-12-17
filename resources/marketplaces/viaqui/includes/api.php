@@ -73,6 +73,19 @@ function api_breaker_open(): bool
     return is_file($f) && (int) @filemtime($f) > time() - API_BREAKER_SECONDS;
 }
 
+/**
+ * Only "core cannot be reached" opens the breaker: DNS failure, connection refused, or a timeout before the
+ * connection was made. A read that was merely slow fails on its own and leaves the rest of the site alone.
+ */
+function api_is_unreachable($ch): bool
+{
+    $errno = curl_errno($ch);
+    if ($errno === CURLE_COULDNT_RESOLVE_HOST || $errno === CURLE_COULDNT_CONNECT) {
+        return true;
+    }
+    return $errno === CURLE_OPERATION_TIMEDOUT && (float) curl_getinfo($ch, CURLINFO_CONNECT_TIME) == 0.0;
+}
+
 function api_breaker_trip(): void
 {
     $dir = dirname(api_breaker_file());
@@ -113,10 +126,10 @@ function api_request(string $method, string $url, ?array $data = null): array
     curl_setopt_array($ch, [
         CURLOPT_URL => $url,
         CURLOPT_RETURNTRANSFER => true,
-        // Tight connect — same reasoning as nav-cache.php; the page
-        // render must not hang waiting for an unreachable upstream.
-        CURLOPT_CONNECTTIMEOUT => 3,
-        CURLOPT_TIMEOUT => 10,
+        // core is on the same machine (127.0.0.1 via /etc/hosts): a read that is not back in 5 s means core is
+        // overloaded, and waiting longer only keeps this FPM worker busy. Writes keep the longer budget.
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_TIMEOUT => $method === 'GET' ? 5 : 10,
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_FOLLOWLOCATION => true,
@@ -132,12 +145,15 @@ function api_request(string $method, string $url, ?array $data = null): array
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
+    $unreachable = $error && api_is_unreachable($ch);
     curl_close($ch);
 
     // Handle cURL errors
     if ($error) {
         error_log("API Request Error: {$error} for URL: {$url}");
-        api_breaker_trip();
+        if ($unreachable) {
+            api_breaker_trip();
+        }
         api_note_failure(0, $url);
         return [
             'success' => false,
@@ -194,6 +210,17 @@ function api_request(string $method, string $url, ?array $data = null): array
  * @return mixed Cached or fresh data
  */
 function api_cached(string $key, callable $callback, int $ttl = 300)
+{
+    // Same key twice in one render: answer from memory. This also stops a failed fetch (which is not written to disk)
+    // from being tried again by the next include on the same page.
+    static $memo = [];
+    if (array_key_exists($key, $memo)) {
+        return $memo[$key];
+    }
+    return $memo[$key] = api_cached_load($key, $callback, $ttl);
+}
+
+function api_cached_load(string $key, callable $callback, int $ttl)
 {
     $cacheDir = sys_get_temp_dir() . '/viaqui_cache';
     $cacheFile = $cacheDir . '/' . md5($key) . '.json';
@@ -380,8 +407,8 @@ function api_cached_many(array $jobs): array
         curl_setopt_array($ch, [
             CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT => 10,
+            CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_TIMEOUT => 5,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_FOLLOWLOCATION => true,
@@ -405,13 +432,17 @@ function api_cached_many(array $jobs): array
         $response = curl_multi_getcontent($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error    = curl_error($ch);
+        // curl_errno() is not set for a multi handle; no connect time at all means core was never reached
+        $unreachable = (float) curl_getinfo($ch, CURLINFO_CONNECT_TIME) == 0.0;
         curl_multi_remove_handle($mh, $ch);
         curl_close($ch);
 
         // curl_error() is often empty for a multi handle; HTTP code 0 means nothing came back at all
         if ($error || (int) $httpCode === 0) {
             error_log("API Multi Error: " . ($error ?: 'no response') . " for {$job['endpoint']}");
-            api_breaker_trip();
+            if ($unreachable) {
+                api_breaker_trip();
+            }
             if (isset($old[$rk])) {
                 $results[$rk] = $old[$rk];
                 continue;
