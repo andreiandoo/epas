@@ -11,6 +11,7 @@ class ResizeStorageImages extends Command
                             {--max=1920 : Maximum width or height in pixels}
                             {--quality=85 : JPEG/WebP output quality (1-100)}
                             {--path= : Specific subdirectory to scan (e.g. events/hero)}
+                            {--min-kb=0 : Only touch files at least this big (KB)}
                             {--dry-run : Show what would be done without making changes}';
 
     protected $description = 'Downscale oversized images in storage/app/public to a max dimension (preserves aspect ratio)';
@@ -21,6 +22,8 @@ class ResizeStorageImages extends Command
         $quality = (int) $this->option('quality');
         $subPath = $this->option('path');
         $dryRun = $this->option('dry-run');
+        $minBytes = max(0, (int) $this->option('min-kb')) * 1024;
+        $candidateBytes = 0;
 
         $disk = Storage::disk('public');
         $basePath = $subPath ?: '';
@@ -69,6 +72,13 @@ class ResizeStorageImages extends Command
         foreach ($files as $file) {
             try {
                 $fullPath = $disk->path($file);
+
+                if ($minBytes > 0 && filesize($fullPath) < $minBytes) {
+                    $skipped++;
+                    $bar->advance();
+                    continue;
+                }
+
                 $size = @getimagesize($fullPath);
 
                 if (!$size) {
@@ -88,6 +98,7 @@ class ResizeStorageImages extends Command
 
                 if ($dryRun) {
                     $fileSize = filesize($fullPath);
+                    $candidateBytes += $fileSize;
                     $this->newLine();
                     $this->line("  Would resize: {$file} ({$width}x{$height} → max {$maxDim}px, " . $this->humanSize($fileSize) . ")");
                     $resized++;
@@ -110,6 +121,13 @@ class ResizeStorageImages extends Command
                     $failed++;
                     $bar->advance();
                     continue;
+                }
+
+                // GD drops EXIF, so bake the orientation into the pixels first
+                if (in_array($ext, ['jpg', 'jpeg'])) {
+                    $image = $this->applyExifOrientation($image, $fullPath);
+                    $width = imagesx($image);
+                    $height = imagesy($image);
                 }
 
                 // Calculate new dimensions preserving aspect ratio
@@ -136,14 +154,28 @@ class ResizeStorageImages extends Command
                 imagecopyresampled($resizedImg, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
                 imagedestroy($image);
 
-                // Save back to same file
+                // Encode to a temp file first; the original is only replaced
+                // when the new one is a valid image and actually smaller.
+                $tmp = tempnam(sys_get_temp_dir(), 'rsz');
                 $result = match ($ext) {
-                    'jpg', 'jpeg' => imagejpeg($resizedImg, $fullPath, $quality),
-                    'png' => imagepng($resizedImg, $fullPath, (int) ((100 - $quality) / 10)),
-                    'webp' => imagewebp($resizedImg, $fullPath, $quality),
+                    'jpg', 'jpeg' => imagejpeg($resizedImg, $tmp, $quality),
+                    'png' => imagepng($resizedImg, $tmp, 9),
+                    'webp' => imagewebp($resizedImg, $tmp, $quality),
                     default => false,
                 };
                 imagedestroy($resizedImg);
+
+                clearstatcache(true, $tmp);
+                if ($result && @getimagesize($tmp) && filesize($tmp) >= $originalFileSize) {
+                    @unlink($tmp);
+                    $skipped++;
+                    $bar->advance();
+                    continue;
+                }
+
+                // copy() over the existing file keeps its owner and permissions
+                $result = $result && @getimagesize($tmp) && copy($tmp, $fullPath);
+                @unlink($tmp);
 
                 if ($result) {
                     clearstatcache(true, $fullPath);
@@ -187,7 +219,10 @@ class ResizeStorageImages extends Command
         $this->newLine(2);
 
         $this->info("Results:");
-        $this->line("  Resized: {$resized}");
+        $this->line(($dryRun ? '  Would resize: ' : '  Resized: ') . $resized);
+        if ($dryRun) {
+            $this->line("  Current size of those files: {$this->humanSize($candidateBytes)}");
+        }
         $this->line("  Skipped (already within {$maxDim}px): {$skipped}");
         if ($failed > 0) {
             $this->warn("  Failed: {$failed}");
@@ -195,6 +230,33 @@ class ResizeStorageImages extends Command
         $this->line("  Space saved: {$this->humanSize($savedBytes)}");
 
         return 0;
+    }
+
+    private function applyExifOrientation(\GdImage $image, string $path): \GdImage
+    {
+        if (!function_exists('exif_read_data')) {
+            return $image;
+        }
+
+        $exif = @exif_read_data($path);
+        $angle = match ((int) ($exif['Orientation'] ?? 1)) {
+            3 => 180,
+            6 => 270,
+            8 => 90,
+            default => 0,
+        };
+
+        if ($angle === 0) {
+            return $image;
+        }
+
+        $rotated = imagerotate($image, $angle, 0);
+        if (!$rotated) {
+            return $image;
+        }
+        imagedestroy($image);
+
+        return $rotated;
     }
 
     private function humanSize(int $bytes): string
