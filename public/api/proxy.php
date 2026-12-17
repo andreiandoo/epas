@@ -90,7 +90,24 @@ class ApiCache {
 
         // Very short cache (2 minutes) - search results
         'search' => 120,
+
+        // viaqui catalogue (activities, attractions, places). Exact keys are checked before prefixes, so the
+        // availability calls below stay live even though 'activity' would match them by prefix.
+        'activities' => 120,
+        'activity' => 120,
+        'activity.slots' => 0,
+        'activity.available-dates' => 0,
+        'attractions' => 300,
+        'attraction' => 300,
+        'tour.show' => 300,
+        'locations.cities' => 1800,
+        'locations.city' => 600,
+        'locations.region' => 600,
+        'tracking.organizer-scripts' => 300,
     ];
+
+    /** Longest an expired copy may stand in for core when core does not answer. */
+    const STALE_FALLBACK_SECONDS = 86400;
 
     public static function init() {
         self::$cacheDir = dirname(__DIR__) . '/cache/api';
@@ -141,8 +158,11 @@ class ApiCache {
         // Mark as stale so caller knows to refresh in background
         if ($age > $ttl) {
             if ($age > $ttl * 10) {
-                @unlink($cacheFile);
-                return null; // Too stale, delete
+                // Too old to serve as is; kept on disk for a day as the fallback for when core does not answer.
+                if ($age > self::STALE_FALLBACK_SECONDS) {
+                    @unlink($cacheFile);
+                }
+                return null;
             }
             // Serve stale â€” caller should refresh
         }
@@ -154,6 +174,46 @@ class ApiCache {
         if (!$cached || !isset($cached['response'])) return null;
 
         return $cached;
+    }
+
+    /** An expired copy (up to a day old), the answer when core is slow or down. */
+    public static function getStale($action, $params) {
+        if (!self::$enabled) return null;
+        $cacheFile = self::$cacheDir . '/' . self::getCacheKey($action, $params) . '.json';
+        if (!is_file($cacheFile) || time() - (int) @filemtime($cacheFile) > self::STALE_FALLBACK_SECONDS) return null;
+        $cached = json_decode((string) @file_get_contents($cacheFile), true);
+        return ($cached && isset($cached['response'])) ? $cached : null;
+    }
+
+    /**
+     * One request at a time refreshes an expired key; false means another request is already doing it.
+     * Returns the lock handle (or true when locking is not possible, so the caller simply goes ahead).
+     */
+    public static function tryLock($action, $params) {
+        if (!self::$enabled) return true;
+        $h = @fopen(self::$cacheDir . '/' . self::getCacheKey($action, $params) . '.lock', 'c');
+        if (!$h) return true;
+        if (!flock($h, LOCK_EX | LOCK_NB)) {
+            fclose($h);
+            return false;
+        }
+        return $h;
+    }
+
+    public static function unlock($h) {
+        if (is_resource($h)) {
+            flock($h, LOCK_UN);
+            fclose($h);
+        }
+    }
+
+    /** Answers from an expired copy and ends the request. */
+    public static function serveStale(array $cached) {
+        http_response_code($cached['statusCode'] ?? 200);
+        header('X-Cache: STALE');
+        header('Cache-Control: public, max-age=30');
+        echo $cached['response'];
+        exit;
     }
 
     public static function set($action, $params, $response, $statusCode) {
@@ -5384,6 +5444,34 @@ if ($useCache) {
     }
 }
 
+// Public reads (no account, any GET) give up fast and fall back to an older copy, so a slow core does not keep
+// viaqui's FPM workers waiting. Cart, checkout and account calls keep the longer budget below.
+$isPublicRead = $method === 'GET' && !$requiresAuth && empty($rawResponse) && $customTimeout === null;
+$staleCopy = null;
+$refreshLock = null;
+if ($useCache) {
+    $staleCopy = ApiCache::getStale($action, $_GET);
+    if ($staleCopy) {
+        // another request is already refreshing this key: answer with the old copy meanwhile
+        $refreshLock = ApiCache::tryLock($action, $_GET);
+        if ($refreshLock === false) {
+            ApiCache::serveStale($staleCopy);
+        }
+    }
+}
+// Same flag as includes/api.php: core could not be reached in the last 20 s, so reads do not wait for it again.
+$coreDownFlag = sys_get_temp_dir() . '/viaqui_cache/core_down.flag';
+if ($isPublicRead && is_file($coreDownFlag) && (int) @filemtime($coreDownFlag) > time() - 20) {
+    if ($staleCopy) {
+        ApiCache::serveStale($staleCopy);
+    }
+    http_response_code(503);
+    header('Retry-After: 20');
+    header('Cache-Control: no-store');
+    echo json_encode(['error' => 'Service temporarily unavailable']);
+    exit;
+}
+
 // TEMP DIAGNOSTIC for support ticket store: write the raw incoming
 // request shape + chosen branch to the marketplace error log so we
 // can see why upstream is responding with the listing payload instead
@@ -5555,13 +5643,10 @@ if ($customTimeout && $customTimeout > 25) {
 }
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT => $customTimeout ?? 15,
-    // Connect through Cloudflare path; bumped from 3 to 10 because CF
-    // TLS+TCP handshake occasionally pushes past the old budget.
-    // Direct-to-origin (CURLOPT_RESOLVE) was tried but blocked by the
-    // network path between the viaqui.com and core.tixello.com hosts
-    // â€” only the CF route works for this server-to-server hop.
-    CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_TIMEOUT => $isPublicRead ? 5 : ($customTimeout ?? 15),
+    // core.tixello.com now resolves to 127.0.0.1 on this server (/etc/hosts), so a public read connects locally
+    // and gets 2 s. Writes and account calls keep 10 s (it was raised from 3 when the hop went through Cloudflare).
+    CURLOPT_CONNECTTIMEOUT => $isPublicRead ? 2 : 10,
     CURLOPT_HTTPHEADER => $curlHeaders,
     CURLOPT_FOLLOWLOCATION => true,
     CURLOPT_SSL_VERIFYPEER => true,
@@ -5591,12 +5676,25 @@ if ($method === 'POST') {
 $response = curl_exec($ch);
 $statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $curlError = curl_error($ch);
+$curlErrno = curl_errno($ch);
+$neverConnected = $curlErrno === CURLE_COULDNT_RESOLVE_HOST || $curlErrno === CURLE_COULDNT_CONNECT
+    || ($curlErrno === CURLE_OPERATION_TIMEDOUT && (float) curl_getinfo($ch, CURLINFO_CONNECT_TIME) == 0.0);
 curl_close($ch);
 
 if ($response === false || $statusCode === 0) {
     error_log("[proxy.php] CURL ERROR: {$method} {$url} => {$curlError}");
     $response = false;
     $statusCode = 502;
+    if ($isPublicRead && $neverConnected) {
+        @mkdir(dirname($coreDownFlag), 0755, true);
+        @touch($coreDownFlag);
+    }
+}
+
+// core slow, down or overloaded: an older copy is better than an error page
+if ($staleCopy && ($response === false || $statusCode >= 500 || $statusCode === 429)) {
+    ApiCache::unlock($refreshLock);
+    ApiCache::serveStale($staleCopy);
 }
 
 // With a token core no longer accepts (expired, revoked), the same redirect lands on the login page. No PDF, CSV, ZIP
@@ -5618,6 +5716,7 @@ if ($useCache && $response !== false) {
     ApiCache::set($action, $_GET, $response, $statusCode);
     header('X-Cache: MISS');
 }
+ApiCache::unlock($refreshLock);
 
 http_response_code($statusCode);
 
