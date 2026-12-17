@@ -30,12 +30,23 @@ Route::pattern('locale', 'en|ro|de|fr|es');
 // Newsletter open + click tracking. Token is self-signed (HMAC over
 // APP_KEY) so no auth / no CSRF needed. Public edge; must be reachable
 // from any inbox / forwarded copy. See NewsletterTrackingController.
+// No session or cookies: every opened email would otherwise start a session (a row in the sessions table) and
+// get XSRF/session cookies it never uses.
+$newsletterStateless = [
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+    \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+    \Illuminate\Cookie\Middleware\EncryptCookies::class,
+];
 Route::get('/newsletter/click/{token}', [NewsletterTrackingController::class, 'click'])
     ->name('newsletter.click')
-    ->where('token', '[A-Za-z0-9._-]+');
+    ->where('token', '[A-Za-z0-9._-]+')
+    ->withoutMiddleware($newsletterStateless);
 Route::get('/newsletter/open/{token}.gif', [NewsletterTrackingController::class, 'open'])
     ->name('newsletter.open')
-    ->where('token', '[A-Za-z0-9._-]+');
+    ->where('token', '[A-Za-z0-9._-]+')
+    ->withoutMiddleware($newsletterStateless);
 
 // Define login route that redirects to Filament admin login
 Route::get('/login', function () {
