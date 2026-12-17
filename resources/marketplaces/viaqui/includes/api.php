@@ -74,6 +74,17 @@ function api_breaker_open(): bool
 }
 
 /**
+ * User-Agent for calls to core, so core's access log tells page renders apart from the proxy, and crawler visits
+ * (which miss every cache on a site this size) from people.
+ */
+function api_user_agent(): string
+{
+    $visitor = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $isBot = $visitor !== '' && preg_match('/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|semrush|ahrefs|mj12|petal|bytespider|gptbot|claude|perplexity|amazonbot|applebot|yandex|baidu/i', $visitor);
+    return 'viaqui.com Pages/1.0' . (PHP_SAPI === 'cli' ? ' (cli)' : ($isBot ? ' (bot)' : ''));
+}
+
+/**
  * Only "core cannot be reached" opens the breaker: DNS failure, connection refused, or a timeout before the
  * connection was made. A read that was merely slow fails on its own and leaves the rest of the site alone.
  */
@@ -133,6 +144,7 @@ function api_request(string $method, string $url, ?array $data = null): array
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_USERAGENT => api_user_agent(),
     ]);
 
     if ($method === 'POST') {
@@ -412,6 +424,7 @@ function api_cached_many(array $jobs): array
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_USERAGENT => api_user_agent(),
         ]);
         $handles[$rk] = $ch;
         curl_multi_add_handle($mh, $ch);

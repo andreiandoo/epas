@@ -67,6 +67,7 @@ function navCacheFetch(string $url, array $headers = [], int $timeout = 5) {
         // than block the homepage for tens of seconds.
         CURLOPT_CONNECTTIMEOUT => 3,
         CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_USERAGENT => function_exists('api_user_agent') ? api_user_agent() . ' nav' : 'viaqui.com Nav/1.0',
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_HTTPHEADER => $headers ?: $defaultHeaders,
     ]);
