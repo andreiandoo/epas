@@ -96,6 +96,28 @@ class Dashboard extends Page
     }
 
     /**
+     * Fresh for $ttl seconds; then, for up to 2 × $ttl more, every request gets the old value at once while a single
+     * request rebuilds it after its response is sent. With Cache::remember all the requests that arrived when a key
+     * expired rebuilt it at the same time.
+     */
+    private function cacheFlexible(string $key, int $ttl, \Closure $compute): mixed
+    {
+        return Cache::flexible($key, [$ttl, $ttl * 3], $compute, ['seconds' => 300]);
+    }
+
+    /**
+     * Cache::put that cacheFlexible() treats as fresh: flexible keeps the time a value was written in a second key,
+     * and without it the next page view would rebuild the value again in the request.
+     */
+    private function putFlexible(string $key, mixed $value, int $ttl): void
+    {
+        Cache::putMany([
+            $key => $value,
+            "illuminate:cache:flexible:created:{$key}" => Carbon::now()->getTimestamp(),
+        ], $ttl);
+    }
+
+    /**
      * A month-scoped dashboard value: from the snapshot table once the month is
      * closed (computed once, never again), otherwise from the cache.
      */
@@ -107,7 +129,7 @@ class Dashboard extends Page
             return \App\Models\MarketplaceDashboardSnapshot::remember($marketplaceId, $kind, $ym, $compute);
         }
 
-        return Cache::remember($cacheKey, $ttl, $compute);
+        return $this->cacheFlexible($cacheKey, $ttl, $compute);
     }
 
     /**
@@ -136,7 +158,7 @@ class Dashboard extends Page
         // The VAT of the current month is refreshed every minute, apart from the
         // month stats (up to 10 min old), so it follows today's sales.
         if ($month === Carbon::now('Europe/Bucharest')->format('Y-m')) {
-            $monthStats['vat'] = Cache::remember(
+            $monthStats['vat'] = $this->cacheFlexible(
                 "mp_dash_vat_v1_{$marketplaceId}_{$month}",
                 60,
                 fn () => $this->computeMonthVat($marketplaceId, Carbon::createFromFormat('!Y-m', $month, 'Europe/Bucharest'), (float) ($monthStats['total_commission'] ?? 0))
@@ -186,7 +208,7 @@ class Dashboard extends Page
         $isMarketplaceAdmin = in_array($marketplaceAdminUser?->role, ['super_admin', 'admin'], true);
 
         // Cache stats for 30 minutes (heavy queries on large tables)
-        $stats = Cache::remember("mp_dash_stats_v2_{$marketplaceId}", 1800, function () use ($marketplaceId) {
+        $stats = $this->cacheFlexible("mp_dash_stats_v2_{$marketplaceId}", 1800, function () use ($marketplaceId) {
             return $this->computeStats($marketplaceId);
         });
 
@@ -264,7 +286,7 @@ class Dashboard extends Page
             // v2 forecast input: the 3 previous months (closed, so cached long).
             $forecastHist = null;
             if ($chartMonthMode === 'current') {
-                $forecastHist = Cache::remember("mp_dash_fc_hist_{$marketplaceId}_{$monthRef}", 21600, function () use ($marketplaceId, $chartMonthDate) {
+                $forecastHist = $this->cacheFlexible("mp_dash_fc_hist_{$marketplaceId}_{$monthRef}", 21600, function () use ($marketplaceId, $chartMonthDate) {
                     $svc = app(\App\Services\Marketplace\SalesForecastService::class);
 
                     return [
@@ -277,7 +299,7 @@ class Dashboard extends Page
             // Cards under chart — uses cache window that varies per mode.
             $summaryKey = "mp_dash_chart_summary_v3_{$marketplaceId}_{$monthRef}_" . ($chartMonthMode === 'current' ? $nowRo->format('Y-m-d-H') : 'static');
             $summaryTtl = $chartMonthMode === 'current' ? 300 : 86400;
-            $chartSummary = Cache::remember(
+            $chartSummary = $this->cacheFlexible(
                 $summaryKey,
                 $summaryTtl,
                 fn () => $this->computeMonthChartSummary(
@@ -319,7 +341,7 @@ class Dashboard extends Page
             if ($chartMonthMode === 'current') {
                 $bandDay = max(1, $currentDayInView - 1);
                 $svc = app(\App\Services\Marketplace\SalesForecastService::class);
-                $band = Cache::remember(
+                $band = $this->cacheFlexible(
                     'mp_dash_fc_band_' . \App\Services\Marketplace\SalesForecastService::MODEL . "_{$marketplaceId}_{$bandDay}",
                     21600,
                     fn () => $svc->errorBand($marketplaceId, $bandDay)
@@ -348,7 +370,7 @@ class Dashboard extends Page
             // Snapshot-urile nopții: ce a prezis modelul atunci, nu recalculat azi.
             $forecastHistory = $chartMonthMode === 'future'
                 ? ['verify' => null, 'evolution' => null, 'backfilled_until' => null]
-                : Cache::remember(
+                : $this->cacheFlexible(
                     "mp_dash_forecast_hist_" . \App\Services\Marketplace\SalesForecastService::MODEL ."_{$marketplaceId}_{$monthRef}",
                     600,
                     fn () => $this->forecastHistory($marketplaceId, $monthRef, $chartDays)
@@ -375,17 +397,17 @@ class Dashboard extends Page
             $startDate = Carbon::now($tz)->subDays($days)->startOfDay()->utc();
             $endDate = Carbon::now($tz)->endOfDay()->utc();
 
-            $chartData = Cache::remember("mp_dash_chart_{$marketplaceId}_{$days}", 600, function () use ($marketplaceId, $startDate, $endDate, $days) {
+            $chartData = $this->cacheFlexible("mp_dash_chart_{$marketplaceId}_{$days}", 600, function () use ($marketplaceId, $startDate, $endDate, $days) {
                 return $this->getChartData($marketplaceId, $startDate, $endDate, $days);
             });
-            $ticketChartData = Cache::remember("mp_dash_tchart_{$marketplaceId}_{$days}", 600, function () use ($marketplaceId, $startDate, $endDate, $days) {
+            $ticketChartData = $this->cacheFlexible("mp_dash_tchart_{$marketplaceId}_{$days}", 600, function () use ($marketplaceId, $startDate, $endDate, $days) {
                 return $this->getTicketChartData($marketplaceId, $startDate, $endDate, $days);
             });
             $chartSummary = null;
         }
 
         // Pending review events (cached 2 min — lightweight query)
-        $pendingReviewEvents = Cache::remember("mp_dash_pending_{$marketplaceId}", 120, function () use ($marketplaceId) {
+        $pendingReviewEvents = $this->cacheFlexible("mp_dash_pending_{$marketplaceId}", 120, function () use ($marketplaceId) {
             return Event::where('marketplace_client_id', $marketplaceId)
                 ->where('is_published', false)
                 ->whereNotNull('submitted_at')
@@ -400,7 +422,7 @@ class Dashboard extends Page
         });
 
         // Events published in the last 7 days (cached 5 min)
-        $recentlyPublishedEvents = Cache::remember("mp_dash_recent_published_{$marketplaceId}", 300, function () use ($marketplaceId) {
+        $recentlyPublishedEvents = $this->cacheFlexible("mp_dash_recent_published_{$marketplaceId}", 300, function () use ($marketplaceId) {
             return $this->computeRecentlyPublishedEvents($marketplaceId);
         });
 
@@ -409,13 +431,13 @@ class Dashboard extends Page
         [$billingData, $monthStats] = $this->monthFigures($marketplaceId, $month);
 
         // Today stats (Romania timezone)
-        $todayStats = Cache::remember("mp_dash_today_v2_{$marketplaceId}", 30, function () use ($marketplaceId) {
+        $todayStats = $this->cacheFlexible("mp_dash_today_v2_{$marketplaceId}", 30, function () use ($marketplaceId) {
             return $this->computeTodayStats($marketplaceId);
         });
 
         // Pending support tickets — visible to ALL marketplace admins, not
         // just super-admins. Cache for 60s to keep the dashboard snappy.
-        $pendingSupportTickets = Cache::remember(
+        $pendingSupportTickets = $this->cacheFlexible(
             "mp_dash_support_pending_{$marketplaceId}",
             60,
             fn () => SupportTicket::query()
@@ -426,7 +448,7 @@ class Dashboard extends Page
                 ->limit(10)
                 ->get()
         );
-        $pendingSupportTicketsCount = Cache::remember(
+        $pendingSupportTicketsCount = $this->cacheFlexible(
             "mp_dash_support_pending_count_{$marketplaceId}",
             60,
             fn () => SupportTicket::query()
@@ -438,7 +460,7 @@ class Dashboard extends Page
         // Pending artist accounts — status='pending' shows as "În review"
         // in the ArtistAccountResource UI. Same visibility rules / cache
         // window as support tickets above.
-        $pendingArtistAccounts = Cache::remember(
+        $pendingArtistAccounts = $this->cacheFlexible(
             "mp_dash_artists_pending_{$marketplaceId}",
             60,
             fn () => \App\Models\MarketplaceArtistAccount::query()
@@ -448,7 +470,7 @@ class Dashboard extends Page
                 ->limit(10)
                 ->get()
         );
-        $pendingArtistAccountsCount = Cache::remember(
+        $pendingArtistAccountsCount = $this->cacheFlexible(
             "mp_dash_artists_pending_count_{$marketplaceId}",
             60,
             fn () => \App\Models\MarketplaceArtistAccount::query()
@@ -460,7 +482,7 @@ class Dashboard extends Page
         // Active TODOs — visible to ALL marketplace admins. Cache for 60s
         // so opening the dashboard stays snappy. Mirrors the support
         // tickets section's behaviour, scoped to this marketplace.
-        $pendingTodos = Cache::remember(
+        $pendingTodos = $this->cacheFlexible(
             "mp_dash_todos_pending_{$marketplaceId}",
             60,
             fn () => MarketplaceTodo::query()
@@ -471,7 +493,7 @@ class Dashboard extends Page
                 ->limit(10)
                 ->get()
         );
-        $pendingTodosCount = Cache::remember(
+        $pendingTodosCount = $this->cacheFlexible(
             "mp_dash_todos_pending_count_{$marketplaceId}",
             60,
             fn () => MarketplaceTodo::query()
@@ -489,7 +511,7 @@ class Dashboard extends Page
                 ->analyze($marketplaceId, request()->has('refresh_invite_abuse'))
             : null;
 
-        $expiredCapiTokens = Cache::remember(
+        $expiredCapiTokens = $this->cacheFlexible(
             "mp_dash_capi_tokens_{$marketplaceId}",
             600,
             fn () => $this->computeExpiredCapiTokens($marketplaceId)
@@ -677,7 +699,7 @@ class Dashboard extends Page
      * the `dashboard:warm` command every 10 minutes; the TTL here is set well
      * above that interval so a warmed key never lapses between runs.
      *
-     * Keys mirror the Cache::remember() calls in getViewData() — keep in sync.
+     * Keys mirror the cacheFlexible() calls in getViewData() — keep in sync.
      * Only the marketplace context ($this->marketplace) is required, so this is
      * safe to call from the console (no Livewire request lifecycle needed).
      */
@@ -708,8 +730,8 @@ class Dashboard extends Page
             $ttl
         );
 
-        Cache::put("mp_dash_stats_v2_{$mid}", $this->computeStats($mid), $ttl);
-        Cache::put("mp_dash_month_v2_{$mid}_{$ym}", $this->computeCurrentMonthStats($mid, $ym, refresh: true), $ttl);
+        $this->putFlexible("mp_dash_stats_v2_{$mid}", $this->computeStats($mid), $ttl);
+        $this->putFlexible("mp_dash_month_v2_{$mid}_{$ym}", $this->computeCurrentMonthStats($mid, $ym, refresh: true), $ttl);
 
         // Today's report with fresh all-time totals per event: the report itself
         // keeps its 60s TTL (still moving), but the expensive unbounded build per
@@ -722,7 +744,7 @@ class Dashboard extends Page
         );
         // Same short TTL as the report it sums, so the "Azi" cards and the table
         // never disagree (cheap now: it reads the report from cache).
-        Cache::put("mp_dash_today_v2_{$mid}", $this->computeTodayStats($mid), 60);
+        $this->putFlexible("mp_dash_today_v2_{$mid}", $this->computeTodayStats($mid), 60);
 
         $this->computeFeaturedEventStats($mid, refresh: true);
 
