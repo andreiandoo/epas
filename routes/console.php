@@ -218,7 +218,8 @@ Schedule::command('balances:reconcile --fix')
 // storage never grows unbounded. Encryption/compression default off (see
 // config/backup.php); the -Fc dump is already zlib-compressed. Runs as the
 // site user via the scheduler, so storage/backups is writable by it.
-Schedule::command('db:backup --verify')
+// --keep-local: with remote storage on, the newest dump also stays on the server (BACKUP_RETENTION_DAILY decides how many).
+Schedule::command('db:backup --verify --keep-local')
     ->dailyAt('03:00')
     ->timezone('Europe/Bucharest')
     ->withoutOverlapping()

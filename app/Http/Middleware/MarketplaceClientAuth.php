@@ -496,6 +496,12 @@ class MarketplaceClientAuth
 
     protected function logApiCall(Request $request, MarketplaceClient $client): void
     {
+        // One line per API request was ~1.5 million lines (~270 MB) a day in marketplace.log, read by nothing.
+        // Switch on with MARKETPLACE_LOG_API_CALLS=true when debugging a client.
+        if (! config('logging.marketplace_api_calls')) {
+            return;
+        }
+
         Log::channel('marketplace')->info('Marketplace API call', [
             'client_id' => $client->id,
             'client_name' => $client->name,

@@ -20,6 +20,9 @@ return [
 
     'default' => env('LOG_CHANNEL', 'stack'),
 
+    // One "Marketplace API call" line per request to the marketplace client API (off: ~1.5 million lines a day).
+    'marketplace_api_calls' => (bool) env('MARKETPLACE_LOG_API_CALLS', false),
+
     /*
     |--------------------------------------------------------------------------
     | Deprecations Log Channel

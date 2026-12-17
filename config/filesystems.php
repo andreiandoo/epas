@@ -45,6 +45,20 @@ return [
             'throw' => true,
         ],
 
+        // Database backups on Cloudflare R2 (S3-compatible). Its own variables: AWS_* already feed SES, SQS and
+        // the DynamoDB cache. Used by db:backup when BACKUP_REMOTE_ENABLED=true and BACKUP_REMOTE_DRIVER=r2_backups.
+        'r2_backups' => [
+            'driver' => 's3',
+            'key' => env('R2_BACKUP_ACCESS_KEY_ID'),
+            'secret' => env('R2_BACKUP_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BACKUP_BUCKET'),
+            'endpoint' => env('R2_BACKUP_ENDPOINT'), // https://<account id>.r2.cloudflarestorage.com
+            'use_path_style_endpoint' => true,
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
