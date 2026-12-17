@@ -357,11 +357,20 @@ class DatabaseBackupCommand extends Command
         $remoteConfig = config('backup.storage.remote');
         $remotePath = $remoteConfig['path'] . '/' . basename($localPath);
 
-        // Use Laravel's Storage facade with the configured disk
-        Storage::disk($remoteConfig['driver'])->put(
-            $remotePath,
-            file_get_contents($localPath)
-        );
+        // Streamed: a dump is over 1.5 GB, reading it into memory first would exceed PHP's memory limit.
+        $stream = fopen($localPath, 'rb');
+        if ($stream === false) {
+            throw new \RuntimeException("Cannot open {$localPath} for upload");
+        }
+        try {
+            if (! Storage::disk($remoteConfig['driver'])->writeStream($remotePath, $stream)) {
+                throw new \RuntimeException("Upload of {$remotePath} failed");
+            }
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
     }
 
     /**
@@ -394,7 +403,8 @@ class DatabaseBackupCommand extends Command
         cache()->put('last_successful_backup', [
             'timestamp' => now()->toIso8601String(),
             'path' => $path,
-            'size' => filesize($path),
+            // the local copy is gone after an upload without --keep-local
+            'size' => is_file($path) ? filesize($path) : null,
         ], now()->addDays(7));
     }
 
