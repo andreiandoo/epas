@@ -342,7 +342,7 @@ if ($detail) {
                     <?php if (count($allShows) > $firstShows): ?>
                         <button type="button" class="ap-more" aria-expanded="false" aria-controls="ap-showlist" data-show-more>Vezi toate cele <?= count($allShows) ?> de spectacole <?= $ic('arrow') ?></button>
                     <?php endif; ?>
-                    <p class="ap-fine">Lista se completează pe măsură ce se programează spectacole noi.</p>
+                    <p class="ap-fine">Lista se completează pe măsură ce se programează spectacole noi.<?php if (!empty($p['excluded_titles'])): ?> Nu include spectacolele din <?= count($p['excluded_titles']) === 1 ? 'seria' : 'seriile' ?> <?= $h(implode(', ', array_map(fn ($w) => '„' . $w . '”', (array) $p['excluded_titles']))) ?>.<?php endif; ?></p>
                 </section>
                 <?php endif; ?>
 
