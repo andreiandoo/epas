@@ -251,6 +251,18 @@
 .ap-total b { font-size: 24px; font-weight: 800; }
 .ap-lines { display: grid; gap: 4px; border-top: 1px solid var(--ap-line); padding-top: 12px; font-size: 14px; color: var(--ap-muted); }
 .ap-lines div { display: flex; justify-content: space-between; }
+.ap-feebtn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; margin: -6px 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.ap-feebtn:disabled { cursor: default; }
+.ap-feebtn i { position: relative; width: 18px; height: 18px; border-radius: 50%; background: var(--ap-surface); border: 1px solid var(--ap-line); transition: background-color .2s ease-out, border-color .2s ease-out; }
+.ap-feebtn i::before, .ap-feebtn i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 1.5px; border-radius: 2px; background: var(--ap-s700); transform: translate(-50%, -50%); transition: transform .2s ease-out; }
+.ap-feebtn i::after { transform: translate(-50%, -50%) rotate(90deg); }
+.ap-feebtn[aria-expanded="true"] i::after { transform: translate(-50%, -50%) rotate(0deg); }
+.ap-feebtn:disabled i { display: none; }
+@media (hover: hover) { .ap-feebtn:not(:disabled):hover { color: var(--ap-primary); } .ap-feebtn:not(:disabled):hover i { border-color: var(--ap-primary); background: var(--ap-primary-soft); } }
+.ap-feebtn:focus-visible { outline: 2px solid var(--ap-primary); outline-offset: 2px; border-radius: 6px; }
+.ap-lines .ap-feesplit { display: grid; gap: 4px; }
+.ap-lines .ap-feesplit[hidden] { display: none; }
+.ap-terms { border: 1px solid var(--ap-line); border-radius: 16px; background: #fff; padding: 18px 20px; font-size: 14px; line-height: 1.7; color: var(--ap-s700); }
 .ap-lines .sub { padding-left: 14px; font-size: 13px; color: #94A3B8; position: relative; }
 .ap-lines .sub::before { content: ""; position: absolute; left: 3px; top: 2px; width: 6px; height: 8px; border-left: 1px solid #CBD5E1; border-bottom: 1px solid #CBD5E1; }
 .ap-lines:not([hidden]) + .ap-total { border-top: 0; padding-top: 6px; }
