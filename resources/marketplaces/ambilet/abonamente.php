@@ -283,7 +283,6 @@ if ($detail) {
                     <?php if ($p['tagline']): ?><p class="lead"><?= $h($p['tagline']) ?></p><?php endif; ?>
                     <div class="facts">
                         <?php if ($p['audience']): ?><span><?= $ic('users', 'width:15px;height:15px') ?><?= $h($p['audience']) ?></span><?php endif; ?>
-                        <?php if (!empty($show['cities'])): ?><span><?= $ic('pin', 'width:15px;height:15px') ?><?= $h(implode(', ', array_slice($show['cities'], 0, 4))) ?></span><?php endif; ?>
                         <span><?= $ic('cal', 'width:15px;height:15px') ?>valabil <?= $h($validity($p)) ?></span>
                     </div>
                     <?php if ($isTester): ?><p class="ap-test">Mod test. Publicul nu vede abonamentele. <a href="/abonamente?test=0">Ieși din test</a></p><?php endif; ?>
