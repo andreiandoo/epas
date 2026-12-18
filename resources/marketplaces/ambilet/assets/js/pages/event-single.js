@@ -1150,6 +1150,9 @@ const EventPage = {
         const eventContent = document.getElementById('event-content');
         if (!eventContent) return;
 
+        const old = document.getElementById('event-ended-banner');
+        if (old) old.remove();
+
         const banner = document.createElement('div');
         banner.id = 'event-ended-banner';
         banner.className = 'w-full mb-8';
@@ -1170,102 +1173,149 @@ const EventPage = {
     },
 
     /**
+     * Sugestii pentru un eveniment la care nu se mai pot cumpăra bilete
+     * (încheiat sau sold out). Ordinea de căutare:
+     *   1. același organizator
+     *   2. același artist (fiecare artist din line-up)
+     *   3. aceeași categorie în același oraș
+     *   4. aceeași categorie, oriunde
+     *   5. același oraș
+     *   6. orice eveniment viitor
+     * Se oprește când are `target` evenimente. Sare peste evenimentul curent,
+     * duplicate, anulate, sold out și cele cu parolă.
+     */
+    async collectSuggestions(target) {
+        const e = this.event || {};
+        const collected = [];
+        const seenIds = new Set([e.id]);
+        const seenSlugs = new Set([e.slug]);
+
+        const ingest = function (rows) {
+            if (!Array.isArray(rows)) return;
+            for (var i = 0; i < rows.length && collected.length < target; i++) {
+                var r = rows[i];
+                if (!r || r.is_cancelled || r.is_sold_out || r.is_password_protected) continue;
+                if (seenIds.has(r.id) || seenSlugs.has(r.slug)) continue;
+                collected.push(r);
+                seenIds.add(r.id);
+                seenSlugs.add(r.slug);
+            }
+        };
+
+        const fetchInto = async function (params) {
+            if (collected.length >= target) return;
+            try {
+                var res = await AmbiletAPI.get('/events?' + new URLSearchParams(Object.assign({ per_page: 12 }, params)).toString());
+                if (res && res.success) ingest(res.data || []);
+            } catch (err) {
+                console.warn('[EventPage] Sugestii: cererea a eșuat', params, err);
+            }
+        };
+
+        const organizerId = e.organizer && e.organizer.id;
+        const artistSlugs = (e.artists || []).map(function (a) { return a && a.slug; }).filter(Boolean).slice(0, 3);
+        const city = (e.venue && e.venue.city) || e.city || '';
+        const category = e.category_slug || '';
+
+        if (organizerId) await fetchInto({ organizer_id: organizerId });
+        for (var i = 0; i < artistSlugs.length; i++) await fetchInto({ artist: artistSlugs[i] });
+        if (category && city) await fetchInto({ category: category, city: city });
+        if (category) await fetchInto({ category: category });
+        if (city) await fetchInto({ city: city });
+        await fetchInto({});
+
+        return collected;
+    },
+
+    renderSuggestionCards(events) {
+        return AmbiletEventCard.renderMany(events, {
+            showCategory: true,
+            showPrice: true,
+            showVenue: true,
+            urlPrefix: '/bilete/'
+        });
+    },
+
+    /**
      * Load related events to show in the ended banner.
-     *
-     * Strategy (per user request):
-     *   1. Prefer upcoming events from the SAME organizer — keeps a fan
-     *      who showed up for the ended event in that organizer's funnel.
-     *   2. If the organizer doesn't have 4 upcoming, fill up to 4 with
-     *      events from the same category, then with any upcoming event.
-     *   3. Always dedupe (skip current event + skip ids already shown)
-     *      and skip cancelled rows. Renders a fallback message when the
-     *      combined pool still yields nothing.
      */
     async loadEndedRelatedEvents() {
         const container = document.getElementById('ended-related-events');
         const loading = document.getElementById('ended-related-loading');
-        if (loading) loading.style.display = 'none';
-        if (!container) return;
+        if (!container) {
+            if (loading) loading.style.display = 'none';
+            return;
+        }
 
-        const currentId = this.event.id;
-        const currentSlug = this.event.slug;
-        const TARGET = 4;
-        const collected = [];
-        const seenIds = new Set([currentId]);
-        const seenSlugs = new Set([currentSlug]);
-
-        const isUsable = function (e) {
-            if (!e) return false;
-            if (e.is_cancelled) return false;
-            if (seenIds.has(e.id) || seenSlugs.has(e.slug)) return false;
-            return true;
-        };
-        const ingest = function (rows) {
-            if (!Array.isArray(rows)) return;
-            for (var i = 0; i < rows.length && collected.length < TARGET; i++) {
-                var e = rows[i];
-                if (!isUsable(e)) continue;
-                collected.push(e);
-                seenIds.add(e.id);
-                seenSlugs.add(e.slug);
-            }
-        };
-
+        const empty = '<p class="col-span-full text-white text-sm text-center">Nu sunt alte evenimente disponibile momentan.</p>';
+        this._suggestionsPromise = this.collectSuggestions(4);
         try {
-            // 1. Same organizer.
-            var organizerId = this.event.organizer && this.event.organizer.id;
-            if (organizerId) {
-                try {
-                    var orgRes = await AmbiletAPI.get('/events?' + new URLSearchParams({
-                        organizer_id: organizerId,
-                        limit: 8
-                    }).toString());
-                    if (orgRes.success) ingest(orgRes.data || []);
-                } catch (e) {
-                    console.warn('[EventPage] Ended banner: organizer fetch failed', e);
-                }
-            }
-
-            // 2. Same category fill — keeps tonal relevance even when the
-            // organizer is small.
-            if (collected.length < TARGET && this.event.category_slug) {
-                try {
-                    var catRes = await AmbiletAPI.get('/events?' + new URLSearchParams({
-                        category: this.event.category_slug,
-                        limit: 8
-                    }).toString());
-                    if (catRes.success) ingest(catRes.data || []);
-                } catch (e) {
-                    console.warn('[EventPage] Ended banner: category fetch failed', e);
-                }
-            }
-
-            // 3. Generic fallback fill — any upcoming event.
-            if (collected.length < TARGET) {
-                try {
-                    var anyRes = await AmbiletAPI.get('/events?' + new URLSearchParams({
-                        limit: 8
-                    }).toString());
-                    if (anyRes.success) ingest(anyRes.data || []);
-                } catch (e) {
-                    console.warn('[EventPage] Ended banner: generic fetch failed', e);
-                }
-            }
-
-            if (collected.length > 0) {
-                container.innerHTML = AmbiletEventCard.renderMany(collected, {
-                    showCategory: true,
-                    showPrice: true,
-                    showVenue: true,
-                    urlPrefix: '/bilete/'
-                });
-            } else {
-                container.innerHTML = '<p class="col-span-full text-white text-sm text-center">Nu sunt alte evenimente disponibile momentan.</p>';
-            }
+            const events = await this._suggestionsPromise;
+            this._suggestedIds = events.map(function (ev) { return ev.id; });
+            container.innerHTML = events.length ? this.renderSuggestionCards(events) : empty;
         } catch (e) {
             console.error('Failed to load ended related events:', e);
-            container.innerHTML = '<p class="col-span-full text-white text-sm text-center">Nu sunt alte evenimente disponibile momentan.</p>';
+            container.innerHTML = empty;
         }
+        if (loading) loading.style.display = 'none';
+    },
+
+    /**
+     * Eveniment sold out (dar încă neîncheiat): caseta cu alternative deasupra
+     * conținutului. Restul paginii rămâne neschimbat. Dacă nu găsim nimic,
+     * caseta nu apare deloc.
+     */
+    async renderSoldOutSuggestions() {
+        const eventContent = document.getElementById('event-content');
+        if (!eventContent) return;
+
+        const old = document.getElementById('event-soldout-banner');
+        if (old) old.remove();
+
+        this._suggestionsPromise = this.collectSuggestions(4);
+        let events = [];
+        try {
+            events = await this._suggestionsPromise;
+        } catch (e) {
+            console.error('Failed to load sold out suggestions:', e);
+        }
+        this._suggestedIds = events.map(function (ev) { return ev.id; });
+        if (!events.length || document.getElementById('event-soldout-banner')) return;
+
+        const banner = document.createElement('div');
+        banner.id = 'event-soldout-banner';
+        banner.className = 'w-full mb-8';
+        banner.innerHTML =
+            '<div class="bg-primary text-white rounded-2xl p-6 mobile:rounded-none">' +
+                '<h2 class="text-xl font-bold text-center">Biletele s-au epuizat</h2>' +
+                '<p class="mb-6 text-center">dar încă mai găsești bilete la:</p>' +
+                '<div class="grid gap-4 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">' + this.renderSuggestionCards(events) + '</div>' +
+            '</div>';
+        eventContent.parentNode.insertBefore(banner, eventContent);
+
+        this.pointMobileButtonToSuggestions(banner);
+    },
+
+    /**
+     * Pe telefon, butonul fix de jos („Sold Out”, inactiv) devine
+     * „Vezi alternative” și duce la casetă.
+     */
+    pointMobileButtonToSuggestions(banner) {
+        const bar = document.getElementById('mobileTicketBtn');
+        const btn = bar && bar.querySelector('button');
+        if (!btn) return;
+
+        bar.style.background = '';
+        bar.classList.add('bg-primary');
+        btn.removeAttribute('aria-disabled');
+        btn.setAttribute('aria-label', 'Vezi evenimente alternative');
+        btn.style.cursor = '';
+        // Fără <span>: event-drawer.js rescrie textul primului span din buton.
+        btn.innerHTML = '<b class="text-lg font-bold">Vezi alternative</b>';
+        btn.onclick = function () {
+            const top = banner.getBoundingClientRect().top + window.scrollY - 90;
+            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        };
     },
 
     /**
@@ -1311,6 +1361,11 @@ const EventPage = {
 
         // Status alerts (cancelled, postponed)
         this.renderStatusAlerts(e);
+
+        // Sold out (nu încheiat/anulat/amânat): alternative deasupra conținutului
+        if (e.is_sold_out && !this.eventEnded && !e.is_cancelled && !e.is_postponed) {
+            this.renderSoldOutSuggestions();
+        }
 
         // Preview banner
         if (this.isPreview) {
@@ -3445,10 +3500,16 @@ const EventPage = {
                 const currentSlug = this.event.slug;
                 // Also exclude custom related events from regular related
                 const customIds = (this.event.custom_related_event_ids || []).map(id => parseInt(id));
+                // ...și cele deja arătate în caseta de sold out
+                if (this._suggestionsPromise) {
+                    try { await this._suggestionsPromise; } catch (err) {}
+                }
+                const suggestedIds = this._suggestedIds || [];
                 const filtered = response.data.filter(function(e) {
                     // Cancelled events stay in category listings (with an Anulat
                     // badge) but should never surface as a "Sugestie" / suggestion.
                     if (e.is_cancelled) return false;
+                    if (suggestedIds.includes(e.id)) return false;
                     return e.id !== currentId && e.slug !== currentSlug && !customIds.includes(e.id);
                 }).slice(0, 4);
 
