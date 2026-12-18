@@ -1444,9 +1444,14 @@ class EventsController extends BaseController
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('barcode', 'ilike', "%{$search}%")
+                    // cod de control, nume pe bilet si telefon: lista „Bilete Eveniment” cauta acum pe server
+                    ->orWhere('code', 'ilike', "%{$search}%")
+                    ->orWhere('attendee_name', 'ilike', "%{$search}%")
                     ->orWhereHas('order', function ($oq) use ($search) {
                         $oq->where('customer_email', 'ilike', "%{$search}%")
-                            ->orWhere('customer_name', 'ilike', "%{$search}%");
+                            ->orWhere('customer_name', 'ilike', "%{$search}%")
+                            ->orWhere('customer_phone', 'ilike', "%{$search}%")
+                            ->orWhere('order_number', 'ilike', "%{$search}%");
                     })
                     ->orWhereHas('order.marketplaceCustomer', function ($cq) use ($search) {
                         $cq->where('email', 'ilike', "%{$search}%")
@@ -1458,6 +1463,22 @@ class EventsController extends BaseController
 
         if ($request->has('ticket_type_id')) {
             $query->where('ticket_type_id', $request->ticket_type_id);
+        }
+
+        // Doar invitatiile (Lista Invitati din aplicatie). Aceleasi reguli ca
+        // aplicatia: fara comanda, meta.is_invitation pe bilet sau comanda,
+        // sursa invitation/comp sau tip de bilet cu „invit” in nume.
+        // Optional: fara parametru, lista e ca inainte.
+        if ($request->boolean('invitations')) {
+            $query->where(function ($q) {
+                $q->whereNull('order_id')
+                    ->orWhereRaw("(tickets.meta->>'is_invitation') IN ('true', '1')")
+                    ->orWhereHas('order', function ($oq) {
+                        $oq->whereIn('source', ['invitation', 'comp'])
+                            ->orWhereRaw("(orders.meta->>'is_invitation') IN ('true', '1')");
+                    })
+                    ->orWhereHas('ticketType', fn ($tq) => $tq->where('name', 'ilike', '%invit%'));
+            });
         }
 
         // Sync incremental pentru tixello-sfana offline mode: cand param `updated_since`
