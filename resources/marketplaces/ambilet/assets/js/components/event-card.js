@@ -39,9 +39,10 @@ const AmbiletEventCard = {
             showPromotedBadge = false, // Show "Promovat" badge for paid promotions
             hideDate = false,          // Suppress the date badge over the poster
                                        // (used by homepage #cityEventsGrid only)
-            showDateWithPrice = false  // Show the event date at the bottom-right of
+            showDateWithPrice = false, // Show the event date at the bottom-right of
                                        // the card, next to the price (homepage
                                        // "ultimele evenimente adăugate" grid only)
+            noBorder = false           // Fără contur (caseta de sugestii de pe pagina evenimentului)
         } = options;
 
         const isRedirect = !!event.redirectUrl;
@@ -88,7 +89,7 @@ const AmbiletEventCard = {
         // Cancelled cards are dimmed + desaturated and lose hover lift so they
         // read as "inactive" at a glance. The price line is replaced with a
         // bold ANULAT label.
-        const cardMutedClass = event.isCancelled ? ' opacity-60 grayscale hover:opacity-70' : ' hover:-translate-y-1 hover:shadow-xl hover:border-primary';
+        const cardMutedClass = event.isCancelled ? ' opacity-60 grayscale hover:opacity-70' : ' hover:-translate-y-1 hover:shadow-xl' + (noBorder ? '' : ' hover:border-primary');
 
         // Compact date shown next to the price (bottom-right) when
         // showDateWithPrice is on. Range events show the range, single-day
@@ -130,7 +131,7 @@ const AmbiletEventCard = {
             }
         }
 
-        return '<a href="' + eventUrl + '"' + targetAttr + ' class="overflow-hidden transition-all bg-white border group rounded-lg border-border ' + cardMutedClass + ' ' + linkClass + '">' +
+        return '<a href="' + eventUrl + '"' + targetAttr + ' class="overflow-hidden transition-all bg-white group rounded-lg' + (noBorder ? '' : ' border border-border') + cardMutedClass + ' ' + linkClass + '">' +
             '<div class="relative h-40 mobile:h-64 overflow-hidden">' +
                 '<picture>' +
                     '<source media="(min-width: 768px)" srcset="' + heroSrc + '">' +

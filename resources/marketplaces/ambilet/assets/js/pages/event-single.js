@@ -1232,7 +1232,8 @@ const EventPage = {
             showCategory: true,
             showPrice: true,
             showVenue: true,
-            urlPrefix: '/bilete/'
+            urlPrefix: '/bilete/',
+            noBorder: true
         });
     },
 
@@ -3508,7 +3509,7 @@ const EventPage = {
                 const filtered = response.data.filter(function(e) {
                     // Cancelled events stay in category listings (with an Anulat
                     // badge) but should never surface as a "Sugestie" / suggestion.
-                    if (e.is_cancelled) return false;
+                    if (e.is_cancelled || e.is_sold_out) return false;
                     if (suggestedIds.includes(e.id)) return false;
                     return e.id !== currentId && e.slug !== currentSlug && !customIds.includes(e.id);
                 }).slice(0, 4);
