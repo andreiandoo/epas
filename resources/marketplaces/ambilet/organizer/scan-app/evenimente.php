@@ -1,5 +1,5 @@
 <?php
-// Venue app only (/venue/scan/evenimente): the venue's events, like the
+// Venue app only (/venue/scan-vechi/evenimente): the venue's events, like the
 // Evenimente tab of the Android app. Tapping an event opens its details and
 // the Scanare / Vânzare / Participanți actions.
 $scanPage       = 'evenimente';

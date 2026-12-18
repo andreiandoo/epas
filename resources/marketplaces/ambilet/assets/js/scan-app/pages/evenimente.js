@@ -132,7 +132,7 @@
   function go(ev, page) {
     // selectEvent() persists the choice; the next page hydrates it first.
     try { EventContext.selectEvent(ev); } catch (e) { /* navigation still works */ }
-    location.href = '/venue/scan/' + page;
+    location.href = '/venue/scan-vechi/' + page;
   }
 
   function init() {

@@ -262,7 +262,7 @@
       var reportsTab = document.querySelector('.scanapp-tabbar [data-tab="rapoarte"]');
       if (reportsTab) reportsTab.hidden = true;
       if (window.SCAN_APP && window.SCAN_APP.page === 'rapoarte' && !window.SCAN_APP.venue) {
-        location.replace('/organizator/scan/panou');
+        location.replace('/organizator/scan-vechi/panou');
         return;
       }
     }
