@@ -77,6 +77,8 @@ class PassController extends BaseController
         return $this->success([
             'passes' => $products->map(fn (MarketplacePassProduct $p) => $this->present($client, $p, $tester, $slug !== ''))->all(),
             'test'   => $tester,
+            // pe pagina evenimentului: dacă spectacolul e înainte de deschiderea rezervărilor
+            'event'  => $event ? ['date' => $event->event_date?->format('Y-m-d')] : null,
         ]);
     }
 
