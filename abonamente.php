@@ -143,6 +143,8 @@ $minVariant = function ($p) {
     }
     return $v;
 };
+$fee = fn ($v) => round((float) $v['total'] - (float) ($v['price'] ?? $v['total']), 2);
+$basePrice = fn ($v) => (float) ($v['price'] ?? $v['total']);
 $perEntry = fn ($p, $v) => $p['entries_total'] ? $v['total'] / $p['entries_total'] : $v['total'];
 $entriesLabel = fn ($p) => (int) $p['entries_paid'] . ($p['entries_bonus'] ? '+' . (int) $p['entries_bonus'] : '');
 $months = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sep.', 'oct.', 'nov.', 'dec.'];
@@ -312,14 +314,15 @@ if ($detail) {
                 <fieldset class="ap-opt">
                     <legend class="sr-only">Categoria</legend>
                     <?php foreach ($p['variants'] as $v): ?>
-                        <label><input type="radio" name="variant_id" value="<?= (int) $v['id'] ?>" data-total="<?= $h((string) $v['total']) ?>" required <?= $v['id'] === $selectedId ? 'checked' : '' ?>>
+                        <label><input type="radio" name="variant_id" value="<?= (int) $v['id'] ?>" data-total="<?= $h((string) $v['total']) ?>" data-price="<?= $h((string) $basePrice($v)) ?>" required <?= $v['id'] === $selectedId ? 'checked' : '' ?>>
                             <span><b><?= $h($v['category']) ?></b><small><?= (int) $p['entries_total'] ?> intrări</small></span>
-                            <span class="pr"><b class="num"><?= $h($money($v['total'], $p['currency'])) ?></b><small class="num"><?= $h($money($perEntry($p, $v), $p['currency'])) ?> / intrare</small></span></label>
+                            <span class="pr"><b class="num"><?= $h($money($basePrice($v), $p['currency'])) ?></b><?php if ($fee($v) > 0): ?><small class="num"><?= $h($money($v['total'], $p['currency'])) ?> cu comisionul <?= $h(SITE_NAME) ?></small><?php endif; ?><small class="num"><?= $h($money($perEntry($p, $v), $p['currency'])) ?> / intrare</small></span></label>
                     <?php endforeach; ?>
                 </fieldset>
                 <p class="ap-save num" data-save hidden></p>
                 <div class="ap-qty"><span style="font-weight:600">Număr de abonamente</span><div class="st"><button type="button" data-q="-1" aria-label="Mai puține">−</button><b class="num" data-qty-label><?= $isOld ? (int) $old['quantity'] : 1 ?></b><button type="button" data-q="1" aria-label="Mai multe">+</button></div></div>
                 <input type="hidden" name="quantity" value="<?= $isOld ? (int) $old['quantity'] : 1 ?>">
+                <div class="ap-lines" data-fee-lines hidden><div><span>Preț abonament</span><span class="num" data-price-label></span></div><div><span>Comision <?= $h(SITE_NAME) ?></span><span class="num" data-fee-label></span></div></div>
                 <div class="ap-total"><span>Total</span><b class="num" data-total-label></b></div>
                 <div class="ap-who" data-who hidden>
                     <div><small>Cumperi cu contul</small><b data-who-name></b><span data-who-email></span></div>
@@ -371,7 +374,7 @@ if ($detail) {
                         <a class="card" href="/abonamente?pachet=<?= $h(rawurlencode($p['slug'])) ?>" style="--bg:linear-gradient(135deg,<?= $h($acc) ?>,<?= $h($shade($acc, .55)) ?>);--ink:<?= $h($shade($acc, .6)) ?>;--x:<?= $pos[0] ?>;--y:<?= $pos[1] ?>;--r:<?= $pos[2] ?>;z-index:<?= $k === 1 ? 3 : 2 ?>">
                             <div class="top"><span class="org"><?= $logo($p, 'ap-mark') ?><span><?= $h($p['organizer']['name']) ?></span></span><?php if (!empty($p['kind_label'])): ?><span class="kind"><?= $h($p['kind_label']) ?></span><?php endif; ?></div>
                             <h3><?= $h($p['name']) ?></h3>
-                            <div class="foot"><span><?= $h($entriesLabel($p)) ?> intrări</span><span>de la <?= $h($money($min['total'], $p['currency'])) ?></span></div>
+                            <div class="foot"><span><?= $h($entriesLabel($p)) ?> intrări</span><span>de la <?= $h($money($basePrice($min), $p['currency'])) ?></span></div>
                         </a>
                     <?php endforeach; ?>
                 </div>
@@ -418,7 +421,7 @@ if ($detail) {
                             </div>
                         <?php endif; ?>
                         <div class="ap-price">
-                            <div><small>de la</small><b class="num"><?= $h($money($min['total'], $p['currency'])) ?></b><div class="per num">aprox. <?= $h($money($perEntry($p, $min), $p['currency'])) ?> / intrare</div></div>
+                            <div><small>de la</small><b class="num"><?= $h($money($basePrice($min), $p['currency'])) ?></b><?php if ($fee($min) > 0): ?><div class="per num"><?= $h($money($min['total'], $p['currency'])) ?> cu comisionul <?= $h(SITE_NAME) ?></div><?php endif; ?><div class="per num">aprox. <?= $h($money($perEntry($p, $min), $p['currency'])) ?> / intrare</div></div>
                             <span class="ap-go">Detalii <?= $ic('arrow') ?></span>
                         </div>
                     </div>
@@ -465,7 +468,9 @@ if ($detail) {
     <?php include 'includes/scripts.php'; ?>
     <script>
     (function () {
-        var lei = function (n) { return Math.round(n).toLocaleString('ro-RO') + ' lei'; };
+        // sume exacte, cu bani; calculul în bani evită erorile de virgulă mobilă
+        var lei = function (n) { return (Math.round(n * 100) / 100).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' lei'; };
+        var bani = function (n) { return Math.round(Number(n) * 100); };
 
         // Filtrele listei (tip, oraș), fără reîncărcare
         var state = { kind: '', city: '' };
@@ -541,8 +546,14 @@ if ($detail) {
                 var v = form.querySelector('[name="variant_id"]:checked');
                 var t = v ? Number(v.dataset.total) : 0;
                 var n = Number(qtyInput.value) || 1;
+                var totalB = v ? bani(v.dataset.total) * n : 0, priceB = v ? bani(v.dataset.price || v.dataset.total) * n : 0;
                 form.querySelector('[data-qty-label]').textContent = n;
-                form.querySelector('[data-total-label]').textContent = lei(t * n);
+                form.querySelector('[data-total-label]').textContent = lei(totalB / 100);
+                // prețul abonamentului și comisionul, separat
+                var lines = form.querySelector('[data-fee-lines]');
+                lines.hidden = !(totalB > priceB);
+                form.querySelector('[data-price-label]').textContent = lei(priceB / 100);
+                form.querySelector('[data-fee-label]').textContent = lei((totalB - priceB) / 100);
                 var save = form.querySelector('[data-save]');
                 var pct = ref > 0 ? Math.round((1 - (t / entries) / ref) * 100) : 0;
                 save.hidden = !(pct > 0);
