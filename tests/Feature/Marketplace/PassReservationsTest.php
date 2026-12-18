@@ -43,7 +43,7 @@ class PassReservationsTest extends TestCase
         $this->table('ticket_types', ['event_id', 'name', 'meta', 'quota_total', 'quota_sold', 'is_independent_stock']);
         $this->table('orders', ['marketplace_client_id', 'marketplace_organizer_id', 'marketplace_customer_id', 'tenant_id', 'event_id',
             'order_number', 'status', 'payment_status', 'paid_at', 'subtotal', 'discount_amount', 'commission_rate', 'commission_amount',
-            'total', 'currency', 'source', 'customer_email', 'customer_name', 'customer_phone', 'meta']);
+            'total', 'currency', 'source', 'customer_email', 'customer_name', 'customer_phone', 'meta', 'cancelled_at']);
         $this->table('order_items', ['order_id', 'ticket_type_id', 'name', 'quantity', 'unit_price', 'total', 'meta']);
         $this->table('tickets', ['marketplace_client_id', 'tenant_id', 'order_id', 'order_item_id', 'event_id', 'ticket_type_id',
             'marketplace_customer_id', 'code', 'barcode', 'status', 'price', 'seat_label', 'seat_uid', 'meta', 'checked_in_at']);
@@ -72,6 +72,24 @@ class PassReservationsTest extends TestCase
         $pass->entries_used = 2;
         $pass->amount_remaining = 33.34;
         $this->assertSame(33.34, PassReservations::entriesValue($pass, 1));
+    }
+
+    public function test_cancelled_show_cancels_the_reservations_and_returns_the_entries(): void
+    {
+        [$client, $customer, $pass, $event, $type] = $this->scenario();
+        $order = $this->reserve($client, $customer, $pass, $event, $type, 2);
+        $this->assertSame(2, $pass->fresh()->entries_used);
+
+        DB::table('events')->where('id', $event->id)->update(['is_cancelled' => 1]);
+        Model::withoutEvents(fn () => (new \App\Jobs\CancelPassReservationsForEventJob($event->id))->handle());
+
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(0, $pass->fresh()->entries_used);
+        $this->assertSame('100.00', $pass->fresh()->amount_remaining);
+
+        // a doua rulare nu mai întoarce nimic
+        Model::withoutEvents(fn () => (new \App\Jobs\CancelPassReservationsForEventJob($event->id))->handle());
+        $this->assertSame(0, $pass->fresh()->entries_used);
     }
 
     public function test_shows_before_the_validity_start_cannot_be_reserved(): void

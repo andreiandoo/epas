@@ -56,6 +56,11 @@ class MarketplaceEventObserver
             $this->propagateOrganizerChange($event);
         }
 
+        // Spectacol anulat: rezervările din abonament se anulează, intrările se întorc
+        if ($event->wasChanged('is_cancelled') && $event->is_cancelled) {
+            \App\Jobs\CancelPassReservationsForEventJob::dispatch((int) $event->id)->afterCommit();
+        }
+
         // Only for marketplace events
         if (!$event->marketplace_client_id || !$event->marketplace_organizer_id) {
             return;
