@@ -71,7 +71,8 @@ class PassController extends BaseController
                 && $p->variants->isNotEmpty()
                 && PassMode::organizerAllowed($p->organizer?->status, $tester)
                 && ($siteOrganizers === null || array_intersect($p->organizerIds(), $siteOrganizers))
-                && (!$event || $p->acceptsEvent($event)))
+                // pe pagina unui spectacol dinainte de „Valabil de la”, abonamentul apare doar ca invitație
+                && (!$event || $p->acceptsEvent($event, null, true)))
             ->values();
 
         return $this->success([
@@ -360,7 +361,9 @@ class PassController extends BaseController
                     ->whereIn('marketplace_organizer_id', $product->organizerIds());
 
             $from = now()->toDateString();
-            if ($product->reservations_open_at) {
+            if ($product->validity_starts_on) {
+                $from = max($from, $product->validity_starts_on->format('Y-m-d'));
+            } elseif ($product->reservations_open_at) {
                 $from = max($from, \Carbon\Carbon::parse($product->reservations_open_at)->toDateString());
             }
 
@@ -475,6 +478,7 @@ class PassController extends BaseController
             'valid_until'           => $product->valid_until->format('Y-m-d'),
             // luni de la cumpărare, cel târziu valid_until; null = data fixă
             'validity_months'       => $product->validity_months ?: null,
+            'validity_starts_on'    => $product->validity_starts_on?->format('Y-m-d'),
             'currency'              => $product->currency,
             'organizer'             => [
                 'name' => $product->organizer->name,

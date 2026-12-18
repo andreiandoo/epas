@@ -192,8 +192,10 @@ class PassProductResource extends Resource
                                     ->hintIcon($tip, tooltip: 'Ultima zi în care se poate folosi. Cu valabilitate în luni, e limita maximă.'),
                                 Forms\Components\TextInput::make('validity_months')->label('Valabilitate în luni')
                                     ->numeric()->integer()->minValue(1)->maxValue(60)
-                                    ->hintIcon($tip, tooltip: 'Ex. 6: valabil 6 luni de la cumpărare sau de la deschiderea rezervărilor, dacă e mai târziu, dar nu după data de mai sus. Gol = toate expiră la data de mai sus.'),
-                            ])->columns(5),
+                                    ->hintIcon($tip, tooltip: 'Ex. 6: valabil 6 luni de la cumpărare sau de la „Valabil de la”, dacă e mai târziu, dar nu după data de mai sus. Gol = toate expiră la data de mai sus.'),
+                                Forms\Components\DatePicker::make('validity_starts_on')->label('Valabil de la')
+                                    ->hintIcon($tip, tooltip: 'Spectacolele dinainte nu intră în abonament, iar lunile de valabilitate curg de la această dată pentru cine cumpără mai devreme. Rezervările se pot deschide oricând. Gol = de la cumpărare.'),
+                            ])->columns(3),
 
                             SC\Section::make('Categorii și prețuri')
                                 ->description('Un preț pentru fiecare categorie de locuri.')

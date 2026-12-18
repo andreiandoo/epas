@@ -139,14 +139,15 @@
 
         // spectacolul e înainte de prima zi în care se pot rezerva locuri cu abonamentul
         var evDate = data.event && data.event.date;
-        var opens = passes.map(function (p) { return String(p.reservations_open_at || '').slice(0, 10); })
+        // „Valabil de la” sau, la abonamentele vechi, deschiderea rezervărilor
+        var opens = passes.map(function (p) { return String(p.validity_starts_on || p.reservations_open_at || '').slice(0, 10); })
             .filter(Boolean).sort()[0];
         if (evDate && opens && evDate < opens) {
             var year = opens.slice(0, 4);
             box.innerHTML = '<div class="pe"><span class="pe-sh"><a class="pe-cta" href="' + allHref + '" style="--pe-acc:' + acc + '">' + deck(passes) +
                 '<span class="tx"><span class="ey">Abonamente ' + esc(year) + testTag + '</span>' +
                 '<b>Vino la spectacole tot anul ' + esc(year) + '</b>' +
-                '<small>Pachete de la <strong>' + money(minPrice, currency) + '</strong>, cu rezervări din ' +
+                '<small>Pachete de la <strong>' + money(minPrice, currency) + '</strong>, valabile din ' +
                 esc(opens.split('-').reverse().join('.')) + '</small></span>' + ARROW + '</a></span></div>';
             return;
         }

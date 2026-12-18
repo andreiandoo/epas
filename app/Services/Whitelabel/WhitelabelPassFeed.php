@@ -126,6 +126,7 @@ class WhitelabelPassFeed
             'cancel_hours'          => (int) ($product->cancel_hours ?? 24),
             'valid_until'           => $product->valid_until?->format('Y-m-d'),
             'validity_months'       => $product->validity_months ?: null,
+            'validity_starts_on'    => $product->validity_starts_on?->format('Y-m-d'),
             'sales_group'           => $product->sales_group ?: null,
             'sales_start_at'        => $this->localTime($product->sales_start_at),
             'sales_end_at'          => $this->localTime($product->sales_end_at),

@@ -76,6 +76,18 @@ class PassOrdersTest extends TestCase
         $this->assertSame('cancelled', $pass->fresh()->status);
     }
 
+    public function test_validity_counts_from_the_validity_start_even_when_bookings_open_earlier(): void
+    {
+        $product = new \App\Models\MarketplacePassProduct([
+            'valid_until' => '2027-12-31', 'validity_months' => 6, 'validity_starts_on' => '2027-01-01',
+        ]);
+        // cumpărat în decembrie, rezervări deschise: tot 6 luni din ianuarie
+        $this->assertSame('2027-06-30', $product->validUntilFor(\Carbon\Carbon::parse('2026-12-20'))->format('Y-m-d'));
+        $this->assertSame('2027-09-14', $product->validUntilFor(\Carbon\Carbon::parse('2027-03-15'))->format('Y-m-d'));
+        // nu trece de data maximă
+        $this->assertSame('2027-12-31', $product->validUntilFor(\Carbon\Carbon::parse('2027-10-01'))->format('Y-m-d'));
+    }
+
     public function test_abandoned_or_refused_payment_frees_the_unpaid_pass(): void
     {
         $abandoned = $this->makePass(orderId: 20);

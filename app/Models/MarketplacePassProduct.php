@@ -19,7 +19,7 @@ class MarketplacePassProduct extends Model
         'kind', 'tagline', 'audience', 'highlights', 'gift_text', 'accent_color', 'cover_image', 'logo_image',
         'reference_ticket_price', 'sort_order',
         'reservations_open_at', 'booking_window_days', 'gift_event_id', 'gift_ticket_type_id', 'gift_tickets',
-        'sales_group', 'validity_months',
+        'sales_group', 'validity_months', 'validity_starts_on',
     ];
 
     /** Tipurile de abonament, pentru filtrele de pe pagina publică. */
@@ -47,6 +47,7 @@ class MarketplacePassProduct extends Model
         'booking_window_days'   => 'integer',
         'gift_tickets'          => 'integer',
         'validity_months'       => 'integer',
+        'validity_starts_on'    => 'date',
     ];
 
     /** Ecranele de eveniment arată câmpurile de abonament doar dacă există abonamente. */
@@ -178,7 +179,10 @@ class MarketplacePassProduct extends Model
 
         $tz = MarketplaceTz::DEFAULT_TIMEZONE;
         $start = ($at ?? Carbon::now())->copy()->setTimezone($tz)->startOfDay();
-        if ($this->reservations_open_at) {
+        if ($this->validity_starts_on) {
+            // „Valabil de la” are întâietate: rezervările se pot deschide mai devreme
+            $start = max($start, Carbon::parse($this->validity_starts_on->format('Y-m-d'), $tz)->startOfDay());
+        } elseif ($this->reservations_open_at) {
             $start = max($start, Carbon::parse($this->reservations_open_at, $tz)->startOfDay());
         }
         $until = $start->addMonthsNoOverflow((int) $this->validity_months)->subDay();
@@ -192,7 +196,7 @@ class MarketplacePassProduct extends Model
     }
 
     /** Abonamentul poate fi folosit la acest eveniment (viitor, neanulat, în valabilitate)? */
-    public function acceptsEvent(Event $event, ?Carbon $now = null): bool
+    public function acceptsEvent(Event $event, ?Carbon $now = null, bool $ignoreValidityStart = false): bool
     {
         if ($event->is_cancelled) {
             return false;
@@ -206,6 +210,10 @@ class MarketplacePassProduct extends Model
             return false;
         }
         if ($start && $this->valid_until && $start->format('Y-m-d') > $this->valid_until->format('Y-m-d')) {
+            return false;
+        }
+        // spectacolele dinainte de „Valabil de la” nu intră
+        if (!$ignoreValidityStart && $start && $this->validity_starts_on && $start->format('Y-m-d') < $this->validity_starts_on->format('Y-m-d')) {
             return false;
         }
 
