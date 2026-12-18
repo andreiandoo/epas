@@ -24,6 +24,18 @@ class MarketplacePassSettlement extends Model
         'settled_on' => 'date',
     ];
 
+    /** Netul datorat organizatorului din abonamente; 0 cât timp tabela nu există încă. */
+    public static function netForOrganizer(int $organizerId): float
+    {
+        static $exists = null;
+        $exists ??= \Illuminate\Support\Facades\Schema::hasTable('marketplace_pass_settlements');
+        if (!$exists) {
+            return 0.0;
+        }
+
+        return round((float) static::where('marketplace_organizer_id', $organizerId)->sum('net'), 2);
+    }
+
     public function pass(): BelongsTo
     {
         return $this->belongsTo(MarketplacePass::class, 'pass_id');

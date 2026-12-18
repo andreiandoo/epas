@@ -766,6 +766,9 @@ class MarketplaceOrganizer extends Authenticatable
             $net += (float) ($breakdown['total_net'] ?? 0);
         }
 
+        // Abonamente: intrările folosite la spectacolele trecute și resturile la expirare
+        $net += \App\Models\MarketplacePassSettlement::netForOrganizer($this->id);
+
         $paid = (float) \App\Models\MarketplacePayout::where('marketplace_organizer_id', $this->id)
             ->where('status', 'completed')
             ->sum('amount');
