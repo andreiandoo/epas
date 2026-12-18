@@ -48,6 +48,9 @@ RewriteRule ^scan-nou/ - [L]
 # adresa de test de dinainte
 RewriteRule ^organizator/scan-nou(/.*)?$ /organizator/scan/ [R=301,L]
 # paginile aplicatiei vechi (linkuri, semne de carte) duc la aplicatia noua
+# scurtaturile vechi ale iconitei instalate deschid direct tabul
+RewriteRule ^(organizator|venue)/scan/scanare/?$ /$1/scan/?tab=CheckIn [R=302,L]
+RewriteRule ^(organizator|venue)/scan/vanzare/?$ /$1/scan/?tab=Sales [R=302,L]
 RewriteRule ^(organizator|venue)/scan/(panou|scanare|vanzare|rapoarte|setari-scan|setari|porti|asignare-personal|guest-list|evenimente)/?$ /$1/scan/ [R=302,L]
 RewriteRule ^(organizator|venue)/scan$ /$1/scan/ [R=301,L]
 RewriteRule ^(organizator|venue)/scan/$ scan-nou/index.html [L]
