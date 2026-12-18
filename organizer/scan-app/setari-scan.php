@@ -95,14 +95,14 @@ require __DIR__ . '/_layout.php';
         Acces Administrator
       </div>
       <div class="scanapp-divider-line"></div>
-      <a class="scanapp-admin-row" href="/organizator/scan/porti">
+      <a class="scanapp-admin-row" href="/organizator/scan-vechi/porti">
         <span class="scanapp-admin-row__label">Administrare Porți</span>
         <span class="scanapp-admin-row__right">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
         </span>
       </a>
       <div class="scanapp-divider-line"></div>
-      <a class="scanapp-admin-row" href="/organizator/scan/asignare-personal">
+      <a class="scanapp-admin-row" href="/organizator/scan-vechi/asignare-personal">
         <span class="scanapp-admin-row__label">Asignare Personal</span>
         <span class="scanapp-admin-row__right">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>

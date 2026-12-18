@@ -20,7 +20,7 @@ require __DIR__ . '/_layout.php';
   </div>
 
   <div style="margin-top: 14px;">
-    <a class="scanapp-btn scanapp-btn--block" href="/organizator/scan/setari-scan">‹ Înapoi la setări</a>
+    <a class="scanapp-btn scanapp-btn--block" href="/organizator/scan-vechi/setari-scan">‹ Înapoi la setări</a>
   </div>
 </section>
 

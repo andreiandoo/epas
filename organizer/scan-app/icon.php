@@ -7,9 +7,9 @@
  * have to commit a stack of pre-rendered PNGs to the repo.
  *
  * Routes:
- *   /organizator/scan/icon.php?size=180  → 180×180 PNG (apple-touch-icon)
- *   /organizator/scan/icon.php?size=192  → 192×192 PNG (manifest icon)
- *   /organizator/scan/icon.php?size=512  → 512×512 PNG (manifest icon)
+ *   /organizator/scan-vechi/icon.php?size=180  → 180×180 PNG (apple-touch-icon)
+ *   /organizator/scan-vechi/icon.php?size=192  → 192×192 PNG (manifest icon)
+ *   /organizator/scan-vechi/icon.php?size=512  → 512×512 PNG (manifest icon)
  */
 
 if (!extension_loaded('gd')) {

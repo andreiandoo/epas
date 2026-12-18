@@ -29,9 +29,12 @@ RewriteRule ^android-sfana/?$ https://core.tixello.com/android-sfana [R=302,L,QS
 RewriteRule ^android-nou/?$ https://core.tixello.com/android-nou [R=302,L,QSA]
 RewriteRule ^android-nou-2/?$ https://core.tixello.com/android-nou-2 [R=302,L,QSA]
 
-# Scan app, web build of ambilet-app2 (iPhone users; test address while F0
-# runs). Files live in scan-nou/, written by ambilet-app2/scripts/build-web.js.
-# Declared early so no catch-all below can take these paths.
+# Aplicatia de scanare si vanzare: build-ul web al ambilet-app2 (acelasi cod
+# ca aplicatia Android), servit la /organizator/scan/ si /venue/scan/.
+# Fisierele sunt in scan-nou/, scrise de ambilet-app2/scripts/build-web.js.
+# Aplicatia web veche ramane de rezerva la /organizator/scan-vechi si
+# /venue/scan-vechi (regulile ei sunt mai jos, la SCAN APP ROUTES).
+# Declarat devreme, ca nicio regula generala de mai jos sa nu ia aceste cai.
 <IfModule mod_mime.c>
     AddType application/manifest+json .webmanifest
 </IfModule>
@@ -42,9 +45,15 @@ RewriteRule ^android-nou-2/?$ https://core.tixello.com/android-nou-2 [R=302,L,QS
     </FilesMatch>
 </IfModule>
 RewriteRule ^scan-nou/ - [L]
-RewriteRule ^organizator/scan-nou$ /organizator/scan-nou/ [R=301,L]
-RewriteRule ^organizator/scan-nou/?$ scan-nou/index.html [L]
-RewriteRule ^organizator/scan-nou/(.+)$ scan-nou/$1 [L]
+# adresa de test de dinainte
+RewriteRule ^organizator/scan-nou(/.*)?$ /organizator/scan/ [R=301,L]
+# paginile aplicatiei vechi (linkuri, semne de carte) duc la aplicatia noua
+RewriteRule ^(organizator|venue)/scan/(panou|scanare|vanzare|rapoarte|setari-scan|setari|porti|asignare-personal|guest-list|evenimente)/?$ /$1/scan/ [R=302,L]
+RewriteRule ^(organizator|venue)/scan$ /$1/scan/ [R=301,L]
+RewriteRule ^(organizator|venue)/scan/$ scan-nou/index.html [L]
+# worker-ul vechi al locatiei se actualizeaza la cel nou (nu atinge /venue)
+RewriteRule ^venue/scan/sw\.js$ scan-nou/sw.js [L]
+RewriteRule ^organizator/scan/(.+)$ scan-nou/$1 [L]
 
 # Force HTTPS (uncomment in production)
 # RewriteCond %{HTTPS} off
@@ -656,39 +665,39 @@ RewriteRule ^organizator/widget-uri/?$ organizer/widgets.php [L]
 # ============================================
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/?$ organizer/scan-app/panou.php [L]
+RewriteRule ^organizator/scan-vechi/?$ organizer/scan-app/panou.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/panou/?$ organizer/scan-app/panou.php [L]
+RewriteRule ^organizator/scan-vechi/panou/?$ organizer/scan-app/panou.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/scanare/?$ organizer/scan-app/scanare.php [L]
+RewriteRule ^organizator/scan-vechi/scanare/?$ organizer/scan-app/scanare.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/vanzare/?$ organizer/scan-app/vanzare.php [L]
+RewriteRule ^organizator/scan-vechi/vanzare/?$ organizer/scan-app/vanzare.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/rapoarte/?$ organizer/scan-app/rapoarte.php [L]
+RewriteRule ^organizator/scan-vechi/rapoarte/?$ organizer/scan-app/rapoarte.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/setari-scan/?$ organizer/scan-app/setari-scan.php [L]
+RewriteRule ^organizator/scan-vechi/setari-scan/?$ organizer/scan-app/setari-scan.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/porti/?$ organizer/scan-app/porti.php [L]
+RewriteRule ^organizator/scan-vechi/porti/?$ organizer/scan-app/porti.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/asignare-personal/?$ organizer/scan-app/asignare-personal.php [L]
+RewriteRule ^organizator/scan-vechi/asignare-personal/?$ organizer/scan-app/asignare-personal.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/guest-list/?$ organizer/scan-app/guest-list.php [L]
+RewriteRule ^organizator/scan-vechi/guest-list/?$ organizer/scan-app/guest-list.php [L]
 
 # Generic scan-app API proxy (avoids the main panel's action-mapping table).
 RewriteCond %{REQUEST_FILENAME} !-f
@@ -698,48 +707,48 @@ RewriteRule ^api/scan-proxy\.php$ api/scan-proxy.php [L,QSA]
 # PWA assets — manifest + service worker + icon generator.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/manifest\.webmanifest$ organizer/scan-app/manifest.php [L]
+RewriteRule ^organizator/scan-vechi/manifest\.webmanifest$ organizer/scan-app/manifest.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/sw\.js$ organizer/scan-app/sw.php [L]
+RewriteRule ^organizator/scan-vechi/sw\.js$ organizer/scan-app/sw.php [L]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^organizator/scan/icon\.php$ organizer/scan-app/icon.php [L,QSA]
+RewriteRule ^organizator/scan-vechi/icon\.php$ organizer/scan-app/icon.php [L,QSA]
 # ============================================
 # SCAN APP ROUTES END
 # ============================================
 
 # ============================================
 # VENUE SCAN APP ROUTES (added 2026-09-25)
-# Same pages as /organizator/scan, venue-owner flavour (?venue=1): tabs
+# Same pages as /organizator/scan-vechi, venue-owner flavour (?venue=1): tabs
 # Evenimente / Scanare / Vanzare / Setari like the Android venue app.
 # ============================================
-RewriteRule ^venue/scan/?$ /venue/scan/evenimente [R=302,L]
+RewriteRule ^venue/scan-vechi/?$ /venue/scan-vechi/evenimente [R=302,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^venue/scan/evenimente/?$ organizer/scan-app/evenimente.php?venue=1 [L,QSA]
+RewriteRule ^venue/scan-vechi/evenimente/?$ organizer/scan-app/evenimente.php?venue=1 [L,QSA]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^venue/scan/scanare/?$ organizer/scan-app/scanare.php?venue=1 [L,QSA]
+RewriteRule ^venue/scan-vechi/scanare/?$ organizer/scan-app/scanare.php?venue=1 [L,QSA]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^venue/scan/vanzare/?$ organizer/scan-app/vanzare.php?venue=1 [L,QSA]
+RewriteRule ^venue/scan-vechi/vanzare/?$ organizer/scan-app/vanzare.php?venue=1 [L,QSA]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^venue/scan/setari/?$ organizer/scan-app/setari-scan.php?venue=1 [L,QSA]
+RewriteRule ^venue/scan-vechi/setari/?$ organizer/scan-app/setari-scan.php?venue=1 [L,QSA]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^venue/scan/guest-list/?$ organizer/scan-app/guest-list.php?venue=1 [L,QSA]
+RewriteRule ^venue/scan-vechi/guest-list/?$ organizer/scan-app/guest-list.php?venue=1 [L,QSA]
 
-RewriteRule ^venue/scan/manifest\.webmanifest$ organizer/scan-app/manifest.php?venue=1 [L,QSA]
-RewriteRule ^venue/scan/sw\.js$ organizer/scan-app/sw.php [L]
-RewriteRule ^venue/scan/icon\.php$ organizer/scan-app/icon.php [L,QSA]
+RewriteRule ^venue/scan-vechi/manifest\.webmanifest$ organizer/scan-app/manifest.php?venue=1 [L,QSA]
+RewriteRule ^venue/scan-vechi/sw\.js$ organizer/scan-app/sw.php [L]
+RewriteRule ^venue/scan-vechi/icon\.php$ organizer/scan-app/icon.php [L,QSA]
 # ============================================
 # VENUE SCAN APP ROUTES END
 # ============================================

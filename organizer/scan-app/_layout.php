@@ -1,6 +1,6 @@
 <?php
 /**
- * Scan App Layout — Mobile-first dark theme for /organizator/scan/*
+ * Scan App Layout — Mobile-first dark theme for /organizator/scan-vechi/*
  *
  * NOT to be confused with the main organizer panel layout (head.php + organizer-sidebar.php).
  * This is a separate, additive-only mini-app that replicates the Tixello Android scanner
@@ -24,24 +24,24 @@ $scanPage      = $scanPage      ?? 'panou';
 $scanPageTitle = $scanPageTitle ?? 'Aplicație Scan';
 
 // Two apps share these pages:
-//   /organizator/scan/*  → organizer app
-//   /venue/scan/*        → venue-owner app (.htaccess adds ?venue=1). Same
+//   /organizator/scan-vechi/*  → organizer app
+//   /venue/scan-vechi/*        → venue-owner app (.htaccess adds ?venue=1). Same
 //                          tabs as the Android app for venues: Evenimente,
 //                          Scanare, Vânzare, Setări.
 $scanVenue = ($_GET['venue'] ?? '') === '1';
-$scanBase  = $scanVenue ? '/venue/scan' : '/organizator/scan';
+$scanBase  = $scanVenue ? '/venue/scan-vechi' : '/organizator/scan-vechi';
 
 $tabs = $scanVenue ? [
-    'evenimente'   => ['label' => 'Evenimente', 'href' => '/venue/scan/evenimente'],
-    'scanare'      => ['label' => 'Scanare',    'href' => '/venue/scan/scanare'],
-    'vanzare'      => ['label' => 'Vânzare',    'href' => '/venue/scan/vanzare'],
-    'setari-scan'  => ['label' => 'Setări',     'href' => '/venue/scan/setari'],
+    'evenimente'   => ['label' => 'Evenimente', 'href' => '/venue/scan-vechi/evenimente'],
+    'scanare'      => ['label' => 'Scanare',    'href' => '/venue/scan-vechi/scanare'],
+    'vanzare'      => ['label' => 'Vânzare',    'href' => '/venue/scan-vechi/vanzare'],
+    'setari-scan'  => ['label' => 'Setări',     'href' => '/venue/scan-vechi/setari'],
 ] : [
-    'panou'        => ['label' => 'Panou',    'href' => '/organizator/scan/panou'],
-    'scanare'      => ['label' => 'Scanare',  'href' => '/organizator/scan/scanare'],
-    'vanzare'      => ['label' => 'Vânzare',  'href' => '/organizator/scan/vanzare'],
-    'rapoarte'     => ['label' => 'Rapoarte', 'href' => '/organizator/scan/rapoarte'],
-    'setari-scan'  => ['label' => 'Setări',   'href' => '/organizator/scan/setari-scan'],
+    'panou'        => ['label' => 'Panou',    'href' => '/organizator/scan-vechi/panou'],
+    'scanare'      => ['label' => 'Scanare',  'href' => '/organizator/scan-vechi/scanare'],
+    'vanzare'      => ['label' => 'Vânzare',  'href' => '/organizator/scan-vechi/vanzare'],
+    'rapoarte'     => ['label' => 'Rapoarte', 'href' => '/organizator/scan-vechi/rapoarte'],
+    'setari-scan'  => ['label' => 'Setări',   'href' => '/organizator/scan-vechi/setari-scan'],
 ];
 ?><!DOCTYPE html>
 <html lang="ro" class="scanapp-html">
@@ -60,8 +60,8 @@ $tabs = $scanVenue ? [
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
     <link rel="manifest" href="<?= $scanBase ?>/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/organizator/scan/icon.php?size=180">
-    <link rel="icon" type="image/png" sizes="192x192" href="/organizator/scan/icon.php?size=192">
+    <link rel="apple-touch-icon" href="/organizator/scan-vechi/icon.php?size=180">
+    <link rel="icon" type="image/png" sizes="192x192" href="/organizator/scan-vechi/icon.php?size=192">
 
     <title><?= htmlspecialchars($scanPageTitle) ?> — Aplicație Scan</title>
 
@@ -101,7 +101,7 @@ $tabs = $scanVenue ? [
       var orgIn = AmbiletAuth.isLoggedIn && AmbiletAuth.isLoggedIn();
       // A venue owner (no organizer session) landing on the organizer app
       // is sent to the venue app instead.
-      if (!orgIn && hasVenue) { location.replace('/venue/scan/evenimente'); return; }
+      if (!orgIn && hasVenue) { location.replace('/venue/scan-vechi/evenimente'); return; }
       if (!orgIn) {
         var rt = encodeURIComponent(location.pathname + location.search);
         location.replace('/organizator/login?redirect=' + rt);
@@ -111,7 +111,7 @@ $tabs = $scanVenue ? [
 
   <header class="scanapp-topbar">
     <div class="scanapp-topbar__inner">
-      <a class="scanapp-topbar__left" href="<?= $scanVenue ? '/venue/scan/evenimente' : '/organizator/scan/panou' ?>" aria-label="Aplicație Scan">
+      <a class="scanapp-topbar__left" href="<?= $scanVenue ? '/venue/scan-vechi/evenimente' : '/organizator/scan-vechi/panou' ?>" aria-label="Aplicație Scan">
         <img src="/assets/images/ambilet-logo.webp" alt="" class="scanapp-topbar__logo">
       </a>
       <div class="scanapp-topbar__right">

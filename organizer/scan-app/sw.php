@@ -2,7 +2,7 @@
 /**
  * Service Worker for Aplicație Scan PWA.
  *
- * Served via /organizator/scan/sw.js so its scope covers all scan-app pages.
+ * Served via /organizator/scan-vechi/sw.js so its scope covers all scan-app pages.
  *
  * Strategy (intentionally minimal — NO precache on install):
  *   - shell (HTML pages of scan-app): network-first, cache fallback (so
@@ -29,12 +29,12 @@ header('Content-Type: application/javascript; charset=utf-8');
 // Service workers MUST NOT be cached for long — clients re-fetch SW on each
 // page load and a stale SW would block updates from being seen.
 header('Cache-Control: max-age=0, no-cache, no-store, must-revalidate');
-// Same worker serves the organizer app (/organizator/scan/) and the venue
-// app (/venue/scan/); each registers it from its own path.
-header('Service-Worker-Allowed: ' . (strpos($_SERVER['REQUEST_URI'] ?? '', '/venue/scan') === 0 ? '/venue/scan/' : '/organizator/scan/'));
+// Same worker serves the organizer app (/organizator/scan-vechi/) and the venue
+// app (/venue/scan-vechi/); each registers it from its own path.
+header('Service-Worker-Allowed: ' . (strpos($_SERVER['REQUEST_URI'] ?? '', '/venue/scan-vechi') === 0 ? '/venue/scan-vechi/' : '/organizator/scan-vechi/'));
 ?>
 /* eslint-disable */
-const CACHE_VERSION = 'scanapp-v2-<?= date('YmdHi') ?>';
+const CACHE_VERSION = 'scanvechi-<?= date('YmdHi') ?>';
 const SHELL_CACHE   = CACHE_VERSION + '-shell';
 const ASSETS_CACHE  = CACHE_VERSION + '-assets';
 
@@ -47,8 +47,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.map(k => {
-      // Drop any cache that doesn't match the current version prefix.
-      if (k.indexOf(CACHE_VERSION) !== 0) return caches.delete(k);
+      // Doar cache-urile acestei aplicatii; aplicatia noua are cache-urile ei.
+      if ((k.indexOf('scanvechi-') === 0 || k.indexOf('scanapp-') === 0) && k.indexOf(CACHE_VERSION) !== 0) return caches.delete(k);
       return Promise.resolve();
     }));
     await self.clients.claim();
@@ -69,10 +69,10 @@ function isScanAssetPath(url) {
       || /\/api\/scan-bundle\.php/.test(url);
 }
 function isScanShellPath(url) {
-  return /\/(organizator|venue)\/scan(\/|$|\?)/.test(url);
+  return /\/(organizator|venue)\/scan-vechi(\/|$|\?)/.test(url);
 }
 function isIconRequest(url) {
-  return /\/(organizator|venue)\/scan\/icon\.php/.test(url) || /\/(organizator|venue)\/scan\/manifest\.webmanifest/.test(url);
+  return /\/(organizator|venue)\/scan-vechi\/icon\.php/.test(url) || /\/(organizator|venue)\/scan-vechi\/manifest\.webmanifest/.test(url);
 }
 
 self.addEventListener('fetch', (event) => {

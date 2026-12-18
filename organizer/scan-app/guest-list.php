@@ -47,7 +47,7 @@ require __DIR__ . '/_layout.php';
   </div>
 
   <div>
-    <a class="scanapp-btn scanapp-btn--block" href="<?= $scanVenue ? '/venue/scan/evenimente' : '/organizator/scan/panou' ?>">‹ Înapoi la <?= $scanVenue ? 'evenimente' : 'panou' ?></a>
+    <a class="scanapp-btn scanapp-btn--block" href="<?= $scanVenue ? '/venue/scan-vechi/evenimente' : '/organizator/scan-vechi/panou' ?>">‹ Înapoi la <?= $scanVenue ? 'evenimente' : 'panou' ?></a>
   </div>
 </section>
 
