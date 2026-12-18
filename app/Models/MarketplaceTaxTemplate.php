@@ -947,6 +947,22 @@ class MarketplaceTaxTemplate extends Model
             $totalUnsoldSubscriptions = 0;
             $totalUnsoldSubscriptionsValue = 0;
 
+            // Cerere vizare, impozit și PV distrugere: tipurile de bilete apar
+            // în ordinea din admin (tab Bilete, sort_order). Deconturile și
+            // restul documentelor rămân pe ordinea veche.
+            $useAdminTicketOrder = $event && $template
+                && in_array($template->type, ['cerere_avizare', 'declaratie_impozite', 'pv_distrugere'], true);
+            $ttRank = [];
+            if ($useAdminTicketOrder) {
+                $event->setRelation('ticketTypes', $event->ticketTypes
+                    ->sortBy([fn ($a, $b) => [(int) $a->sort_order, (int) $a->id] <=> [(int) $b->sort_order, (int) $b->id]])
+                    ->values());
+                foreach ($event->ticketTypes as $i => $tt) {
+                    $ttRank[(int) $tt->id] = $i;
+                }
+            }
+            $ttRankOf = fn ($ttId) => $ttRank[(int) $ttId] ?? PHP_INT_MAX;
+
             // PV distrugere: seriile derivate (cod promo / cupon / lot) își
             // numără singure vânzările. Ce s-a vândut pe ele nu mai stă pe
             // seria părinte, altfel aceleași bilete apar vândute de două ori.
@@ -1769,8 +1785,13 @@ class MarketplaceTaxTemplate extends Model
                 $splitRows = array_values(array_filter($splitRows, function ($r) use ($isInvitationRow) {
                     return (float) ($r['price'] ?? 0) > 0 && !$isInvitationRow($r);
                 }));
-                // Sort by type name (alpha), non-reduced before reduced, price desc.
-                usort($splitRows, function ($a, $b) {
+                // Sort by type (admin order on fiscal docs, else name), non-reduced
+                // before reduced, price desc.
+                usort($splitRows, function ($a, $b) use ($useAdminTicketOrder, $ttRankOf) {
+                    $cmp = $useAdminTicketOrder
+                        ? $ttRankOf($a['ticket_type_id'] ?? null) <=> $ttRankOf($b['ticket_type_id'] ?? null)
+                        : 0;
+                    if ($cmp !== 0) return $cmp;
                     $cmp = strcmp((string) ($a['ticket_type_name'] ?? ''), (string) ($b['ticket_type_name'] ?? ''));
                     if ($cmp !== 0) return $cmp;
                     $aRed = (bool) ($a['is_reduced'] ?? false);
@@ -1970,6 +1991,10 @@ class MarketplaceTaxTemplate extends Model
                         ->getForEvent($event);
                 } catch (\Throwable $e) {
                     $allocations = collect();
+                }
+                if ($useAdminTicketOrder) {
+                    // Stable sort: inside a type, keeps base row first, then codes.
+                    $allocations = $allocations->sortBy(fn ($r) => $ttRankOf($r->ticket_type_id))->values();
                 }
 
                 // Bulk-preload discount sources by uppercased code for fast
