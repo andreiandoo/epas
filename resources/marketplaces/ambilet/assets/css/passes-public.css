@@ -191,12 +191,16 @@
 .ap-opt small { color: var(--ap-muted); font-size: 12px; }
 .ap-opt .pr { text-align: right; }
 .ap-opt .pr b { font-size: 16px; }
+.ap-opt .pr small { display: block; }
 .ap-save { background: var(--ap-ok-soft); color: var(--ap-ok); border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
 .ap-qty { display: flex; align-items: center; justify-content: space-between; }
 .ap-qty .st { display: flex; align-items: center; gap: 10px; }
 .ap-qty button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--ap-line); background: #fff; font-size: 18px; cursor: pointer; }
 .ap-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--ap-line); padding-top: 12px; }
 .ap-total b { font-size: 24px; font-weight: 800; }
+.ap-lines { display: grid; gap: 4px; border-top: 1px solid var(--ap-line); padding-top: 12px; font-size: 14px; color: var(--ap-muted); }
+.ap-lines div { display: flex; justify-content: space-between; }
+.ap-lines:not([hidden]) + .ap-total { border-top: 0; padding-top: 6px; }
 .ap-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ap-who { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--ap-surface); border: 1px solid var(--ap-line); border-radius: 12px; padding: 10px 12px; }
 .ap-who > div { display: grid; min-width: 0; font-size: 14px; }
