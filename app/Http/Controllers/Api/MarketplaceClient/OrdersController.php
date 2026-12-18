@@ -1382,18 +1382,25 @@ class OrdersController extends BaseController
         $onlineNet = round(max(0.0, $totalNet - $posNet), 2);
 
         // Comenzi si bilete pe canal, agregat in SQL (evenimentele mari au zeci de mii de bilete)
-        $rows = Ticket::query()
+        $bySource = Ticket::query()
             ->join('orders', 'orders.id', '=', 'tickets.order_id')
             ->where(fn ($q) => $q->where('tickets.event_id', $eventId)->orWhere('tickets.marketplace_event_id', $eventId))
             ->whereIn('tickets.status', ['valid', 'used'])
             ->whereIn('orders.status', \App\Services\Marketplace\SalesBreakdownService::PAID_ORDER_STATUSES)
             ->whereNotIn('orders.source', $excludedSources)
             ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
-            ->selectRaw('CASE WHEN orders.source IN (' . implode(',', array_fill(0, count($posSources), '?')) . ") THEN 'pos' ELSE 'online' END AS channel", $posSources)
-            ->selectRaw('COUNT(DISTINCT tickets.order_id) AS orders_count, COUNT(*) AS tickets_count')
-            ->groupBy('channel')
-            ->get()
-            ->keyBy('channel');
+            // pe sursa comenzii (o comanda are o singura sursa, deci numaratorile se aduna exact)
+            ->selectRaw('orders.source AS order_source, COUNT(DISTINCT tickets.order_id) AS orders_count, COUNT(*) AS tickets_count')
+            ->groupBy('orders.source')
+            ->get();
+        $rows = [];
+        foreach ($bySource as $r) {
+            $channel = in_array($r->order_source, $posSources, true) ? 'pos' : 'online';
+            $rows[$channel] = (object) [
+                'orders_count' => ($rows[$channel]->orders_count ?? 0) + (int) $r->orders_count,
+                'tickets_count' => ($rows[$channel]->tickets_count ?? 0) + (int) $r->tickets_count,
+            ];
+        }
 
         // Per vanzator POS (meta.sold_by): ce a incasat fiecare la usa (pretul biletelor)
         $posOrders = Order::with(['tickets' => function ($q) use ($eventId) {
