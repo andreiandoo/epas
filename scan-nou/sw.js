@@ -10,20 +10,20 @@
  * - A new version waits until the app asks for it (banner "Versiune nouă"),
  *   so nobody gets reloaded in the middle of a sale.
  */
-const VERSION = "2.2.0-dev.20-1797598853833";
+const VERSION = "2.2.0-dev.20-1797599994664";
 const BASE = "/organizator/scan";
 const CACHE = 'ambilet-scan-' + VERSION;
 const PRECACHE = [
   "/organizator/scan/index.html",
   "/organizator/scan/_expo/static/js/web/__common-9128b5bda44aa6beebd5d81d42934d4c.js",
-  "/organizator/scan/_expo/static/js/web/DashboardScreen-e2721e8a494b14e06dd5f0b7dcb6b649.js",
-  "/organizator/scan/_expo/static/js/web/index-1f49289810e7bdfa1b2b460a2805dba5.js",
   "/organizator/scan/_expo/static/js/web/__expo-metro-runtime-37844bfe9405ed99797bdb43820a0459.js",
-  "/organizator/scan/_expo/static/js/web/index-e2cdd05277737905465ed5e25082270b.js",
   "/organizator/scan/_expo/static/js/web/CheckInScreen-be9b9bdabb494b52bcba1c16467b2e29.js",
+  "/organizator/scan/_expo/static/js/web/DashboardScreen-e2721e8a494b14e06dd5f0b7dcb6b649.js",
   "/organizator/scan/_expo/static/js/web/ReportsScreen-7f9ddd0ecba0ad48ff5748b1c87424f5.js",
-  "/organizator/scan/_expo/static/js/web/SettingsScreen-56cc38014a68ce1d2e94d0e0fa7cbfaa.js",
-  "/organizator/scan/_expo/static/js/web/SalesScreen-5ccb806656ba3b3989a871f31007222d.js",
+  "/organizator/scan/_expo/static/js/web/index-1f49289810e7bdfa1b2b460a2805dba5.js",
+  "/organizator/scan/_expo/static/js/web/index-4f6fe8e424ab5b1027480026458ead7e.js",
+  "/organizator/scan/_expo/static/js/web/SalesScreen-cc009ac3eaf72ba1a4f187123c935b93.js",
+  "/organizator/scan/_expo/static/js/web/SettingsScreen-307d7c9121823baa3c7c58cccdfd8b5f.js",
   "/organizator/scan/_expo/static/js/web/VenueEventDetailScreen-6b7d68e44c251ee13f237438f7574f81.js",
   "/organizator/scan/_expo/static/js/web/VenueEventsScreen-f9b26261e8b095c8e785f07e0b5a5176.js",
   "/organizator/scan/_expo/static/js/web/VenueTicketDetailScreen-1b6d484f87d0b0bdbaf1950cb609faf7.js",
@@ -31,17 +31,17 @@ const PRECACHE = [
   "/organizator/scan/assets/assets/sounds/success.6fc8e5768e8a95704c7f33a55836191a.wav",
   "/organizator/scan/assets/assets/sounds/warning.b1fe4cf7def40298a7f6ecfd44bc23e5.wav",
   "/organizator/scan/assets/assets/logo-header.18d301b542a48dc3386cf4aae94cc30b.png",
-  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png",
-  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
   "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon-mask.0a328cd9c1afd0afe8e3b1ec5165b1b4.png",
+  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/back-icon.35ba0eaec5a4f5ed12ca16fabeae451d.png",
+  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png",
   "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@3x.png",
+  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@2x.png",
+  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@4x.png",
+  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png",
+  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.808e1b1b9b53114ec2838071a7e6daa7@2x.png",
   "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/search-icon.286d67d3f74808a60a78d3ebf1a5fb57.png",
   "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.808e1b1b9b53114ec2838071a7e6daa7@3x.png",
-  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55@4x.png",
   "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.808e1b1b9b53114ec2838071a7e6daa7@4x.png",
-  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/clear-icon.c94f6478e7ae0cdd9f15de1fcb9e5e55.png",
-  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.808e1b1b9b53114ec2838071a7e6daa7@2x.png",
-  "/organizator/scan/assets/node_modules/@react-navigation/elements/lib/module/assets/close-icon.808e1b1b9b53114ec2838071a7e6daa7.png",
   "/organizator/scan/apple-touch-icon.png",
   "/organizator/scan/icon-192.png",
   "/organizator/scan/icon-512.png"
