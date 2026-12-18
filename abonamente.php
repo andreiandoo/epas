@@ -19,7 +19,14 @@ $h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $money = fn ($v, $c) => number_format((float) $v, 2, ',', '.') . ' ' . ($c === 'RON' ? 'lei' : $c);
 $date = fn ($v) => date('d.m.Y', strtotime((string) $v));
 // cu valabilitate în luni: „6 luni de la cumpărare”, altfel data fixă
-$validity = fn ($p) => !empty($p['validity_months']) ? (int) $p['validity_months'] . ' luni de la cumpărare' : 'până la ' . date('d.m.Y', strtotime((string) $p['valid_until']));
+$validity = function ($p) {
+    if (empty($p['validity_months'])) {
+        return 'până la ' . date('d.m.Y', strtotime((string) $p['valid_until']));
+    }
+    $from = !empty($p['validity_starts_on']) ? strtotime((string) $p['validity_starts_on']) : null;
+    // cine cumpără înainte de „Valabil de la” are lunile de atunci
+    return (int) $p['validity_months'] . ' luni ' . ($from && $from > time() ? 'începând cu ' . date('d.m.Y', $from) : 'de la cumpărare');
+};
 $slugParam = fn ($k) => preg_match('/^[A-Za-z0-9_-]{1,190}$/', (string) ($_GET[$k] ?? '')) ? (string) $_GET[$k] : '';
 
 $baseUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'ambilet.ro');

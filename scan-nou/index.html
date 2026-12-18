@@ -39,6 +39,7 @@
   @media (min-width: 700px) {
     body { background: #E7E0E0; }
     #root { max-width: 600px; margin: 0 auto; box-shadow: 0 0 0 1px rgba(20,10,10,.06), 0 24px 64px rgba(20,10,10,.14); }
+    body > div:not(#root):has([aria-modal="true"]) { position: fixed; top: 0; bottom: 0; left: 50%; width: 600px; transform: translateX(-50%); z-index: 10000; }
   }
 </style>
 </head>
@@ -50,6 +51,6 @@
     </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/organizator/scan/_expo/static/js/web/__expo-metro-runtime-37844bfe9405ed99797bdb43820a0459.js" defer></script><script src="/organizator/scan/_expo/static/js/web/__common-19bdc831923e234a93e4061296fcbb45.js" defer></script><script src="/organizator/scan/_expo/static/js/web/index-3856a33cdfbdae0e5d61a5487c261f55.js" defer></script>
+  <script src="/organizator/scan/_expo/static/js/web/__expo-metro-runtime-37844bfe9405ed99797bdb43820a0459.js" defer></script><script src="/organizator/scan/_expo/static/js/web/__common-9128b5bda44aa6beebd5d81d42934d4c.js" defer></script><script src="/organizator/scan/_expo/static/js/web/index-e2cdd05277737905465ed5e25082270b.js" defer></script>
 </body>
 </html>

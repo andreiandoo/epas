@@ -14,7 +14,7 @@ Un tip special de bilet, marcat cu **`TEST`** (violet) în interfață, care:
 - **NU** apare în statistici de vânzări
 - **NU** afectează totalurile turei / rapoartele
 - **NU** intră în capacitatea evenimentului
-- **NU** trimite email real către clienți
+- Se poate trimite clientului (cod QR sau email), dar emailul are banner roșu „TEST – bilet nevalabil”
 - Se poate vinde + scana de nenumărate ori pentru practică
 
 **Cine îl activează**: admin-ul (proprietarul) evenimentului, dintr-un setting pe evenimentul respectiv în web-admin.
@@ -48,7 +48,7 @@ Exact ca un bilet normal:
 4. Confirmă
 5. Ecranul de succes apare normal
 
-**Diferența**: banii nu se contorizează, biletul nu apare în Vânzări Azi real, nu se generează claim URL/email.
+**Diferența**: banii nu se contorizează și biletul nu intră în totalurile reale. Codul QR pentru client și trimiterea pe email merg ca la un bilet real, ca să poți testa tot drumul; emailul are banner roșu „TEST – bilet nevalabil”.
 
 ---
 
@@ -71,7 +71,7 @@ Exact ca un bilet normal:
 
 ## 6. Ce NU face bilete test
 
-- **NU** trimite email real către clienți (chiar dacă introduci un email)
+- **NU** e un bilet valabil: dacă îl trimiți pe email, apare cu banner roșu „TEST – bilet nevalabil”
 - **NU** consumă locuri (dacă evenimentul are seating, biletele test nu se leagă de scaune reale — se generează separat)
 - **NU** apar în raportul de venit
 - **NU** apar în CSV-ul de export
