@@ -76,6 +76,21 @@ class PassOrdersTest extends TestCase
         $this->assertSame('cancelled', $pass->fresh()->status);
     }
 
+    public function test_abandoned_or_refused_payment_frees_the_unpaid_pass(): void
+    {
+        $abandoned = $this->makePass(orderId: 20);
+        $this->fireStatus(20, 'expired');
+        $this->assertSame('cancelled', $abandoned->fresh()->status);
+
+        // o plată întârziată îl reactivează
+        $this->fireStatus(20, 'completed');
+        $this->assertSame('active', $abandoned->fresh()->status);
+
+        // un abonament deja plătit nu e atins de o stare „refuzată” venită târziu
+        $this->fireStatus(20, 'failed');
+        $this->assertSame('active', $abandoned->fresh()->status);
+    }
+
     public function test_other_orders_are_ignored(): void
     {
         $pass = $this->makePass(orderId: 10);

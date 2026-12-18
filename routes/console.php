@@ -1363,3 +1363,10 @@ Schedule::command('orders:checkout-recovery')
     ->everyTenMinutes()
     ->withoutOverlapping()
     ->onOneServer();
+
+// Abonamente: consumul de la spectacolele trecute și expirările, ca rânduri de decontare
+Schedule::command('passes:settle --apply')
+    ->dailyAt('03:40')
+    ->timezone('Europe/Bucharest')
+    ->withoutOverlapping()
+    ->onOneServer();
