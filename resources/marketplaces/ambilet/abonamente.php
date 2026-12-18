@@ -365,7 +365,7 @@ if ($detail) {
                 <section class="ap-sec"><div class="ap-orgbox"><?= $logo($p, 'logo') ?><div><b><?= $h($p['organizer']['name']) ?></b><div style="color:#64748B;font-size:13px">Abonamentul e oferit de organizator și vândut prin <?= $h(SITE_NAME) ?>.</div></div></div></section>
             </div>
 
-            <form method="POST" class="ap-buy" id="pass-buy" aria-label="Cumpără abonamentul" data-ref="<?= $h((string) ($show['reference_price'] ?? '')) ?>" data-entries="<?= (int) $p['entries_total'] ?>">
+            <form method="POST" class="ap-buy" id="pass-buy" aria-label="Cumpără abonamentul"<?php if (!empty($p['fee']['on_top'])): ?> data-fee-rate="<?= $h((string) $p['fee']['rate']) ?>" data-fee-vat="<?= $h((string) $p['fee']['vat']) ?>"<?php endif; ?> data-ref="<?= $h((string) ($show['reference_price'] ?? '')) ?>" data-entries="<?= (int) $p['entries_total'] ?>">
                 <h2>Alege abonamentul</h2>
                 <?php if ($error): ?><p class="ap-error" role="alert"><?= $h($error) ?></p><?php endif; ?>
                 <?php $sib = $p['siblings'] ?? []; if (count($sib) > 1):
@@ -392,7 +392,7 @@ if ($detail) {
                 <p class="ap-save num" data-save hidden></p>
                 <div class="ap-qty"><span style="font-weight:600">Număr de abonamente</span><div class="st"><button type="button" data-q="-1" aria-label="Mai puține">−</button><b class="num" data-qty-label><?= $isOld ? (int) $old['quantity'] : 1 ?></b><button type="button" data-q="1" aria-label="Mai multe">+</button></div></div>
                 <input type="hidden" name="quantity" value="<?= $isOld ? (int) $old['quantity'] : 1 ?>">
-                <div class="ap-lines" data-fee-lines hidden><div><span>Preț abonament</span><span class="num" data-price-label></span></div><div><span>Taxa ticketing</span><span class="num" data-fee-label></span></div></div>
+                <div class="ap-lines" data-fee-lines hidden><div><span>Preț abonament</span><span class="num" data-price-label></span></div><div><span>Taxa ticketing</span><span class="num" data-fee-label></span></div><div class="sub" data-fee-split hidden><span data-comm-name>Comision</span><span class="num" data-comm-label></span></div><div class="sub" data-fee-split hidden><span data-vat-name>TVA</span><span class="num" data-vat-label></span></div></div>
                 <div class="ap-total"><span>Total</span><b class="num" data-total-label></b></div>
                 <div class="ap-who" data-who hidden>
                     <div><small>Cumperi cu contul</small><b data-who-name></b><span data-who-email></span></div>
@@ -496,19 +496,26 @@ if ($detail) {
         </section>
 
         <?php if ($punch):
-            $maxEntries = min(100, max(array_map(fn ($p) => (int) $p['entries_total'], $punch)));
-            $startEntries = min(12, $maxEntries);
+            $maxShows = min(100, max(24, max(array_map(fn ($p) => (int) $p['entries_total'], $punch))));
             ?>
         <section class="ap-gut ap-punch" aria-labelledby="punch-title" id="ap-punch">
             <div class="ap-ticket">
                 <div class="l">
-                    <div><h2 id="punch-title">Câte spectacole vezi într-un an?</h2><p class="hint">Numără toate intrările: dacă mergeți 3 persoane la 10 spectacole, sunt 30 de intrări.</p></div>
-                    <div class="ap-dots" aria-hidden="true" style="--cols:<?= $maxEntries > 24 ? 13 : 12 ?>"><?php for ($i = 1; $i <= $maxEntries; $i++): ?><span data-dot="<?= $i ?>"></span><?php endfor; ?></div>
+                    <div><h2 id="punch-title">Câte spectacole vezi într-un an?</h2><p class="hint">Spune-ne cu câte persoane mergi și cât de des. Îți calculăm câte intrări îți trebuie și abonamentul care le acoperă.</p></div>
+                    <fieldset class="ap-people">
+                        <legend>Câte persoane vin la spectacol?</legend>
+                        <div>
+                            <?php for ($i = 1; $i <= 5; $i++): ?>
+                                <label><input type="radio" name="ap-people" value="<?= $i ?>"<?= $i === 2 ? ' checked' : '' ?>><span class="num"><?= $i ?></span></label>
+                            <?php endfor; ?>
+                        </div>
+                    </fieldset>
                     <div class="ap-range">
-                        <label for="ap-shows"><span>Intrări pe an</span><span class="num" data-shows-label><?= $startEntries ?></span></label>
-                        <input id="ap-shows" type="range" min="1" max="<?= $maxEntries ?>" value="<?= $startEntries ?>" aria-describedby="punch-title">
-                        <div class="ap-ticks" aria-hidden="true"><span>1</span><span><?= $maxEntries ?></span></div>
+                        <label for="ap-shows"><span>Spectacole pe an</span><span class="num" data-shows-label>6</span></label>
+                        <input id="ap-shows" type="range" min="1" max="<?= $maxShows ?>" value="6">
+                        <div class="ap-ticks" aria-hidden="true"><span>1</span><span><?= $maxShows ?></span></div>
                     </div>
+                    <div class="ap-eq" aria-live="polite"><span class="num" data-eq-people>2</span><small>persoane</small><i>×</i><span class="num" data-eq-shows>6</span><small>spectacole</small><i>=</i><b class="num" data-eq-entries>12</b><small>intrări</small></div>
                 </div>
                 <div class="r" aria-live="polite">
                     <div class="ap-cmp">
@@ -530,6 +537,7 @@ if ($detail) {
             <script type="application/json" id="ap-punch-data"><?= json_encode(array_map(fn ($p) => [
                 'name' => $p['name'], 'slug' => $p['slug'], 'entries' => (int) $p['entries_total'],
                 'ref' => (float) $p['showcase']['reference_price'], 'price' => $basePrice($minVariant($p)),
+                'per_event' => (int) $p['max_entries_per_event'],
             ], $punch), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
         </section>
         <?php endif; ?>
@@ -568,7 +576,7 @@ if ($detail) {
         var city = document.getElementById('ap-city');
         if (city) city.addEventListener('change', function () { state.city = city.value; filter(); });
 
-        // Calculatorul: abonamentul cel mai ieftin care acoperă intrările alese
+        // Calculatorul: persoane × spectacole = intrări; alegem cea mai ieftină acoperire
         var data = document.getElementById('ap-punch-data');
         if (data) {
             var list = JSON.parse(data.textContent || '[]');
@@ -576,30 +584,44 @@ if ($detail) {
             var q = function (s) { return document.querySelector(s); };
             var intrari = function (n) { return n === 1 ? '1 intrare' : n + (n % 100 >= 20 || n % 100 === 0 ? ' de intrări' : ' intrări'); };
             function draw() {
-                var n = Number(range.value);
-                var fits = list.filter(function (p) { return p.entries >= n; });
-                var best = fits.sort(function (a, b) { return a.price - b.price; })[0];
+                var shows = Number(range.value);
+                var people = Number((document.querySelector('[name="ap-people"]:checked') || {}).value || 1);
+                var n = shows * people;
+                // abonamentele care permit toate persoanele la același spectacol
+                var ok = list.filter(function (p) { return !p.per_event || p.per_event >= people; });
+                if (!ok.length) ok = list;
+                var best = null;
+                ok.forEach(function (p) {
+                    var k = Math.ceil(n / p.entries), cost = k * p.price;
+                    if (!best || cost < best.cost || (cost === best.cost && k < best.k)) best = { p: p, k: k, cost: cost };
+                });
                 if (!best) return;
-                document.querySelectorAll('[data-dot]').forEach(function (el) { el.classList.toggle('on', Number(el.dataset.dot) <= n); });
-                range.style.setProperty('--fill', ((n - 1) / Math.max(1, Number(range.max) - 1) * 100) + '%');
-                var single = n * best.ref, saved = single - best.price;
-                q('[data-shows-label]').textContent = n;
+                range.style.setProperty('--fill', ((shows - 1) / Math.max(1, Number(range.max) - 1) * 100) + '%');
+                q('[data-shows-label]').textContent = shows;
+                q('[data-eq-people]').textContent = people;
+                q('[data-eq-people]').nextElementSibling.textContent = people === 1 ? 'persoană' : 'persoane';
+                q('[data-eq-shows]').textContent = shows;
+                q('[data-eq-shows]').nextElementSibling.textContent = shows === 1 ? 'spectacol' : 'spectacole';
+                q('[data-eq-entries]').textContent = n;
+                q('[data-eq-entries]').nextElementSibling.textContent = n === 1 ? 'intrare' : 'intrări';
+                var single = n * best.p.ref, saved = single - best.cost;
                 q('[data-single-label]').textContent = intrari(n) + ' cumpărate separat';
                 q('[data-single]').textContent = lei(single);
-                q('[data-pass]').textContent = lei(best.price);
-                q('[data-pass-bar]').style.width = Math.max(4, Math.min(100, best.price / Math.max(single, best.price) * 100)) + '%';
+                q('[data-pass]').textContent = lei(best.cost);
+                q('[data-pass-bar]').style.width = Math.max(4, Math.min(100, best.cost / Math.max(single, best.cost) * 100)) + '%';
                 q('[data-saved-label]').textContent = saved > 0 ? 'Economisești' : 'Diferență';
                 q('[data-saved]').textContent = saved > 0 ? lei(saved) : '-' + lei(-saved);
                 q('[data-saved]').classList.toggle('neg', !(saved > 0));
-                q('[data-pick-name]').textContent = best.name;
-                q('[data-pick-meta]').textContent = intrari(best.entries) + ', ' + lei(best.price);
-                // de la câte intrări merită abonamentul ales
-                var even = Math.ceil(best.price / best.ref);
-                q('[data-note]').textContent = (saved > 0 ? '' : 'Pentru ' + intrari(n) + ' biletele separate costă mai puțin. Acest abonament merită de la ' + intrari(even) + '. ')
-                    + 'Comparăm cu prețul obișnuit al unui bilet (' + lei(best.ref) + '), fără taxa ticketing.';
-                q('[data-cmp-link]').href = '/abonamente?pachet=' + encodeURIComponent(best.slug);
+                q('[data-pick-name]').textContent = (best.k > 1 ? best.k + ' × ' : '') + best.p.name;
+                q('[data-pick-meta]').textContent = intrari(best.k * best.p.entries) + ' în total, ' + lei(best.cost)
+                    + (best.k * best.p.entries > n ? ' (îți rămân ' + intrari(best.k * best.p.entries - n) + ')' : '');
+                var even = Math.ceil(best.p.price / best.p.ref);
+                q('[data-note]').textContent = (saved > 0 ? '' : 'Pentru ' + intrari(n) + ' biletele separate costă mai puțin. Abonamentul merită de la ' + intrari(even) + '. ')
+                    + 'Comparăm cu prețul obișnuit al unui bilet (' + lei(best.p.ref) + '), fără taxa ticketing.';
+                q('[data-cmp-link]').href = '/abonamente?pachet=' + encodeURIComponent(best.p.slug);
             }
             range.addEventListener('input', draw);
+            document.querySelectorAll('[name="ap-people"]').forEach(function (r) { r.addEventListener('change', draw); });
             draw();
         }
 
@@ -636,6 +658,22 @@ if ($detail) {
                 var t = v ? Number(v.dataset.total) : 0;
                 var n = Number(qtyInput.value) || 1;
                 var totalB = v ? bani(v.dataset.total) * n : 0, priceB = v ? bani(v.dataset.price || v.dataset.total) * n : 0;
+                // taxa ticketing = comision + TVA pe comision, rotunjite ca la checkout
+                var rate = Number(form.dataset.feeRate || 0), vat = Number(form.dataset.feeVat || 0), commB = 0, vatB = 0;
+                if (v && rate > 0) {
+                    commB = Math.round(priceB * rate / 100);
+                    vatB = Math.round(commB * vat / 100);
+                    totalB = priceB + commB + vatB;
+                }
+                var pctTxt = function (x) { return String(x).replace('.', ','); };
+                form.querySelectorAll('[data-fee-split]').forEach(function (el) { el.hidden = !(commB > 0); });
+                if (commB > 0) {
+                    form.querySelector('[data-comm-name]').textContent = 'Comision ' + pctTxt(rate) + '%';
+                    form.querySelector('[data-comm-label]').textContent = lei(commB / 100);
+                    form.querySelector('[data-vat-name]').textContent = 'TVA ' + pctTxt(vat) + '% la comision';
+                    form.querySelector('[data-vat-label]').textContent = lei(vatB / 100);
+                    form.querySelectorAll('[data-fee-split]')[1].hidden = !(vatB > 0);
+                }
                 form.querySelector('[data-qty-label]').textContent = n;
                 form.querySelector('[data-total-label]').textContent = lei(totalB / 100);
                 // prețul abonamentului și comisionul, separat

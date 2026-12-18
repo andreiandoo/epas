@@ -503,6 +503,16 @@ class PassController extends BaseController
             'events'                => $product->eligibility === 'selected'
                 ? $product->events->map($title)->filter()->unique()->values()->all()
                 : null,
+            // ca pagina să arate taxa ticketing pe comision și TVA, calculat ca la checkout
+            'fee'                   => (function () use ($client, $product) {
+                $q = PassOrders::quoteFor($client, $product->organizer, 100, 1);
+
+                return [
+                    'rate'   => (float) $q['commission_rate'],
+                    'vat'    => (float) $client->vatRate(),
+                    'on_top' => $q['commission_mode'] === 'added_on_top',
+                ];
+            })(),
             // total = cât plătește cumpărătorul pentru un abonament
             'variants'              => $product->variants->map(fn ($v) => [
                 'id'       => $v->id,
