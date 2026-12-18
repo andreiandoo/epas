@@ -193,6 +193,9 @@ document.addEventListener('DOMContentLoaded', () => {
             clearInterval(checkLoaded);
             // Don't show mobile ticket button for ended events
             if (EventPage.eventEnded) return;
+            // Anulat / amânat / sold out: butonul a fost deja schimbat de
+            // renderStatusAlerts; nu-l mai transformăm în „Alege locul”.
+            if (typeof EventPage.purchaseBlockedLabel === 'function' && EventPage.purchaseBlockedLabel()) return;
             const mobileBtn = document.getElementById('mobileTicketBtn');
             const minPriceEl = document.getElementById('mobileMinPrice');
             const mobileBtnText = mobileBtn?.querySelector('button span:not(#mobileMinPrice)');
