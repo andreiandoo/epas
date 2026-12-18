@@ -33,7 +33,7 @@ class PassSettlementsTest extends TestCase
 
         $this->table('events', ['marketplace_client_id', 'marketplace_organizer_id', 'tenant_id', 'title', 'slug', 'event_date',
             'start_time', 'is_cancelled', 'is_postponed', 'postponed_date', 'range_start_date', 'range_end_date', 'is_published']);
-        $this->table('orders', ['marketplace_client_id', 'status', 'meta']);
+        $this->table('orders', ['marketplace_client_id', 'status', 'meta', 'customer_email', 'customer_name', 'marketplace_customer_id']);
     }
 
     public function test_consumption_waits_for_the_show_and_goes_to_the_show_company(): void
@@ -167,6 +167,28 @@ class PassSettlementsTest extends TestCase
         $this->assertCount(0, PassSettlements::pendingForEvent(21, 586));
     }
 
+    public function test_expiry_reminders_go_at_30_and_7_days_once_each(): void
+    {
+        $pass = $this->pass(validUntil: '2027-06-30');
+        $this->pass(validUntil: '2027-06-30', meta: ['test' => true]);
+        $used = $this->pass(validUntil: '2027-06-30');
+        $used->update(['entries_used' => 10]);
+
+        $this->assertSame([], \App\Services\Passes\PassExpiryReminders::run(Carbon::parse('2027-05-30'), false));
+        $rows = \App\Services\Passes\PassExpiryReminders::run(Carbon::parse('2027-05-31'), false);
+        $this->assertSame([[ 'pass_id' => $pass->id, 'days' => 30, 'email' => 'ana@example.com' ]], $rows);
+
+        $this->assertSame(30, \App\Services\Passes\PassExpiryReminders::due($pass, 30));
+        $pass->update(['meta' => ['reminders' => [30]]]);
+        $this->assertNull(\App\Services\Passes\PassExpiryReminders::due($pass->fresh(), 20));
+        $this->assertSame(7, \App\Services\Passes\PassExpiryReminders::due($pass->fresh(), 7));
+        // cumpărat cu 5 zile înainte de expirare: un singur email, cel de 7 zile
+        $pass->update(['meta' => null]);
+        $this->assertSame(7, \App\Services\Passes\PassExpiryReminders::due($pass->fresh(), 5));
+        $pass->update(['meta' => ['reminders' => [30, 7]]]);
+        $this->assertNull(\App\Services\Passes\PassExpiryReminders::due($pass->fresh(), 2));
+    }
+
     public function test_test_passes_and_preview_write_nothing(): void
     {
         $test = $this->pass(meta: ['test' => true]);
@@ -186,7 +208,7 @@ class PassSettlementsTest extends TestCase
         static $order = 100;
         $order++;
         DB::table('orders')->insert(['id' => $order, 'marketplace_client_id' => 1, 'status' => 'completed',
-            'meta' => json_encode(['commission_mode' => $mode])]);
+            'meta' => json_encode(['commission_mode' => $mode]), 'customer_email' => 'ana@example.com']);
         $product = MarketplacePassProduct::firstOrCreate(['slug' => 'pachet'], [
             'marketplace_client_id' => 1, 'marketplace_organizer_id' => 586, 'name' => 'Pachet',
             'entries_paid' => 10, 'entries_bonus' => 0, 'max_entries_per_event' => 4, 'valid_until' => '2027-12-31',

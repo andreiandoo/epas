@@ -1370,3 +1370,10 @@ Schedule::command('passes:settle --apply')
     ->timezone('Europe/Bucharest')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Abonamente cu intrări nefolosite: reamintire cu 30 și cu 7 zile înainte de expirare
+Schedule::command('passes:remind --apply')
+    ->dailyAt('10:00')
+    ->timezone('Europe/Bucharest')
+    ->withoutOverlapping()
+    ->onOneServer();
