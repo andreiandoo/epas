@@ -335,7 +335,7 @@ if ($detail) {
                     <?php if (count($allShows) > $firstShows): ?>
                         <button type="button" class="ap-more" aria-expanded="false" aria-controls="ap-showlist" data-show-more>Vezi toate cele <?= count($allShows) ?> de spectacole <?= $ic('arrow') ?></button>
                     <?php endif; ?>
-                    <p class="ap-fine">Lista se completează pe măsură ce <?= $h($p['organizer']['name']) ?> programează spectacole noi.</p>
+                    <p class="ap-fine">Lista se completează pe măsură ce se programează spectacole noi.</p>
                 </section>
                 <?php endif; ?>
 
@@ -357,11 +357,14 @@ if ($detail) {
                         <details class="ap-faq"><summary>Pot anula o rezervare?<i aria-hidden="true"></i></summary><div class="a"><p>Da, din cont, cu cel puțin <?= (int) ($p['cancel_hours'] ?? 24) ?> de ore înainte de spectacol. Intrările revin în abonament.</p></div></details>
                         <details class="ap-faq"><summary>Ce se întâmplă dacă un spectacol se anulează?<i aria-hidden="true"></i></summary><div class="a"><p>Intrările rezervate se întorc în abonament și le poți folosi la alt spectacol.</p></div></details>
                         <details class="ap-faq"><summary>Pot da biletele altcuiva?<i aria-hidden="true"></i></summary><div class="a"><p>Biletele rezervate se pot transfera din cont. Abonamentul rămâne pe numele tău.</p></div></details>
-                        <?php if ($p['terms']): ?><details class="ap-faq"><summary>Termenii abonamentului<i aria-hidden="true"></i></summary><div class="a ap-rich"><?= $p['terms_html'] ?? nl2br($h($p['terms'])) ?></div></details><?php endif; ?>
                     </div>
                 </section>
 
-                <section class="ap-sec"><div class="ap-orgbox"><?= $logo($p, 'logo') ?><div><b><?= $h($p['organizer']['name']) ?></b><div style="color:#64748B;font-size:13px">Abonamentul e oferit de organizator și vândut prin <?= $h(SITE_NAME) ?>.</div></div></div></section>
+                <?php if ($p['terms']): ?>
+                <section class="ap-sec" aria-labelledby="terms-title"><h2 id="terms-title">Termenii abonamentului</h2>
+                    <div class="ap-terms ap-rich"><?= $p['terms_html'] ?? nl2br($h($p['terms'])) ?></div>
+                </section>
+                <?php endif; ?>
             </div>
 
             <form method="POST" class="ap-buy" id="pass-buy" aria-label="Cumpără abonamentul"<?php if (!empty($p['fee']['on_top'])): ?> data-fee-rate="<?= $h((string) $p['fee']['rate']) ?>" data-fee-vat="<?= $h((string) $p['fee']['vat']) ?>"<?php endif; ?> data-ref="<?= $h((string) ($show['reference_price'] ?? '')) ?>" data-entries="<?= (int) $p['entries_total'] ?>">
@@ -391,7 +394,7 @@ if ($detail) {
                 <p class="ap-save num" data-save hidden></p>
                 <div class="ap-qty"><span style="font-weight:600">Număr de abonamente</span><div class="st"><button type="button" data-q="-1" aria-label="Mai puține">−</button><b class="num" data-qty-label><?= $isOld ? (int) $old['quantity'] : 1 ?></b><button type="button" data-q="1" aria-label="Mai multe">+</button></div></div>
                 <input type="hidden" name="quantity" value="<?= $isOld ? (int) $old['quantity'] : 1 ?>">
-                <div class="ap-lines" data-fee-lines hidden><div><span>Preț abonament</span><span class="num" data-price-label></span></div><div><span>Taxa ticketing</span><span class="num" data-fee-label></span></div><div class="sub" data-fee-split hidden><span data-comm-name>Comision</span><span class="num" data-comm-label></span></div><div class="sub" data-fee-split hidden><span data-vat-name>TVA</span><span class="num" data-vat-label></span></div></div>
+                <div class="ap-lines" data-fee-lines hidden><div><span>Preț abonament</span><span class="num" data-price-label></span></div><div><button type="button" class="ap-feebtn" data-fee-toggle aria-expanded="false" aria-controls="ap-fee-split" disabled>Taxa ticketing<i aria-hidden="true"></i></button><span class="num" data-fee-label></span></div><div class="ap-feesplit" id="ap-fee-split" hidden><div class="sub" data-fee-split hidden><span data-comm-name>Comision</span><span class="num" data-comm-label></span></div><div class="sub" data-fee-split hidden><span data-vat-name>TVA</span><span class="num" data-vat-label></span></div></div></div>
                 <div class="ap-total"><span>Total</span><b class="num" data-total-label></b></div>
                 <div class="ap-who" data-who hidden>
                     <div><small>Cumperi cu contul</small><b data-who-name></b><span data-who-email></span></div>
@@ -666,6 +669,10 @@ if ($detail) {
                 }
                 var pctTxt = function (x) { return String(x).replace('.', ','); };
                 form.querySelectorAll('[data-fee-split]').forEach(function (el) { el.hidden = !(commB > 0); });
+                // „Taxa ticketing” se deschide doar când avem din ce să o împărțim
+                var feeBtn = form.querySelector('[data-fee-toggle]');
+                feeBtn.disabled = !(commB > 0);
+                if (feeBtn.disabled) { feeBtn.setAttribute('aria-expanded', 'false'); form.querySelector('#ap-fee-split').hidden = true; }
                 if (commB > 0) {
                     form.querySelector('[data-comm-name]').textContent = 'Comision ' + pctTxt(rate) + '%';
                     form.querySelector('[data-comm-label]').textContent = lei(commB / 100);
@@ -686,6 +693,11 @@ if ($detail) {
                 if (pct > 0) save.textContent = 'Cu aprox. ' + pct + '% mai puțin decât biletele cumpărate separat.';
             }
             form.addEventListener('change', total);
+            form.querySelector('[data-fee-toggle]').addEventListener('click', function () {
+                var open = this.getAttribute('aria-expanded') !== 'true';
+                this.setAttribute('aria-expanded', open ? 'true' : 'false');
+                form.querySelector('#ap-fee-split').hidden = !open;
+            });
             form.querySelectorAll('[data-q]').forEach(function (b) {
                 b.addEventListener('click', function () {
                     qtyInput.value = Math.max(1, Math.min(10, (Number(qtyInput.value) || 1) + Number(b.dataset.q)));
