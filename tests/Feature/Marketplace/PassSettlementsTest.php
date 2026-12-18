@@ -142,6 +142,31 @@ class PassSettlementsTest extends TestCase
         $this->assertCount(2, PassSettlements::pendingForEvent(10, 651));
     }
 
+    public function test_expired_rest_rides_on_the_sellers_next_decont(): void
+    {
+        $pass = $this->pass(paid: 100, remaining: 40, commission: 10, mode: 'included', validUntil: '2027-06-30');
+        $this->event(10, '2027-01-10', organizer: 651);
+        $this->event(20, '2027-08-01', organizer: 586);
+        $this->redeem($pass, 10, 6, 60);
+        PassSettlements::run(Carbon::parse('2027-07-01'), true);
+
+        // restul expirat merge la vânzător, nu la firma spectacolului
+        $this->assertCount(1, PassSettlements::pendingForEvent(10, 651));
+        $pending = PassSettlements::pendingForEvent(20, 586);
+        $this->assertCount(1, $pending);
+
+        $rows = PassSettlements::payoutRows($pending);
+        $this->assertStringStartsWith('Abonamente expirate: ', $rows[0]['ticket_type_name']);
+        $this->assertSame(4, $rows[0]['qty']);
+        $this->assertSame(40.0, $rows[0]['gross']);
+        $this->assertSame(4.0, $rows[0]['commission_amount']);
+        $this->assertSame(36.0, $rows[0]['net']);
+
+        // folosit o singură dată
+        PassSettlements::link(88, $pending);
+        $this->assertCount(0, PassSettlements::pendingForEvent(21, 586));
+    }
+
     public function test_test_passes_and_preview_write_nothing(): void
     {
         $test = $this->pass(meta: ['test' => true]);

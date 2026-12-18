@@ -200,7 +200,11 @@ class PassSettlements
 
     // ── Decontul spectacolului ───────────────────────────────────────────
 
-    /** Rândurile de consum ale spectacolului încă nedecontate (creat până la $until). */
+    /**
+     * Rândurile nedecontate care intră în decontul spectacolului (create până la $until):
+     * consumul spectacolului și restul abonamentelor expirate ale aceleiași firme,
+     * care nu țin de un spectacol și pleacă cu primul ei decont.
+     */
     public static function pendingForEvent(int $eventId, int $organizerId, ?Carbon $until = null)
     {
         if (!\Illuminate\Support\Facades\Schema::hasTable('marketplace_pass_settlements')
@@ -208,9 +212,10 @@ class PassSettlements
             return collect();
         }
 
-        return MarketplacePassSettlement::where('type', MarketplacePassSettlement::CONSUMPTION)
-            ->where('event_id', $eventId)
-            ->where('marketplace_organizer_id', $organizerId)
+        return MarketplacePassSettlement::where('marketplace_organizer_id', $organizerId)
+            ->where(fn ($q) => $q
+                ->where(fn ($c) => $c->where('type', MarketplacePassSettlement::CONSUMPTION)->where('event_id', $eventId))
+                ->orWhere(fn ($x) => $x->where('type', MarketplacePassSettlement::EXPIRY)->whereNull('event_id')))
             ->whereNull('payout_id')
             ->when($until, fn ($q) => $q->where('created_at', '<=', $until))
             ->with('product:id,name')
@@ -225,7 +230,7 @@ class PassSettlements
      */
     public static function payoutRows($settlements): array
     {
-        return collect($settlements)->groupBy(fn ($s) => $s->pass_product_id . '|' . $s->commission_mode)
+        return collect($settlements)->groupBy(fn ($s) => $s->type . '|' . $s->pass_product_id . '|' . $s->commission_mode)
             ->map(function ($group) {
                 $first = $group->first();
                 $entries = (int) $group->sum('entries');
@@ -234,13 +239,16 @@ class PassSettlements
                 $net = round((float) $group->sum('net'), 2);
                 $onTop = $first->commission_mode === 'added_on_top';
                 $price = $entries > 0 ? round($value / $entries, 2) : 0.0;
+                $expired = $first->type === MarketplacePassSettlement::EXPIRY;
+                $productName = $first->product?->name ?? ('#' . $first->pass_product_id);
 
                 return [
                     'ticket_type_id'        => null,
                     'is_pass'               => true,
+                    'pass_type'             => $first->type,
                     'pass_product_id'       => (int) $first->pass_product_id,
                     'pass_settlement_ids'   => $group->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
-                    'ticket_type_name'      => 'Abonament: ' . ($first->product?->name ?? ('#' . $first->pass_product_id)),
+                    'ticket_type_name'      => ($expired ? 'Abonamente expirate: ' : 'Abonament: ') . $productName,
                     'qty'                   => $entries,
                     'quantity'              => $entries,
                     'price'                 => $price,
@@ -295,7 +303,9 @@ class PassSettlements
             return '';
         }
         $fmt = fn ($v) => number_format((float) $v, 2, ',', '.');
-        $lines = array_map(fn ($r) => '<li>' . e($r['ticket_type_name']) . ': ' . (int) $r['qty'] . ' intrări, net ' . $fmt($r['net']) . ' lei</li>', $rows);
+        $lines = array_map(fn ($r) => '<li>' . e($r['ticket_type_name']) . ': ' . (int) $r['qty']
+            . (($r['pass_type'] ?? null) === MarketplacePassSettlement::EXPIRY ? ' intrări nefolosite' : ' intrări')
+            . ', net ' . $fmt($r['net']) . ' lei</li>', $rows);
         $t = self::totals($rows);
 
         return '<ul style="margin:0;padding-left:18px">' . implode('', $lines) . '</ul>'
