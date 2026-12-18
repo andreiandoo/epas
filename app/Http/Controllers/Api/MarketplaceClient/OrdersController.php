@@ -1354,53 +1354,82 @@ class OrdersController extends BaseController
     {
         $client = $this->requireClient($request);
 
-        // Load orders with valid/used tickets only (excludes cancelled/refunded tickets)
-        $orders = Order::with(['tickets' => function ($q) {
-                $q->whereIn('status', ['valid', 'used']);
-            }])
-            ->where('event_id', $eventId)
+        $event = Event::where('id', $eventId)
             ->where('marketplace_client_id', $client->id)
-            ->whereIn('status', ['confirmed', 'completed'])
-            // Test POS sales are smoke tests, not revenue: without this they
-            // fell into the "online" bucket (pos_test isn't a POS source below).
-            ->where(fn ($q) => $q->whereNull('source')->orWhere('source', '!=', 'pos_test'))
+            ->first();
+        if (!$event) {
+            return $this->error('Event not found', 404);
+        }
+
+        // Cifrele vin din aceleasi reguli ca SalesBreakdownService, sursa
+        // cardului „Încasări”. Inainte aici erau doar comenzile confirmed/
+        // completed legate prin orders.event_id: comenzile online 'paid' si
+        // biletele din cosuri cu mai multe evenimente lipseau, iar „Detalii
+        // Vânzări” arata o fractiune din card (ex. 144k fata de 1,97M).
+        $svc = app(\App\Services\Marketplace\SalesBreakdownService::class);
+        $posSources = \App\Services\Marketplace\SalesBreakdownService::POS_SOURCES;
+        $excludedSources = array_merge(['external_import', 'pass_redemption'], \App\Support\TestPos::ORDER_SOURCES);
+
+        // Netul POS (putine bilete) se calculeaza direct; online = totalul
+        // cardului minus POS, deci cele doua se aduna exact la „Încasări”.
+        $posNet = 0.0;
+        try {
+            $posNet = round((float) ($svc->build($event, onlyPos: true)['total_net'] ?? 0), 2);
+        } catch (\Throwable $e) {
+            Log::warning('salesBreakdown: POS net failed', ['event_id' => $eventId, 'error' => $e->getMessage()]);
+        }
+        $totalNet = round((float) $event->total_revenue, 2);
+        $onlineNet = round(max(0.0, $totalNet - $posNet), 2);
+
+        // Comenzi si bilete pe canal, agregat in SQL (evenimentele mari au zeci de mii de bilete)
+        $rows = Ticket::query()
+            ->join('orders', 'orders.id', '=', 'tickets.order_id')
+            ->where(fn ($q) => $q->where('tickets.event_id', $eventId)->orWhere('tickets.marketplace_event_id', $eventId))
+            ->whereIn('tickets.status', ['valid', 'used'])
+            ->whereIn('orders.status', \App\Services\Marketplace\SalesBreakdownService::PAID_ORDER_STATUSES)
+            ->whereNotIn('orders.source', $excludedSources)
+            ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
+            ->selectRaw('CASE WHEN orders.source IN (' . implode(',', array_fill(0, count($posSources), '?')) . ") THEN 'pos' ELSE 'online' END AS channel", $posSources)
+            ->selectRaw('COUNT(DISTINCT tickets.order_id) AS orders_count, COUNT(*) AS tickets_count')
+            ->groupBy('channel')
             ->get()
-            // Only include orders that have at least one valid ticket
-            ->filter(fn($o) => $o->tickets->isNotEmpty());
+            ->keyBy('channel');
 
-        // POS bucket covers both the in-house POS (organizer team) and venue
-        // owner POS sales. They show up as distinct rows in `by_user` via the
-        // meta.sold_by label ("Venue: {tenant}" for venue-owner sales) so the
-        // organizer can see how much each scanner/venue collected.
-        $posSources = ['pos_app', 'venue_owner_pos', 'pos'];
-        $online = $orders->whereNotIn('source', $posSources);
-        $pos = $orders->whereIn('source', $posSources);
+        // Per vanzator POS (meta.sold_by): ce a incasat fiecare la usa (pretul biletelor)
+        $posOrders = Order::with(['tickets' => function ($q) use ($eventId) {
+                $q->where(fn ($t) => $t->where('event_id', $eventId)->orWhere('marketplace_event_id', $eventId))
+                    ->whereIn('status', ['valid', 'used'])
+                    ->tap(fn ($t) => \App\Support\TestPos::excludeTickets($t));
+            }])
+            ->whereIn('id', Ticket::query()
+                ->where(fn ($q) => $q->where('event_id', $eventId)->orWhere('marketplace_event_id', $eventId))
+                ->whereNotNull('order_id')
+                ->select('order_id'))
+            ->whereIn('status', \App\Services\Marketplace\SalesBreakdownService::PAID_ORDER_STATUSES)
+            ->whereIn('source', $posSources)
+            ->get()
+            ->filter(fn ($o) => $o->tickets->isNotEmpty());
 
-        // Helper: count valid tickets and sum their prices
-        $ticketCount = fn($orders) => $orders->sum(fn($o) => $o->tickets->count());
-        $ticketRevenue = fn($orders) => round($orders->sum(fn($o) => $o->tickets->sum('price')), 2);
-
-        // Group POS by sold_by from meta
-        $posByUser = $pos->groupBy(function ($o) {
+        $posByUser = $posOrders->groupBy(function ($o) {
             $meta = is_array($o->meta) ? $o->meta : (is_string($o->meta) ? json_decode($o->meta, true) : []);
             return $meta['sold_by'] ?? 'POS';
         });
 
         return $this->success([
             'online' => [
-                'orders' => $online->count(),
-                'tickets' => $ticketCount($online),
-                'revenue' => $ticketRevenue($online),
+                'orders' => (int) ($rows['online']->orders_count ?? 0),
+                'tickets' => (int) ($rows['online']->tickets_count ?? 0),
+                'revenue' => $onlineNet,
             ],
             'pos' => [
-                'orders' => $pos->count(),
-                'tickets' => $ticketCount($pos),
-                'revenue' => $ticketRevenue($pos),
-                'by_user' => $posByUser->map(fn($userOrders, $userName) => [
+                'orders' => (int) ($rows['pos']->orders_count ?? 0),
+                'tickets' => (int) ($rows['pos']->tickets_count ?? 0),
+                'revenue' => $posNet,
+                'by_user' => $posByUser->map(fn ($userOrders, $userName) => [
                     'user' => $userName,
                     'orders' => $userOrders->count(),
-                    'tickets' => $ticketCount($userOrders),
-                    'revenue' => $ticketRevenue($userOrders),
+                    'tickets' => $userOrders->sum(fn ($o) => $o->tickets->count()),
+                    'revenue' => round($userOrders->sum(fn ($o) => $o->tickets->sum('price')), 2),
                 ])->values(),
             ],
             // Door takings held by venue owners, owed to the organizer (one
