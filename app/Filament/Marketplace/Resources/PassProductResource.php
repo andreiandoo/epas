@@ -262,6 +262,11 @@ class PassProductResource extends Resource
                                     ->hintIcon($tip, tooltip: 'Evenimentele viitoare ale tuturor organizatorilor aleși în General.')
                                     ->dehydrated(false)
                                     ->visible(fn (Get $get) => in_array($get('eligibility'), ['selected', 'except'], true)),
+                                Forms\Components\TagsInput::make('excluded_titles')
+                                    ->label('Serii excluse după titlu')
+                                    ->placeholder('ex. Lumea Mea')
+                                    ->helperText('Spectacolele al căror titlu conține unul dintre aceste cuvinte nu intră în abonament, inclusiv cele programate mai târziu. Literele mari sau mici și diacriticele nu contează.')
+                                    ->visible(fn (Get $get) => $get('eligibility') !== 'selected'),
                             ]),
                         ]),
 

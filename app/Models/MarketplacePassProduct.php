@@ -19,7 +19,7 @@ class MarketplacePassProduct extends Model
         'kind', 'tagline', 'audience', 'highlights', 'gift_text', 'accent_color', 'cover_image', 'logo_image',
         'reference_ticket_price', 'sort_order',
         'reservations_open_at', 'booking_window_days', 'gift_event_id', 'gift_ticket_type_id', 'gift_tickets',
-        'sales_group', 'validity_months', 'validity_starts_on',
+        'sales_group', 'validity_months', 'validity_starts_on', 'excluded_titles',
     ];
 
     /** Tipurile de abonament, pentru filtrele de pe pagina publică. */
@@ -42,6 +42,7 @@ class MarketplacePassProduct extends Model
         'max_active_events'     => 'integer',
         'valid_until'           => 'date',
         'highlights'            => 'array',
+        'excluded_titles'       => 'array',
         'reference_ticket_price' => 'decimal:2',
         'sort_order'            => 'integer',
         'booking_window_days'   => 'integer',
@@ -218,6 +219,10 @@ class MarketplacePassProduct extends Model
             return false;
         }
 
+        if ($this->excludesTitle($event)) {
+            return false;
+        }
+
         if ($this->eligibility === 'selected') {
             return $this->events->contains('id', $event->id);
         }
@@ -227,6 +232,38 @@ class MarketplacePassProduct extends Model
         }
 
         return in_array((int) $event->marketplace_organizer_id, $this->organizerIds(), true);
+    }
+
+    /** Titlul conține una dintre seriile excluse (fără diacritice, litere mari sau mici). */
+    public function excludesTitle(Event $event): bool
+    {
+        $words = array_values(array_filter(array_map(
+            fn ($w) => self::fold((string) $w),
+            (array) ($this->excluded_titles ?? [])
+        )));
+        if (!$words) {
+            return false;
+        }
+
+        $raw = $event->getAttributes()['title'] ?? null;
+        $titles = is_string($raw) && str_starts_with(ltrim($raw), '{')
+            ? array_values((array) json_decode($raw, true))
+            : [(string) $raw];
+        foreach ($titles as $title) {
+            $title = self::fold(is_string($title) ? $title : '');
+            foreach ($words as $w) {
+                if ($title !== '' && str_contains($title, $w)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static function fold(string $s): string
+    {
+        return trim(preg_replace('/\s+/', ' ', mb_strtolower(\Illuminate\Support\Str::ascii($s))));
     }
 
     /** Se poate cumpăra acum? Statusul nu contează aici: "hidden" se vinde prin link direct. */

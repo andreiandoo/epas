@@ -239,7 +239,9 @@ class SoldPassView
             . self::group('Spectacole', "<div style='font-size:13px;padding:2px 0 4px;'>" . e($rule) . '</div>'
                 . ($product->eligibility === 'selected' ? $eventList($listed) : '')
                 . ($product->eligibility === 'except' && $listed->isNotEmpty()
-                    ? "<div style='font-size:12px;color:#9ca3af;margin-top:4px;'>Excluse</div>" . $eventList($listed) : ''))
+                    ? "<div style='font-size:12px;color:#9ca3af;margin-top:4px;'>Excluse</div>" . $eventList($listed) : '')
+                . (!empty($product->excluded_titles)
+                    ? "<div style='font-size:13px;padding-top:4px;'>Fără spectacolele cu titlul: " . e(implode(', ', (array) $product->excluded_titles)) . '</div>' : ''))
             . "<div style='height:14px'></div>"
             . self::group('Următoarele spectacole valabile', $upcoming->isEmpty()
                 ? "<div style='font-size:13px;color:#9ca3af;'>niciunul programat</div>"

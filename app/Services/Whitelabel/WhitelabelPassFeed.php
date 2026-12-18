@@ -149,6 +149,7 @@ class WhitelabelPassFeed
             'eligibility'           => [
                 'mode'          => $product->eligibility ?: 'all',
                 'listed_ids'    => $product->events->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+                'excluded_titles' => array_values((array) ($product->excluded_titles ?? [])),
                 'upcoming_event_ids' => $this->eligibleEventIds($product),
             ],
 
@@ -193,7 +194,7 @@ class WhitelabelPassFeed
             ->tap(fn ($q) => \App\Services\Passes\PassReservations::whereShowDateBetween($q, now()->toDateString(), $product->valid_until->toDateString()))
             ->orderBy('event_date')
             ->limit(self::MAX_EVENT_IDS)
-            ->get(['id', 'marketplace_organizer_id', 'event_date', 'range_start_date', 'range_end_date', 'is_cancelled', 'is_postponed', 'postponed_date'])
+            ->get(['id', 'marketplace_organizer_id', 'title', 'event_date', 'range_start_date', 'range_end_date', 'is_cancelled', 'is_postponed', 'postponed_date'])
             ->filter(fn (Event $e) => $product->acceptsEvent($e))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)

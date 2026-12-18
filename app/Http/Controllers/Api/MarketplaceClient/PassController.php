@@ -505,6 +505,7 @@ class PassController extends BaseController
             'showcase'              => $this->showcase($product, $tester, $full),
             // celelalte variante cu limită comună (ex. 2, 3 sau 4 persoane), pentru alegere pe pagină
             'siblings'              => $full ? $this->siblings($client, $product, $tester) : [],
+            'excluded_titles'       => array_values((array) ($product->excluded_titles ?? [])),
             'events'                => $product->eligibility === 'selected'
                 ? $product->events->map($title)->filter()->unique()->values()->all()
                 : null,

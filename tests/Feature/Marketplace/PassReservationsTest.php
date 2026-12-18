@@ -37,6 +37,7 @@ class PassReservationsTest extends TestCase
         (require database_path('migrations/2026_11_28_120000_add_marketplace_pass_reservations.php'))->up();
         (require database_path('migrations/2026_12_18_100000_add_shared_limit_and_validity_months_to_marketplace_pass_products.php'))->up();
         (require database_path('migrations/2026_12_19_100000_add_validity_starts_on_to_marketplace_pass_products.php'))->up();
+        (require database_path('migrations/2026_12_20_100000_add_excluded_titles_to_marketplace_pass_products.php'))->up();
 
         $this->table('events', ['marketplace_client_id', 'marketplace_organizer_id', 'tenant_id', 'title', 'slug', 'event_date',
             'start_time', 'end_time', 'is_cancelled', 'is_sold_out', 'is_published', 'general_quota', 'duration_mode',
@@ -73,6 +74,22 @@ class PassReservationsTest extends TestCase
         $pass->entries_used = 2;
         $pass->amount_remaining = 33.34;
         $this->assertSame(33.34, PassReservations::entriesValue($pass, 1));
+    }
+
+    public function test_excluded_series_by_title_is_refused_including_later_shows(): void
+    {
+        [$client, $customer, $pass, $event, $type] = $this->scenario();
+        $pass->product->update(['excluded_titles' => ['Lumea Mea']]);
+
+        DB::table('events')->insert(['id' => 2, 'marketplace_client_id' => 1, 'marketplace_organizer_id' => 2,
+            'title' => json_encode(['ro' => 'LUMEA MEA – Obsi (ora 11)']), 'event_date' => '2027-04-01', 'start_time' => '11:00',
+            'is_cancelled' => 0, 'is_sold_out' => 0, 'is_published' => 1]);
+        $excluded = Event::find(2);
+        $product = $pass->product->fresh();
+
+        $this->assertFalse($product->acceptsEvent($excluded));
+        $this->assertTrue($product->acceptsEvent($event));
+        $this->assertRefused(fn () => $this->reserve($client, $customer, $pass->fresh(), $excluded, $this->type($excluded, 'Categoria 1', ['quota_total' => 50]), 1), '');
     }
 
     public function test_postponed_show_uses_the_new_date_and_can_be_cancelled_any_time(): void
