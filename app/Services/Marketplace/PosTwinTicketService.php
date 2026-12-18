@@ -89,6 +89,11 @@ class PosTwinTicketService
      */
     public static function createTwin(TicketType $source, ?string $name = null, $price = null, $quantity = null, bool $quantityGiven = false): TicketType
     {
+        // Un bilet creat în aceeași cerere nu are în memorie valorile implicite din DB
+        // (ex. sort_order = 0); fără refresh ar pleca NULL în coloane NOT NULL.
+        if ($source->exists) {
+            $source->refresh();
+        }
         $event = $source->event;
         $meta = ['pos_source_ticket_type_id' => (int) $source->id];
         if (($event->display_template ?? 'standard') === 'leisure_venue') {
