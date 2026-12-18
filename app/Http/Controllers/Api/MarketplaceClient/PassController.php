@@ -75,7 +75,7 @@ class PassController extends BaseController
             ->values();
 
         return $this->success([
-            'passes' => $products->map(fn (MarketplacePassProduct $p) => $this->present($client, $p, $tester))->all(),
+            'passes' => $products->map(fn (MarketplacePassProduct $p) => $this->present($client, $p, $tester, $slug !== ''))->all(),
             'test'   => $tester,
         ]);
     }
@@ -284,11 +284,29 @@ class PassController extends BaseController
         }
 
         $paid = in_array($order->status, ['paid', 'confirmed', 'completed'], true);
+        $product = $product ?? MarketplacePassProduct::with('organizer')->find($order->meta['pass_product_id'] ?? 0);
 
         return $this->success([
             'order_number' => $order->order_number,
             'status'       => $order->status,
             'paid'         => $paid,
+            'total'        => (float) $order->total,
+            'currency'     => $order->currency,
+            'email'        => $order->customer_email,
+            // prezentarea abonamentului cumpărat
+            'product'      => $product ? [
+                'slug'                  => $product->slug,
+                'name'                  => $product->name,
+                'organizer'             => $product->organizer?->name,
+                'accent_color'          => $product->accent_color ?: null,
+                'cover_url'             => $this->imageUrl($product->cover_image ?: $product->organizer?->cover_image),
+                'logo_url'              => $this->imageUrl($product->logo_image ?: $product->organizer?->logo),
+                'entries_paid'          => (int) $product->entries_paid,
+                'entries_bonus'         => (int) $product->entries_bonus,
+                'max_entries_per_event' => (int) $product->max_entries_per_event,
+                'cancel_hours'          => (int) ($product->cancel_hours ?? 24),
+                'reservations_open_at'  => $product->reservations_open_at ? \Carbon\Carbon::parse($product->reservations_open_at)->format('Y-m-d H:i') : null,
+            ] : null,
             'passes'       => $paid
                 ? MarketplacePass::where('order_id', $order->id)->get()->map(fn (MarketplacePass $p) => [
                     'code'        => $p->code,
@@ -328,18 +346,23 @@ class PassController extends BaseController
      * Spectacolele incluse (primele), orașele și prețul obișnuit al unui bilet
      * din categoriile abonamentului, pentru comparația „economisești”.
      */
-    protected function showcase(MarketplacePassProduct $product, bool $tester = false): array
+    protected function showcase(MarketplacePassProduct $product, bool $tester = false, bool $full = false): array
     {
         // In test mode unpublished events count too, so the demo looks like the real page.
-        $key = 'pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp . ':' . implode('-', $product->organizerIds()) . ':' . $product->eligibility . ':' . md5($product->events->pluck('id')->sort()->implode(',')) . ($tester ? ':test' : '');
+        $key = 'pass-showcase:' . $product->id . ':' . $product->updated_at?->timestamp . ':' . implode('-', $product->organizerIds()) . ':' . $product->eligibility . ':' . md5($product->events->pluck('id')->sort()->implode(',')) . ($tester ? ':test' : '') . ($full ? ':full' : '');
 
-        return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($product, $tester) {
+        return \Illuminate\Support\Facades\Cache::remember($key, 600, function () use ($product, $tester, $full) {
             $query = $product->eligibility === 'selected'
                 ? Event::whereIn('id', $product->events->pluck('id'))
                 : Event::where('marketplace_client_id', $product->marketplace_client_id)
                     ->whereIn('marketplace_organizer_id', $product->organizerIds());
 
-            $events = $query->whereDate('event_date', '>=', now()->toDateString())
+            $from = now()->toDateString();
+            if ($product->reservations_open_at) {
+                $from = max($from, \Carbon\Carbon::parse($product->reservations_open_at)->toDateString());
+            }
+
+            $events = $query->whereDate('event_date', '>=', $from)
                 ->whereDate('event_date', '<=', $product->valid_until->toDateString())
                 ->when(!$tester, fn ($q) => $q->where('is_published', true))
                 ->where(fn ($q) => $q->where('is_cancelled', false)->orWhereNull('is_cancelled'))
@@ -368,16 +391,48 @@ class PassController extends BaseController
                 'reference_price' => $product->reference_ticket_price !== null
                     ? (float) $product->reference_ticket_price
                     : ($prices->isNotEmpty() ? round($prices->avg() / 100, 2) : null),
-                'shows'           => $events->take(8)->map(fn (Event $e) => [
+                // lista scurtă pe carduri, toată lista pe pagina abonamentului
+                'shows'           => $events->take($full ? 200 : 8)->map(fn (Event $e) => [
                     'title' => (string) ($e->getTranslation('title', 'ro') ?: $e->getTranslation('title', 'en')),
                     'slug'  => is_array($e->slug) ? ($e->slug['ro'] ?? reset($e->slug)) : $e->slug,
                     'date'  => $e->event_date?->format('Y-m-d'),
+                    'time'  => $e->start_time ? substr((string) $e->start_time, 0, 5) : null,
                     'venue' => $venueName($e->venue),
                     'city'  => $e->venue?->city,
                     'image' => $this->imageUrl($e->poster_url ?: $e->hero_image_url),
                 ])->values()->all(),
             ];
         });
+    }
+
+    /** Abonamentele din același grup de vânzare, în vânzare acum, cu prețul de pornire. */
+    protected function siblings($client, MarketplacePassProduct $product, bool $tester): array
+    {
+        if (!$product->sales_group) {
+            return [];
+        }
+
+        return MarketplacePassProduct::where('marketplace_client_id', $product->marketplace_client_id)
+            ->where('sales_group', $product->sales_group)
+            ->whereIn('status', $tester ? ['active', 'hidden'] : ['active'])
+            ->with(['variants', 'organizer'])
+            ->orderBy('sort_order')->orderBy('entries_paid')
+            ->get()
+            ->filter(fn (MarketplacePassProduct $p) => $p->id === $product->id || ($p->isOnSale() && $p->variants->isNotEmpty()))
+            ->map(function (MarketplacePassProduct $p) use ($client, $product) {
+                $variant = $p->variants->sortBy('price')->first();
+
+                return [
+                    'slug'          => $p->slug,
+                    'name'          => $p->name,
+                    'audience'      => $p->audience,
+                    'entries_total' => $p->entriesTotal(),
+                    'price'         => $variant ? (float) $variant->price : null,
+                    'total'         => $variant ? PassOrders::quoteFor($client, $p->organizer, (float) $variant->price, 1)['total'] : null,
+                    'current'       => $p->id === $product->id,
+                ];
+            })
+            ->values()->all();
     }
 
     /** Formatare de text și linkuri; textul simplu (abonamentele vechi) își păstrează rândurile. */
@@ -398,7 +453,7 @@ class PassController extends BaseController
         ]);
     }
 
-    protected function present($client, MarketplacePassProduct $product, bool $tester = false): array
+    protected function present($client, MarketplacePassProduct $product, bool $tester = false, bool $full = false): array
     {
         $title = fn ($event) => (string) ($event->getTranslation('title', 'ro') ?: $event->getTranslation('title', 'en'));
 
@@ -414,6 +469,7 @@ class PassController extends BaseController
             'entries_bonus'         => $product->entries_bonus,
             'entries_total'         => $product->entriesTotal(),
             'max_entries_per_event' => $product->max_entries_per_event,
+            'cancel_hours'          => (int) ($product->cancel_hours ?? 24),
             'valid_until'           => $product->valid_until->format('Y-m-d'),
             // luni de la cumpărare, cel târziu valid_until; null = data fixă
             'validity_months'       => $product->validity_months ?: null,
@@ -441,7 +497,9 @@ class PassController extends BaseController
             'accent_color'          => $product->accent_color ?: null,
             'cover_url'             => $this->imageUrl($product->cover_image ?: $product->organizer->cover_image),
             'logo_url'              => $this->imageUrl($product->logo_image ?: $product->organizer->logo),
-            'showcase'              => $this->showcase($product, $tester),
+            'showcase'              => $this->showcase($product, $tester, $full),
+            // celelalte variante cu limită comună (ex. 2, 3 sau 4 persoane), pentru alegere pe pagină
+            'siblings'              => $full ? $this->siblings($client, $product, $tester) : [],
             'events'                => $product->eligibility === 'selected'
                 ? $product->events->map($title)->filter()->unique()->values()->all()
                 : null,
