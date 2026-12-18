@@ -61,6 +61,12 @@ class MarketplaceEventObserver
             \App\Jobs\CancelPassReservationsForEventJob::dispatch((int) $event->id)->afterCommit();
         }
 
+        // Spectacol amânat sau cu noua dată anunțată: abonații cu rezervare află
+        if ($event->is_postponed && !$event->is_cancelled
+            && ($event->wasChanged('is_postponed') || $event->wasChanged('postponed_date') || $event->wasChanged('postponed_start_time'))) {
+            \App\Jobs\NotifyPassReservationsPostponedJob::dispatch((int) $event->id)->afterCommit();
+        }
+
         // Only for marketplace events
         if (!$event->marketplace_client_id || !$event->marketplace_organizer_id) {
             return;

@@ -103,7 +103,9 @@
             '<div style="min-width:0"><h3>' + esc(e.title || 'Spectacol') + '</h3>' +
             '<p class="s">' + esc(when(e)) + '</p>' +
             '<p class="s">' + Number(r.quantity) + (r.quantity === 1 ? ' intrare' : ' intrări') + (r.seats && r.seats.length ? ' · ' + esc(r.seats.join(', ')) : '') + '</p>' +
-            (state === 'active' && r.can_cancel && r.cancel_until ? '<p class="s" style="color:#B45309">Poți anula până ' + esc(cancelUntil(r.cancel_until)) + '</p>' : '') +
+            (state === 'active' && e.postponed
+                ? '<p class="s" style="color:#B45309">Spectacol amânat' + (e.new_date_known ? ' pe noua dată' : ', noua dată urmează să fie anunțată') + '. Poți anula oricând.</p>'
+                : (state === 'active' && r.can_cancel && r.cancel_until ? '<p class="s" style="color:#B45309">Poți anula până ' + esc(cancelUntil(r.cancel_until)) + '</p>' : '')) +
             (state === 'active' && !r.can_cancel ? '<p class="s">Nu se mai poate anula.</p>' : '') +
             '</div>' + right + '</div>';
     }

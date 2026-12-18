@@ -190,11 +190,10 @@ class WhitelabelPassFeed
 
         return $query->where('is_published', true)
             ->where(fn ($q) => $q->where('is_cancelled', false)->orWhereNull('is_cancelled'))
-            ->whereDate('event_date', '>=', now()->toDateString())
-            ->whereDate('event_date', '<=', $product->valid_until->toDateString())
+            ->tap(fn ($q) => \App\Services\Passes\PassReservations::whereShowDateBetween($q, now()->toDateString(), $product->valid_until->toDateString()))
             ->orderBy('event_date')
             ->limit(self::MAX_EVENT_IDS)
-            ->get(['id', 'marketplace_organizer_id', 'event_date', 'range_start_date', 'range_end_date', 'is_cancelled'])
+            ->get(['id', 'marketplace_organizer_id', 'event_date', 'range_start_date', 'range_end_date', 'is_cancelled', 'is_postponed', 'postponed_date'])
             ->filter(fn (Event $e) => $product->acceptsEvent($e))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)

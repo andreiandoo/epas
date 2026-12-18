@@ -73,7 +73,10 @@ class PassAccountController extends BaseController
                             'order_number' => $r->order?->order_number,
                             'cancelled'    => (bool) $r->cancelled_at,
                             'can_cancel'   => $this->reservations->canCancel($r),
-                            'past'         => $r->event ? !(PassReservations::endsAt($r->event)?->isFuture() ?? false) : true,
+                            // amânat fără dată nouă: încă viitor
+                            'past'         => $r->event
+                                ? (($r->event->is_postponed && !$r->event->postponed_date) ? false : !(PassReservations::endsAt($r->event)?->isFuture() ?? false))
+                                : true,
                             'checked_in'   => $tickets->whereNotNull('checked_in_at')->isNotEmpty(),
                             'cancel_until' => $start?->copy()->subHours($hours)->toIso8601String(),
                         ];
@@ -264,8 +267,12 @@ class PassAccountController extends BaseController
         return [
             'title' => $title,
             'slug'  => $slug,
-            'date'  => ($event->event_date ?? $event->range_start_date)?->format('Y-m-d'),
-            'time'  => $event->start_time,
+            // amânat: data nouă, cu cea veche pentru afișare
+            'date'  => (PassReservations::isMoved($event) ? $event->postponed_date : ($event->event_date ?? $event->range_start_date))?->format('Y-m-d'),
+            'time'  => PassReservations::isMoved($event) ? ($event->postponed_start_time ?: $event->start_time) : $event->start_time,
+            'postponed'     => (bool) $event->is_postponed,
+            'original_date' => $event->is_postponed ? $event->event_date?->format('Y-m-d') : null,
+            'new_date_known' => PassReservations::isMoved($event),
             'venue' => $venueName ?: null,
             'city'  => $venue?->city ?: null,
         ];
@@ -285,8 +292,7 @@ class PassAccountController extends BaseController
             : Event::where('marketplace_client_id', $pass->marketplace_client_id)
                 ->whereIn('marketplace_organizer_id', $product->organizerIds() ?: [(int) $pass->marketplace_organizer_id]);
 
-        return $query->with('venue')->whereDate('event_date', '>=', now()->toDateString())
-            ->whereDate('event_date', '<=', $pass->valid_until->toDateString())
+        return PassReservations::whereShowDateBetween($query->with('venue'), now()->toDateString(), $pass->valid_until->toDateString())
             ->orderBy('event_date')
             ->limit(200)
             ->get()

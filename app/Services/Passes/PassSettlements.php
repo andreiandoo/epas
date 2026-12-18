@@ -93,6 +93,9 @@ class PassSettlements
     /** Ultima zi a spectacolului, cu data amânată dacă e cazul. */
     public static function eventEnd(Event $event): ?Carbon
     {
+        if ($event->is_postponed && !$event->postponed_date) {
+            return null; // amânat fără dată nouă: se așteaptă
+        }
         $date = ($event->is_postponed && $event->postponed_date)
             ? $event->postponed_date
             : ($event->range_end_date ?? $event->event_date ?? $event->range_start_date);

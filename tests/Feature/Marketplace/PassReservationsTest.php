@@ -39,7 +39,8 @@ class PassReservationsTest extends TestCase
         (require database_path('migrations/2026_12_19_100000_add_validity_starts_on_to_marketplace_pass_products.php'))->up();
 
         $this->table('events', ['marketplace_client_id', 'marketplace_organizer_id', 'tenant_id', 'title', 'slug', 'event_date',
-            'start_time', 'end_time', 'is_cancelled', 'is_sold_out', 'is_published', 'general_quota', 'duration_mode']);
+            'start_time', 'end_time', 'is_cancelled', 'is_sold_out', 'is_published', 'general_quota', 'duration_mode',
+            'is_postponed', 'postponed_date', 'postponed_start_time', 'postponed_end_time']);
         $this->table('ticket_types', ['event_id', 'name', 'meta', 'quota_total', 'quota_sold', 'is_independent_stock']);
         $this->table('orders', ['marketplace_client_id', 'marketplace_organizer_id', 'marketplace_customer_id', 'tenant_id', 'event_id',
             'order_number', 'status', 'payment_status', 'paid_at', 'subtotal', 'discount_amount', 'commission_rate', 'commission_amount',
@@ -72,6 +73,34 @@ class PassReservationsTest extends TestCase
         $pass->entries_used = 2;
         $pass->amount_remaining = 33.34;
         $this->assertSame(33.34, PassReservations::entriesValue($pass, 1));
+    }
+
+    public function test_postponed_show_uses_the_new_date_and_can_be_cancelled_any_time(): void
+    {
+        [$client, $customer, $pass, $event, $type] = $this->scenario();
+        $this->reserve($client, $customer, $pass, $event, $type, 1);
+        $reservation = \App\Models\MarketplacePassRedemption::sole();
+
+        // amânat pe 10 aprilie, ora 19
+        DB::table('events')->where('id', $event->id)->update(['is_postponed' => 1, 'postponed_date' => '2027-04-10', 'postponed_start_time' => '19:00']);
+        $moved = Event::find($event->id);
+        $this->assertSame('2027-04-10 19:00', PassReservations::startsAt($moved)->format('Y-m-d H:i'));
+
+        // cu 1 oră înainte de noua dată se poate încă anula (fără termenul de 24 h)
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2027-04-10 18:00', 'Europe/Bucharest'));
+        $this->assertTrue(app(PassReservations::class)->canCancel($reservation->fresh(['event', 'pass.product'])));
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2027-04-10 19:30', 'Europe/Bucharest'));
+        $this->assertFalse(app(PassReservations::class)->canCancel($reservation->fresh(['event', 'pass.product'])));
+        \Carbon\Carbon::setTestNow();
+    }
+
+    public function test_postponed_show_without_a_new_date_is_not_bookable_nor_settled(): void
+    {
+        [$client, $customer, $pass, $event, $type] = $this->scenario();
+        DB::table('events')->where('id', $event->id)->update(['is_postponed' => 1]);
+
+        $this->assertRefused(fn () => $this->reserve($client, $customer, $pass, Event::find($event->id), $type, 1), 'noua dată');
+        $this->assertNull(\App\Services\Passes\PassSettlements::eventEnd(Event::find($event->id)));
     }
 
     public function test_cancelled_show_cancels_the_reservations_and_returns_the_entries(): void

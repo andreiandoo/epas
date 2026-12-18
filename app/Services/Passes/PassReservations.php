@@ -74,13 +74,21 @@ class PassReservations
         return round(min($remaining, $each * $quantity), 2);
     }
 
+    /** Spectacol amânat cu dată nouă stabilită: toate calculele merg pe ea. */
+    public static function isMoved(Event $event): bool
+    {
+        return (bool) $event->is_postponed && $event->postponed_date;
+    }
+
     public static function startsAt(Event $event): ?Carbon
     {
-        $date = $event->event_date;
+        $moved = self::isMoved($event);
+        $date = $moved ? $event->postponed_date : $event->event_date;
         if (!$date) {
             return null; // intervalele și evenimentele pe mai multe zile nu se rezervă încă
         }
-        $time = preg_match('/^\d{1,2}:\d{2}/', (string) $event->start_time, $m) ? $m[0] : '00:00';
+        $raw = $moved ? ($event->postponed_start_time ?: $event->start_time) : $event->start_time;
+        $time = preg_match('/^\d{1,2}:\d{2}/', (string) $raw, $m) ? $m[0] : '00:00';
 
         return Carbon::parse($date->format('Y-m-d') . ' ' . $time, MarketplaceTz::DEFAULT_TIMEZONE);
     }
@@ -91,7 +99,8 @@ class PassReservations
         if (!$start) {
             return null;
         }
-        if (preg_match('/^\d{1,2}:\d{2}/', (string) $event->end_time, $m)) {
+        $endRaw = self::isMoved($event) ? ($event->postponed_end_time ?: $event->end_time) : $event->end_time;
+        if (preg_match('/^\d{1,2}:\d{2}/', (string) $endRaw, $m)) {
             $end = Carbon::parse($start->format('Y-m-d') . ' ' . $m[0], MarketplaceTz::DEFAULT_TIMEZONE);
 
             return $end->lte($start) ? $end->addDay() : $end;
@@ -108,6 +117,9 @@ class PassReservations
 
         if ($pass->status !== 'active' || !$product) {
             return 'Abonamentul nu este activ.';
+        }
+        if ($event->is_postponed && !$event->postponed_date) {
+            return 'Spectacolul a fost amânat. Poți rezerva după ce se anunță noua dată.';
         }
         if (!$start) {
             return 'Rezervarea din abonament merge doar la spectacole cu o singură dată.';
@@ -313,13 +325,31 @@ class PassReservations
 
     public function canCancel(MarketplacePassRedemption $reservation): bool
     {
-        $start = $reservation->event ? self::startsAt($reservation->event) : null;
+        $event = $reservation->event;
+        $start = $event ? self::startsAt($event) : null;
         $hours = (int) ($reservation->pass?->product?->cancel_hours ?? 24);
+        // Spectacol amânat: anulare oricând, până la intrarea în sală
+        $inTime = $event && $event->is_postponed
+            ? (!self::isMoved($event) || $start->isFuture())
+            : ($start && now()->lt($start->copy()->subHours($hours)));
 
         return !$reservation->cancelled_at
-            && $start
-            && now()->lt($start->copy()->subHours($hours))
+            && $inTime
             && !Ticket::where('order_id', $reservation->order_id)->whereNotNull('checked_in_at')->exists();
+    }
+
+    /** Spectacolele cu data (sau data amânată) în interval, pentru listele de spectacole eligibile. */
+    public static function whereShowDateBetween($query, string $from, string $to)
+    {
+        return $query->where(function ($q) use ($from, $to) {
+            $q->where(function ($w) use ($from, $to) {
+                $w->where(fn ($x) => $x->whereNull('is_postponed')->orWhere('is_postponed', false)->orWhereNull('postponed_date'))
+                    ->whereDate('event_date', '>=', $from)->whereDate('event_date', '<=', $to);
+            })->orWhere(function ($w) use ($from, $to) {
+                $w->where('is_postponed', true)->whereNotNull('postponed_date')
+                    ->whereDate('postponed_date', '>=', $from)->whereDate('postponed_date', '<=', $to);
+            });
+        });
     }
 
     // ---------------------------------------------------------------- acțiuni

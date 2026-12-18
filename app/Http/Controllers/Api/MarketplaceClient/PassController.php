@@ -367,8 +367,7 @@ class PassController extends BaseController
                 $from = max($from, \Carbon\Carbon::parse($product->reservations_open_at)->toDateString());
             }
 
-            $events = $query->whereDate('event_date', '>=', $from)
-                ->whereDate('event_date', '<=', $product->valid_until->toDateString())
+            $events = \App\Services\Passes\PassReservations::whereShowDateBetween($query, $from, $product->valid_until->toDateString())
                 ->when(!$tester, fn ($q) => $q->where('is_published', true))
                 ->where(fn ($q) => $q->where('is_cancelled', false)->orWhereNull('is_cancelled'))
                 ->with(['venue', 'ticketTypes'])
@@ -400,8 +399,8 @@ class PassController extends BaseController
                 'shows'           => $events->take($full ? 200 : 8)->map(fn (Event $e) => [
                     'title' => (string) ($e->getTranslation('title', 'ro') ?: $e->getTranslation('title', 'en')),
                     'slug'  => is_array($e->slug) ? ($e->slug['ro'] ?? reset($e->slug)) : $e->slug,
-                    'date'  => $e->event_date?->format('Y-m-d'),
-                    'time'  => $e->start_time ? substr((string) $e->start_time, 0, 5) : null,
+                    'date'  => (\App\Services\Passes\PassReservations::isMoved($e) ? $e->postponed_date : $e->event_date)?->format('Y-m-d'),
+                    'time'  => ($t = \App\Services\Passes\PassReservations::isMoved($e) ? ($e->postponed_start_time ?: $e->start_time) : $e->start_time) ? substr((string) $t, 0, 5) : null,
                     'venue' => $venueName($e->venue),
                     'city'  => $e->venue?->city,
                     'image' => $this->imageUrl($e->poster_url ?: $e->hero_image_url),

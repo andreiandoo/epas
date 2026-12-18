@@ -300,8 +300,7 @@ class SoldPassView
                 ->whereIn('marketplace_organizer_id', $product->organizerIds() ?: [(int) $pass->marketplace_organizer_id]);
 
         return $query->with('venue')
-            ->whereDate('event_date', '>=', now()->toDateString())
-            ->whereDate('event_date', '<=', $pass->valid_until->toDateString())
+            ->tap(fn ($q) => \App\Services\Passes\PassReservations::whereShowDateBetween($q, now()->toDateString(), $pass->valid_until->toDateString()))
             ->where(fn ($q) => $q->where('is_cancelled', false)->orWhereNull('is_cancelled'))
             ->orderBy('event_date')
             ->limit(200)

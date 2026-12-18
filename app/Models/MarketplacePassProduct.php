@@ -203,8 +203,9 @@ class MarketplacePassProduct extends Model
         }
 
         $today = ($now ?? Carbon::now())->copy()->setTimezone(MarketplaceTz::DEFAULT_TIMEZONE)->format('Y-m-d');
-        $start = $event->event_date ?? $event->range_start_date;
-        $end = $event->range_end_date ?? $event->event_date ?? $event->range_start_date;
+        $moved = $event->is_postponed && $event->postponed_date;
+        $start = $moved ? $event->postponed_date : ($event->event_date ?? $event->range_start_date);
+        $end = $moved ? $event->postponed_date : ($event->range_end_date ?? $event->event_date ?? $event->range_start_date);
 
         if ($end && $end->format('Y-m-d') < $today) {
             return false;
