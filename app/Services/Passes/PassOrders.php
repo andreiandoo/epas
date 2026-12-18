@@ -61,6 +61,14 @@ class PassOrders
             ->update(['status' => 'active', 'activated_at' => now(), 'updated_at' => now()]);
     }
 
+    /** Doar abonamentele neactivate; o plată întârziată le reactivează prin activate(). */
+    public static function cancelPending(Order $order): int
+    {
+        return MarketplacePass::where('order_id', $order->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'cancelled', 'updated_at' => now()]);
+    }
+
     public static function cancel(Order $order): int
     {
         return MarketplacePass::where('order_id', $order->id)

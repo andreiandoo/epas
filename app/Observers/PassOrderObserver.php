@@ -37,6 +37,11 @@ class PassOrderObserver
                         \App\Services\Whitelabel\WhitelabelPassNotifier::orderChanged($order);
                     }
                     PassGifts::issueForOrder($order);
+                } elseif (in_array($status, ['expired', 'failed'], true)) {
+                    // plată abandonată sau refuzată: abonamentul neplătit nu mai ține loc din stoc
+                    if (PassOrders::cancelPending($order) > 0) {
+                        \App\Services\Whitelabel\WhitelabelPassNotifier::orderChanged($order);
+                    }
                 } elseif (in_array($status, ['cancelled', 'refunded'], true)) {
                     if (PassOrders::cancel($order) > 0) {
                         \App\Services\Whitelabel\WhitelabelPassNotifier::orderChanged($order);
