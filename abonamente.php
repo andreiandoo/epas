@@ -18,6 +18,8 @@ $transparentHeader = false;
 $h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 $money = fn ($v, $c) => number_format((float) $v, 2, ',', '.') . ' ' . ($c === 'RON' ? 'lei' : $c);
 $date = fn ($v) => date('d.m.Y', strtotime((string) $v));
+// cu valabilitate în luni: „6 luni de la cumpărare”, altfel data fixă
+$validity = fn ($p) => !empty($p['validity_months']) ? (int) $p['validity_months'] . ' luni de la cumpărare' : 'până la ' . date('d.m.Y', strtotime((string) $p['valid_until']));
 $slugParam = fn ($k) => preg_match('/^[A-Za-z0-9_-]{1,190}$/', (string) ($_GET[$k] ?? '')) ? (string) $_GET[$k] : '';
 
 $baseUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'ambilet.ro');
@@ -242,7 +244,7 @@ if ($detail) {
                     <div class="facts">
                         <?php if ($p['audience']): ?><span><?= $ic('users', 'width:15px;height:15px') ?><?= $h($p['audience']) ?></span><?php endif; ?>
                         <?php if (!empty($show['cities'])): ?><span><?= $ic('pin', 'width:15px;height:15px') ?><?= $h(implode(', ', array_slice($show['cities'], 0, 4))) ?></span><?php endif; ?>
-                        <span><?= $ic('cal', 'width:15px;height:15px') ?>valabil până la <?= $h($date($p['valid_until'])) ?></span>
+                        <span><?= $ic('cal', 'width:15px;height:15px') ?>valabil <?= $h($validity($p)) ?></span>
                     </div>
                     <?php if ($isTester): ?><p class="ap-test">Mod test. Publicul nu vede abonamentele. <a href="/abonamente?test=0">Ieși din test</a></p><?php endif; ?>
                 </div>
@@ -290,7 +292,7 @@ if ($detail) {
                     <div class="ap-rules">
                         <div><b>Până la <?= (int) $p['max_entries_per_event'] ?> <?= (int) $p['max_entries_per_event'] === 1 ? 'intrare' : 'intrări' ?> pe spectacol</b><span><?= (int) $p['max_entries_per_event'] > 1 ? 'Pentru tine și cei care vin cu tine.' : 'Doar pentru titular.' ?></span></div>
                         <div><b>Rezervi din contul tău</b><span>Alegi spectacolul și locurile pe hartă, când vrei.</span></div>
-                        <div><b>Valabil până la <?= $h($date($p['valid_until'])) ?></b><span>Intrările nefolosite până atunci se pierd.</span></div>
+                        <div><b>Valabil <?= $h($validity($p)) ?></b><span><?= !empty($p['validity_months']) ? 'Cel târziu până pe ' . $h($date($p['valid_until'])) . '. ' : '' ?>Intrările nefolosite până atunci se pierd.</span></div>
                         <div><b>Fără rambursare</b><span>Abonamentul nu se rambursează după cumpărare.</span></div>
                         <?php if ($opensAt && $opensAt > time()): ?><div><b>Rezervările se deschid pe <?= $h(date('d.m.Y', $opensAt)) ?></b><span>Până atunci îl poți cumpăra; spectacolele le rezervi de la această dată.</span></div><?php endif; ?>
                         <?php if (!empty($p['booking_window_days'])): $wd = (int) $p['booking_window_days']; $wdl = $wd === 1 ? '1 zi' : ($wd % 100 >= 1 && $wd % 100 <= 19 ? $wd . ' zile' : $wd . ' de zile'); ?><div><b>Rezervi cu cel mult <?= $wdl ?> înainte</b><span>Rezervarea la fiecare spectacol se deschide cu <?= $wdl ?> înainte de data lui.</span></div><?php endif; ?>
@@ -407,7 +409,7 @@ if ($detail) {
                         <?php if (!empty($p['audience'])): ?><span class="ap-aud"><?= $ic($KIND_ICON[$p['kind'] ?? ''] ?? 'users', 'width:15px;height:15px') ?><?= $h($p['audience']) ?></span><?php endif; ?>
                         <div class="ap-meta">
                             <?php if (!empty($sc['cities'])): ?><span><?= $ic('pin') ?><?= $h(implode(', ', array_slice($sc['cities'], 0, 3))) ?></span><?php endif; ?>
-                            <span><?= $ic('cal') ?>până la <?= $h($date($p['valid_until'])) ?></span>
+                            <span><?= $ic('cal') ?><?= $h(!empty($p['validity_months']) ? (int) $p['validity_months'] . ' luni' : 'până la ' . $date($p['valid_until'])) ?></span>
                         </div>
                         <?php if (!empty($sc['shows'])): ?>
                             <div class="ap-shows" aria-label="Câteva spectacole incluse">
