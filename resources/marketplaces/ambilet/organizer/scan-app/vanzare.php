@@ -102,6 +102,16 @@ require __DIR__ . '/_layout.php';
       <p class="scanapp-qr-display__hint">Clientul scanează acest cod cu telefonul pentru a primi biletele pe email.</p>
     </div>
     <div class="scanapp-claim-status" id="scanapp-claim-status" hidden>Aștept claim…</div>
+    <div id="scanapp-qr-error" class="scanapp-claim-status" hidden>
+      <span id="scanapp-qr-error-text">Codul QR nu a putut fi generat.</span>
+      <button type="button" class="scanapp-btn scanapp-btn--block" id="scanapp-qr-retry" style="margin-top:8px;">Reîncearcă QR</button>
+    </div>
+    <form id="scanapp-email-form" hidden style="margin-top:12px;">
+      <label for="scanapp-email-input" class="scanapp-card__text" style="display:block;margin-bottom:6px;">Trimite biletele pe email</label>
+      <input type="email" id="scanapp-email-input" class="scanapp-input" placeholder="email@client.ro" autocomplete="off" inputmode="email" required>
+      <button type="submit" class="scanapp-btn scanapp-btn--primary scanapp-btn--block" id="scanapp-email-send" style="margin-top:8px;">Trimite pe email</button>
+      <p class="scanapp-card__text" id="scanapp-email-status" hidden style="margin-top:8px;"></p>
+    </form>
     <hr class="scanapp-divider">
     <button type="button" class="scanapp-btn scanapp-btn--primary scanapp-btn--block" id="scanapp-success-done">Finalizează</button>
   </div>

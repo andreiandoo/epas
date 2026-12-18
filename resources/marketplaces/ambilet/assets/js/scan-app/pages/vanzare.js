@@ -60,6 +60,13 @@
     dom.successSubtitle   = $('scanapp-success-subtitle');
     dom.qrDisplay         = $('scanapp-qr-display');
     dom.qrHost            = $('scanapp-qr-host');
+    dom.qrError           = $('scanapp-qr-error');
+    dom.qrErrorText       = $('scanapp-qr-error-text');
+    dom.qrRetry           = $('scanapp-qr-retry');
+    dom.emailForm         = $('scanapp-email-form');
+    dom.emailInput        = $('scanapp-email-input');
+    dom.emailSend         = $('scanapp-email-send');
+    dom.emailStatus       = $('scanapp-email-status');
     dom.claimStatus       = $('scanapp-claim-status');
     dom.successDone       = $('scanapp-success-done');
     dom.seatModal         = $('scanapp-seating-modal');
@@ -455,6 +462,14 @@
     dom.successSubtitle.textContent = subtitle || 'Comandă finalizată.';
     dom.qrDisplay.hidden = true;
     dom.claimStatus.hidden = true;
+    lastOrderId = null;
+    if (dom.qrError) dom.qrError.hidden = true;
+    if (dom.emailForm) {
+      dom.emailForm.hidden = true;
+      dom.emailInput.value = '';
+      dom.emailSend.disabled = false;
+      dom.emailStatus.hidden = true;
+    }
     dom.successDone.textContent = 'Finalizează';
     dom.successSheet.classList.add('scanapp-sheet-backdrop--open');
   }
@@ -527,10 +542,12 @@
 
   function isVenue() { return !!(window.SCAN_APP && window.SCAN_APP.venue); }
 
-  // Venue owners have their own switch, valid only on the event's day.
+  // Doar in ziua evenimentului: un bilet vandut in avans nu trebuie sa apara deja intrat.
   function autoValidateSales() {
     var ev = EventContext.getState().selectedEvent;
-    return isVenue() ? AppContext.isVenueAutoValidateOn(ev) : AppContext.get('autoConfirmValid') === true;
+    return isVenue()
+      ? AppContext.isVenueAutoValidateOn(ev)
+      : AppContext.get('autoConfirmValid') === true && AppContext.isEventDay(ev);
   }
 
   var autoValidatePromptDismissedFor = null;
@@ -558,18 +575,11 @@
     };
     if (ev) AppContext.addSale(ev.id, saleEntry);
 
-    // Generate claim URL
+    // QR pentru client + trimitere pe email
     if (orderData.id) {
-      ScanAPI.post('/orders/' + orderData.id + '/generate-claim-url').then(function (claimResp) {
-        var d = (claimResp && claimResp.data) || claimResp || {};
-        if (d.claim_url) {
-          renderQR(d.claim_url);
-          dom.qrDisplay.hidden = false;
-          if (d.token) startClaimPolling(d.token);
-        }
-      }).catch(function (e) {
-        console.warn('[vanzare] generate-claim-url failed:', e);
-      });
+      lastOrderId = orderData.id;
+      if (dom.emailForm) dom.emailForm.hidden = false;
+      loadClaimQR(orderData.id);
 
       // Auto-check-in (if setting enabled and we're on cash/card). Without
       // auto_checkin the server only completes the order and checks nothing in.
@@ -594,6 +604,52 @@
 
     // Refresh stats
     if (window.EventContext) EventContext.refreshStats();
+  }
+
+  var lastOrderId = null;
+
+  // Fara QR operatorul vedea doar „Plata reusita”; acum vede si de ce.
+  function loadClaimQR(orderId) {
+    if (dom.qrError) dom.qrError.hidden = true;
+    ScanAPI.post('/orders/' + orderId + '/generate-claim-url').then(function (claimResp) {
+      if (orderId !== lastOrderId) return;
+      var d = (claimResp && claimResp.data) || claimResp || {};
+      if (!d.claim_url) throw new Error((claimResp && claimResp.message) || 'Serverul nu a trimis linkul QR.');
+      renderQR(d.claim_url);
+      dom.qrDisplay.hidden = false;
+      if (d.token) startClaimPolling(d.token);
+    }).catch(function (e) {
+      console.warn('[vanzare] generate-claim-url failed:', e);
+      if (orderId !== lastOrderId || !dom.qrError) return;
+      dom.qrErrorText.textContent = 'Codul QR nu a putut fi generat' + (e && e.message ? ': ' + e.message : '.');
+      dom.qrError.hidden = false;
+    });
+  }
+
+  function sendTicketsByEmail(ev) {
+    if (ev) ev.preventDefault();
+    var email = (dom.emailInput.value || '').trim();
+    if (!lastOrderId || !email) return;
+    if (!dom.emailInput.checkValidity()) {
+      dom.emailStatus.textContent = 'Adresa de email nu e validă.';
+      dom.emailStatus.hidden = false;
+      return;
+    }
+    var orderId = lastOrderId;
+    dom.emailSend.disabled = true;
+    dom.emailStatus.textContent = 'Se trimite…';
+    dom.emailStatus.hidden = false;
+    ScanAPI.post('/orders/' + orderId + '/send-tickets', { email: email }).then(function () {
+      if (orderId !== lastOrderId) return;
+      dom.emailStatus.textContent = 'Biletele au fost trimise la ' + email + '.';
+      ScanApp.toast('Bilete trimise pe email.', 'success');
+      if (claimPollTimer) { clearInterval(claimPollTimer); claimPollTimer = null; }
+      dom.claimStatus.hidden = true;
+    }).catch(function (e) {
+      if (orderId !== lastOrderId) return;
+      dom.emailSend.disabled = false;
+      dom.emailStatus.textContent = (e && e.message) || 'Emailul nu a putut fi trimis. Încearcă din nou.';
+    });
   }
 
   function renderQR(text) {
@@ -677,6 +733,8 @@
     dom.paymentCancel.addEventListener('click', closePaymentSheet);
     dom.paymentSheet.addEventListener('click', function (e) { if (e.target === dom.paymentSheet) closePaymentSheet(); });
     dom.successDone.addEventListener('click', closeSuccessSheet);
+    if (dom.emailForm) dom.emailForm.addEventListener('submit', sendTicketsByEmail);
+    if (dom.qrRetry) dom.qrRetry.addEventListener('click', function () { if (lastOrderId) loadClaimQR(lastOrderId); });
     dom.successSheet.addEventListener('click', function (e) { if (e.target === dom.successSheet) closeSuccessSheet(); });
 
     $$('[data-method]').forEach(function (btn) {
