@@ -1188,8 +1188,17 @@ class OrdersController extends BaseController
         $order->update(['customer_email' => $email]);
 
         // Update customer record if exists
+        // Daca adresa e deja a altui client (cont existent), nu o mutam pe
+        // clientul comenzii POS: cheia unica pica si biletele nu mai plecau.
         if ($order->customer_id) {
-            Customer::where('id', $order->customer_id)->update(['email' => $email]);
+            try {
+                Customer::where('id', $order->customer_id)->update(['email' => $email]);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                Log::info('POS send-tickets: email already belongs to another customer, kept on order only', [
+                    'order_id' => $order->id,
+                    'customer_id' => $order->customer_id,
+                ]);
+            }
         }
 
         foreach ($order->tickets as $ticket) {
