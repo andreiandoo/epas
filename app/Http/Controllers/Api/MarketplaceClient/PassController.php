@@ -127,10 +127,12 @@ class PassController extends BaseController
                 }
 
                 if ($product->max_sales) {
+                    // Limita comună: blochează tot grupul, ca două abonamente din el să nu treacă peste
+                    if ($product->sales_group) {
+                        MarketplacePassProduct::whereIn('id', $product->salesGroupIds())->orderBy('id')->lockForUpdate()->get(['id']);
+                    }
                     // Contează și comenzile încă în curs de plată
-                    $taken = MarketplacePass::where('pass_product_id', $product->id)
-                        ->whereIn('status', ['pending', 'active'])
-                        ->whereNull('meta->test')->count();
+                    $taken = array_sum($product->passesTaken());
                     if ($taken + $quantity > $product->max_sales) {
                         throw new \DomainException('Nu mai sunt destule abonamente disponibile.');
                     }
@@ -213,7 +215,7 @@ class PassController extends BaseController
                         'amount_remaining'         => $variant->price,
                         'commission_amount'        => $commissionEach,
                         'currency'                 => $product->currency,
-                        'valid_until'              => $product->valid_until,
+                        'valid_until'              => $product->validUntilFor(),
                         'status'                   => $simulate ? 'active' : 'pending',
                         'activated_at'             => $simulate ? now() : null,
                         // Regulile acceptate la cumpărare
@@ -413,6 +415,8 @@ class PassController extends BaseController
             'entries_total'         => $product->entriesTotal(),
             'max_entries_per_event' => $product->max_entries_per_event,
             'valid_until'           => $product->valid_until->format('Y-m-d'),
+            // luni de la cumpărare, cel târziu valid_until; null = data fixă
+            'validity_months'       => $product->validity_months ?: null,
             'currency'              => $product->currency,
             'organizer'             => [
                 'name' => $product->organizer->name,

@@ -125,6 +125,8 @@ class WhitelabelPassFeed
             'max_active_events'     => (int) $product->max_active_events,
             'cancel_hours'          => (int) ($product->cancel_hours ?? 24),
             'valid_until'           => $product->valid_until?->format('Y-m-d'),
+            'validity_months'       => $product->validity_months ?: null,
+            'sales_group'           => $product->sales_group ?: null,
             'sales_start_at'        => $this->localTime($product->sales_start_at),
             'sales_end_at'          => $this->localTime($product->sales_end_at),
             'reservations_open_at'  => $this->localTime($product->reservations_open_at),
@@ -160,14 +162,10 @@ class WhitelabelPassFeed
     /** Vândute = active; în plată = comenzi încă neplătite care țin locul. */
     protected function stock(MarketplacePassProduct $product): array
     {
-        $counts = MarketplacePass::where('pass_product_id', $product->id)
-            ->whereIn('status', ['pending', 'active'])
-            ->whereNull('meta->test')
-            ->selectRaw('status, COUNT(*) as n')
-            ->groupBy('status')
-            ->pluck('n', 'status');
-        $sold = (int) ($counts['active'] ?? 0);
-        $pending = (int) ($counts['pending'] ?? 0);
+        // cu limită comună, se numără tot grupul
+        $counts = $product->passesTaken();
+        $sold = $counts['active'];
+        $pending = $counts['pending'];
         $max = $product->max_sales ? (int) $product->max_sales : null;
 
         return [

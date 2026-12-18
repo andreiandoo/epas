@@ -188,8 +188,12 @@ class PassProductResource extends Resource
                                     ->numeric()->integer()->minValue(0)->maxValue(1000)->default(0)->required(),
                                 Forms\Components\TextInput::make('max_entries_per_event')->label('Maximum intrări pe eveniment')
                                     ->numeric()->integer()->minValue(1)->maxValue(1000)->default(1)->required(),
-                                Forms\Components\DatePicker::make('valid_until')->label('Valabil până la')->required(),
-                            ])->columns(4),
+                                Forms\Components\DatePicker::make('valid_until')->label('Valabil până la')->required()
+                                    ->hintIcon($tip, tooltip: 'Ultima zi în care se poate folosi. Cu valabilitate în luni, e limita maximă.'),
+                                Forms\Components\TextInput::make('validity_months')->label('Valabilitate în luni')
+                                    ->numeric()->integer()->minValue(1)->maxValue(60)
+                                    ->hintIcon($tip, tooltip: 'Ex. 6: valabil 6 luni de la cumpărare sau de la deschiderea rezervărilor, dacă e mai târziu, dar nu după data de mai sus. Gol = toate expiră la data de mai sus.'),
+                            ])->columns(5),
 
                             SC\Section::make('Categorii și prețuri')
                                 ->description('Un preț pentru fiecare categorie de locuri.')
@@ -269,8 +273,12 @@ class PassProductResource extends Resource
                                     ->timezone(config('app.timezone'))->format('Y-m-d H:i:s')->seconds(false),
                                 Forms\Components\TextInput::make('max_sales')->label('Număr maxim de abonamente')
                                     ->numeric()->integer()->minValue(1)
-                                    ->hintIcon($tip, tooltip: 'Gol = fără limită.'),
-                            ])->columns(3),
+                                    ->hintIcon($tip, tooltip: 'Gol = fără limită. Cu limită comună, e totalul pe tot grupul.'),
+                                Forms\Components\TextInput::make('sales_group')->label('Limită comună')
+                                    ->placeholder('ex. pachet-5-plus-1')
+                                    ->maxLength(64)
+                                    ->hintIcon($tip, tooltip: 'Abonamentele cu același cuvânt aici împart numărul maxim de mai sus. Pune același număr maxim la toate. Gol = limită proprie.'),
+                            ])->columns(4),
 
                             SC\Section::make('Reguli de rezervare')->schema([
                                 Forms\Components\DateTimePicker::make('reservations_open_at')->label('Rezervările se deschid pe')
@@ -374,9 +382,13 @@ class PassProductResource extends Resource
                         ->filter()->implode(', ')),
                 Tables\Columns\TextColumn::make('entries')->label('Intrări')
                     ->state(fn (MarketplacePassProduct $r) => $r->entries_paid . ' + ' . $r->entries_bonus),
-                Tables\Columns\TextColumn::make('valid_until')->label('Valabil până la')->date('d.m.Y'),
+                Tables\Columns\TextColumn::make('valid_until')->label('Valabil până la')->date('d.m.Y')
+                    ->description(fn (MarketplacePassProduct $r) => $r->validity_months ? $r->validity_months . ' luni de la cumpărare' : null),
                 Tables\Columns\TextColumn::make('sold')->label('Vândute')
-                    ->state(fn (MarketplacePassProduct $r) => $r->passes()->where('status', 'active')->whereNull('meta->test')->count()),
+                    ->state(fn (MarketplacePassProduct $r) => $r->passes()->where('status', 'active')->whereNull('meta->test')->count())
+                    ->description(fn (MarketplacePassProduct $r) => $r->sales_group && $r->max_sales
+                        ? 'grup ' . $r->sales_group . ': ' . $r->passesTaken()['active'] . ' din ' . $r->max_sales
+                        : null),
                 Tables\Columns\TextColumn::make('status')->label('Stare')->badge()
                     ->formatStateUsing(fn (string $state) => ['draft' => 'Ciornă', 'hidden' => 'Ascuns', 'active' => 'În vânzare'][$state] ?? $state)
                     ->color(fn (string $state) => ['active' => 'success', 'hidden' => 'warning'][$state] ?? 'gray'),

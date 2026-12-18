@@ -19,6 +19,7 @@ class MarketplacePassProduct extends Model
         'kind', 'tagline', 'audience', 'highlights', 'gift_text', 'accent_color', 'cover_image', 'logo_image',
         'reference_ticket_price', 'sort_order',
         'reservations_open_at', 'booking_window_days', 'gift_event_id', 'gift_ticket_type_id', 'gift_tickets',
+        'sales_group', 'validity_months',
     ];
 
     /** Tipurile de abonament, pentru filtrele de pe pagina publică. */
@@ -45,6 +46,7 @@ class MarketplacePassProduct extends Model
         'sort_order'            => 'integer',
         'booking_window_days'   => 'integer',
         'gift_tickets'          => 'integer',
+        'validity_months'       => 'integer',
     ];
 
     /** Ecranele de eveniment arată câmpurile de abonament doar dacă există abonamente. */
@@ -135,6 +137,53 @@ class MarketplacePassProduct extends Model
     public function passes(): HasMany
     {
         return $this->hasMany(MarketplacePass::class, 'pass_product_id');
+    }
+
+    /** Abonamentele care împart limita de vânzare (același sales_group), inclusiv acesta. */
+    public function salesGroupIds(): array
+    {
+        if (!$this->sales_group) {
+            return [(int) $this->id];
+        }
+
+        return static::where('marketplace_client_id', $this->marketplace_client_id)
+            ->where('sales_group', $this->sales_group)
+            ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** Vândute și în plată (fără probe), pe tot grupul cu limită comună. */
+    public function passesTaken(): array
+    {
+        $counts = MarketplacePass::whereIn('pass_product_id', $this->salesGroupIds())
+            ->whereIn('status', ['pending', 'active'])
+            ->whereNull('meta->test')
+            ->selectRaw('status, COUNT(*) as n')
+            ->groupBy('status')
+            ->pluck('n', 'status');
+
+        return ['active' => (int) ($counts['active'] ?? 0), 'pending' => (int) ($counts['pending'] ?? 0)];
+    }
+
+    /**
+     * Până când e valabil un abonament cumpărat acum. Cu validity_months, lunile
+     * curg de la cumpărare sau de la deschiderea rezervărilor, dacă e mai târziu,
+     * dar nu trec de valid_until.
+     */
+    public function validUntilFor(?Carbon $at = null): Carbon
+    {
+        $cap = $this->valid_until->copy();
+        if ((int) $this->validity_months < 1) {
+            return $cap;
+        }
+
+        $tz = MarketplaceTz::DEFAULT_TIMEZONE;
+        $start = ($at ?? Carbon::now())->copy()->setTimezone($tz)->startOfDay();
+        if ($this->reservations_open_at) {
+            $start = max($start, Carbon::parse($this->reservations_open_at, $tz)->startOfDay());
+        }
+        $until = $start->addMonthsNoOverflow((int) $this->validity_months)->subDay();
+
+        return Carbon::parse(min($until->format('Y-m-d'), $cap->format('Y-m-d')));
     }
 
     public function entriesTotal(): int
