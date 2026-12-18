@@ -35,6 +35,8 @@ class PassReservationsTest extends TestCase
 
         (require database_path('migrations/2026_11_28_100000_create_marketplace_pass_tables.php'))->up();
         (require database_path('migrations/2026_11_28_120000_add_marketplace_pass_reservations.php'))->up();
+        (require database_path('migrations/2026_12_18_100000_add_shared_limit_and_validity_months_to_marketplace_pass_products.php'))->up();
+        (require database_path('migrations/2026_12_19_100000_add_validity_starts_on_to_marketplace_pass_products.php'))->up();
 
         $this->table('events', ['marketplace_client_id', 'marketplace_organizer_id', 'tenant_id', 'title', 'slug', 'event_date',
             'start_time', 'end_time', 'is_cancelled', 'is_sold_out', 'is_published', 'general_quota', 'duration_mode']);
@@ -70,6 +72,18 @@ class PassReservationsTest extends TestCase
         $pass->entries_used = 2;
         $pass->amount_remaining = 33.34;
         $this->assertSame(33.34, PassReservations::entriesValue($pass, 1));
+    }
+
+    public function test_shows_before_the_validity_start_cannot_be_reserved(): void
+    {
+        [$client, $customer, $pass, $event, $type] = $this->scenario();
+        MarketplacePassProduct::whereKey($pass->pass_product_id)->update(['validity_starts_on' => '2027-02-01']);
+        $early = $this->event(2, '2027-01-20', '18:00');
+
+        $this->assertRefused(fn () => $this->reserve($client, $customer, $pass, $early, $this->type($early, 'Categoria I'), 1), 'nu este valabil');
+        // după „Valabil de la” merge
+        $order = $this->reserve($client, $customer, $pass, $event, $type, 1);
+        $this->assertNotNull($order->id);
     }
 
     public function test_reserving_issues_free_tickets_and_cancelling_returns_the_entries(): void
