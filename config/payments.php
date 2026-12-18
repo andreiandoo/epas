@@ -4,10 +4,11 @@ return [
     /*
     | How long an order (and its seats / stock) stays reserved once the customer is sent to the
     | payment processor. A confirmation that arrives after the order expired is refunded
-    | automatically, so this must cover practically every real payment. Measured on AmBilet
-    | (90 days to 2026-12-03): 99.9% within 50 minutes, 4 of 12,296 after 120 minutes.
+    | automatically. Measured on AmBilet (30 days to 2026-12-18, 5,114 Netopia payments): p99 21 min,
+    | 17 after 30 minutes, 1 after 120. 120 minutes kept abandoned checkouts holding stock for 2 hours,
+    | so 30: about 17 late payments a month get refunded instead.
     */
-    'payment_window_minutes' => (int) env('PAYMENT_WINDOW_MINUTES', 120),
+    'payment_window_minutes' => (int) env('PAYMENT_WINDOW_MINUTES', 30),
 
     /*
     | Return fee and cultural card surcharge at checkout: 'log' charges what the page sent and
