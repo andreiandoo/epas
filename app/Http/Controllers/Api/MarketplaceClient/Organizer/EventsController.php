@@ -1502,191 +1502,199 @@ class EventsController extends BaseController
         $perPage = min((int) $request->input('per_page', 50), 200);
         $tickets = $query->paginate($perPage);
 
-        // Get stats — count only valid/used tickets (excludes cancelled/refunded);
-        // include invitations (no order) alongside regular tickets. Same
-        // tickets.event_id-based scoping as the listing query.
-        $statsBase = function () use ($eventScope) {
-            // Test POS nu intra in statistici
-            return \App\Support\TestPos::excludeTickets(\App\Models\Ticket::where($eventScope), 'tickets.ticket_type_id');
-        };
+        // Listele din aplicatie (invitati, bilete) cer pagina dupa pagina si nu
+        // folosesc statisticile, care se recalculau la fiecare pagina (secunde
+        // intregi la evenimente mari). Le sar cu without_stats=1; fara
+        // parametru raspunsul e ca inainte.
+        $withStats = !$request->boolean('without_stats');
 
-        $totalTickets = $statsBase()->whereIn('status', ['valid', 'used'])->count();
-        $checkedInCount = $statsBase()->whereNotNull('checked_in_at')->count();
-
-        // Online vs. la ușă split + per-source ticket-type breakdown.
-        // Consumed by the mobile Tixello + PWA scanapp dashboards to
-        // render the "Online vs. la ușă" stacked bar with click-to-
-        // expand ticket-type detail underneath. Source semantics:
-        //   'pos_app'  → sold at the door (mobile POS)
-        //   'pos_test' → smoke-test tickets, excluded from every count
-        //   anything else → online (site checkout, retail, etc.)
-        // All aggregates share the same $eventScope + valid/used filter
-        // as $totalTickets so the numbers reconcile exactly with the
-        // top-line "Vândute" figure the dashboard already surfaces.
-        // The two queries below add a LEFT JOIN to orders — the shared
-        // $eventScope closure references event_id / order_id without a
-        // table qualifier, which becomes ambiguous under the JOIN
-        // ("column reference event_id is ambiguous"). A JOIN-safe copy
-        // of the scope uses tickets.-prefixed columns instead.
-        $joinSafeScope = function ($q) use ($event) {
-            $q->where(function ($paid) use ($event) {
-                $paid->where('tickets.event_id', $event->id)
-                    ->whereHas('order', fn ($oq) => $oq->whereIn('status', ['paid', 'confirmed', 'completed']));
-            })
-            ->orWhere(function ($inv) use ($event) {
-                $inv->whereNull('tickets.order_id')
-                    ->where(function ($ev) use ($event) {
-                        $ev->where('tickets.event_id', $event->id)
-                            ->orWhereHas('ticketType', fn ($ttq) => $ttq->where('event_id', $event->id));
-                    });
-            });
-        };
-
-        $bySource = \App\Models\Ticket::where($joinSafeScope)
-            ->whereIn('tickets.status', ['valid', 'used'])
-            ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
-            ->leftJoin('orders', 'orders.id', '=', 'tickets.order_id')
-            ->where(function ($q) {
-                $q->whereNull('orders.source')
-                    ->orWhere('orders.source', '!=', 'pos_test');
-            })
-            ->selectRaw("
-                CASE
-                    WHEN orders.source IN ('pos_app','venue_owner_pos','pos') THEN 'door'
-                    ELSE 'online'
-                END AS bucket,
-                COUNT(*) AS c
-            ")
-            ->groupBy('bucket')
-            ->pluck('c', 'bucket');
-
-        $onlineCount = (int) ($bySource['online'] ?? 0);
-        $doorCount = (int) ($bySource['door'] ?? 0);
-
-        // Effective capacity for the Capacitate progress card. Prefer the
-        // event's own capacity column; when the organizer left it null
-        // (very common on Ambilet — most old events only carry per-
-        // ticket-type quotas) fall back to Σ(ticket_types.quota_total),
-        // treating -1 as "unlimited" and excluding those rows from the
-        // sum. Zero means "no capacity known" and the frontend hides
-        // the card.
-        //
-        // NB: ticket_types.capacity is a Model accessor that maps to
-        // the real `quota_total` column, so the query must target
-        // `quota_total` directly — otherwise Postgres blows up with
-        // 'column "capacity" does not exist'.
-        $effectiveCapacity = (int) ($event->capacity ?? 0);
-        if ($effectiveCapacity <= 0) {
-            $effectiveCapacity = (int) \App\Models\TicketType::query()
-                ->where('event_id', $event->id)
-                ->where('quota_total', '>', 0)
-                ->where(function ($q) {
-                    $q->whereRaw("(meta->>'is_test')::boolean IS DISTINCT FROM true");
-                })
-                ->whereRaw(\App\Support\TestPos::notTypeSql('ticket_types'))
-                ->where(function ($q) {
-                    $q->whereRaw("(meta->>'is_invitation')::boolean IS DISTINCT FROM true")
-                        ->orWhereNull('meta');
-                })
-                ->sum('quota_total');
-        }
-
-        // Per-source × per-ticket-type breakdown. Same base scope, joins
-        // tickets → ticket_types for name/color rendering. Zero-priced
-        // rows (invitations) still show up so the ticket picker on the
-        // dashboard is a true reflection of what got scanned.
-        $bySourceAndType = \App\Models\Ticket::where($joinSafeScope)
-            ->whereIn('tickets.status', ['valid', 'used'])
-            ->leftJoin('orders', 'orders.id', '=', 'tickets.order_id')
-            ->join('ticket_types', 'ticket_types.id', '=', 'tickets.ticket_type_id')
-            ->whereRaw(\App\Support\TestPos::notTypeSql('ticket_types'))
-            ->where(function ($q) {
-                $q->whereNull('orders.source')
-                    ->orWhere('orders.source', '!=', 'pos_test');
-            })
-            ->selectRaw("
-                CASE WHEN orders.source IN ('pos_app','venue_owner_pos','pos') THEN 'door' ELSE 'online' END AS bucket,
-                ticket_types.id AS ticket_type_id,
-                ticket_types.name AS name,
-                ticket_types.color AS color,
-                COUNT(*) AS sold_count,
-                COALESCE(SUM(tickets.price), 0) AS revenue
-            ")
-            ->groupBy('bucket', 'ticket_types.id', 'ticket_types.name', 'ticket_types.color')
-            ->orderByDesc('sold_count')
-            ->get();
-
-        $byOnline = [];
-        $byDoor = [];
-        foreach ($bySourceAndType as $row) {
-            $entry = [
-                'ticket_type_id' => (int) $row->ticket_type_id,
-                'name' => (string) $row->name,
-                'color' => $row->color ?? null,
-                'sold_count' => (int) $row->sold_count,
-                // pretul fixat pe fiecare bilet (ca in raportul exportat), nu pretul de lista
-                'revenue' => round((float) $row->revenue, 2),
-            ];
-            if ($row->bucket === 'door') {
-                $byDoor[] = $entry;
-            } else {
-                $byOnline[] = $entry;
-            }
-        }
-
-        // Hourly check-in distribution for the Reports screen. `checked_in_at`
-        // is stored in UTC but organizers think in local time — convert to
-        // Europe/Bucharest so a 19:30 concert peak lands at hour 19, not 17.
-        // Only tickets that were actually scanned contribute (checked_in_at
-        // IS NOT NULL); source-based exclusions match the totals above so
-        // the sum of hourly buckets ≈ checked-in count.
-        $hourlyDistribution = [];
-        $peakHourLabel = null;
-        try {
-            $driver = \DB::getDriverName();
-            $hourExpr = match ($driver) {
-                'pgsql' => "EXTRACT(HOUR FROM (tickets.checked_in_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Bucharest'))::int",
-                'mysql', 'mariadb' => "HOUR(CONVERT_TZ(tickets.checked_in_at, '+00:00', '+03:00'))",
-                default => "CAST(strftime('%H', tickets.checked_in_at) AS INTEGER)",
+        if ($withStats) {
+            // Get stats — count only valid/used tickets (excludes cancelled/refunded);
+            // include invitations (no order) alongside regular tickets. Same
+            // tickets.event_id-based scoping as the listing query.
+            $statsBase = function () use ($eventScope) {
+                // Test POS nu intra in statistici
+                return \App\Support\TestPos::excludeTickets(\App\Models\Ticket::where($eventScope), 'tickets.ticket_type_id');
             };
 
-            $hourlyRows = \App\Models\Ticket::where($joinSafeScope)
+            $totalTickets = $statsBase()->whereIn('status', ['valid', 'used'])->count();
+            $checkedInCount = $statsBase()->whereNotNull('checked_in_at')->count();
+
+            // Online vs. la ușă split + per-source ticket-type breakdown.
+            // Consumed by the mobile Tixello + PWA scanapp dashboards to
+            // render the "Online vs. la ușă" stacked bar with click-to-
+            // expand ticket-type detail underneath. Source semantics:
+            //   'pos_app'  → sold at the door (mobile POS)
+            //   'pos_test' → smoke-test tickets, excluded from every count
+            //   anything else → online (site checkout, retail, etc.)
+            // All aggregates share the same $eventScope + valid/used filter
+            // as $totalTickets so the numbers reconcile exactly with the
+            // top-line "Vândute" figure the dashboard already surfaces.
+            // The two queries below add a LEFT JOIN to orders — the shared
+            // $eventScope closure references event_id / order_id without a
+            // table qualifier, which becomes ambiguous under the JOIN
+            // ("column reference event_id is ambiguous"). A JOIN-safe copy
+            // of the scope uses tickets.-prefixed columns instead.
+            $joinSafeScope = function ($q) use ($event) {
+                $q->where(function ($paid) use ($event) {
+                    $paid->where('tickets.event_id', $event->id)
+                        ->whereHas('order', fn ($oq) => $oq->whereIn('status', ['paid', 'confirmed', 'completed']));
+                })
+                ->orWhere(function ($inv) use ($event) {
+                    $inv->whereNull('tickets.order_id')
+                        ->where(function ($ev) use ($event) {
+                            $ev->where('tickets.event_id', $event->id)
+                                ->orWhereHas('ticketType', fn ($ttq) => $ttq->where('event_id', $event->id));
+                        });
+                });
+            };
+
+            $bySource = \App\Models\Ticket::where($joinSafeScope)
                 ->whereIn('tickets.status', ['valid', 'used'])
-                ->whereNotNull('tickets.checked_in_at')
                 ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
                 ->leftJoin('orders', 'orders.id', '=', 'tickets.order_id')
                 ->where(function ($q) {
                     $q->whereNull('orders.source')
                         ->orWhere('orders.source', '!=', 'pos_test');
                 })
-                ->selectRaw("{$hourExpr} AS h, COUNT(*) AS c")
-                ->groupBy('h')
-                ->orderBy('h')
+                ->selectRaw("
+                    CASE
+                        WHEN orders.source IN ('pos_app','venue_owner_pos','pos') THEN 'door'
+                        ELSE 'online'
+                    END AS bucket,
+                    COUNT(*) AS c
+                ")
+                ->groupBy('bucket')
+                ->pluck('c', 'bucket');
+
+            $onlineCount = (int) ($bySource['online'] ?? 0);
+            $doorCount = (int) ($bySource['door'] ?? 0);
+
+            // Effective capacity for the Capacitate progress card. Prefer the
+            // event's own capacity column; when the organizer left it null
+            // (very common on Ambilet — most old events only carry per-
+            // ticket-type quotas) fall back to Σ(ticket_types.quota_total),
+            // treating -1 as "unlimited" and excluding those rows from the
+            // sum. Zero means "no capacity known" and the frontend hides
+            // the card.
+            //
+            // NB: ticket_types.capacity is a Model accessor that maps to
+            // the real `quota_total` column, so the query must target
+            // `quota_total` directly — otherwise Postgres blows up with
+            // 'column "capacity" does not exist'.
+            $effectiveCapacity = (int) ($event->capacity ?? 0);
+            if ($effectiveCapacity <= 0) {
+                $effectiveCapacity = (int) \App\Models\TicketType::query()
+                    ->where('event_id', $event->id)
+                    ->where('quota_total', '>', 0)
+                    ->where(function ($q) {
+                        $q->whereRaw("(meta->>'is_test')::boolean IS DISTINCT FROM true");
+                    })
+                    ->whereRaw(\App\Support\TestPos::notTypeSql('ticket_types'))
+                    ->where(function ($q) {
+                        $q->whereRaw("(meta->>'is_invitation')::boolean IS DISTINCT FROM true")
+                            ->orWhereNull('meta');
+                    })
+                    ->sum('quota_total');
+            }
+
+            // Per-source × per-ticket-type breakdown. Same base scope, joins
+            // tickets → ticket_types for name/color rendering. Zero-priced
+            // rows (invitations) still show up so the ticket picker on the
+            // dashboard is a true reflection of what got scanned.
+            $bySourceAndType = \App\Models\Ticket::where($joinSafeScope)
+                ->whereIn('tickets.status', ['valid', 'used'])
+                ->leftJoin('orders', 'orders.id', '=', 'tickets.order_id')
+                ->join('ticket_types', 'ticket_types.id', '=', 'tickets.ticket_type_id')
+                ->whereRaw(\App\Support\TestPos::notTypeSql('ticket_types'))
+                ->where(function ($q) {
+                    $q->whereNull('orders.source')
+                        ->orWhere('orders.source', '!=', 'pos_test');
+                })
+                ->selectRaw("
+                    CASE WHEN orders.source IN ('pos_app','venue_owner_pos','pos') THEN 'door' ELSE 'online' END AS bucket,
+                    ticket_types.id AS ticket_type_id,
+                    ticket_types.name AS name,
+                    ticket_types.color AS color,
+                    COUNT(*) AS sold_count,
+                    COALESCE(SUM(tickets.price), 0) AS revenue
+                ")
+                ->groupBy('bucket', 'ticket_types.id', 'ticket_types.name', 'ticket_types.color')
+                ->orderByDesc('sold_count')
                 ->get();
 
-            $peakHour = null;
-            $peakCount = 0;
-            foreach ($hourlyRows as $row) {
-                $h = (int) $row->h;
-                $c = (int) $row->c;
-                $hourlyDistribution[] = [
-                    'hour' => str_pad((string) $h, 2, '0', STR_PAD_LEFT) . ':00',
-                    'value' => $c,
+            $byOnline = [];
+            $byDoor = [];
+            foreach ($bySourceAndType as $row) {
+                $entry = [
+                    'ticket_type_id' => (int) $row->ticket_type_id,
+                    'name' => (string) $row->name,
+                    'color' => $row->color ?? null,
+                    'sold_count' => (int) $row->sold_count,
+                    // pretul fixat pe fiecare bilet (ca in raportul exportat), nu pretul de lista
+                    'revenue' => round((float) $row->revenue, 2),
                 ];
-                if ($c > $peakCount) {
-                    $peakCount = $c;
-                    $peakHour = $h;
+                if ($row->bucket === 'door') {
+                    $byDoor[] = $entry;
+                } else {
+                    $byOnline[] = $entry;
                 }
             }
-            if ($peakHour !== null) {
-                $peakHourLabel = str_pad((string) $peakHour, 2, '0', STR_PAD_LEFT) . ':00';
-            }
-        } catch (\Throwable $e) {
-            // Timezone conversion can fail on older DB servers — degrade
-            // gracefully to an empty distribution rather than 500ing the
-            // whole participants endpoint.
+
+            // Hourly check-in distribution for the Reports screen. `checked_in_at`
+            // is stored in UTC but organizers think in local time — convert to
+            // Europe/Bucharest so a 19:30 concert peak lands at hour 19, not 17.
+            // Only tickets that were actually scanned contribute (checked_in_at
+            // IS NOT NULL); source-based exclusions match the totals above so
+            // the sum of hourly buckets ≈ checked-in count.
             $hourlyDistribution = [];
             $peakHourLabel = null;
+            try {
+                $driver = \DB::getDriverName();
+                $hourExpr = match ($driver) {
+                    'pgsql' => "EXTRACT(HOUR FROM (tickets.checked_in_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Bucharest'))::int",
+                    'mysql', 'mariadb' => "HOUR(CONVERT_TZ(tickets.checked_in_at, '+00:00', '+03:00'))",
+                    default => "CAST(strftime('%H', tickets.checked_in_at) AS INTEGER)",
+                };
+
+                $hourlyRows = \App\Models\Ticket::where($joinSafeScope)
+                    ->whereIn('tickets.status', ['valid', 'used'])
+                    ->whereNotNull('tickets.checked_in_at')
+                    ->tap(fn ($q) => \App\Support\TestPos::excludeTickets($q, 'tickets.ticket_type_id'))
+                    ->leftJoin('orders', 'orders.id', '=', 'tickets.order_id')
+                    ->where(function ($q) {
+                        $q->whereNull('orders.source')
+                            ->orWhere('orders.source', '!=', 'pos_test');
+                    })
+                    ->selectRaw("{$hourExpr} AS h, COUNT(*) AS c")
+                    ->groupBy('h')
+                    ->orderBy('h')
+                    ->get();
+
+                $peakHour = null;
+                $peakCount = 0;
+                foreach ($hourlyRows as $row) {
+                    $h = (int) $row->h;
+                    $c = (int) $row->c;
+                    $hourlyDistribution[] = [
+                        'hour' => str_pad((string) $h, 2, '0', STR_PAD_LEFT) . ':00',
+                        'value' => $c,
+                    ];
+                    if ($c > $peakCount) {
+                        $peakCount = $c;
+                        $peakHour = $h;
+                    }
+                }
+                if ($peakHour !== null) {
+                    $peakHourLabel = str_pad((string) $peakHour, 2, '0', STR_PAD_LEFT) . ':00';
+                }
+            } catch (\Throwable $e) {
+                // Timezone conversion can fail on older DB servers — degrade
+                // gracefully to an empty distribution rather than 500ing the
+                // whole participants endpoint.
+                $hourlyDistribution = [];
+                $peakHourLabel = null;
+            }
         }
 
         $event->loadMissing('marketplaceClient');
@@ -1753,7 +1761,7 @@ class EventsController extends BaseController
                 // zilele valide, pentru scanarea offline
                 'validity' => \App\Services\Checkin\TicketCheckin::offlineInfo($ticket, $event),
             ];
-        }, [
+        }, !$withStats ? [] : [
             'stats' => [
                 'total' => $totalTickets,
                 'checked_in' => $checkedInCount,
