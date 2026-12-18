@@ -1440,24 +1440,38 @@ class EventsController extends BaseController
             }
         }
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('barcode', 'ilike', "%{$search}%")
-                    // cod de control, nume pe bilet si telefon: lista „Bilete Eveniment” cauta acum pe server
-                    ->orWhere('code', 'ilike', "%{$search}%")
-                    ->orWhere('attendee_name', 'ilike', "%{$search}%")
-                    ->orWhereHas('order', function ($oq) use ($search) {
-                        $oq->where('customer_email', 'ilike', "%{$search}%")
-                            ->orWhere('customer_name', 'ilike', "%{$search}%")
-                            ->orWhere('customer_phone', 'ilike', "%{$search}%")
-                            ->orWhere('order_number', 'ilike', "%{$search}%");
-                    })
-                    ->orWhereHas('order.marketplaceCustomer', function ($cq) use ($search) {
-                        $cq->where('email', 'ilike', "%{$search}%")
-                            ->orWhere('first_name', 'ilike', "%{$search}%")
-                            ->orWhere('last_name', 'ilike', "%{$search}%");
-                    });
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            // Comenzile care se potrivesc le cautam doar printre comenzile
+            // biletelor acestui eveniment (cateva sute), nu cu EXISTS pe
+            // fiecare bilet — de aici venea incetineala cautarii.
+            $matchingOrderIds = Order::query()
+                ->whereIn('id', \App\Models\Ticket::query()
+                    ->where('event_id', $event->id)
+                    ->whereNotNull('order_id')
+                    ->select('order_id'))
+                ->where(function ($oq) use ($like) {
+                    $oq->where('customer_email', 'ilike', $like)
+                        ->orWhere('customer_name', 'ilike', $like)
+                        ->orWhere('customer_phone', 'ilike', $like)
+                        ->orWhere('order_number', 'ilike', $like)
+                        ->orWhereHas('marketplaceCustomer', function ($cq) use ($like) {
+                            $cq->where('email', 'ilike', $like)
+                                ->orWhere('first_name', 'ilike', $like)
+                                ->orWhere('last_name', 'ilike', $like);
+                        });
+                })
+                ->pluck('id')
+                ->all();
+
+            $query->where(function ($q) use ($like, $matchingOrderIds) {
+                $q->where('barcode', 'ilike', $like)
+                    ->orWhere('code', 'ilike', $like)
+                    ->orWhere('attendee_name', 'ilike', $like);
+                if ($matchingOrderIds) {
+                    $q->orWhereIn('order_id', $matchingOrderIds);
+                }
             });
         }
 
