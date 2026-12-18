@@ -283,7 +283,6 @@ if ($detail) {
                     <?php if ($p['tagline']): ?><p class="lead"><?= $h($p['tagline']) ?></p><?php endif; ?>
                     <div class="facts">
                         <?php if ($p['audience']): ?><span><?= $ic('users', 'width:15px;height:15px') ?><?= $h($p['audience']) ?></span><?php endif; ?>
-                        <?php if (!empty($show['cities'])): ?><span><?= $ic('pin', 'width:15px;height:15px') ?><?= $h(implode(', ', array_slice($show['cities'], 0, 4))) ?></span><?php endif; ?>
                         <span><?= $ic('cal', 'width:15px;height:15px') ?>valabil <?= $h($validity($p)) ?></span>
                     </div>
                     <?php if ($isTester): ?><p class="ap-test">Mod test. Publicul nu vede abonamentele. <a href="/abonamente?test=0">Ieși din test</a></p><?php endif; ?>
@@ -604,19 +603,19 @@ if ($detail) {
                 q('[data-eq-shows]').nextElementSibling.textContent = shows === 1 ? 'spectacol' : 'spectacole';
                 q('[data-eq-entries]').textContent = n;
                 q('[data-eq-entries]').nextElementSibling.textContent = n === 1 ? 'intrare' : 'intrări';
-                var single = n * best.p.ref, saved = single - best.cost;
+                var single = n * best.p.ref, saved = Math.round((single - best.cost) * 100) / 100;
                 q('[data-single-label]').textContent = intrari(n) + ' cumpărate separat';
                 q('[data-single]').textContent = lei(single);
                 q('[data-pass]').textContent = lei(best.cost);
                 q('[data-pass-bar]').style.width = Math.max(4, Math.min(100, best.cost / Math.max(single, best.cost) * 100)) + '%';
                 q('[data-saved-label]').textContent = saved > 0 ? 'Economisești' : 'Diferență';
-                q('[data-saved]').textContent = saved > 0 ? lei(saved) : '-' + lei(-saved);
-                q('[data-saved]').classList.toggle('neg', !(saved > 0));
+                q('[data-saved]').textContent = (saved < 0 ? '-' : '') + lei(Math.abs(saved));
+                q('[data-saved]').classList.toggle('neg', saved < 0);
                 q('[data-pick-name]').textContent = (best.k > 1 ? best.k + ' × ' : '') + best.p.name;
                 q('[data-pick-meta]').textContent = intrari(best.k * best.p.entries) + ' în total, ' + lei(best.cost)
                     + (best.k * best.p.entries > n ? ' (îți rămân ' + intrari(best.k * best.p.entries - n) + ')' : '');
                 var even = Math.ceil(best.p.price / best.p.ref);
-                q('[data-note]').textContent = (saved > 0 ? '' : 'Pentru ' + intrari(n) + ' biletele separate costă mai puțin. Abonamentul merită de la ' + intrari(even) + '. ')
+                q('[data-note]').textContent = (saved < 0 ? 'Pentru ' + intrari(n) + ' biletele separate costă mai puțin. Abonamentul merită de la ' + intrari(even) + '. ' : saved === 0 ? 'Costă la fel ca biletele separate, iar intrările rămase le folosești când vrei. ' : '')
                     + 'Comparăm cu prețul obișnuit al unui bilet (' + lei(best.p.ref) + '), fără taxa ticketing.';
                 q('[data-cmp-link]').href = '/abonamente?pachet=' + encodeURIComponent(best.p.slug);
             }
