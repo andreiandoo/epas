@@ -3527,7 +3527,9 @@ const EventPage = {
      * Render custom related events (Îți recomandăm section) - Premium style
      */
     renderCustomRelatedEvents(events) {
-        if (!events || events.length === 0) return;
+        // Fără evenimente sold out; dacă nu rămâne niciunul, secțiunea stă ascunsă
+        events = (events || []).filter(function (ev) { return ev && !ev.is_sold_out; });
+        if (events.length === 0) return;
 
         const section = document.getElementById(this.elements.customRelatedSection);
         const container = document.getElementById(this.elements.customRelatedEvents);
