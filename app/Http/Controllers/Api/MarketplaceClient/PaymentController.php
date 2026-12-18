@@ -703,6 +703,55 @@ class PaymentController extends BaseController
 
                     return $this->netopiaResponse(0);
                 }
+
+                // Netopia authorised the money (paid / paid_pending / confirmed_pending) and the
+                // 'confirmed' notice follows, sometimes after a fraud review. Keep the order and its
+                // seats reserved until then, so the confirmation doesn't land on an expired order.
+                $netopiaAction = (string) ($result['metadata']['action'] ?? '');
+                if (!$isFailed && $processorType === 'netopia'
+                    && in_array($netopiaAction, ['paid', 'paid_pending', 'confirmed_pending'], true)) {
+                    $holdUntil = now()->addMinutes(max(60, (int) config('payments.authorized_hold_minutes', 1440)));
+                    $extended = DB::transaction(function () use ($order, $holdUntil, $netopiaAction) {
+                        $locked = Order::whereKey($order->id)->lockForUpdate()->first();
+                        if (!$locked || $locked->status !== 'pending' || !empty(($locked->meta ?? [])['stock_released_at'])) {
+                            return false;
+                        }
+                        $meta = is_array($locked->meta) ? $locked->meta : [];
+                        $meta['payment_authorized_at'] ??= now()->toIso8601String();
+                        $meta['payment_authorized_action'] = $netopiaAction;
+                        $locked->meta = $meta;
+                        $locked->payment_status = 'pending';
+                        $locked->payment_error = null;
+                        if (!$locked->expires_at || $locked->expires_at->lt($holdUntil)) {
+                            $locked->expires_at = $holdUntil;
+                        }
+                        $locked->saveQuietly();
+                        return true;
+                    });
+
+                    if ($extended) {
+                        foreach ((array) (($order->fresh()->meta ?? [])['seated_items'] ?? []) as $seatedItem) {
+                            if (empty($seatedItem['event_seating_id']) || empty($seatedItem['seat_uids'])) {
+                                continue;
+                            }
+                            \App\Models\Seating\SeatHold::where('event_seating_id', $seatedItem['event_seating_id'])
+                                ->whereIn('seat_uid', $seatedItem['seat_uids'])
+                                ->where('expires_at', '<', $holdUntil)
+                                ->update(['expires_at' => $holdUntil]);
+                        }
+                    }
+
+                    Log::channel('marketplace')->info('Netopia payment authorised, awaiting confirmation', [
+                        'order_id' => $order->id,
+                        'order_number' => $order->order_number,
+                        'action' => $netopiaAction,
+                        'order_status' => $order->status,
+                        'reservation_extended_until' => $extended ? $holdUntil->toIso8601String() : null,
+                    ]);
+
+                    return $this->netopiaResponse(0);
+                }
+
                 $order->update([
                     'status' => $isFailed ? 'failed' : $order->status,
                     'payment_status' => $isFailed ? 'failed' : 'pending',

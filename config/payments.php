@@ -11,6 +11,12 @@ return [
     'payment_window_minutes' => (int) env('PAYMENT_WINDOW_MINUTES', 30),
 
     /*
+    | Once Netopia reports the money authorised (paid / paid_pending / confirmed_pending), the order
+    | stays reserved this long waiting for the 'confirmed' notice (fraud review can take hours).
+    */
+    'authorized_hold_minutes' => (int) env('PAYMENT_AUTHORIZED_HOLD_MINUTES', 1440),
+
+    /*
     | Return fee and cultural card surcharge at checkout: 'log' charges what the page sent and
     | logs any difference from the server's own figure; 'enforce' charges the server's figure.
     */

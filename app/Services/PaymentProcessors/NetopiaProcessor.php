@@ -189,7 +189,9 @@ class NetopiaProcessor implements PaymentProcessorInterface
         $status = 'pending';
         if ($action === 'confirmed' && $errorCode === '0') {
             $status = 'success';
-        } elseif ($action === 'confirmed_pending') {
+        } elseif (in_array($action, ['paid', 'paid_pending', 'confirmed_pending'], true) && in_array($errorCode, ['0', ''], true)) {
+            // Money authorised (or under Netopia's fraud review); 'confirmed' follows.
+            // These used to fall through to 'failed' and gave the order's stock back.
             $status = 'pending';
         } elseif ($action === 'canceled') {
             $status = 'cancelled';
