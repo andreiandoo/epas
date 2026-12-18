@@ -181,7 +181,18 @@ class GenerateAutoDeconts extends Command
             exactBounds: true
         );
 
-        MarketplacePayout::create([
+        // Abonamente: intrările folosite la spectacol
+        $passSettlements = \App\Services\Passes\PassSettlements::pendingForEvent((int) $event->id, (int) $organizer->id, $periodEndCarbon);
+        if ($passSettlements->isNotEmpty()) {
+            $passRows = \App\Services\Passes\PassSettlements::payoutRows($passSettlements);
+            $passTotals = \App\Services\Passes\PassSettlements::totals($passRows);
+            $ticketBreakdown = array_merge($ticketBreakdown ?: [], $passRows);
+            $netAmount += $passTotals['net'];
+            $grossAmount += $passTotals['gross'];
+            $commissionAmount += $passTotals['commission'];
+        }
+
+        $payout = MarketplacePayout::create([
             'marketplace_client_id' => $organizer->marketplace_client_id,
             'marketplace_organizer_id' => $organizer->id,
             'event_id' => $event->id,
@@ -200,5 +211,6 @@ class GenerateAutoDeconts extends Command
             'ticket_breakdown' => !empty($ticketBreakdown) ? $ticketBreakdown : null,
             'commission_mode' => $commissionMode,
         ]);
+        \App\Services\Passes\PassSettlements::link((int) $payout->id, $passSettlements);
     }
 }

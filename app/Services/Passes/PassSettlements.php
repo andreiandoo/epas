@@ -195,6 +195,110 @@ class PassSettlements
             ->exists();
     }
 
+    // ── Decontul spectacolului ───────────────────────────────────────────
+
+    /** Rândurile de consum ale spectacolului încă nedecontate (creat până la $until). */
+    public static function pendingForEvent(int $eventId, int $organizerId, ?Carbon $until = null)
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('marketplace_pass_settlements')
+            || !\Illuminate\Support\Facades\Schema::hasColumn('marketplace_pass_settlements', 'payout_id')) {
+            return collect();
+        }
+
+        return MarketplacePassSettlement::where('type', MarketplacePassSettlement::CONSUMPTION)
+            ->where('event_id', $eventId)
+            ->where('marketplace_organizer_id', $organizerId)
+            ->whereNull('payout_id')
+            ->when($until, fn ($q) => $q->where('created_at', '<=', $until))
+            ->with('product:id,name')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Rândurile din decont, unul pe abonament, cu forma rândurilor de bilete
+     * (ticket_breakdown), ca totalurile, pagina și PDF-ul să le ia la fel.
+     * Comision peste preț: brutul cuprinde comisionul, ca la bilete.
+     */
+    public static function payoutRows($settlements): array
+    {
+        return collect($settlements)->groupBy(fn ($s) => $s->pass_product_id . '|' . $s->commission_mode)
+            ->map(function ($group) {
+                $first = $group->first();
+                $entries = (int) $group->sum('entries');
+                $value = round((float) $group->sum('gross'), 2);
+                $commission = round((float) $group->sum('commission'), 2);
+                $net = round((float) $group->sum('net'), 2);
+                $onTop = $first->commission_mode === 'added_on_top';
+                $price = $entries > 0 ? round($value / $entries, 2) : 0.0;
+
+                return [
+                    'ticket_type_id'        => null,
+                    'is_pass'               => true,
+                    'pass_product_id'       => (int) $first->pass_product_id,
+                    'pass_settlement_ids'   => $group->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+                    'ticket_type_name'      => 'Abonament: ' . ($first->product?->name ?? ('#' . $first->pass_product_id)),
+                    'qty'                   => $entries,
+                    'quantity'              => $entries,
+                    'price'                 => $price,
+                    'unit_price'            => $price,
+                    'gross'                 => round($value + ($onTop ? $commission : 0), 2),
+                    'commission_per_ticket' => $entries > 0 ? round($commission / $entries, 4) : 0.0,
+                    'commission_amount'     => $commission,
+                    'commission_qty'        => $entries,
+                    'commission_mode'       => $first->commission_mode,
+                    'commission_type'       => 'percentage',
+                    'commission_rate'       => null,
+                    'commission_fixed'      => null,
+                    'discount'              => 0.0,
+                    'extras'                => 0.0,
+                    'net'                   => $net,
+                ];
+            })->values()->all();
+    }
+
+    /** @return array{gross: float, commission: float, net: float} */
+    public static function totals(array $rows): array
+    {
+        return [
+            'gross'      => round(array_sum(array_column($rows, 'gross')), 2),
+            'commission' => round(array_sum(array_column($rows, 'commission_amount')), 2),
+            'net'        => round(array_sum(array_column($rows, 'net')), 2),
+        ];
+    }
+
+    public static function link(int $payoutId, $settlements): void
+    {
+        $ids = collect($settlements)->pluck('id')->all();
+        if ($ids) {
+            MarketplacePassSettlement::whereIn('id', $ids)->whereNull('payout_id')->update(['payout_id' => $payoutId]);
+        }
+    }
+
+    /** Decont respins sau anulat: rândurile se pot deconta din nou. */
+    public static function unlinkPayout(int $payoutId): void
+    {
+        if (\Illuminate\Support\Facades\Schema::hasTable('marketplace_pass_settlements')
+            && \Illuminate\Support\Facades\Schema::hasColumn('marketplace_pass_settlements', 'payout_id')) {
+            MarketplacePassSettlement::where('payout_id', $payoutId)->update(['payout_id' => null]);
+        }
+    }
+
+    /** HTML scurt pentru formularul de decont. */
+    public static function summaryHtml($settlements): string
+    {
+        $rows = self::payoutRows($settlements);
+        if (!$rows) {
+            return '';
+        }
+        $fmt = fn ($v) => number_format((float) $v, 2, ',', '.');
+        $lines = array_map(fn ($r) => '<li>' . e($r['ticket_type_name']) . ': ' . (int) $r['qty'] . ' intrări, net ' . $fmt($r['net']) . ' lei</li>', $rows);
+        $t = self::totals($rows);
+
+        return '<ul style="margin:0;padding-left:18px">' . implode('', $lines) . '</ul>'
+            . '<p style="margin-top:6px">Se adaugă automat la decont: <b>' . $fmt($t['net']) . ' lei</b> net.</p>';
+    }
+
     protected static function store(array $row): void
     {
         MarketplacePassSettlement::firstOrCreate(['key' => $row['key']], $row);

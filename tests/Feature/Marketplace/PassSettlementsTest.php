@@ -29,6 +29,7 @@ class PassSettlementsTest extends TestCase
         (require database_path('migrations/2026_11_28_100000_create_marketplace_pass_tables.php'))->up();
         (require database_path('migrations/2026_11_28_120000_add_marketplace_pass_reservations.php'))->up();
         (require database_path('migrations/2026_12_18_120000_create_marketplace_pass_settlements.php'))->up();
+        (require database_path('migrations/2026_12_19_110000_add_payout_id_to_marketplace_pass_settlements.php'))->up();
 
         $this->table('events', ['marketplace_client_id', 'marketplace_organizer_id', 'tenant_id', 'title', 'slug', 'event_date',
             'start_time', 'is_cancelled', 'is_postponed', 'postponed_date', 'range_start_date', 'range_end_date', 'is_published']);
@@ -111,6 +112,34 @@ class PassSettlementsTest extends TestCase
         $this->assertEqualsWithDelta(100.0, (float) $rows->sum('gross'), 0.001);
         $this->assertEqualsWithDelta(7.0, (float) $rows->sum('commission'), 0.001);
         $this->assertSame('expired', $pass->fresh()->status);
+    }
+
+    public function test_decont_rows_follow_the_ticket_convention_and_are_used_once(): void
+    {
+        $pass = $this->pass(commission: 6, mode: 'added_on_top');
+        $this->event(10, '2027-01-10', organizer: 651);
+        $this->redeem($pass, 10, 3, 30);
+        $this->redeem($pass, 10, 2, 20);
+        PassSettlements::run(Carbon::parse('2027-01-11'), true);
+
+        $pending = PassSettlements::pendingForEvent(10, 651);
+        $this->assertCount(2, $pending);
+        $this->assertCount(0, PassSettlements::pendingForEvent(10, 586));
+
+        $rows = PassSettlements::payoutRows($pending);
+        $this->assertCount(1, $rows);
+        $this->assertSame(5, $rows[0]['qty']);
+        // peste preț: brutul cuprinde comisionul, netul e valoarea intrărilor
+        $this->assertSame(53.0, $rows[0]['gross']);
+        $this->assertSame(3.0, $rows[0]['commission_amount']);
+        $this->assertSame(50.0, $rows[0]['net']);
+        $this->assertStringStartsWith('Abonament: ', $rows[0]['ticket_type_name']);
+
+        PassSettlements::link(77, $pending);
+        $this->assertCount(0, PassSettlements::pendingForEvent(10, 651));
+
+        PassSettlements::unlinkPayout(77);
+        $this->assertCount(2, PassSettlements::pendingForEvent(10, 651));
     }
 
     public function test_test_passes_and_preview_write_nothing(): void

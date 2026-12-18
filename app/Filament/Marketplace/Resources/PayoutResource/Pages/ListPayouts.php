@@ -366,6 +366,22 @@ class ListPayouts extends ListRecords
                             ->exists();
                     }),
 
+                // Abonamente: intrările folosite la spectacol, decontate după ce a avut loc
+                Forms\Components\Placeholder::make('pass_settlements_summary')
+                    ->label(__('Abonamente incluse automat în acest decont'))
+                    ->content(function (Get $get) {
+                        $eventId = (int) $get('event_id');
+                        $organizerId = (int) $get('marketplace_organizer_id');
+                        if (!$eventId || !$organizerId) return '';
+
+                        return new HtmlString(\App\Services\Passes\PassSettlements::summaryHtml(
+                            \App\Services\Passes\PassSettlements::pendingForEvent($eventId, $organizerId)
+                        ));
+                    })
+                    ->columnSpanFull()
+                    ->visible(fn (Get $get) => $get('event_id') && $get('marketplace_organizer_id')
+                        && \App\Services\Passes\PassSettlements::pendingForEvent((int) $get('event_id'), (int) $get('marketplace_organizer_id'))->isNotEmpty()),
+
                 Forms\Components\Placeholder::make('no_bank_account_warning')
                     ->label('')
                     ->content(function (Get $get) {
@@ -1002,6 +1018,19 @@ class ListPayouts extends ListRecords
                     $periodEnd = $createdAtOverride;
                 }
 
+                // Abonamente: rândurile de consum ale spectacolului, încă nedecontate
+                $passSettlements = $event
+                    ? \App\Services\Passes\PassSettlements::pendingForEvent((int) $event->id, $organizerId, $periodEnd ? $periodEnd->copy()->endOfDay() : null)
+                    : collect();
+                if ($passSettlements->isNotEmpty()) {
+                    $passRows = \App\Services\Passes\PassSettlements::payoutRows($passSettlements);
+                    $passTotals = \App\Services\Passes\PassSettlements::totals($passRows);
+                    $ticketBreakdown = array_merge($ticketBreakdown ?? [], $passRows);
+                    $finalGross += $passTotals['gross'];
+                    $finalCommission += $passTotals['commission'];
+                    $finalNet = round($finalNet + $passTotals['net'], 2);
+                }
+
                 $payout = MarketplacePayout::create([
                     'marketplace_client_id' => $marketplaceAdmin->marketplace_client_id,
                     'marketplace_organizer_id' => $data['marketplace_organizer_id'],
@@ -1040,6 +1069,8 @@ class ListPayouts extends ListRecords
                 // silently drop it. approved_at stays at the real now() so the
                 // Cronologie section keeps a true audit trail of who/when —
                 // see the "Creat de admin" entry's state() callback.
+                \App\Services\Passes\PassSettlements::link((int) $payout->id, $passSettlements);
+
                 if ($createdAtOverride && abs($createdAtOverride->diffInSeconds(now())) > 60) {
                     $payout->created_at = $createdAtOverride;
                     $payout->saveQuietly();

@@ -1286,6 +1286,13 @@ class MarketplacePayout extends Model
         // (aprobat / în procesare) → se acoperă din avans; iese din circuit
         // (respins, anulat, înapoi la pending) → avansul se eliberează. Suma
         // unui decont încă neplătit s-a schimbat → se recalculează compensarea.
+        // Abonamente: un decont respins sau anulat eliberează rândurile lui
+        static::saved(function (self $payout) {
+            if ($payout->wasChanged('status') && in_array($payout->status, ['rejected', 'cancelled'], true)) {
+                \App\Services\Passes\PassSettlements::unlinkPayout((int) $payout->id);
+            }
+        });
+
         static::saved(function (self $payout) {
             if ($payout->isAdvance() || !static::advancesEnabled()) {
                 return;

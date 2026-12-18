@@ -14,6 +14,7 @@ class MarketplacePassSettlement extends Model
     protected $fillable = [
         'key', 'marketplace_client_id', 'marketplace_organizer_id', 'pass_id', 'pass_product_id', 'type',
         'event_id', 'redemption_id', 'entries', 'gross', 'commission', 'commission_mode', 'net', 'currency', 'settled_on',
+        'payout_id',
     ];
 
     protected $casts = [

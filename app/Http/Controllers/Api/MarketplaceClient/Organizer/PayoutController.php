@@ -615,6 +615,7 @@ class PayoutController extends BaseController
             // cut at periodStart is strict and consecutive payouts don't
             // re-include the previous payout's tickets.
             $ticketBreakdown = null;
+            $passSettlements = collect();
             if ($event) {
                 $service = app(\App\Services\Marketplace\SalesBreakdownService::class);
                 $rows = $service->buildForPayout(
@@ -623,6 +624,9 @@ class PayoutController extends BaseController
                     $periodEndCarbon,
                     exactBounds: true
                 );
+                // Abonamente: intrările folosite la spectacol, încă nedecontate
+                $passSettlements = \App\Services\Passes\PassSettlements::pendingForEvent((int) $event->id, (int) $organizer->id, $periodEndCarbon);
+                $rows = array_merge($rows ?: [], \App\Services\Passes\PassSettlements::payoutRows($passSettlements));
                 $ticketBreakdown = !empty($rows) ? $rows : null;
             }
 
@@ -645,6 +649,10 @@ class PayoutController extends BaseController
                 'ticket_breakdown' => $ticketBreakdown,
                 'commission_mode' => $commissionMode,
             ]);
+
+            if ($passSettlements->isNotEmpty()) {
+                \App\Services\Passes\PassSettlements::link((int) $payout->id, $passSettlements);
+            }
 
             // Comision inclus: nu se reține, se facturează separat (cererea pe tot
             // evenimentul; o sumă parțială rămâne cu comisionul reținut).
