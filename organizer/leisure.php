@@ -9,7 +9,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
 ?>
 
 <!-- Main Content -->
-<div class="flex flex-col flex-1 min-h-screen lg:ml-0">
+<div class="flex flex-col flex-1 min-w-0 min-h-screen lg:ml-0">
     <?php require_once dirname(__DIR__) . '/includes/organizer-topbar.php'; ?>
 
     <main class="flex-1 p-4 lg:p-8">
