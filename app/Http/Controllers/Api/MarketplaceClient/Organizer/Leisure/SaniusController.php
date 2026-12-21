@@ -968,10 +968,23 @@ class SaniusController extends BaseController
             'shift' => $this->presentShift($shift->fresh(), $ctx),
         ];
         if (! empty($v['want_roster'])) {
+            // Pentru saniile afara: cate tractari incluse mai are clientul, ca soferul sa stie cand urmeaza una platita.
+            $now = Carbon::now();
+            $open = SaniusRental::where('event_id', $ctx['event']->id)->where('is_test', $shift->is_test)
+                ->where('status', 'active')->get()->keyBy('sled_id');
             $data['roster'] = SaniusSled::where('event_id', $ctx['event']->id)->where('is_test', $shift->is_test)
-                ->orderBy('number')->get(['code', 'number', 'status', 'label', 'is_test'])
-                ->map(fn ($s) => ['code' => $s->code, 'number' => $s->number, 'name' => $s->displayName(), 'status' => $s->status])
+                ->orderBy('number')->get(['id', 'code', 'number', 'status', 'label', 'is_test'])
+                ->map(function ($s) use ($open, $circuit, $now) {
+                    $row = ['code' => $s->code, 'number' => $s->number, 'name' => $s->displayName(), 'status' => $s->status];
+                    if ($r = $open->get($s->id)) {
+                        $a = $circuit->rentalAmounts($r, $now);
+                        $row['tows_left'] = max(0, (int) ($a['tows_included'] ?? 0) - (int) ($a['tows_count'] ?? 0));
+                    }
+
+                    return $row;
+                })
                 ->values();
+            $data['tow_price'] = $circuit->price('tow');
         }
 
         return $this->success($data);
