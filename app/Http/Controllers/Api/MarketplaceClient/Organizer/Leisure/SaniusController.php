@@ -1790,6 +1790,22 @@ class SaniusController extends BaseController
     // ==================================================================
 
     /** GET .../sanius/reports/overview?date=YYYY-MM-DD&is_test=0|1 */
+    private function myDay(?int $memberId, int $eventId, bool $isTest, Carbon $from, Carbon $to, $rentals): ?array
+    {
+        if (! $memberId) {
+            return null;
+        }
+        $returned = SaniusRental::where('event_id', $eventId)->where('is_test', $isTest)
+            ->where('returned_by_member_id', $memberId)->whereBetween('returned_at', [$from, $to]);
+
+        return [
+            'given' => $rentals->where('started_by_member_id', $memberId)->count(),
+            'received' => (clone $returned)->count(),
+            'damaged' => (clone $returned)->where('condition', 'damaged')->count(),
+            'first_at' => $rentals->where('started_by_member_id', $memberId)->min('started_at')?->toIso8601String(),
+        ];
+    }
+
     public function reportsOverview(Request $request, int $event): JsonResponse
     {
         // Ghiseul vede activitatea zilei (fara sumele incasate); managerul vede tot.
@@ -1869,6 +1885,8 @@ class SaniusController extends BaseController
                 'max_minutes' => $durations->isEmpty() ? null : (int) $durations->max(),
             ],
             'by_hour' => collect($byHour)->map(fn ($n, $h) => ['hour' => (int) $h, 'rentals' => $n])->values(),
+            // Ce a lucrat azi operatorul care cere raportul (rezumatul de tura din aplicatie).
+            'mine' => $this->myDay($ctx['member_id'] ?? null, $eventId, $isTest, $from, $to, $rentals),
             'recent' => $finished->sortByDesc(fn ($r) => $r->closed_at ?? $r->returned_at)->take(15)->map(fn ($r) => [
                 'sled' => $r->sled?->displayName(),
                 'parking_number' => $r->tab?->parking_number,
