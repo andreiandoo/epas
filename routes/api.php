@@ -2344,6 +2344,7 @@ Route::prefix('marketplace-client/organizer')->middleware(['throttle:120,1', 'ma
             Route::put('/settings', [$c, 'settingsUpdate'])->name($n.'settings.update');
             Route::post('/products/bootstrap', [$c, 'productsBootstrap'])->name($n.'products.bootstrap');
             Route::get('/sleds', [$c, 'sledsIndex'])->name($n.'sleds.index');
+            Route::get('/desk/board', [$c, 'deskBoard'])->name($n.'desk.board');
             Route::post('/sleds', [$c, 'sledsStore'])->name($n.'sleds.store');
             Route::put('/sleds/{sled}', [$c, 'sledsUpdate'])->whereNumber('sled')->name($n.'sleds.update');
             Route::post('/tabs/resolve', [$c, 'tabsResolve'])->name($n.'tabs.resolve');

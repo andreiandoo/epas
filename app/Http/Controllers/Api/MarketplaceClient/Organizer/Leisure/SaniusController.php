@@ -431,6 +431,79 @@ class SaniusController extends BaseController
         ]);
     }
 
+    /**
+     * GET .../sanius/desk/board — stocul de sanii pentru ghiseu: cate sunt afara, de cand,
+     * la ce client (tichetul de parcare) si care au plecat impreuna pe acelasi tichet.
+     */
+    public function deskBoard(Request $request, int $event): JsonResponse
+    {
+        $ctx = $this->context($request, $event, ['desk', 'cashier']);
+        if ($ctx instanceof JsonResponse) {
+            return $ctx;
+        }
+        $circuit = $this->circuit($ctx);
+        $isTest = $circuit->isTest();
+        $now = Carbon::now();
+
+        $sleds = SaniusSled::where('event_id', $ctx['event']->id)->where('is_test', $isTest)->orderBy('number')->get();
+        $open = SaniusRental::with(['sled', 'tab'])->where('event_id', $ctx['event']->id)->where('is_test', $isTest)
+            ->whereIn('status', ['active', 'pending_sync'])->orderBy('started_at')->get();
+
+        $groups = $open->groupBy('tab_id')->map(function ($list) use ($circuit, $now) {
+            $tab = $list->first()->tab;
+            $contract = $tab ? $circuit->signedContract($tab) : null;
+
+            return [
+                'tab_id' => $tab?->id,
+                'parking_number' => $tab?->parking_number,
+                'parking_code' => $tab?->parking_code,
+                'vehicle_plate' => $tab?->vehicle_plate,
+                'client' => $contract?->signer_name,
+                'tickets' => $tab ? $tab->tickets()->count() : 0,
+                'prepaid_cycles' => $tab ? $circuit->prepaidCycles($tab) : 0,
+                'since' => $list->min('started_at')?->toIso8601String(),
+                'sleds' => $list->map(function (SaniusRental $r) use ($circuit, $now) {
+                    $live = $circuit->rentalAmounts($r, $r->returned_at ?? $now);
+
+                    return [
+                        'rental_id' => $r->id,
+                        'sled' => $r->sled?->displayName(),
+                        'sled_number' => $r->sled?->number,
+                        'status' => $r->status,
+                        'started_at' => $r->started_at?->toIso8601String(),
+                        'minutes' => $live['minutes'] ?? null,
+                        'cycles_used' => $live['cycles_used'] ?? null,
+                        'tows_count' => $live['tows_count'] ?? 0,
+                    ];
+                })->values(),
+            ];
+        })->sortBy('since')->values();
+
+        $count = fn (string $status) => $sleds->where('status', $status)->count();
+
+        return $this->success([
+            'is_test' => $isTest,
+            'now' => $now->toIso8601String(),
+            'rules' => $ctx['settings']->rentalRules(),
+            'counts' => [
+                'total' => $sleds->whereNotIn('status', ['retired'])->count(),
+                'available' => $count('available'),
+                'out' => $open->where('status', 'active')->count(),
+                'pending_sync' => $open->where('status', 'pending_sync')->count(),
+                'repair' => $count('repair'),
+                'lost' => $count('lost'),
+                'retired' => $count('retired'),
+            ],
+            'sleds' => $sleds->map(fn (SaniusSled $s) => [
+                'id' => $s->id,
+                'number' => $s->number,
+                'name' => $s->displayName(),
+                'status' => $s->status,
+            ])->values(),
+            'groups' => $groups,
+        ]);
+    }
+
     /** POST .../sanius/sleds { count, is_test } — adauga sanii noi, numerotate in continuare. */
     public function sledsStore(Request $request, int $event): JsonResponse
     {
@@ -1719,7 +1792,8 @@ class SaniusController extends BaseController
     /** GET .../sanius/reports/overview?date=YYYY-MM-DD&is_test=0|1 */
     public function reportsOverview(Request $request, int $event): JsonResponse
     {
-        $ctx = $this->context($request, $event, ['manager'], false);
+        // Ghiseul vede activitatea zilei (fara sumele incasate); managerul vede tot.
+        $ctx = $this->context($request, $event, ['manager', 'desk'], false);
         if ($ctx instanceof JsonResponse) {
             return $ctx;
         }
@@ -1760,8 +1834,18 @@ class SaniusController extends BaseController
         $prepaids = SaniusPrepaid::where('event_id', $eventId)->where('is_test', $isTest)->where('status', 'paid')
             ->whereBetween('created_at', [$from, $to])->get();
         $finished = $rentals->whereIn('status', ['closed', 'lost']);
+        $withMoney = in_array($ctx['role'], ['owner', 'manager'], true);
 
-        return $this->success([
+        // Inchirieri pe ore (ora Romaniei), pentru graficul zilei.
+        $byHour = [];
+        foreach ($rentals as $r) {
+            $h = (int) $r->started_at->copy()->setTimezone($tz)->format('G');
+            $byHour[$h] = ($byHour[$h] ?? 0) + 1;
+        }
+        ksort($byHour);
+        $durations = $finished->pluck('duration_minutes')->filter(fn ($m) => $m !== null);
+
+        $payload = [
             'date' => $day->toDateString(),
             'is_test' => $isTest,
             'totals' => [
@@ -1780,7 +1864,23 @@ class SaniusController extends BaseController
                 'prepaid_amount' => round((float) $prepaids->where('simulated', false)->sum('amount'), 2),
                 'cycles_used' => (int) $finished->sum(fn ($r) => $r->cycles_used ?? 1),
                 'weekend_rentals' => $rentals->where('day_type', 'weekend')->count(),
+                'returned' => $finished->where('status', 'closed')->count(),
+                'avg_minutes' => $durations->isEmpty() ? null : (int) round($durations->avg()),
+                'max_minutes' => $durations->isEmpty() ? null : (int) $durations->max(),
             ],
+            'by_hour' => collect($byHour)->map(fn ($n, $h) => ['hour' => (int) $h, 'rentals' => $n])->values(),
+            'recent' => $finished->sortByDesc(fn ($r) => $r->closed_at ?? $r->returned_at)->take(15)->map(fn ($r) => [
+                'sled' => $r->sled?->displayName(),
+                'parking_number' => $r->tab?->parking_number,
+                'status' => $r->status,
+                'condition' => $r->condition,
+                'damage_level' => $r->damage_level,
+                'started_at' => $r->started_at?->toIso8601String(),
+                'returned_at' => $r->returned_at?->toIso8601String(),
+                'minutes' => $r->duration_minutes,
+                'cycles_used' => $r->cycles_used,
+                'tows_count' => $r->tows_count,
+            ])->values(),
             'open_rentals' => $rentals->whereIn('status', ['active', 'pending_sync'])->map(fn ($r) => $this->presentRental($r))->values(),
             'anomalies' => $tows->where('status', 'anomaly')->map(fn ($t) => [
                 'id' => $t->id, 'sled_code' => $t->sled_code, 'reason' => $t->anomaly_reason,
@@ -1793,6 +1893,12 @@ class SaniusController extends BaseController
                     'shift_id' => $s->id, 'at' => $s->force_unlocked_at?->toIso8601String(),
                     'by_member_id' => $s->force_unlocked_by_member_id, 'reason' => $s->force_unlock_reason,
                 ])->values(),
-        ]);
+        ];
+
+        if (! $withMoney) {
+            unset($payload['totals']['settled_amount'], $payload['totals']['prepaid_amount']);
+        }
+
+        return $this->success($payload);
     }
 }
