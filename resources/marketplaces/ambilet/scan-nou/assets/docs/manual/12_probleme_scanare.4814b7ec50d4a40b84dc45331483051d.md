@@ -73,6 +73,16 @@ Cumpărătorul a lăsat comanda în așteptare fără să plătească. Biletul n
 - Verifică cu clientul dacă a plătit
 - Dacă a plătit dar arată neplătit, contactează admin (poate fi eroare de sync)
 
+### „Prea devreme" / „Altă zi" / „Eveniment încheiat"
+
+Biletul e bun, dar check-in-ul nu e deschis acum:
+
+- **Prea devreme** — accesul pentru biletul acesta începe mai târziu. Roagă clientul să revină la ora de acces
+- **Altă zi** — la evenimentele pe mai multe zile, biletul e valabil în altă zi decât azi
+- **Eveniment încheiat** — fereastra de check-in s-a închis
+
+Același motiv apare și în **Activitate recentă** din Panou. Dacă ora de acces e greșită, contactează organizatorul.
+
 ### „Cod invalid / bilet inexistent"
 
 - Codul a fost tastat greșit — încearcă din nou (0 vs O, 1 vs l)

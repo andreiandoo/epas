@@ -69,6 +69,8 @@ O secțiune separată sub grid:
 
 Dacă evenimentul e fără capacitate limitată, cardul nu apare.
 
+Toate cifrele din Panou sunt scrise cu punct la mii: „1.550", „27 / 1.577 locuri".
+
 <!-- SCREENSHOT: bară capacitate 67% cu 402 vândute / 600 total -->
 ![Capacitate](./screenshots/13-capacity.png)
 
@@ -120,12 +122,11 @@ Alternativă la meniul de jos — util să sari direct la ce ai nevoie.
 
 O listă cu **ultimele 10 activități**:
 
-- Iconă verde/roșie pentru status
-- **Numele persoanei** + **tipul biletului**
-- **Momentul** (ex. „acum 12 min")
-- Iconă bifă (verde) sau X (roșu)
+- **Bifă verde** pentru check-in-urile valide, **X roșu** pentru scanările refuzate sau duplicate
+- **Numele persoanei** (sau „Necunoscut", dacă biletul nu are nume)
+- **Tipul biletului** și **ora scanării** (ex. „VIP - 19:42")
 
-Include check-in-uri și scanări invalide.
+La o scanare refuzată, în locul numelui apare **motivul**: „Prea devreme", „Altă zi" sau „Eveniment încheiat" (vezi [capitolul 12](./12_probleme_scanare.md)). Pentru alte refuzuri scrie „Bilet Invalid".
 
 **Long-press pe un rând** → copiază codul biletului în clipboard (util să-l trimiți colegului pe WhatsApp).
 
