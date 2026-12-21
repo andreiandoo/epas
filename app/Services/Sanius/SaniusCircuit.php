@@ -34,6 +34,9 @@ class SaniusCircuit
 
     private const ACCESS_CATEGORIES = ['access', 'package'];
 
+    /** O a doua scanare a aceleiasi sanii in acest interval nu e o tractare noua. */
+    private const TOW_REPEAT_SECONDS = 120;
+
     /** @var array<int, float> */
     private array $priceCache = [];
 
@@ -183,9 +186,13 @@ class SaniusCircuit
                 if (! $sled || $sled->is_test !== $shift->is_test) {
                     $tow->status = 'anomaly';
                     $tow->anomaly_reason = $sled ? 'other_mode' : 'unknown_sled';
-                } elseif (isset($seenInBatch[$sled->id])) {
-                    // Aplicatia nu lasa rescanarea pana la confirmare; doua scanari
-                    // ale aceleiasi sanii in acelasi lot nu se taxeaza de doua ori.
+                } elseif (isset($seenInBatch[$sled->id])
+                    || SaniusTow::where('sled_id', $sled->id)
+                        ->where('status', 'counted')
+                        ->whereBetween('scanned_at', [$scannedAt->copy()->subSeconds(self::TOW_REPEAT_SECONDS), $scannedAt->copy()->addSeconds(self::TOW_REPEAT_SECONDS)])
+                        ->exists()) {
+                    // Aceeasi sanie scanata de doua ori in acelasi lot sau la mai putin
+                    // de 2 minute distanta e o rescanare, nu o tractare noua.
                     $tow->status = 'anomaly';
                     $tow->anomaly_reason = 'duplicate';
                 } else {

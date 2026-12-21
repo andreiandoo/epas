@@ -313,6 +313,31 @@ class SaniusCyclesFlowTest extends TestCase
         $this->assertTrue($c->tabSummary($tab->fresh())['contract']['signed']);
     }
 
+    public function test_rescanned_sled_within_two_minutes_is_not_a_new_tow(): void
+    {
+        $this->at('2026-11-18 10:00');
+        $c = $this->circuit();
+        $tab = $this->tab($c, '261118094012341');
+        $rental = $c->startRental($tab, $this->sled(1), null);
+        $shift = SaniusTowShift::create([
+            'event_id' => self::EVENT_ID, 'device_id' => 'dev', 'started_at' => Carbon::now(), 'is_test' => false,
+        ]);
+        $scan = fn (string $uuid, int $ms) => [['uuid' => $uuid, 'sled_code' => 'SLED1', 'scanned_at' => $ms]];
+        $nowMs = Carbon::now()->valueOf();
+
+        // aceeasi sanie, doua loturi la 30 s distanta: a doua e dublura
+        $c->ingestTows($shift, $scan('a', $nowMs), $nowMs, 0);
+        $this->at('2026-11-18 10:00:30');
+        $c->ingestTows($shift, $scan('b', $nowMs + 30000), $nowMs + 30000, 0);
+        $this->assertSame('duplicate', SaniusTow::where('client_uuid', 'b')->value('anomaly_reason'));
+
+        // dupa 5 minute e o cursa noua
+        $this->at('2026-11-18 10:05');
+        $c->ingestTows($shift, $scan('c', $nowMs + 300000), $nowMs + 300000, 0);
+        $this->assertSame('counted', SaniusTow::where('client_uuid', 'c')->value('status'));
+        $this->assertSame(2, SaniusTow::where('rental_id', $rental->id)->where('status', 'counted')->count());
+    }
+
     public function test_purge_removes_only_test_data(): void
     {
         $this->at('2026-11-18 10:00');
