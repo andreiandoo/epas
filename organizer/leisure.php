@@ -1075,12 +1075,18 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
 
     let leisureEvents = [];
     let currentEventId = null;
+    // Tab-ul activ si starea incarcarii evenimentului: un clic pe un tab inainte
+    // ca evenimentul sa fie gata e reluat automat cand se termina incarcarea.
+    let activeLeisureTab = 'overview';
+    let eventsLoaded = false;
+    let eventReady = false;
 
     async function loadEvents() {
         try {
             const res = await AmbiletAPI.getAllOrganizerEvents();
             const all = res.data || [];
             leisureEvents = all.filter((e) => (e.display_template || 'standard') === 'leisure_venue');
+            eventsLoaded = true;
 
             if (leisureEvents.length === 0) {
                 $('leisure-loading').classList.add('hidden');
@@ -1103,12 +1109,14 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
         } catch (err) {
             console.error('loadEvents error', err);
             $('leisure-loading').textContent = 'Eroare la încărcarea evenimentelor.';
+            $('leisure-loading').classList.remove('hidden');
         }
     }
 
     async function loadEventDetails(eventId) {
         currentEventId = eventId;
-        $('leisure-loading').classList.remove('hidden');
+        eventReady = false;
+        $('leisure-loading').classList.toggle('hidden', activeLeisureTab !== 'overview');
         $('leisure-content').classList.add('hidden');
 
         try {
@@ -1128,11 +1136,18 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
         } catch (err) {
             console.error('loadEventDetails error', err);
             $('leisure-loading').textContent = 'Eroare la încărcarea detaliilor evenimentului.';
+            $('leisure-loading').classList.remove('hidden');
             return;
         }
 
-        $('leisure-loading').classList.add('hidden');
-        $('leisure-content').classList.remove('hidden');
+        eventReady = true;
+        if (activeLeisureTab === 'overview') {
+            $('leisure-loading').classList.add('hidden');
+            $('leisure-content').classList.remove('hidden');
+        } else if (typeof window.__leisureActivateTab === 'function') {
+            // Tab-ul a fost deschis cat se incarca evenimentul: il incarcam acum.
+            window.__leisureActivateTab(activeLeisureTab);
+        }
     }
 
     function renderConfig(data) {
@@ -1266,6 +1281,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
         const overview = $('leisure-content');
 
         function activate(which) {
+            activeLeisureTab = which;
             tabsMap.forEach(t => {
                 if (!t.btn) return;
                 const sel = t.key === which;
@@ -1276,9 +1292,13 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 if (t.panel) t.panel.classList.toggle('hidden', !sel);
             });
             empty.classList.add('hidden');
+            if (which !== 'overview') $('leisure-loading').classList.add('hidden');
             if (which === 'overview') {
-                if (leisureEvents.length === 0) { empty.classList.remove('hidden'); overview.classList.add('hidden'); }
-                else if (!currentEventId) overview.classList.add('hidden');
+                if (eventsLoaded && leisureEvents.length === 0) { empty.classList.remove('hidden'); overview.classList.add('hidden'); }
+                else if (!eventReady) { overview.classList.add('hidden'); $('leisure-loading').classList.remove('hidden'); }
+            } else if (!eventReady) {
+                // Evenimentul inca se incarca: tab-ul se incarca automat la final.
+                return;
             } else if (which === 'products') {
                 loadProducts();
             } else if (which === 'gates') {
@@ -1390,7 +1410,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
     }
 
     async function saveIssuer(company) {
-        if (!currentEventId) return;
+        if (!currentEventId || !eventReady) return;
         const fields = collectIssuerForm(company);
         if (company === 'secondary') {
             fields.has_secondary_issuer = !!$('iss-sec-enabled').checked;
@@ -2959,7 +2979,9 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
     }
 
     async function saveContent() {
-        if (!currentEventId) return;
+        // Formularul se completeaza abia dupa ce evenimentul e incarcat; inainte
+        // de asta o salvare ar suprascrie continutul paginii cu campuri goale.
+        if (!currentEventId || !eventReady) return;
         const btn = $('vc-save-btn');
         const status = $('vc-save-status');
         btn.disabled = true;
