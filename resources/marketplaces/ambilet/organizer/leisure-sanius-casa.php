@@ -64,6 +64,7 @@ $scriptsExtra = <<<'JS'
     let vehicleType = 'car';
     let current = null;
     let busy = false;
+    let canMarkLost = false; // doar managerul / contul principal (acelasi drept ca pe server)
 
     const base = () => `/organizer/events/${eventId}/leisure/sanius`;
     function showError(msg) { const el = $('sc-error'); el.textContent = msg; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 8000); }
@@ -78,6 +79,7 @@ $scriptsExtra = <<<'JS'
         eventId = ev.id;
         const me = await AmbiletAPI.get(base() + '/me');
         mode = me.data?.mode || 'off';
+        canMarkLost = ['owner', 'manager'].includes(me.data?.web_role);
         const badge = $('sc-mode');
         badge.textContent = { off: 'Oprit', test: 'Test', live: 'Activ' }[mode];
         badge.className = 'text-[11px] font-bold uppercase px-2 py-1 rounded ' + ({ off: 'bg-slate-200 text-slate-700', test: 'bg-amber-100 text-amber-800', live: 'bg-emerald-100 text-emerald-800' }[mode]);
@@ -138,6 +140,7 @@ $scriptsExtra = <<<'JS'
                     <p class="font-bold text-secondary">${esc(r.sled)} <span class="text-xs font-semibold ${done ? 'text-muted' : 'text-rose-700'}">· ${RENTAL_STATUS[r.status] || r.status}</span></p>
                     <p class="text-xs text-muted">${hhmm(r.started_at)} → ${hhmm(r.returned_at)}${parts.length ? ' · ' + parts.join(' · ') : ''}</p>
                     ${r.has_photo ? `<button type="button" data-photo="${r.id}" class="mt-1 text-xs font-semibold underline text-primary">${ambIcon('camera', 'w-3.5 h-3.5')} Vezi poza avariei</button>` : ''}
+                    ${(!settled && canMarkLost && r.status === 'active') ? `<button type="button" data-lost="${r.id}" data-sled="${esc(r.sled)}" class="mt-2 px-3 py-1.5 text-xs font-bold bg-white border rounded-lg border-rose-300 text-rose-700 hover:bg-rose-100">${ambIcon('circle-x', 'w-3.5 h-3.5')} Sanie pierdută</button>` : ''}
                 </div>
                 <p class="text-lg font-bold tabular-nums text-secondary" title="Valoarea întreagă, înainte de ce s-a plătit la intrare">${done ? money(a.total) : '—'}</p>
             </div>`;
@@ -228,6 +231,7 @@ $scriptsExtra = <<<'JS'
         document.querySelectorAll('#sc-result [data-vehicle]').forEach(b => b.addEventListener('click', () => { vehicleType = b.dataset.vehicle; lookup(lastQuery); }));
         document.querySelectorAll('#sc-result [data-pay]').forEach(b => b.addEventListener('click', () => settle(b.dataset.pay)));
         document.querySelectorAll('#sc-result [data-photo]').forEach(b => b.addEventListener('click', () => showPhoto(b.dataset.photo)));
+        document.querySelectorAll('#sc-result [data-lost]').forEach(b => b.addEventListener('click', () => markLost(b.dataset.lost, b.dataset.sled)));
         const reload = $('sc-reload'); if (reload) reload.addEventListener('click', () => lookup(lastQuery));
         const printBtn = $('sc-print'); if (printBtn) printBtn.addEventListener('click', () => printReceipt(d));
         const lf = $('sc-link-form'); if (lf) lf.addEventListener('submit', (e) => { e.preventDefault(); linkTicket(); });
@@ -280,6 +284,22 @@ $scriptsExtra = <<<'JS'
         } catch (e) {
             showError(e?.message || 'Încasarea a eșuat');
             lookup(lastQuery);
+        }
+        refocus();
+    }
+
+    // Clientul nu mai aduce sania: se taxeaza ca pierduta (plus timpul folosit), apoi contul se poate inchide.
+    async function markLost(rentalId, sledName) {
+        if (busy) return;
+        if (!confirm(`${sledName || 'Sania'} nu mai e returnată? Se adaugă taxa de sanie pierdută din lista de prețuri, plus timpul folosit. Operația nu se poate anula din casierie.`)) return;
+        busy = true;
+        try {
+            await AmbiletAPI.post(base() + `/rentals/${rentalId}/lost`, {});
+            busy = false;
+            await lookup(lastQuery);
+        } catch (e) {
+            busy = false;
+            showError(e?.message || 'Sania nu a putut fi trecută ca pierdută');
         }
         refocus();
     }
