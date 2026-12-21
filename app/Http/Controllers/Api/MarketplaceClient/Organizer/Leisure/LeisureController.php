@@ -1807,6 +1807,7 @@ class LeisureController extends BaseController
         $eventModel = Event::query()
             ->where('id', $event)
             ->where('marketplace_client_id', $marketplace->id)
+            ->where('marketplace_organizer_id', $organizer->id)
             ->first();
 
         if (!$eventModel) {
@@ -2067,6 +2068,7 @@ class LeisureController extends BaseController
         $eventModel = Event::query()
             ->where('id', $event)
             ->where('marketplace_client_id', $marketplace->id)
+            ->where('marketplace_organizer_id', $organizer->id)
             ->first();
 
         if (!$eventModel) {
@@ -2111,6 +2113,7 @@ class LeisureController extends BaseController
         $eventModel = Event::query()
             ->where('id', $event)
             ->where('marketplace_client_id', $marketplace->id)
+            ->where('marketplace_organizer_id', $organizer->id)
             ->first();
 
         if (!$eventModel) {
@@ -2141,6 +2144,7 @@ class LeisureController extends BaseController
         $eventModel = Event::query()
             ->where('id', $event)
             ->where('marketplace_client_id', $marketplace->id)
+            ->where('marketplace_organizer_id', $organizer->id)
             ->first();
 
         if (!$eventModel) {
@@ -2186,6 +2190,7 @@ class LeisureController extends BaseController
         $eventModel = Event::query()
             ->where('id', $event)
             ->where('marketplace_client_id', $marketplace->id)
+            ->where('marketplace_organizer_id', $organizer->id)
             ->first();
         if (!$eventModel) return $this->error('Event not found', 404);
 
@@ -2217,6 +2222,7 @@ class LeisureController extends BaseController
         $eventModel = Event::query()
             ->where('id', $event)
             ->where('marketplace_client_id', $marketplace->id)
+            ->where('marketplace_organizer_id', $organizer->id)
             ->first();
         if (!$eventModel) return $this->error('Event not found', 404);
 
