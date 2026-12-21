@@ -859,6 +859,11 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^abonamente/?$ abonamente.php [L,QSA]
 
+# /sanius-sfana -> sanius-sfana.php (ghid intern de testare, cu parola)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^sanius-sfana/?$ sanius-sfana.php [L,QSA]
+
 # /card-cadou -> gift-cards.php
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
