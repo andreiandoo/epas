@@ -2587,6 +2587,20 @@ switch ($action) {
         $requiresAuth = true;
         break;
 
+    case 'organizer.event.leisure.products.action':
+        // Duplicare / activare rapida pe un produs leisure
+        $eventId = (int) ($_GET['event'] ?? 0);
+        $productId = (int) ($_GET['product'] ?? 0);
+        $productOp = (string) ($_GET['op'] ?? '');
+        if (!$eventId || !$productId || !in_array($productOp, ['duplicate', 'status'], true)) {
+            http_response_code(400); echo json_encode(['error' => 'Invalid product action']); exit;
+        }
+        $method = 'POST';
+        $body = file_get_contents('php://input');
+        $endpoint = '/organizer/events/' . $eventId . '/leisure/products/' . $productId . '/' . $productOp;
+        $requiresAuth = true;
+        break;
+
     case 'organizer.venue-gates.collection':
         $venueId = (int) ($_GET['venue'] ?? 0);
         if (!$venueId) { http_response_code(400); echo json_encode(['error' => 'Missing venue id']); exit; }

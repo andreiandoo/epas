@@ -2079,8 +2079,24 @@ class LeisureController extends BaseController
             ->orderBy('id')
             ->get();
 
+        // Produsele circuitului Sanius sunt create inactive intentionat; lista le marcheaza
+        // ca sa nu fie activate din greseala (ar aparea pe pagina publica).
+        $saniusRoles = [];
+        try {
+            $sanius = \App\Models\Sanius\SaniusSetting::where('event_id', $eventModel->id)->first();
+            foreach ((array) ($sanius?->products ?? []) as $key => $id) {
+                if ($id) {
+                    $saniusRoles[(int) $id] = (string) $key;
+                }
+            }
+        } catch (\Throwable $e) {
+            $saniusRoles = [];
+        }
+
         return $this->success([
-            'products' => $types->map(fn (TicketType $t) => $this->presentProduct($t))->all(),
+            'products' => $types->map(fn (TicketType $t) => $this->presentProduct($t) + [
+                'sanius_role' => $saniusRoles[$t->id] ?? null,
+            ])->all(),
         ]);
     }
 
@@ -2211,6 +2227,132 @@ class LeisureController extends BaseController
             $order += 10;
         }
         return $this->success(['count' => count($validated['ids'])], 'Ordine actualizată');
+    }
+
+    /**
+     * POST /marketplace-client/organizer/events/{event}/leisure/products/{product}/duplicate
+     *
+     * Copiaza tipul de bilet cu tot ce are (coloane, meta, sectiuni de locuri) si il
+     * pune inactiv, imediat sub original. Nu copiaza vanzarile, stocul vandut si nici
+     * legaturile venite din alta parte (pachete, Sanius, coduri promo, abonamente).
+     */
+    public function productDuplicate(Request $request, int $event, int $product): JsonResponse
+    {
+        $organizer = $this->requireOrganizer($request);
+
+        $eventModel = Event::query()
+            ->where('id', $event)
+            ->where('marketplace_client_id', $organizer->marketplace_client_id)
+            ->where('marketplace_organizer_id', $organizer->id)
+            ->first();
+        if (!$eventModel) return $this->error('Event not found', 404);
+
+        $source = TicketType::query()
+            ->where('id', $product)
+            ->where('event_id', $eventModel->id)
+            ->first();
+        if (!$source) return $this->error('Product not found', 404);
+
+        $copy = DB::transaction(function () use ($source, $eventModel) {
+            $copy = $source->replicate();
+            $columns = $copy->getAttributes();
+
+            $name = is_string($source->name) ? $source->name : (string) ($source->name['ro'] ?? '');
+            $copy->name = Str::limit($name, 150, '') . ' (copie)';
+
+            $reset = [
+                // Inactiv si fara nicio cale de activare automata: comanda programata
+                // activeaza tipurile ascunse cu scheduled_at trecut, iar autostart le
+                // activeaza cand precedentul e sold out.
+                'status' => 'hidden',
+                'scheduled_at' => null,
+                'autostart_when_previous_sold_out' => false,
+                'quota_sold' => 0,
+                'sale_stock_sold' => 0,
+                'is_sold_out' => false,
+                'sold_out_by_event' => false,
+                // Se regenereaza din numele nou / id-ul nou la salvare.
+                'sku' => null,
+                'series_start' => null,
+                'series_end' => null,
+            ];
+            foreach ($reset as $col => $val) {
+                if (array_key_exists($col, $columns)) {
+                    $copy->{$col} = $val;
+                }
+            }
+
+            $meta = is_array($source->meta) ? $source->meta : [];
+            unset($meta['ended_sales'], $meta['pos_seating_copied']);
+            $copy->meta = $meta ?: null;
+
+            $copy->save();
+
+            $sectionIds = $source->seatingSections()->pluck('seating_sections.id')->all();
+            if ($sectionIds) $copy->seatingSections()->attach($sectionIds);
+            $rowIds = $source->seatingRows()->pluck('seating_rows.id')->all();
+            if ($rowIds) $copy->seatingRows()->attach($rowIds);
+            $gaIds = $source->generalAccessSections()->pluck('seating_sections.id')->all();
+            if ($gaIds) $copy->generalAccessSections()->attach($gaIds);
+
+            // Pozitie: imediat sub original. Daca produsul urmator asteapta autostart
+            // dupa precedentul sold out, copia ar deveni "precedentul" lui si i-ar
+            // schimba comportamentul, asa ca in cazul asta o punem la final.
+            $orderedIds = TicketType::where('event_id', $eventModel->id)
+                ->where('id', '!=', $copy->id)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->pluck('id')
+                ->all();
+            $pos = array_search($source->id, $orderedIds, true);
+            $nextId = $pos !== false ? ($orderedIds[$pos + 1] ?? null) : null;
+            $nextWaits = $nextId && TicketType::where('id', $nextId)
+                ->where('status', 'hidden')
+                ->where('autostart_when_previous_sold_out', true)
+                ->exists();
+            if ($pos === false || $nextWaits) {
+                $orderedIds[] = $copy->id;
+            } else {
+                array_splice($orderedIds, $pos + 1, 0, [$copy->id]);
+            }
+            $order = 10;
+            foreach ($orderedIds as $id) {
+                TicketType::where('id', $id)->update(['sort_order' => $order]);
+                $order += 10;
+            }
+
+            return $copy;
+        });
+
+        return $this->success(['product' => $this->presentProduct($copy->fresh())], 'Produs duplicat', 201);
+    }
+
+    /**
+     * POST /marketplace-client/organizer/events/{event}/leisure/products/{product}/status
+     * Body: { is_active: bool }. Schimba doar statusul, nimic altceva.
+     */
+    public function productSetStatus(Request $request, int $event, int $product): JsonResponse
+    {
+        $organizer = $this->requireOrganizer($request);
+
+        $eventModel = Event::query()
+            ->where('id', $event)
+            ->where('marketplace_client_id', $organizer->marketplace_client_id)
+            ->where('marketplace_organizer_id', $organizer->id)
+            ->first();
+        if (!$eventModel) return $this->error('Event not found', 404);
+
+        $tt = TicketType::query()
+            ->where('id', $product)
+            ->where('event_id', $eventModel->id)
+            ->first();
+        if (!$tt) return $this->error('Product not found', 404);
+
+        $validated = $request->validate(['is_active' => 'required|boolean']);
+        $tt->is_active = (bool) $validated['is_active'];
+        $tt->save();
+
+        return $this->success(['product' => $this->presentProduct($tt->fresh())], $tt->is_active ? 'Produs activat' : 'Produs dezactivat');
     }
 
     protected function validateProduct(Request $request, ?int $skipId = null): array

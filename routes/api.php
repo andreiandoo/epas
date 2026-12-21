@@ -2307,6 +2307,12 @@ Route::prefix('marketplace-client/organizer')->middleware(['throttle:120,1', 'ma
         Route::put('/events/{event}/leisure/products/{product}', [OrganizerLeisureController::class, 'productUpdate'])
             ->whereNumber('event')->whereNumber('product')
             ->name('api.marketplace-client.organizer.leisure.products.update');
+        Route::post('/events/{event}/leisure/products/{product}/duplicate', [OrganizerLeisureController::class, 'productDuplicate'])
+            ->whereNumber('event')->whereNumber('product')
+            ->name('api.marketplace-client.organizer.leisure.products.duplicate');
+        Route::post('/events/{event}/leisure/products/{product}/status', [OrganizerLeisureController::class, 'productSetStatus'])
+            ->whereNumber('event')->whereNumber('product')
+            ->name('api.marketplace-client.organizer.leisure.products.status');
         Route::delete('/events/{event}/leisure/products/{product}', [OrganizerLeisureController::class, 'productDestroy'])
             ->whereNumber('event')->whereNumber('product')
             ->name('api.marketplace-client.organizer.leisure.products.destroy');

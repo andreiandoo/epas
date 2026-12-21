@@ -473,6 +473,7 @@ const AmbiletAPI = {
         if (endpoint.match(/\/organizer\/venues\/\d+\/gates/)) return 'organizer.venue-gates.collection';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/upload-image/)) return 'organizer.event.leisure.upload-image';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/products\/reorder/)) return 'organizer.event.leisure.products.reorder';
+        if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/products\/\d+\/(duplicate|status)$/)) return 'organizer.event.leisure.products.action';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/products\/\d+/)) return 'organizer.event.leisure.products.item';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/products/)) return 'organizer.event.leisure.products.collection';
         if (endpoint.match(/\/organizer\/events\/\d+\/leisure\/boats\/sync/)) return 'organizer.event.leisure.boats.sync';
@@ -629,6 +630,10 @@ const AmbiletAPI = {
             return `event=${encodeURIComponent(leisureShiftMatch[1])}&shift=${encodeURIComponent(leisureShiftMatch[2])}`;
         }
         // Extract event ID + product ID from leisure products CRUD
+        const leisureProductOpMatch = endpoint.match(/^\/organizer\/events\/(\d+)\/leisure\/products\/(\d+)\/(duplicate|status)$/);
+        if (leisureProductOpMatch) {
+            return `event=${encodeURIComponent(leisureProductOpMatch[1])}&product=${encodeURIComponent(leisureProductOpMatch[2])}&op=${leisureProductOpMatch[3]}`;
+        }
         const leisureProductMatch = endpoint.match(/^\/organizer\/events\/(\d+)\/leisure\/products\/(\d+)/);
         if (leisureProductMatch) {
             return `event=${encodeURIComponent(leisureProductMatch[1])}&product=${encodeURIComponent(leisureProductMatch[2])}`;

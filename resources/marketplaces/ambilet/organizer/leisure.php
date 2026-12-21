@@ -1538,6 +1538,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
 
     let productsCache = [];
     let editingProductId = null;
+    const togglePending = new Set();
 
     const CAT_LABEL = { access: ambIcon('ticket', 'w-3 h-3') + ' Acces', parking: ambIcon('car', 'w-3 h-3') + ' Parcare', rental: ambIcon('sailboat', 'w-3 h-3') + ' Închiriere', activity: ambIcon('target', 'w-3 h-3') + ' Activitate', extra: ambIcon('plus', 'w-3 h-3') + ' Extra', package: ambIcon('gift', 'w-3 h-3') + ' Pachet' };
     const CAT_COLOR = { access: 'blue', parking: 'violet', rental: 'amber', activity: 'emerald', extra: 'slate', package: 'rose' };
@@ -1780,6 +1781,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                         <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-${color}-100 text-${color}-800">${CAT_LABEL[cat] || cat}</span>
                         <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${p.issuing_company === 'secondary' ? 'SC2' : 'SC1'}</span>
                         ${inactive ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">INACTIV</span>' : ''}
+                        ${p.sanius_role ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800" title="Produs folosit de circuitul Sanius. E inactiv intenționat; dacă îl activezi apare pe pagina publică.">Sanius</span>' : ''}
                     </div>
                     ${p.description ? `<div class="text-xs text-muted mt-0.5 truncate">${escapeHtml(p.description)}</div>` : ''}
                     <div class="text-xs text-muted mt-1">
@@ -1790,7 +1792,14 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     <div class="text-xl font-bold text-${color}-700">${Number(p.price).toFixed(2)}</div>
                     <div class="text-[10px] text-muted">${p.currency || 'RON'} / ${(p.meta?.unit_label) || 'buc'}</div>
                 </div>
-                <button data-edit-id="${p.id}" class="ml-2 px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-slate-50">Editează</button>
+                <button type="button" role="switch" aria-checked="${inactive ? 'false' : 'true'}" data-toggle-id="${p.id}" ${togglePending.has(p.id) ? 'disabled' : ''}
+                        title="${inactive ? 'Inactiv: apasă pentru a activa' : 'Activ: apasă pentru a dezactiva'}"
+                        aria-label="${inactive ? 'Activează' : 'Dezactivează'} ${escapeHtml(p.name)}"
+                        class="ml-2 relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50 disabled:cursor-wait ${inactive ? 'bg-slate-300' : 'bg-primary'}">
+                    <span class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${inactive ? 'translate-x-0.5' : 'translate-x-[22px]'}"></span>
+                </button>
+                <button type="button" data-duplicate-id="${p.id}" title="Duplică produsul (copia pornește inactivă)" class="px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-slate-50 inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-wait">${ambIcon('copy', 'w-3.5 h-3.5')} Duplică</button>
+                <button data-edit-id="${p.id}" class="px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-slate-50">Editează</button>
             </div>
         </div>`;
     }
@@ -1840,7 +1849,54 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
         $('pr-list').querySelectorAll('button[data-edit-id]').forEach(btn => {
             btn.addEventListener('click', () => openProductModal(parseInt(btn.dataset.editId, 10)));
         });
+        $('pr-list').querySelectorAll('button[data-toggle-id]').forEach(btn => {
+            btn.addEventListener('click', () => toggleProductActive(parseInt(btn.dataset.toggleId, 10)));
+        });
+        $('pr-list').querySelectorAll('button[data-duplicate-id]').forEach(btn => {
+            btn.addEventListener('click', () => duplicateProduct(parseInt(btn.dataset.duplicateId, 10), btn));
+        });
         bindProductDragAndDrop();
+    }
+
+    // Activare / dezactivare rapida din lista. Schimba doar statusul produsului.
+    async function toggleProductActive(id) {
+        const p = productsCache.find(x => x.id === id);
+        if (!p || togglePending.has(id)) return;
+        const next = !p.is_active;
+        if (next && p.sanius_role && !confirm(`„${p.name}" e folosit de circuitul Sanius și e inactiv intenționat. Dacă îl activezi, apare pe pagina publică. Continui?`)) return;
+        togglePending.add(id);
+        p.is_active = next;
+        renderProducts();
+        try {
+            await AmbiletAPI.post(`/organizer/events/${currentEventId}/leisure/products/${id}/status`, { is_active: next });
+        } catch (e) {
+            p.is_active = !next;
+            alert('Nu am putut schimba starea produsului: ' + (e?.message || 'eroare necunoscută'));
+        } finally {
+            togglePending.delete(id);
+            renderProducts();
+        }
+    }
+
+    // Duplicare: copia pastreaza toate setarile, porneste inactiva si apare sub original.
+    async function duplicateProduct(id, btn) {
+        const p = productsCache.find(x => x.id === id);
+        if (!p || btn.disabled) return;
+        let msg = `Duplici „${p.name}"?\n\nCopia păstrează toate setările și pornește inactivă. Nu intră automat în pachete, coduri promo sau circuitul Sanius.`;
+        if (p.physical_inventory?.enabled || p.slots_config?.enabled) {
+            msg += '\n\nAtenție: produsul are inventar fizic sau sloturi. Copia primește propriul stoc, separat de original. Pentru același obiect la alt preț, folosește o variantă în produsul existent.';
+        }
+        if (!confirm(msg)) return;
+        btn.disabled = true;
+        try {
+            const res = await AmbiletAPI.post(`/organizer/events/${currentEventId}/leisure/products/${id}/duplicate`, {});
+            const newId = res?.data?.product?.id;
+            await loadProducts();
+            if (newId && productsCache.some(x => x.id === newId)) openProductModal(newId);
+        } catch (e) {
+            btn.disabled = false;
+            alert('Nu am putut duplica produsul: ' + (e?.message || 'eroare necunoscută'));
+        }
     }
 
     function bindProductDragAndDrop() {
