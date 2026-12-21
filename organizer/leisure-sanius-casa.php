@@ -88,6 +88,7 @@ $scriptsExtra = <<<'JS'
     const CHARGE_LABELS = { rent: 'Chirie sanie', cycle_weekday: 'Cicluri sanie peste cele plătite (L–V)', cycle_weekend: 'Cicluri sanie peste cele plătite (weekend)', tow: 'Tractare', damage_small: 'Avarie mică', damage_medium: 'Avarie medie', damage_large: 'Avarie mare', lost: 'Sanie pierdută', parking_car: 'Parcare auto (interval)', parking_bus: 'Parcare autobuz (interval)' };
 
     let eventId = null;
+    let pendingQuery = null; // scanat inainte sa se incarce pagina
     let mode = 'off';
     let lastQuery = '';
     let vehicleType = 'car';
@@ -135,11 +136,20 @@ $scriptsExtra = <<<'JS'
         if (mode === 'off') {
             $('sc-result').innerHTML = '<div class="p-6 text-center bg-white border rounded-2xl border-border text-muted">Circuitul Sanius este oprit.</div>';
             $('sc-q').disabled = true;
+            return;
         }
+        if (pendingQuery) { const q = pendingQuery; pendingQuery = null; lookup(q); }
     }
 
     async function lookup(q) {
         if (!q || busy) return;
+        if (!eventId) {
+            // Casieria inca se incarca: tinem scanarea si o cautam imediat dupa.
+            pendingQuery = q;
+            $('sc-q').value = '';
+            $('sc-result').innerHTML = '<div class="p-6 text-center bg-white border rounded-2xl border-border text-muted">Se pregătește casieria, caut imediat tichetul…</div>';
+            return;
+        }
         busy = true;
         lastQuery = q;
         $('sc-error').classList.add('hidden');

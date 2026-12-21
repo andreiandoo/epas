@@ -24,11 +24,11 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- Tab switcher -->
             <div class="inline-flex flex-wrap rounded-xl bg-white border border-border p-1 gap-1">
                 <button type="button" id="tab-btn-overview" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors bg-primary text-white">Sumar & raport</button>
-                <button type="button" id="tab-btn-products" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50"><?= amb_icon('ticket', 'w-4 h-4') ?> Produse</button>
-                <button type="button" id="tab-btn-gates" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50"><?= amb_icon('door-open', 'w-4 h-4') ?> Porți acces</button>
-                <a href="/organizator/echipa" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50"><?= amb_icon('users', 'w-4 h-4') ?> Angajați →</a>
-                <button type="button" id="tab-btn-issuers" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50"><?= amb_icon('building-2', 'w-4 h-4') ?> Societăți</button>
-                <button type="button" id="tab-btn-content" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50"><?= amb_icon('settings', 'w-4 h-4') ?> Setări</button>
+                <button type="button" id="tab-btn-products" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50 inline-flex items-center gap-x-2"><?= amb_icon('ticket', 'w-4 h-4') ?> Produse</button>
+                <button type="button" id="tab-btn-gates" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50 inline-flex items-center gap-x-2"><?= amb_icon('door-open', 'w-4 h-4') ?> Porți acces</button>
+                <a href="/organizator/echipa" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50 inline-flex items-center gap-x-2"><?= amb_icon('users', 'w-4 h-4') ?> Angajați →</a>
+                <button type="button" id="tab-btn-issuers" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50 inline-flex items-center gap-x-2"><?= amb_icon('building-2', 'w-4 h-4') ?> Societăți</button>
+                <button type="button" id="tab-btn-content" class="px-3 py-2 text-sm font-medium rounded-lg transition-colors text-muted hover:bg-slate-50 inline-flex items-center gap-x-2"><?= amb_icon('settings', 'w-4 h-4') ?> Setări</button>
             </div>
         </div>
 
@@ -65,7 +65,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <div class="bg-white border rounded-2xl border-border p-5">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <h2 class="text-lg font-bold text-secondary"><?= amb_icon('door-open', 'w-5 h-5') ?> Porți de acces</h2>
+                        <h2 class="text-lg font-bold text-secondary flex items-center gap-x-2"><?= amb_icon('door-open', 'w-5 h-5') ?> Porți de acces</h2>
                         <p class="text-xs text-muted">Configurează porțile fizice și asociază-le membrilor echipei pentru scanare.</p>
                     </div>
                     <button type="button" id="gates-add-btn" class="px-4 py-2 bg-primary text-white font-semibold rounded-lg hover:bg-primary-dark">+ Adaugă poartă</button>
@@ -98,7 +98,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     </label>
                 </div>
                 <div class="mt-5 flex justify-between">
-                    <button id="gate-f-delete" type="button" class="hidden px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-lg"><?= amb_icon('trash-2', 'w-4 h-4') ?> Șterge</button>
+                    <button id="gate-f-delete" type="button" class="hidden px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-lg inline-flex items-center gap-x-2"><?= amb_icon('trash-2', 'w-4 h-4') ?> Șterge</button>
                     <div class="ml-auto flex gap-2">
                         <button id="gate-f-cancel" type="button" class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-slate-50">Renunță</button>
                         <button id="gate-f-save" type="button" class="px-4 py-2 text-sm bg-primary text-white font-semibold rounded-lg hover:bg-primary-dark">Salvează</button>
@@ -133,7 +133,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
-                    <p class="text-xs text-muted"><?= amb_icon('lightbulb', 'w-3.5 h-3.5 text-amber-500') ?> Categoriile permit gruparea biletelor pe pagina publică (ex: „Bilete individuale", „Pachete familie"). Trage rândurile pentru a re-ordona. Produsele neasignate vor apărea în secțiunea „Alte produse".</p>
+                    <p class="text-xs text-muted flex items-start gap-x-2"><?= amb_icon('lightbulb', 'w-3.5 h-3.5 text-amber-500 mt-px') ?> Categoriile permit gruparea biletelor pe pagina publică (ex: „Bilete individuale", „Pachete familie"). Trage rândurile pentru a re-ordona. Produsele neasignate vor apărea în secțiunea „Alte produse".</p>
                     <div id="cat-list" class="space-y-2"></div>
                     <div class="flex items-center justify-between gap-2">
                         <button type="button" id="cat-add-btn" class="px-3 py-1.5 text-sm font-medium text-primary bg-primary/10 hover:bg-primary/20 rounded-lg">+ Adaugă categorie</button>
@@ -244,7 +244,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     <label class="block md:col-span-2 p-3 border border-amber-300 bg-amber-50 rounded-lg">
                         <div class="flex items-center gap-2">
                             <input id="pr-f-is-group" type="checkbox" class="w-4 h-4 accent-amber-600">
-                            <span class="text-xs font-semibold text-amber-900 uppercase tracking-wider"><?= amb_icon('ticket', 'w-3.5 h-3.5') ?> Bilet de grup</span>
+                            <span class="text-xs font-semibold text-amber-900 uppercase tracking-wider inline-flex items-center gap-x-2"><?= amb_icon('ticket', 'w-3.5 h-3.5') ?> Bilet de grup</span>
                             <span title="Marchează acest produs ca bilet de grup.&#10;Pentru biletele de grup, prețul afișat pe pagina publică devine „de la {cantitate_minima × pret}"." class="cursor-help text-amber-700"><?= amb_icon('info', 'w-3.5 h-3.5') ?></span>
                         </div>
                         <div id="pr-f-group-extra" class="hidden mt-3 space-y-2 pl-6">
@@ -294,9 +294,9 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                             </div>
                             <div id="pr-f-image-preview" class="hidden">
                                 <img id="pr-f-image-thumb" src="" alt="" class="mx-auto h-32 w-auto rounded">
-                                <button type="button" id="pr-f-image-remove" class="mt-2 text-[11px] text-rose-600 hover:text-rose-800 font-medium"><?= amb_icon('trash-2', 'w-3 h-3') ?> Șterge imagine</button>
+                                <button type="button" id="pr-f-image-remove" class="mt-2 text-[11px] text-rose-600 hover:text-rose-800 font-medium inline-flex items-center gap-x-2"><?= amb_icon('trash-2', 'w-3 h-3') ?> Șterge imagine</button>
                             </div>
-                            <div id="pr-f-image-uploading" class="hidden text-xs text-primary"><?= amb_icon('hourglass', 'w-3.5 h-3.5') ?> Se încarcă...</div>
+                            <div id="pr-f-image-uploading" class="hidden text-xs text-primary flex items-center justify-center gap-x-2"><?= amb_icon('hourglass', 'w-3.5 h-3.5') ?> Se încarcă...</div>
                         </div>
                     </div>
                     <label class="block md:col-span-2">
@@ -322,8 +322,8 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                         <div id="pr-f-tr-fields" class="hidden mt-3 space-y-3">
                             <!-- Tabs limbi -->
                             <div class="flex gap-1 border-b border-amber-300">
-                                <button type="button" data-tr-lang="hu" class="pr-f-tr-tab px-3 py-1.5 text-xs font-semibold border-b-2 border-amber-600 text-amber-900"><?= amb_icon('flag-hu', 'w-4 h-3 rounded-sm') ?> Maghiară</button>
-                                <button type="button" data-tr-lang="en" class="pr-f-tr-tab px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-amber-700 hover:text-amber-900"><?= amb_icon('flag-gb', 'w-4 h-3 rounded-sm') ?> Engleză</button>
+                                <button type="button" data-tr-lang="hu" class="pr-f-tr-tab px-3 py-1.5 text-xs font-semibold border-b-2 border-amber-600 text-amber-900 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-4 h-3 rounded-sm') ?> Maghiară</button>
+                                <button type="button" data-tr-lang="en" class="pr-f-tr-tab px-3 py-1.5 text-xs font-semibold border-b-2 border-transparent text-amber-700 hover:text-amber-900 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-4 h-3 rounded-sm') ?> Engleză</button>
                             </div>
 
                             <!-- HU tab -->
@@ -398,7 +398,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                         <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
                             <label class="flex items-center gap-2 text-sm font-semibold mb-3">
                                 <input type="checkbox" id="pr-f-slots-enabled" class="w-4 h-4 accent-primary">
-                                <span><?= amb_icon('clock', 'w-4 h-4') ?> Activează booking pe slot-uri (curse repetitive)</span>
+                                <span class="inline-flex items-center gap-x-2"><?= amb_icon('clock', 'w-4 h-4') ?> Activează booking pe slot-uri (curse repetitive)</span>
                             </label>
                             <div id="pr-f-slots-fields" class="hidden grid-cols-2 md:grid-cols-4 gap-2">
                                 <label class="block">
@@ -436,7 +436,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                         <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg">
                             <label class="flex items-center gap-2 text-sm font-semibold mb-3">
                                 <input type="checkbox" id="pr-f-physical-enabled" class="w-4 h-4 accent-primary">
-                                <span><?= amb_icon('lock', 'w-4 h-4') ?> Inventar fizic cu lock pe interval</span>
+                                <span class="inline-flex items-center gap-x-2"><?= amb_icon('lock', 'w-4 h-4') ?> Inventar fizic cu lock pe interval</span>
                             </label>
                             <div id="pr-f-physical-fields" class="hidden">
                                 <label class="block">
@@ -472,11 +472,11 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                         </label>
                         <label id="pr-f-child-wrap" class="flex items-center gap-2 text-sm hidden">
                             <input id="pr-f-child" type="checkbox" class="w-4 h-4 accent-primary">
-                            <span><?= amb_icon('baby', 'w-4 h-4') ?> Bilet copil (gratuit)</span>
+                            <span class="inline-flex items-center gap-x-2"><?= amb_icon('baby', 'w-4 h-4') ?> Bilet copil (gratuit)</span>
                         </label>
                         <label class="flex items-center gap-2 text-sm" title="Cand e bifat, produsul apare DOAR in POS si este ascuns de pe pagina publica.">
                             <input id="pr-f-pos-only" type="checkbox" class="w-4 h-4 accent-primary">
-                            <span><?= amb_icon('store', 'w-4 h-4') ?> Doar pentru vânzare POS (ascuns online)</span>
+                            <span class="inline-flex items-center gap-x-2"><?= amb_icon('store', 'w-4 h-4') ?> Doar pentru vânzare POS (ascuns online)</span>
                         </label>
                     </div>
                     <!-- F6: Asociere acces (vizibil doar pentru rental/activity) -->
@@ -492,7 +492,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     <!-- F10: Blocare intervale orare (informativ) -->
                     <div id="pr-f-blocks-wrap" class="md:col-span-2 hidden">
                         <div class="flex items-center justify-between mb-2">
-                            <p class="text-xs font-semibold text-muted uppercase tracking-wider"><?= amb_icon('ban', 'w-3.5 h-3.5') ?> Blocare intervale orare (informativ)</p>
+                            <p class="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-x-2"><?= amb_icon('ban', 'w-3.5 h-3.5') ?> Blocare intervale orare (informativ)</p>
                             <button type="button" id="pr-f-block-add" class="px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 rounded">+ Adaugă</button>
                         </div>
                         <p class="text-[11px] text-muted mb-2">Afișează banner-uri pe pagina publică + POS pentru date/ore specifice când produsul are grup organizat. NU blochează vânzarea automată.</p>
@@ -500,7 +500,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     </div>
                 </div>
                 <div class="mt-6 flex justify-between gap-2">
-                    <button id="pr-f-delete" type="button" class="hidden px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-lg"><?= amb_icon('trash-2', 'w-4 h-4') ?> Șterge</button>
+                    <button id="pr-f-delete" type="button" class="hidden px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-lg inline-flex items-center gap-x-2"><?= amb_icon('trash-2', 'w-4 h-4') ?> Șterge</button>
                     <div class="ml-auto flex gap-2">
                         <button id="pr-f-cancel" type="button" class="px-3 py-2 text-sm border border-border rounded-lg hover:bg-slate-50">Renunță</button>
                         <button id="pr-f-save" type="button" class="px-5 py-2 text-sm bg-primary text-white font-semibold rounded-lg hover:bg-primary-dark">Salvează</button>
@@ -632,7 +632,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- HERO & IDENTITATE -->
             <details class="bg-white border rounded-2xl border-border" open>
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('palette', 'w-4 h-4') ?> Hero & Identitate</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('palette', 'w-4 h-4') ?> Hero & Identitate</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-4 border-t border-border">
@@ -676,71 +676,71 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
 
                     <!-- 🌐 Traduceri Hero (HU + EN) — opt-in -->
                     <details class="border border-amber-200 bg-amber-50 rounded-lg p-3">
-                        <summary class="text-sm font-semibold text-amber-900 cursor-pointer"><?= amb_icon('globe', 'w-4 h-4') ?> Traduceri Hero (HU + EN) — opțional</summary>
+                        <summary class="text-sm font-semibold text-amber-900 cursor-pointer"><span class="inline-flex items-center gap-x-2 align-middle"><?= amb_icon('globe', 'w-4 h-4') ?> Traduceri Hero (HU + EN) — opțional</span></summary>
                         <p class="text-[11px] text-amber-800 mt-1 mb-3">Câmpurile goale rămân în limba română (textul de mai sus).</p>
                         <div class="grid md:grid-cols-2 gap-3">
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu principal (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu principal (HU)</span>
                                 <input type="text" data-vc-nested="translations.title_primary.hu" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Primary title (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Primary title (EN)</span>
                                 <input type="text" data-vc-nested="translations.title_primary.en" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Subtitlu italic (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Subtitlu italic (HU)</span>
                                 <input type="text" data-vc-nested="translations.title_secondary.hu" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Italic subtitle (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Italic subtitle (EN)</span>
                                 <input type="text" data-vc-nested="translations.title_secondary.en" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Kicker (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Kicker (HU)</span>
                                 <input type="text" data-vc-nested="translations.hero_kicker.hu" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Kicker (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Kicker (EN)</span>
                                 <input type="text" data-vc-nested="translations.hero_kicker.en" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block md:col-span-2">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Badge-uri hero (HU, separate prin virgulă)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Badge-uri hero (HU, separate prin virgulă)</span>
                                 <input type="text" data-vc-list-nested="translations.hero_badges.hu" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white" placeholder="🌿 Natura 2000 hely, 🏔️ 950m magasság">
                             </label>
                             <label class="block md:col-span-2">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Hero badges (EN, comma-separated)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Hero badges (EN, comma-separated)</span>
                                 <input type="text" data-vc-list-nested="translations.hero_badges.en" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white" placeholder="🌿 Natura 2000 site, 🏔️ 950m altitude">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Etichetă locație (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Etichetă locație (HU)</span>
                                 <input type="text" data-vc-nested="translations.location_label.hu" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white" placeholder="ex: Lázárfalva">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Location label (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Location label (EN)</span>
                                 <input type="text" data-vc-nested="translations.location_label.en" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white" placeholder="ex: Lăzărești">
                             </label>
                             <label class="block md:col-span-2">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Subtitlu hero (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Subtitlu hero (HU)</span>
                                 <textarea data-vc-nested="translations.hero_subtitle.hu" rows="2" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white"></textarea>
                             </label>
                             <label class="block md:col-span-2">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Hero subtitle (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Hero subtitle (EN)</span>
                                 <textarea data-vc-nested="translations.hero_subtitle.en" rows="2" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white"></textarea>
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu "Despre" (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu "Despre" (HU)</span>
                                 <input type="text" data-vc-nested="translations.about_title.hu" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> "About" title (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> "About" title (EN)</span>
                                 <input type="text" data-vc-nested="translations.about_title.en" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu "Floră & faună" (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu "Floră & faună" (HU)</span>
                                 <input type="text" data-vc-nested="translations.flora_title.hu" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white" placeholder="Növény- és állatvilág">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> "Flora & Fauna" title (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> "Flora & Fauna" title (EN)</span>
                                 <input type="text" data-vc-nested="translations.flora_title.en" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white" placeholder="Flora & Fauna">
                             </label>
                         </div>
@@ -751,7 +751,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- CONTACT & LINK-URI -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('phone', 'w-4 h-4') ?> Contact & Link-uri</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('phone', 'w-4 h-4') ?> Contact & Link-uri</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-4 border-t border-border">
@@ -780,7 +780,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- SAFETY WARNING -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('triangle-alert', 'w-4 h-4 text-amber-600') ?> Atenționare siguranță (afișată sub trasee)</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('triangle-alert', 'w-4 h-4 text-amber-600') ?> Atenționare siguranță (afișată sub trasee)</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-4 border-t border-border">
@@ -801,22 +801,22 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
 
                     <!-- 🌐 Traduceri safety_warning -->
                     <details class="border border-amber-200 bg-amber-50 rounded-lg p-3">
-                        <summary class="text-sm font-semibold text-amber-900 cursor-pointer"><?= amb_icon('globe', 'w-4 h-4') ?> Traduceri (HU + EN) — opțional</summary>
+                        <summary class="text-sm font-semibold text-amber-900 cursor-pointer"><span class="inline-flex items-center gap-x-2 align-middle"><?= amb_icon('globe', 'w-4 h-4') ?> Traduceri (HU + EN) — opțional</span></summary>
                         <div class="grid md:grid-cols-2 gap-3 mt-3">
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Titlu (HU)</span>
                                 <input type="text" data-vc-nested="safety_warning.translations.hu.title" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Title (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Title (EN)</span>
                                 <input type="text" data-vc-nested="safety_warning.translations.en.title" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white">
                             </label>
                             <label class="block md:col-span-2">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Mesaj (HU)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-hu', 'w-3.5 h-2.5 rounded-sm') ?> Mesaj (HU)</span>
                                 <textarea data-vc-nested="safety_warning.translations.hu.body" rows="3" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white"></textarea>
                             </label>
                             <label class="block md:col-span-2">
-                                <span class="text-[10px] uppercase text-amber-800"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Body (EN)</span>
+                                <span class="text-[10px] uppercase text-amber-800 inline-flex items-center gap-x-2"><?= amb_icon('flag-gb', 'w-3.5 h-2.5 rounded-sm') ?> Body (EN)</span>
                                 <textarea data-vc-nested="safety_warning.translations.en.body" rows="3" class="vc-input mt-1 w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white"></textarea>
                             </label>
                         </div>
@@ -827,7 +827,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- FAQ -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('circle-help', 'w-4 h-4') ?> Întrebări frecvente (FAQ)</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('circle-help', 'w-4 h-4') ?> Întrebări frecvente (FAQ)</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -839,7 +839,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- STATS HIGHLIGHTS -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('chart-column', 'w-4 h-4') ?> Statistici mari (numere)</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('chart-column', 'w-4 h-4') ?> Statistici mari (numere)</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -851,7 +851,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- ATRACȚII -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('trees', 'w-4 h-4') ?> Atracții (carduri principale)</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('trees', 'w-4 h-4') ?> Atracții (carduri principale)</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -863,7 +863,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- TRASEE -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('footprints', 'w-4 h-4') ?> Trasee turistice</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('footprints', 'w-4 h-4') ?> Trasee turistice</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -875,7 +875,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- GALERIE -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('camera', 'w-4 h-4') ?> Galerie foto</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('camera', 'w-4 h-4') ?> Galerie foto</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -887,7 +887,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- VIDEO -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('video', 'w-4 h-4') ?> Video (YouTube / Vimeo)</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('video', 'w-4 h-4') ?> Video (YouTube / Vimeo)</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -899,7 +899,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- HARTĂ - centru + POIs -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('map-pin', 'w-4 h-4') ?> Hartă (centru + puncte de interes)</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('map-pin', 'w-4 h-4') ?> Hartă (centru + puncte de interes)</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-4 border-t border-border">
@@ -928,7 +928,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- HOTELURI -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('hotel', 'w-4 h-4') ?> Hoteluri / cazări apropiate</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('hotel', 'w-4 h-4') ?> Hoteluri / cazări apropiate</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -940,7 +940,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- FLORA -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('leaf', 'w-4 h-4') ?> Floră & faună</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('leaf', 'w-4 h-4') ?> Floră & faună</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -952,7 +952,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- PROGRAM / SEZOANE -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('calendar', 'w-4 h-4') ?> Program / sezoane operaționale</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('calendar', 'w-4 h-4') ?> Program / sezoane operaționale</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -964,7 +964,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             <!-- GETTING THERE -->
             <details class="bg-white border rounded-2xl border-border">
                 <summary class="px-5 py-4 cursor-pointer font-semibold text-secondary flex items-center justify-between hover:bg-slate-50 rounded-2xl">
-                    <span><?= amb_icon('car', 'w-4 h-4') ?> Cum ajungi (instrucțiuni)</span>
+                    <span class="inline-flex items-center gap-x-2"><?= amb_icon('car', 'w-4 h-4') ?> Cum ajungi (instrucțiuni)</span>
                     <svg class="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </summary>
                 <div class="px-5 pb-5 pt-2 space-y-3 border-t border-border">
@@ -974,8 +974,8 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             </details>
 
             <!-- INFO: pagina publică -->
-            <div class="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-900">
-                <?= amb_icon('lightbulb', 'w-3.5 h-3.5 text-amber-500') ?> Salvează apoi vezi modificările pe <a id="admin-edit-link" href="#" target="_blank" class="font-bold underline">pagina publică</a> (deschide cu <code class="bg-blue-100 px-1 rounded">?preview=1</code> pentru a vedea draft).
+            <div class="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-900 flex items-start gap-x-2">
+                <?= amb_icon('lightbulb', 'w-3.5 h-3.5 text-amber-500 mt-px') ?><span>Salvează apoi vezi modificările pe <a id="admin-edit-link" href="#" target="_blank" class="font-bold underline">pagina publică</a> (deschide cu <code class="bg-blue-100 px-1 rounded">?preview=1</code> pentru a vedea draft).</span>
             </div>
 
             <!-- Save bar -->
@@ -985,7 +985,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         <span id="vc-save-status" class="text-sm font-medium">Modificările sunt salvate manual.</span>
                     </div>
-                    <button type="button" id="vc-save-btn" class="px-5 py-2 bg-white text-primary font-bold rounded-lg hover:bg-primary-dark hover:text-white transition-colors disabled:opacity-50">
+                    <button type="button" id="vc-save-btn" class="px-5 py-2 bg-white text-primary font-bold rounded-lg hover:bg-primary-dark hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-x-2">
                         <?= amb_icon('save', 'w-4 h-4') ?> Salvează
                     </button>
                 </div>
@@ -1629,7 +1629,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     <button type="button" data-cat-rm class="text-rose-600 hover:bg-rose-100 px-2 py-1 rounded text-sm" title="Șterge categoria (biletele rămân ne-asignate)">${ambIcon('trash-2', 'w-4 h-4')}</button>
                 </div>
                 <details class="mt-1.5">
-                    <summary class="text-[10px] text-amber-900 cursor-pointer hover:underline pl-7">${ambIcon('globe', 'w-3 h-3')} Traduceri HU + EN (opțional)</summary>
+                    <summary class="text-[10px] text-amber-900 cursor-pointer hover:underline pl-7"><span class="inline-flex items-center gap-x-2 align-middle">${ambIcon('globe', 'w-3 h-3')} Traduceri HU + EN (opțional)</span></summary>
                     <div class="grid grid-cols-2 gap-2 mt-1.5 pl-7">
                         <input type="text" data-cat-name data-tr-locale="hu" class="px-2 py-1 text-xs border border-amber-300 rounded bg-white" placeholder="🇭🇺 nume HU" value="${escapeHtml(nameHu(c))}">
                         <input type="text" data-cat-name data-tr-locale="en" class="px-2 py-1 text-xs border border-amber-300 rounded bg-white" placeholder="🇬🇧 EN name" value="${escapeHtml(nameEn(c))}">
@@ -1798,13 +1798,13 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="font-bold text-secondary truncate">${escapeHtml(p.name)}</span>
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-${color}-100 text-${color}-800">${CAT_LABEL[cat] || cat}</span>
+                        <span class="inline-flex items-center gap-x-2 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-${color}-100 text-${color}-800">${CAT_LABEL[cat] || cat}</span>
                         <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${p.issuing_company === 'secondary' ? 'SC2' : 'SC1'}</span>
                         ${inactive ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">INACTIV</span>' : ''}
                         ${p.sanius_role ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800" title="Produs folosit de circuitul Sanius. E inactiv intenționat; dacă îl activezi apare pe pagina publică.">Sanius</span>' : ''}
                     </div>
                     ${p.description ? `<div class="text-xs text-muted mt-0.5 truncate">${escapeHtml(p.description)}</div>` : ''}
-                    <div class="text-xs text-muted mt-1">
+                    <div class="flex items-center gap-x-2 text-xs text-muted mt-1">
                         ${p.daily_capacity ? `${ambIcon('calendar', 'w-3.5 h-3.5')} ${p.daily_capacity}/zi · ` : ''}${p.capacity ? `Stoc total: ${p.capacity}` : 'Stoc nelimitat'}
                     </div>
                 </div>
@@ -1818,7 +1818,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                         class="ml-2 relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50 disabled:cursor-wait ${inactive ? 'bg-slate-300' : 'bg-primary'}">
                     <span class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${inactive ? 'translate-x-0.5' : 'translate-x-[22px]'}"></span>
                 </button>
-                <button type="button" data-duplicate-id="${p.id}" title="Duplică produsul (copia pornește inactivă)" class="px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-slate-50 inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-wait">${ambIcon('copy', 'w-3.5 h-3.5')} Duplică</button>
+                <button type="button" data-duplicate-id="${p.id}" title="Duplică produsul (copia pornește inactivă)" class="px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-slate-50 inline-flex items-center gap-x-2 disabled:opacity-50 disabled:cursor-wait">${ambIcon('copy', 'w-3.5 h-3.5')} Duplică</button>
                 <button data-edit-id="${p.id}" class="px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-slate-50">Editează</button>
             </div>
         </div>`;
@@ -2286,10 +2286,10 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             const badge = ok
                 ? `<span class="text-emerald-700 font-semibold">✓ Alocare corectă</span>`
                 : (Math.abs(delta) < 0.01
-                    ? `<span class="text-amber-700">${ambIcon('triangle-alert', 'w-3.5 h-3.5')} ${outputs.length - allocCount} componente fără alocare</span>`
+                    ? `<span class="text-amber-700 inline-flex items-center gap-x-2">${ambIcon('triangle-alert', 'w-3.5 h-3.5')} ${outputs.length - allocCount} componente fără alocare</span>`
                     : (delta > 0
-                        ? `<span class="text-rose-700 font-semibold">${ambIcon('triangle-alert', 'w-3.5 h-3.5')} Alocat +${delta.toFixed(2)} RON peste prețul pachetului</span>`
-                        : `<span class="text-rose-700 font-semibold">${ambIcon('triangle-alert', 'w-3.5 h-3.5')} Mai trebuie alocați ${Math.abs(delta).toFixed(2)} RON</span>`));
+                        ? `<span class="text-rose-700 font-semibold inline-flex items-center gap-x-2">${ambIcon('triangle-alert', 'w-3.5 h-3.5')} Alocat +${delta.toFixed(2)} RON peste prețul pachetului</span>`
+                        : `<span class="text-rose-700 font-semibold inline-flex items-center gap-x-2">${ambIcon('triangle-alert', 'w-3.5 h-3.5')} Mai trebuie alocați ${Math.abs(delta).toFixed(2)} RON</span>`));
             html += (html ? '<br>' : '') + `Alocare pachet: <strong>${allocSum.toFixed(2)}</strong> / ${price.toFixed(2)} RON · ${badge}`;
         }
 
@@ -2704,17 +2704,17 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 const value = escapeHtml(getNested(d, `translations.${loc}.${f.key}`) || '');
                 const inputClass = 'w-full px-2 py-1.5 text-sm border border-amber-300 rounded bg-white mt-1';
                 if (f.type === 'textarea') {
-                    return `<div><label class="text-[10px] uppercase text-amber-800">${flag} · ${f.label}</label>
+                    return `<div><label class="flex items-center gap-x-2 text-[10px] uppercase text-amber-800">${flag} · ${f.label}</label>
                         <textarea data-rep="translations.${loc}.${f.key}" rows="2" class="${inputClass}" placeholder="lasă gol = RO">${value}</textarea></div>`;
                 }
-                return `<div><label class="text-[10px] uppercase text-amber-800">${flag} · ${f.label}</label>
+                return `<div><label class="flex items-center gap-x-2 text-[10px] uppercase text-amber-800">${flag} · ${f.label}</label>
                     <input type="text" data-rep="translations.${loc}.${f.key}" value="${value}" class="${inputClass}" placeholder="lasă gol = RO"></div>`;
             }).join('');
             return items;
         }).join('');
         return `
             <details class="mt-2 border border-amber-200 bg-amber-50 rounded p-2">
-                <summary class="text-xs font-semibold text-amber-900 cursor-pointer">${ambIcon('globe', 'w-3.5 h-3.5')} Traduceri (HU + EN) — opțional</summary>
+                <summary class="text-xs font-semibold text-amber-900 cursor-pointer"><span class="inline-flex items-center gap-x-2 align-middle">${ambIcon('globe', 'w-3.5 h-3.5')} Traduceri (HU + EN) — opțional</span></summary>
                 <div class="mt-2 space-y-2">${inputs}</div>
             </details>
         `;
@@ -2733,7 +2733,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 {key: 'name', label: 'Titlu'},
                 {key: 'description', label: 'Descriere', type: 'textarea'},
             ])}
-            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
+            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded inline-flex items-center gap-x-2">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
         `);
     }
 
@@ -2756,7 +2756,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 {key: 'name', label: 'Nume'},
                 {key: 'description', label: 'Descriere', type: 'textarea'},
             ])}
-            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
+            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded inline-flex items-center gap-x-2">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
         `);
     }
 
@@ -2789,7 +2789,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 <input type="text" data-rep="title" class="md:col-span-3 px-3 py-2 border border-border rounded-lg bg-white" placeholder="Titlu POI" value="${escapeHtml(d.title || '')}">
                 <input type="text" data-rep="description" class="md:col-span-6 px-3 py-2 border border-border rounded-lg bg-white" placeholder="Descriere scurtă" value="${escapeHtml(d.description || '')}">
             </div>
-            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
+            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded inline-flex items-center gap-x-2">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
         `);
     }
 
@@ -2802,7 +2802,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 <input type="url" data-rep="url" class="md:col-span-1 px-3 py-2 border border-border rounded-lg bg-white" placeholder="Link" value="${escapeHtml(d.url || '')}">
                 <input type="url" data-rep="image" class="md:col-span-6 px-3 py-2 border border-border rounded-lg bg-white" placeholder="URL imagine (opțional)" value="${escapeHtml(d.image || '')}">
             </div>
-            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
+            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded inline-flex items-center gap-x-2">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
         `);
     }
 
@@ -2819,11 +2819,11 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                     <input type="hidden" data-rep="image_url" value="${escapeHtml(d.image_url || '')}">
                     <div data-flora-img-wrap class="relative w-14 h-14 rounded-lg border-2 border-dashed ${hasImage ? 'border-primary' : 'border-border'} bg-slate-50 flex items-center justify-center overflow-hidden cursor-pointer hover:border-primary" title="Adaugă imagine">
                         <input type="file" data-flora-img-file accept="image/jpeg,image/png,image/webp" class="absolute inset-0 opacity-0 cursor-pointer z-10">
-                        <div data-flora-img-empty class="text-[10px] text-muted ${hasImage ? 'hidden' : ''}">${ambIcon('camera', 'w-3 h-3')} img</div>
+                        <div data-flora-img-empty class="text-[10px] text-muted ${hasImage ? 'hidden' : ''} flex items-center gap-x-2">${ambIcon('camera', 'w-3 h-3')} img</div>
                         <img data-flora-img-thumb src="${escapeHtml(imageUrl)}" class="${hasImage ? '' : 'hidden'} absolute inset-0 w-full h-full object-cover">
                         <div data-flora-img-loading class="hidden absolute inset-0 bg-white/70 flex items-center justify-center text-[10px] text-primary">${ambIcon('hourglass', 'w-4 h-4')}</div>
                     </div>
-                    ${hasImage ? '<button type="button" data-flora-img-remove class="text-[10px] text-rose-600 hover:text-rose-800">' + ambIcon('trash-2', 'w-3 h-3') + ' img</button>' : ''}
+                    ${hasImage ? '<button type="button" data-flora-img-remove class="inline-flex items-center gap-x-2 text-[10px] text-rose-600 hover:text-rose-800">' + ambIcon('trash-2', 'w-3 h-3') + ' img</button>' : ''}
                 </div>
                 <input type="text" data-rep="name" class="flex-1 px-3 py-2 border border-border rounded-lg bg-white" placeholder="Nume specie" value="${escapeHtml(d.name || '')}">
                 <input type="text" data-rep="description" class="flex-1 px-3 py-2 border border-border rounded-lg bg-white" placeholder="Detalii (opțional)" value="${escapeHtml(d.description || '')}">
@@ -2891,7 +2891,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
             ${makeTranslationFields(d, [
                 {key: 'name', label: 'Nume sezon'},
             ])}
-            <div class="text-right"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge sezon</button></div>
+            <div class="text-right"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded inline-flex items-center gap-x-2">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge sezon</button></div>
         `;
         const rm = wrap.querySelector('[data-rm]');
         if (rm) rm.addEventListener('click', () => wrap.remove());
@@ -2910,7 +2910,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                 {key: 'title', label: 'Titlu'},
                 {key: 'description', label: 'Descriere', type: 'textarea'},
             ])}
-            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
+            <div class="text-right mt-2"><button type="button" data-rm class="text-xs text-rose-600 hover:bg-rose-100 px-2 py-1 rounded inline-flex items-center gap-x-2">${ambIcon('trash-2', 'w-3.5 h-3.5')} Șterge</button></div>
         `);
     }
 
@@ -3146,7 +3146,7 @@ require_once dirname(__DIR__) . '/includes/organizer-sidebar.php';
                             const btn = document.createElement('button');
                             btn.type = 'button';
                             btn.dataset.floraImgRemove = '1';
-                            btn.className = 'text-[10px] text-rose-600 hover:text-rose-800';
+                            btn.className = 'inline-flex items-center gap-x-2 text-[10px] text-rose-600 hover:text-rose-800';
                             btn.innerHTML = ambIcon('trash-2', 'w-3 h-3') + ' img';
                             row.querySelector('.flex.flex-col').appendChild(btn);
                         }
