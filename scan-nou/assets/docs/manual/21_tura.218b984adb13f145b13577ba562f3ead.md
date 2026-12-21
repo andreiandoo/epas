@@ -69,7 +69,7 @@ Sunt vizibile:
 
 **Ce se întâmplă**:
 1. Confirmare — „Sigur închizi tura?"
-2. **Sumar tură**: total scanări + vânzări cash + vânzări card + durata
+2. **Sumar tură**: total scanări + vânzări cash + vânzări card + durata. La scanări vezi separat **Valide** (verde, check-in-uri reușite) și **Invalide** (roșu, scanări refuzate și duplicate)
 3. Confirmare finală → tura se închide
 4. Cronometrul dispare
 5. Alert: „Tura a fost închisă cu succes"

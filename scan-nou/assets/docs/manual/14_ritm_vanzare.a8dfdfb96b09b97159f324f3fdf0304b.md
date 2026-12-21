@@ -64,7 +64,7 @@ Refresh la fiecare 30 secunde — nu trebuie să apeși nimic.
 
 Cardul e ascuns dacă:
 
-- **Nu ai făcut încă nicio vânzare** pe device-ul curent — nu are ce arăta
+- **Nu ai făcut încă nicio vânzare** pe device-ul curent — nu are ce arăta (vânzările Test POS nu contează)
 - Ești în **modul Reports-Only** (eveniment trecut selectat)
 
 După prima vânzare, cardul apare pentru sesiunea curentă.
@@ -74,6 +74,8 @@ După prima vânzare, cardul apare pentru sesiunea curentă.
 ## 6. Limitări importante
 
 **Rata reflectă doar acest device**. Dacă mai vinzi pe alte casierii / alte telefoane, fiecare are propriul ritm.
+
+**Biletele Test POS nu se numără**. Vânzările de test ([capitolul 8](./08_bilete_test.md)) nu intră în ritm, la fel ca în restul statisticilor.
 
 **Nu e statistica evenimentului**. Pentru cifre globale (toate casieriile împreună), uită-te la [Rapoarte](./15_rapoarte.md).
 
