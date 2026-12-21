@@ -867,6 +867,7 @@ class SaniusCircuit
                 'tows_per_cycle' => $rules['tows_per_cycle'],
                 'grace_minutes' => $rules['grace_minutes'],
             ],
+            'tariff' => $this->tariff(),
             'prepaid' => $this->presentPrepaid($tab, $rentals),
             'contract' => $this->presentContract($tab),
             'parking' => $parking,
@@ -874,6 +875,22 @@ class SaniusCircuit
             'total' => $total,
             'can_settle' => empty($blockers),
             'blockers' => $blockers,
+        ];
+    }
+
+    /** Preturile de azi, pentru ecranul pe care ghiseul il arata clientului la predarea saniei. */
+    public function tariff(): array
+    {
+        $dayType = $this->dayType();
+
+        return [
+            'day_type' => $dayType,
+            'cycle' => $this->price(self::cycleKey($dayType)),
+            'tow' => $this->price('tow'),
+            'damage_small' => $this->price('damage_small'),
+            'damage_medium' => $this->price('damage_medium'),
+            'damage_large' => $this->price('damage_large'),
+            'lost' => $this->price('lost'),
         ];
     }
 
