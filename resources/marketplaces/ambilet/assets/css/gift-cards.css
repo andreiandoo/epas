@@ -98,6 +98,19 @@
   .gcp-banner__cards .gcd:nth-child(1){top:60px}
   .gcp-banner__cards .gcd:nth-child(2){left:120px;top:10px}
 }
+/* telefon în landscape: textul și cardurile pe un rând, încape pe un ecran */
+@media (min-width:600px) and (max-width:900px) and (orientation:landscape){
+  .gcp-banner{flex-direction:row;align-items:center;padding:28px;gap:16px}
+  .gcp-banner__txt{gap:12px}
+  .gcp-banner__title{font-size:24px}
+  .gcp-banner__lede{font-size:14px;line-height:1.5}
+  .gcp-banner__row{gap:10px 16px}
+  .gcp-banner__note{font-size:12px}
+  .gcp-banner__cards{flex:0 0 210px;width:210px;max-width:none;height:150px;margin:0}
+  .gcp-banner__cards .gcd{width:140px}
+  .gcp-banner__cards .gcd:nth-child(1){left:0;top:48px}
+  .gcp-banner__cards .gcd:nth-child(2){left:68px;top:6px}
+}
 /* telefoane înguste: cele două carduri încap în casetă */
 @media (max-width:420px){
   .gcp-banner{padding:28px 20px}
