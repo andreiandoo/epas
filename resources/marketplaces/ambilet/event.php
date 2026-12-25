@@ -327,6 +327,11 @@ require_once __DIR__ . '/includes/head.php';
 
         <!-- Event Content (hidden until loaded) -->
         <div id="event-content" class="flex flex-col hidden gap-8 lg:flex-row">
+            <?php require_once __DIR__ . '/includes/gift-card-ui.php'; ?>
+            <?php if ($gcSoldoutMobile = amb_gc_promo('soldout', ['src' => 'soldout'])): ?>
+            <!-- Card cadou la sold-out pe mobil: coloana de bilete e ascunsă acolo -->
+            <div id="gcSoldoutMobile" class="gc-so-mobile" hidden><?= $gcSoldoutMobile ?></div>
+            <?php endif; ?>
             <!-- Left Column - Event Details -->
             <div class="lg:w-2/3">
                 <!-- Event Header -->
@@ -467,6 +472,8 @@ require_once __DIR__ . '/includes/head.php';
                                 var off = e.is_cancelled || P.eventEnded;
                                 var sold = !off && (e.is_sold_out || (tts.length > 0 && tts.every(function (t) { return t.is_sold_out; })));
                                 document.getElementById('gcSoldout').hidden = !sold;
+                                var soldMobile = document.getElementById('gcSoldoutMobile');
+                                if (soldMobile) soldMobile.hidden = !sold;
                                 var hideLine = off || sold || tts.length === 0;
                                 document.getElementById('gcEvent').hidden = hideLine;
                                 var drawerLine = document.getElementById('gcEventDrawer');
