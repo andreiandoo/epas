@@ -97,6 +97,12 @@ include __DIR__ . '/includes/header.php';
 
     /* Gallery lightbox thumbnail strip ring */
     .lightbox-thumb.is-active { outline: 2px solid var(--color-primary, #C8102E); outline-offset: 2px; }
+    /* Bara „Următorul eveniment” de jos: butonul „sus” stă deasupra ei (altfel acoperă „Bilete”),
+       iar subsolul (ANPC) are loc să iasă de sub ea la finalul paginii. */
+    @media (max-width: 1023px) {
+        body:has(#mobileStickyCta:not(.hidden)) .back-to-top { bottom: 83px; }
+        body:has(#mobileStickyCta:not(.hidden)) footer:last-of-type { padding-bottom: 69px; }
+    }
 </style>
 
 <!-- ═══════════════ HERO (compressed) ═══════════════ -->
