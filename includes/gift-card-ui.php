@@ -185,6 +185,10 @@ if (!function_exists('amb_gc_tier')) {
         if (!defined('GIFT_CARDS_PUBLIC') || !GIFT_CARDS_PUBLIC) {
             return '';
         }
+        // în afara sezonului banda nu iese; nu consuma foaia de stil degeaba
+        if ($model === 'home_season' && !amb_gc_season()) {
+            return '';
+        }
         $h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         $src = $o['src'] ?? $model;
         $url = $h(amb_gc_url($src));
