@@ -1798,3 +1798,10 @@ select.pr-10 {
         height: 27rem;
     }
 }
+
+/* subsol: pe mobil eticheta plăților stă pe rândul ei, centrată */
+@media (max-width: 768px) {
+    .ft-pay > span:first-child {
+        margin-right: 0;
+    }
+}

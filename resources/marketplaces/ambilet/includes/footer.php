@@ -251,8 +251,8 @@ $currentYear = date('Y');
                 </div>
 
                 <!-- Payment Methods -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="mr-2 text-xs text-white/90">Plătești cu:</span>
+                <div class="ft-pay flex flex-wrap items-center gap-2 mobile:justify-center">
+                    <span class="mr-2 text-xs text-white/90 mobile:w-full mobile:text-center">Plătești cu:</span>
                     <div class="flex items-center justify-center h-[30px] px-2.5 bg-white rounded-lg">
                         <img src="https://upload.wikimedia.org/wikipedia/commons/5/5c/Visa_Inc._logo_%282021%E2%80%93present%29.svg" alt="Visa" class="h-3.5" loading="lazy">
                     </div>
