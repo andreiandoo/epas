@@ -185,15 +185,20 @@ if (!function_exists('amb_gc_tier')) {
         if (!defined('GIFT_CARDS_PUBLIC') || !GIFT_CARDS_PUBLIC) {
             return '';
         }
-        // în afara sezonului banda nu iese; nu consuma foaia de stil degeaba
-        if ($model === 'home_season' && !amb_gc_season()) {
-            return '';
-        }
+        // foaia de stil se pune o singură dată, deci doar lângă o secțiune care chiar iese
+        // (benzile de sezon sunt goale în afara sezonului)
+        $html = amb_gc_promo_html($model, $o);
+
+        return $html === '' ? '' : amb_gc_css() . $html;
+    }
+
+    function amb_gc_promo_html(string $model, array $o = []): string
+    {
         $h = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         $src = $o['src'] ?? $model;
         $url = $h(amb_gc_url($src));
         $arrow = amb_gc_svg('arrow', 18);
-        $css = amb_gc_css();
+        $css = '';
 
         switch ($model) {
             case 'home':
