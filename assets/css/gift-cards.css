@@ -204,7 +204,9 @@
 .gch .gcd:nth-child(2):hover{transform:translateY(-8px);z-index:4}
 /* tabletă: trei carduri de 300px nu încap */
 @media (min-width:768px) and (max-width:1023px){.gch .gcd{width:230px}}
-@media (max-width:767px){
+/* telefon în landscape: evantaiul încape cu carduri mai mici */
+@media (min-width:600px) and (max-width:767px){.gch .gcd{width:190px}}
+@media (max-width:599px){
   .gch{flex-direction:column;gap:18px}
   .gch .gcd{width:280px}
   .gch .gcd:nth-child(1),.gch .gcd:nth-child(3){transform:none;margin:0}
