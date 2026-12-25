@@ -65,6 +65,12 @@ require_once __DIR__ . '/includes/header.php';
     .leaflet-container { font-family: inherit; }
     .leaflet-popup-content-wrapper { border-radius: 8px; }
     .leaflet-popup-content { margin: 10px 12px; font-size: 13px; }
+    /* Bara „Bilete” de jos: butonul „sus” stă deasupra ei (altfel acoperă „Bilete”),
+       iar subsolul (ANPC) are loc să iasă de sub ea la finalul paginii. */
+    @media (max-width: 1023px) {
+        body:has(#mobileStickyCta:not([data-hidden])) .back-to-top { bottom: 83px; }
+        body:has(#mobileStickyCta:not([data-hidden])) footer:last-of-type { padding-bottom: 69px; }
+    }
 </style>
 
 <!-- HERO with poster -->
