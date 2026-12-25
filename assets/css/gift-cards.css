@@ -202,6 +202,8 @@
 .gch .gcd:nth-child(3){transform:rotate(6deg) translateY(20px);margin-left:-24px;position:relative;z-index:3}
 .gch .gcd:hover{z-index:3;position:relative}
 .gch .gcd:nth-child(2):hover{transform:translateY(-8px);z-index:4}
+/* tabletă: trei carduri de 300px nu încap */
+@media (min-width:768px) and (max-width:1023px){.gch .gcd{width:230px}}
 @media (max-width:767px){
   .gch{flex-direction:column;gap:18px}
   .gch .gcd{width:280px}
@@ -233,6 +235,8 @@
 .gcp-acc__title{font-size:15px;font-weight:700}
 .gcp-acc__go{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#A51C30;transition:gap .2s}
 .gcp-acc:hover .gcp-acc__go{gap:10px}
+/* dashboard pe o coloană (până la 1180px, ca .ab-cols): cardul stă pe rând cu textul */
+@media (min-width:640px) and (max-width:1180px){.gcp-acc{flex-direction:row;align-items:center;gap:24px}.gcp-acc .gcd{width:240px;flex:0 0 240px}.gcp-acc__row{flex-direction:column;align-items:flex-start;gap:6px;padding:0}.gcp-acc__title{font-size:18px}}
 
 /* ---------- /card-cadou ---------- */
 .gcx-hero{position:relative;overflow:hidden;background:#160B10;color:#fff;text-align:center;padding:150px 24px 84px}
@@ -484,5 +488,6 @@
 .gc-so-mobile{padding:20px 16px 0}
 /* sub caseta cu alternative are deja spațiu */
 #event-soldout-banner + #event-content .gc-so-mobile{padding-top:0}
-@media (min-width:768px){.gc-so-mobile{padding:0}}
+/* pagina de eveniment e fără margini până la 768px inclusiv */
+@media (min-width:769px){.gc-so-mobile{padding:0}}
 @media (min-width:1024px){.gc-so-mobile{display:none!important}}
