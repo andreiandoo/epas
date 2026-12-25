@@ -123,6 +123,7 @@
 .gcp-wide{display:flex;align-items:center;gap:24px;padding:22px 26px;background:#fff;border:1px solid #E2E8F0;border-radius:16px;text-align:left}
 .gcp-wide__ico{flex:0 0 auto;width:56px;height:56px;border-radius:14px;background:#FBE9EC;color:#A51C30;display:flex;align-items:center;justify-content:center}
 .gcp-wide__txt{flex:1 1 auto;display:flex;flex-direction:column;gap:4px;min-width:0}
+.gcp-wide .gcp-btn{flex:0 0 auto;white-space:nowrap}
 .gcp-wide__title{font-size:17px;font-weight:700;color:#1E293B}
 .gcp-wide__lede{font-size:14px;color:#64748B}
 @media (max-width:640px){.gcp-wide{flex-direction:column;align-items:flex-start}}
@@ -198,9 +199,9 @@
 .gch .gcd{width:300px;flex:0 0 auto;transition:transform .25s ease}
 .gch .gcd:nth-child(1){transform:rotate(-6deg) translateY(20px);margin-right:-24px}
 .gch .gcd:nth-child(2){position:relative;z-index:2}
-.gch .gcd:nth-child(3){transform:rotate(6deg) translateY(20px);margin-left:-24px}
+.gch .gcd:nth-child(3){transform:rotate(6deg) translateY(20px);margin-left:-24px;position:relative;z-index:3}
 .gch .gcd:hover{z-index:3;position:relative}
-.gch .gcd:nth-child(2):hover{transform:translateY(-8px)}
+.gch .gcd:nth-child(2):hover{transform:translateY(-8px);z-index:4}
 @media (max-width:767px){
   .gch{flex-direction:column;gap:18px}
   .gch .gcd{width:280px}
