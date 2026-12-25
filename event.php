@@ -467,7 +467,10 @@ require_once __DIR__ . '/includes/head.php';
                                 var off = e.is_cancelled || P.eventEnded;
                                 var sold = !off && (e.is_sold_out || (tts.length > 0 && tts.every(function (t) { return t.is_sold_out; })));
                                 document.getElementById('gcSoldout').hidden = !sold;
-                                document.getElementById('gcEvent').hidden = off || sold || tts.length === 0;
+                                var hideLine = off || sold || tts.length === 0;
+                                document.getElementById('gcEvent').hidden = hideLine;
+                                var drawerLine = document.getElementById('gcEventDrawer');
+                                if (drawerLine) drawerLine.hidden = hideLine;
                             }
                             function start() {
                                 var box = document.getElementById('ticket-types');
@@ -653,6 +656,10 @@ require_once __DIR__ . '/includes/head.php';
             <div id="drawerTicketTypes" class="p-4 space-y-2"></div>
             <div class="px-4 pb-4 space-y-3 empty:hidden" data-pass-mine></div>
             <div class="px-4 pb-4 space-y-3 empty:hidden" data-pass-offers></div>
+            <?php if (!empty($gcEventLine)): ?>
+            <!-- Card cadou: același rând ca în coloana de pe desktop -->
+            <div id="gcEventDrawer" class="px-4 pb-4" hidden><?= $gcEventLine ?></div>
+            <?php endif; ?>
             <!-- Drawer Ticket Terms (collapsible) -->
             <div id="drawer-ticket-terms-section" class="px-4 pb-4" style="display: none;">
                 <button type="button" onclick="toggleDrawerTerms()" class="flex items-center justify-between w-full px-4 py-3 text-sm font-medium transition-colors rounded-xl text-primary bg-primary/5 hover:bg-primary/10" aria-label="Vezi termenii și condițiile pentru biletele selectate">
