@@ -287,3 +287,13 @@
 .sticky-cart .ev-cd__d b{font-size:20px;font-weight:800;color:#64748B}
 .sticky-cart .ev-cd__d span{margin:0;font-size:11px;letter-spacing:.04em;color:#94A3B8}
 .sticky-cart .ev-cd__live i{background:#A51C30}
+
+/* telefon în landscape: bara de jos pe un rând (numărătoarea lângă buton), mai scundă;
+   butonul „sus” iese deasupra ei în loc să stea pe jumătate dedesubt */
+@media (orientation:landscape) and (max-height:500px) and (max-width:1023px){
+  #mobileTicketBtn{display:flex;align-items:center;gap:14px;padding-top:8px;padding-bottom:8px}
+  #mobileTicketBtn .ev-cd-bar{margin:0;white-space:nowrap;flex:0 0 auto}
+  #mobileTicketBtn button{flex:1 1 auto;padding-top:9px;padding-bottom:9px;font-size:16px;gap:10px}
+  #mobileTicketBtn button svg{width:20px;height:20px}
+  .back-to-top{bottom:76px}
+}
