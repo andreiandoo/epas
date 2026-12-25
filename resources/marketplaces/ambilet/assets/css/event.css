@@ -291,7 +291,7 @@
 /* telefon în landscape: bara de jos pe un rând (numărătoarea lângă buton), mai scundă;
    butonul „sus” iese deasupra ei în loc să stea pe jumătate dedesubt */
 @media (orientation:landscape) and (max-height:500px) and (max-width:1023px){
-  #mobileTicketBtn{display:flex;align-items:center;gap:14px;padding-top:8px;padding-bottom:8px}
+  #mobileTicketBtn{display:flex;align-items:center;gap:14px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px))}
   #mobileTicketBtn .ev-cd-bar{margin:0;white-space:nowrap;flex:0 0 auto}
   #mobileTicketBtn button{flex:1 1 auto;padding-top:9px;padding-bottom:9px;font-size:16px;gap:10px}
   #mobileTicketBtn button svg{width:20px;height:20px}
